@@ -1,0 +1,258 @@
+id: hadoop
+titre: 'Hadoop : HDFS, MapReduce et YARN'
+source:
+  fichier: TDM_cm3.pdf
+resume: 'Comment stocker et calculer sur plusieurs machines : les blocs, les copies, map, shuffle, reduce et le partage des ressources.'
+sections:
+- id: had-s01
+  titre: Pourquoi plusieurs machines ?
+  pages: p. 5 à 14
+  texte: |
+    Une seule machine a une limite de disque, de mémoire et de vitesse.
+
+    | | Scale up | Scale out |
+    |---|---|---|
+    | Idée | une machine **plus puissante** | **plus de** machines |
+    | Limite | prix et maximum physique | il faut coordonner |
+
+    Distribuer crée des problèmes : pannes, réseau lent, machines plus lentes que d’autres. **Partitionner** répartit les données. **Répliquer** en garde des copies.
+
+    | | Batch | Streaming |
+    |---|---|---|
+    | Données | un ensemble fini | un flux sans fin |
+    | Priorité | beaucoup de données à la fois | répondre vite |
+
+    > **Piège.** Stocker de façon distribuée ne suffit pas. Si on recopie tout sur une machine pour calculer, elle redevient le goulot.
+  verifier:
+    question: Quelle différence entre partitionner et répliquer ?
+    reponse: 'Partitionner : chaque machine a une partie différente, pour la taille. Répliquer : plusieurs machines ont la même partie, pour les pannes.'
+- id: had-s02
+  titre: Les trois parties de Hadoop
+  pages: p. 16 à 23
+  texte: |
+    | Partie | Rôle | Maître | Travailleur |
+    |---|---|---|---|
+    | **HDFS** | stocker | NameNode | DataNode |
+    | **MapReduce** | calculer | ApplicationMaster | tâches map et reduce |
+    | **YARN** | partager les ressources | ResourceManager | NodeManager |
+
+    Autour : **Hive** (SQL), **HBase** (base NoSQL), **Kafka** (messages), **Spark** et **Flink** (calcul).
+
+    L’idée centrale : **le calcul va vers les données**. Déplacer un petit programme coûte moins cher que déplacer des gigaoctets.
+
+    > **Piège.** Spark remplace MapReduce, pas HDFS ni YARN. Il les utilise souvent.
+  verifier:
+    question: Qui gère la mémoire et les processeurs du cluster ?
+    reponse: YARN, avec son ResourceManager.
+- id: had-s03
+  titre: 'HDFS : des blocs et des copies'
+  pages: p. 26 à 28, 37 à 39
+  texte: |
+    Un fichier est coupé en **blocs de 128 Mo**. Le dernier peut être plus petit. Chaque bloc existe en **3 copies**, sur 3 DataNodes différents.
+
+    **Exemple.** `ventes.csv` fait 500 Mo :
+    - 500 ÷ 128 = 3,9, donc **4 blocs** : 128 + 128 + 128 + 116 Mo
+    - 4 × 3 = **12 copies**, soit environ 1,5 Go de disque
+
+    **Pourquoi de gros blocs ?** Moins d’adresses à garder dans le NameNode, et de longues lectures sans interruption.
+
+    **Racks** : les copies sont placées sur plus d’un rack, pour survivre à la panne d’un rack entier.
+
+    > **Piège.** Un fichier de 1 Mo n’occupe **pas** 128 Mo sur le disque. Mais il prend une place dans la mémoire du NameNode.
+  verifier:
+    question: 'Un fichier de 1 Go, blocs de 128 Mo, réplication 3 : combien de blocs et de copies ?'
+    reponse: 1 024 ÷ 128 = 8 blocs, et 8 × 3 = 24 copies.
+- id: had-s04
+  titre: 'NameNode, DataNode : lire et écrire'
+  pages: p. 29 à 36, 40 à 46
+  texte: |
+    **NameNode** : sait **où** sont les blocs. Il garde tout en mémoire. **DataNode** : **stocke** les blocs.
+
+    **Lire**
+    1. Le client demande au NameNode où sont les blocs.
+    2. Le NameNode répond avec les adresses.
+    3. Le client lit **directement** dans les DataNodes.
+    4. Il recolle les blocs.
+
+    **Écrire**
+    1. Le client demande où placer le bloc.
+    2. Il l’envoie **une seule fois**, au premier DataNode.
+    3. Chaque DataNode le transmet au suivant : c’est le **pipeline**.
+    4. Les confirmations reviennent au client.
+
+    Un fichier est écrit **une fois**. On peut ajouter à la fin, pas modifier le milieu.
+
+    > **Piège.** Les données ne passent **jamais** par le NameNode.
+  verifier:
+    question: Pourquoi le client n’envoie-t-il le bloc qu’une fois ?
+    reponse: Les DataNodes se le transmettent entre eux. Le débit sortant du client n’est pas multiplié par 3.
+- id: had-s05
+  titre: Pannes et petits fichiers
+  pages: p. 47 à 55
+  texte: |
+    **Un DataNode tombe**
+    1. Il envoie un **heartbeat** toutes les 3 secondes. Le silence dure.
+    2. Après environ **10 minutes**, il est déclaré mort.
+    3. Ses blocs ont une copie de moins : *under-replicated*.
+    4. Le NameNode fait recréer les copies, **entre DataNodes**.
+
+    Le fichier reste lisible pendant ce temps.
+
+    **Le NameNode tombe** : plus personne ne sait où sont les blocs.
+
+    | | Secondary NameNode | Haute disponibilité (HA) |
+    |---|---|---|
+    | Rôle | range le journal des modifications | un second NameNode, **prêt** |
+    | Secours ? | **non** | oui, bascule automatique |
+
+    **Petits fichiers** : un million de fichiers de 1 Ko remplit la mémoire du NameNode. Regroupe-les.
+
+    > **Piège.** Malgré son nom, le Secondary NameNode n’est **pas** un remplaçant.
+  verifier:
+    question: Que protège la HA, et que protège la réplication ?
+    reponse: La HA protège le NameNode, donc les adresses. La réplication protège les blocs, donc les données.
+- id: had-s06
+  titre: 'MapReduce : le principe'
+  pages: p. 60 à 71
+  texte: |
+    Compte les voix d’une élection : chaque bureau compte ses bulletins (**map**), on regroupe par candidat (**shuffle**), on additionne (**reduce**).
+
+    | Phase | Reçoit | Produit |
+    |---|---|---|
+    | Map | une ligne | des couples (clé, valeur) |
+    | Shuffle | tous les couples | (clé, [valeurs]), trié |
+    | Reduce | une clé et ses valeurs | un résultat |
+
+    **Word Count** sur « bonjour monde bonjour » :
+    - Map : (bonjour, 1) (monde, 1) (bonjour, 1)
+    - Shuffle : (bonjour, [1, 1]) (monde, [1])
+    - Reduce : (bonjour, 2) (monde, 1)
+
+    Il y a **un mapper par split**, souvent un par bloc. Le mapper tourne si possible sur la machine qui a le bloc : c’est la **localité**.
+
+    Tu écris map et reduce. Hadoop gère la répartition, le tri, le réseau et les pannes.
+
+    > **Piège.** Tu choisis le nombre de **reducers**. Le nombre de **mappers** vient des données.
+  verifier:
+    question: Combien de mappers pour un fichier de 1 Go en blocs de 128 Mo ?
+    reponse: 'En général 8 : un par bloc.'
+- id: had-s07
+  titre: Le shuffle et le partitioner
+  pages: p. 72 à 78
+  texte: |
+    Le **shuffle** est l’étape la plus **chère** : disque, réseau et tri.
+
+    **Côté map** : les couples vont dans un tampon de 100 Mo. À 80 %, il est trié et écrit sur le disque : c’est un **spill**. Les spills sont ensuite fusionnés.
+
+    **Côté reduce** : chaque reducer copie **sa** partie chez tous les mappers, puis fusionne.
+
+    **Quel reducer ?** `hachage(clé) mod R`. Donc toutes les valeurs d’une clé vont au **même** reducer.
+
+    **Déséquilibre (skew)** : si « Paris » représente 40 % des ventes, son reducer travaille beaucoup plus. Le job dure aussi longtemps que **le plus lent**.
+
+    Trois remèdes : un **combiner**, le **salage** (Paris_0, Paris_1…), un **partitioner** personnalisé.
+
+    > **Piège.** Ajouter des reducers ne corrige pas une clé trop fréquente : elle reste chez un seul.
+  verifier:
+    question: Un reducer peut-il commencer avant la fin des mappers ?
+    reponse: Il peut commencer à copier les données, mais la fonction reduce ne démarre qu’une fois tous les mappers terminés.
+- id: had-s08
+  titre: Le combiner
+  pages: p. 80 à 82, 94
+  texte: |
+    Un **mini-reduce** exécuté près du mapper, pour envoyer moins de couples.
+
+    **Dans le TP** : 47 543 couples sans combiner, **351** avec.
+
+    Deux conditions :
+    1. L’opération est **associative et commutative** : somme, min, max, comptage.
+    2. Sa sortie a le **même format** que celle du mapper.
+
+    Hadoop peut le lancer 0, 1 ou plusieurs fois : le résultat ne doit **pas** changer.
+
+    **La moyenne** : on ne fait pas une moyenne de moyennes. On envoie le couple **(somme, nombre)**.
+
+    Ventes A : 10, 15, 7. Le reducer reçoit (32, 3), et calcule 32 ÷ 3 = **10,67**.
+
+    > **Piège.** Un combiner faux ne plante pas : il donne un résultat **légèrement** faux. Teste toujours avec et sans.
+  verifier:
+    question: Le reducer d’un Word Count peut-il servir de combiner ? Et celui d’une moyenne ?
+    reponse: 'Word Count : oui, c’est une somme. Moyenne : non, il faut faire circuler (somme, nombre).'
+- id: had-s09
+  titre: Filtre, GROUP BY et jointures
+  pages: p. 83 à 92
+  texte: |
+    | En SQL | En MapReduce |
+    |---|---|
+    | WHERE | **map seul**, sans shuffle |
+    | GROUP BY | la clé du groupe devient la clé du map |
+    | JOIN | la colonne commune devient la clé |
+
+    **Reduce-side join** : les mappers lisent les deux fichiers et **étiquettent** chaque valeur. Le reducer reçoit les deux côtés pour une même clé. Marche toujours, mais tout passe par le shuffle.
+
+    **Map-side join** : la **petite** table est chargée en mémoire dans chaque mapper. Pas de shuffle.
+
+    **Hadoop Streaming** : map et reduce sont des programmes qui lisent `stdin` et écrivent `stdout`, avec `clé<TAB>valeur`.
+
+    ```shell
+    cat textes.txt | python3 mapper.py | sort | python3 reducer.py
+    ```
+
+    `sort` joue le rôle du shuffle.
+
+    > **Piège.** Dans Streaming, tout est du **texte**. Convertis avant d’additionner.
+  verifier:
+    question: Quand choisir une map-side join ?
+    reponse: Quand une des deux tables est assez petite pour tenir en mémoire dans chaque mapper.
+- id: had-s10
+  titre: YARN
+  pages: p. 97 à 107
+  texte: |
+    | Composant | Combien ? | Rôle |
+    |---|---|---|
+    | ResourceManager | 1 par cluster | attribue mémoire et processeurs |
+    | NodeManager | 1 par machine | lance et surveille les conteneurs |
+    | ApplicationMaster | **1 par application** | pilote le job, demande des conteneurs |
+    | Conteneur | plusieurs | une part de mémoire et de processeur |
+
+    **Un job se lance ainsi**
+    1. Le client contacte le ResourceManager.
+    2. Celui-ci démarre l’ApplicationMaster dans un conteneur.
+    3. L’ApplicationMaster demande d’autres conteneurs.
+    4. Les NodeManagers lancent les tâches.
+
+    **Exemple.** 1 Go en blocs de 128 Mo, 2 reducers : 8 maps + 2 reduces + 1 ApplicationMaster = **11 conteneurs**.
+
+    | Politique | Idée |
+    |---|---|
+    | FIFO | premier arrivé, premier servi |
+    | Capacity | une part garantie par file |
+    | Fair | partage équitable |
+
+    > **Piège.** N’oublie pas l’ApplicationMaster quand tu comptes les conteneurs.
+  verifier:
+    question: Pourquoi un ApplicationMaster par application ?
+    reponse: 'Le ResourceManager ne gère que les ressources. La logique de chaque job est gérée à part : il n’est donc pas débordé, et Spark ou MapReduce peuvent cohabiter.'
+- id: had-s11
+  titre: Pannes de calcul et limites
+  pages: p. 108 à 126
+  texte: |
+    | Panne | Réaction |
+    |---|---|
+    | une tâche échoue | relancée, **4** tentatives par défaut |
+    | un nœud tombe | ses tâches repartent ailleurs, ses maps terminés sont refaits si besoin |
+    | l’ApplicationMaster tombe | relancé par YARN, 2 tentatives |
+
+    **Exécution spéculative** : une tâche traîne, on en lance une copie, et on garde la première finie.
+
+    | Limite de MapReduce | Réponse |
+    |---|---|
+    | écrit sur disque entre deux jobs | Spark garde en **mémoire** |
+    | algorithmes itératifs très lents | Spark et son **cache** |
+    | pas de temps réel | **Flink**, événement par événement |
+    | seulement map et reduce | des opérations plus riches |
+
+    > **Piège.** Relancer une tâche est possible parce que map et reduce donnent toujours le **même** résultat pour la même entrée. Un mapper qui écrit dans une base casserait cette règle.
+  verifier:
+    question: Pourquoi refaire un map déjà terminé quand son nœud tombe ?
+    reponse: Sa sortie est gardée sur le disque local, sans copie. Si les reducers ne l’ont pas encore lue, elle est perdue.
