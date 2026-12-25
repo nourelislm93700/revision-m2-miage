@@ -1,0 +1,366 @@
+id: quiz-dl-08
+titre: Apprentissage d'ensemble, voting, bagging, forêts aléatoires et boosting
+source:
+  fichier: Chapitre8_Apprentissage_densemble.pdf
+questions:
+- id: dl08-q01
+  type: unique
+  titre: Vote dur contre vote souple, le calcul
+  enonce: >-
+    Trois classifieurs donnent P(classe 1) égale à 0,90, 0,40 et 0,45. Tu compares le vote
+    dur et le vote souple. Quelle prédiction obtiens-tu dans chaque cas ?
+  choix:
+  - texte: Vote dur, classe 0. Vote souple, classe 1, car la moyenne vaut 0,58.
+    juste: true
+    pourquoi: En vote dur, 1 voix pour la classe 1 contre 2 pour la classe 0. En vote souple, (0,90 + 0,40 + 0,45) / 3 = 0,58, donc la classe 1 l'emporte.
+  - texte: Vote dur, classe 1. Vote souple, classe 0, car la moyenne vaut 0,42.
+    juste: false
+    pourquoi: C'est l'inverse. Le vote dur donne 1 voix contre 2, et la moyenne des probabilités vaut 0,58.
+  - texte: Les deux votes donnent la classe 0, car deux classifieurs sur trois votent 0.
+    juste: false
+    pourquoi: Le vote souple ne compte pas les voix, il moyenne les probabilités. Le classifieur très sûr, à 0,90, fait basculer la moyenne.
+  - texte: Les deux votes donnent la classe 1, car un classifieur est sûr à 0,90.
+    juste: false
+    pourquoi: En vote dur, la confiance ne compte pas. Chaque classifieur vaut une voix, donc 1 contre 2 donne la classe 0.
+  aRetenir: Vote dur égale majorité des voix. Vote souple égale moyenne des probabilités, la confiance compte.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 9
+- id: dl08-q02
+  type: associer
+  titre: Reconnaître chaque méthode d'ensemble
+  enonce: Associe chaque description à sa méthode.
+  options:
+  - Voting
+  - Bagging
+  - Random Forest
+  - AdaBoost
+  - Gradient Boosting
+  paires:
+  - gauche: Algorithmes différents sur le même échantillon, vote ou moyenne de probabilités
+    droite: Voting
+  - gauche: Même algorithme sur des échantillons bootstrap, vote ou moyenne
+    droite: Bagging
+  - gauche: Arbres décorrélés, bootstrap et variables tirées à chaque nœud
+    droite: Random Forest
+  - gauche: Modèles en séquence sur des observations repondérées, vote pondéré
+    droite: AdaBoost
+  - gauche: Arbres en séquence qui apprennent les erreurs résiduelles, somme pondérée
+    droite: Gradient Boosting
+  aRetenir: Voting mélange les algorithmes, bagging mélange les échantillons, le boosting corrige en séquence.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 22
+- id: dl08-q03
+  type: multiple
+  titre: Biais, variance, sous et sur-apprentissage
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Un modèle trop simple a un biais élevé et sous-apprend.
+    juste: true
+    pourquoi: Le biais est l'erreur systématique. Un modèle trop simple, comme une régression linéaire, a un biais élevé.
+  - texte: Un arbre de décision profond a une variance élevée et sur-apprend.
+    juste: true
+    pourquoi: La variance est la sensibilité aux données d'apprentissage. Un modèle trop flexible change beaucoup si l'échantillon change.
+  - texte: Le bagging réduit surtout le biais, le boosting réduit surtout la variance.
+    juste: false
+    pourquoi: C'est l'inverse. Le bagging réduit surtout la variance, le boosting réduit surtout le biais.
+  - texte: Biais élevé et variance faible correspondent à un sous-apprentissage.
+    juste: true
+    pourquoi: C'est le cas du modèle simple. À l'inverse, biais faible et variance élevée correspondent à un sur-apprentissage.
+  aRetenir: Biais égale erreur systématique du modèle simple. Variance égale sensibilité du modèle flexible.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 4
+- id: dl08-q04
+  type: unique
+  titre: Lire un VotingClassifier en vote souple
+  enonce: Que faut-il vérifier avant de lancer ce code en vote souple ?
+  code: |
+    from sklearn.ensemble import VotingClassifier
+
+    voting_clf = VotingClassifier(
+        estimators=[('lr', log_clf),
+                    ('svc', svm_clf),
+                    ('knn', knn_clf)],
+        voting='soft')
+    voting_clf.fit(X_train, y_train)
+  choix:
+  - texte: Chaque classifieur doit fournir predict_proba, donc le SVM doit être créé avec probability=True.
+    juste: true
+    pourquoi: Le vote souple moyenne les probabilités prédites. Sans predict_proba, la moyenne est impossible.
+  - texte: Les trois classifieurs doivent être le même algorithme entraîné sur des échantillons différents.
+    juste: false
+    pourquoi: Le voting combine des algorithmes différents sur le même échantillon. Même algorithme, échantillons différents, c'est le bagging.
+  - texte: Il faut ajouter bootstrap=True pour tirer les échantillons avec remise.
+    juste: false
+    pourquoi: Le tirage bootstrap concerne le bagging et la forêt aléatoire, pas le voting.
+  - texte: Il faut passer voting='hard', car le vote souple ne marche qu'en régression.
+    juste: false
+    pourquoi: Le vote souple est bien une règle de classification, il moyenne les probabilités de chaque classe.
+  aRetenir: Vote souple égale moyenne de probabilités, donc predict_proba obligatoire pour chaque classifieur.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 9
+- id: dl08-q05
+  type: ordre
+  titre: L'algorithme du bagging dans l'ordre
+  enonce: Remets les étapes du bagging dans l'ordre.
+  etapes:
+  - Tu pars d'un jeu D de taille n et d'un nombre B de modèles
+  - Tu tires B échantillons bootstrap Di de taille n, avec remise
+  - Tu entraînes l'algorithme de base sur chaque Di, ce qui donne B modèles
+  - Tu prédis avec les B modèles, puis tu agrèges par vote ou par moyenne
+  aRetenir: Bagging égale bootstrap puis agrégation. Vote en classification, moyenne en régression.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 11
+- id: dl08-q06
+  type: unique
+  titre: Calculer les observations out-of-bag
+  enonce: >-
+    Ton jeu contient 1 000 observations. Tu tires un échantillon bootstrap de 1 000
+    observations avec remise. Environ combien d'observations ne sont jamais tirées, et à
+    quoi servent-elles ?
+  choix:
+  - texte: Environ 370, ce sont les observations out-of-bag, elles servent à évaluer le modèle avec oob_score=True.
+    juste: true
+    pourquoi: Un échantillon bootstrap contient environ 63 % d'observations distinctes. Il reste donc environ 37 %, soit 370 sur 1 000, jamais tirées.
+  - texte: Environ 630, ce sont les observations out-of-bag, elles servent à entraîner le modèle.
+    juste: false
+    pourquoi: 63 % est la part des observations distinctes tirées, pas la part jamais tirée. Les out-of-bag servent à évaluer, pas à entraîner.
+  - texte: Zéro, car tu tires 1 000 observations parmi 1 000, donc tout le monde est tiré.
+    juste: false
+    pourquoi: Le tirage est avec remise. Certaines observations sont tirées plusieurs fois, d'autres jamais.
+  - texte: Environ 370, et tu dois les supprimer du jeu avant l'entraînement.
+    juste: false
+    pourquoi: Tu ne les supprimes pas. Elles servent justement à évaluer le modèle, sans jeu de validation séparé.
+  aRetenir: Bootstrap égale environ 63 % de distinctes et 37 % d'out-of-bag pour évaluer.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 10
+- id: dl08-q07
+  type: unique
+  titre: Lire le code d'une forêt aléatoire
+  enonce: Que fait ce code, et que te donne la dernière ligne ?
+  code: |
+    from sklearn.ensemble import RandomForestClassifier
+
+    rf = RandomForestClassifier(
+        n_estimators=500, random_state=0)
+    rf.fit(X_train, y_train)
+    y_pred = rf.predict(X_test)
+    print(accuracy_score(y_test, y_pred))  # 0.978
+    rf.feature_importances_
+  choix:
+  - texte: Il entraîne une forêt de 500 arbres, prédit sur le test, et feature_importances_ donne l'importance des variables.
+    juste: true
+    pourquoi: n_estimators fixe le nombre d'arbres. Sur Iris, le cours obtient 0,978 en test, et les importances montrent le poids des pétales.
+  - texte: Il entraîne 500 fois le même arbre sur le même échantillon, pour vérifier sa stabilité.
+    juste: false
+    pourquoi: Chaque arbre voit un échantillon bootstrap différent et des variables tirées à chaque nœud. C'est ce qui décorrèle les arbres.
+  - texte: feature_importances_ donne la probabilité prédite de chaque classe.
+    juste: false
+    pourquoi: Les probabilités viennent de predict_proba. feature_importances_ donne l'importance de chaque variable dans la forêt.
+  - texte: n_estimators=500 signifie que 500 variables sont tirées à chaque nœud.
+    juste: false
+    pourquoi: n_estimators fixe le nombre d'arbres de la forêt, ici 500 arbres. Les variables tirées à chaque nœud sont un autre réglage.
+  aRetenir: RandomForestClassifier combine bagging et variables tirées. feature_importances_ aide à interpréter un peu.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 13
+- id: dl08-q08
+  type: multiple
+  titre: Pourquoi la forêt aléatoire réduit la variance
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Chaque arbre est entraîné sur un échantillon bootstrap différent.
+    juste: true
+    pourquoi: C'est l'ingrédient bagging de la forêt aléatoire.
+  - texte: À chaque nœud, le split est choisi parmi p variables tirées au hasard, avec p plus petit que N.
+    juste: true
+    pourquoi: C'est l'ingrédient sélection d'attributs, souvent p proche de la racine carrée de N. Il décorrèle les arbres.
+  - texte: Les arbres sont entraînés en séquence, chacun corrige les erreurs du précédent.
+    juste: false
+    pourquoi: La séquence qui corrige les erreurs, c'est le boosting. La forêt entraîne ses arbres en parallèle, ils sont indépendants.
+  - texte: La prédiction finale agrège les B arbres par vote en classification ou par moyenne en régression.
+    juste: true
+    pourquoi: C'est la dernière étape de l'algorithme. Tu prédis avec les B arbres, puis tu agrèges leurs prédictions.
+  aRetenir: Forêt aléatoire égale bagging plus variables tirées à chaque nœud, pour des arbres décorrélés.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 12
+- id: dl08-q09
+  type: unique
+  titre: Des weak learners au strong learner
+  enonce: >-
+    Chaque classifieur a 60 % d'exactitude et se trompe indépendamment des autres. Tu
+    combines leurs votes. Quel résultat donne le calcul binomial du cours ?
+  choix:
+  - texte: Un vote de 11 modèles donne 75 %, un vote de 101 modèles donne 98 %.
+    juste: true
+    pourquoi: Ce sont les deux valeurs du cours. Des modèles à peine meilleurs que le hasard donnent un ensemble bien meilleur.
+  - texte: Le vote reste à 60 %, car moyenner des modèles à 60 % ne peut pas dépasser 60 %.
+    juste: false
+    pourquoi: La majorité de modèles indépendants à 60 % a raison bien plus souvent que 60 % du temps.
+  - texte: Un vote de 11 modèles donne 98 %, un vote de 101 modèles donne 75 %.
+    juste: false
+    pourquoi: C'est l'inverse. Plus tu ajoutes de modèles indépendants, plus le vote s'améliore.
+  - texte: Le vote donne 100 % dès 11 modèles, car les erreurs s'annulent toujours.
+    juste: false
+    pourquoi: Les erreurs ne s'annulent qu'en partie. Et en pratique les modèles sont corrélés, le gain réel est plus faible.
+  aRetenir: Weak learners combinés donnent un strong learner, si leurs erreurs sont assez indépendantes.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 6
+- id: dl08-q10
+  type: ordre
+  titre: AdaBoost pas à pas
+  enonce: Remets les étapes d'AdaBoost dans l'ordre.
+  etapes:
+  - Poids égaux 1/n pour toutes les observations
+  - Entraîner le modèle Mb sur l'échantillon pondéré
+  - Calculer son erreur pondérée
+  - Augmenter les poids des observations mal classées
+  - Prédiction finale par vote pondéré selon la qualité des modèles
+  aRetenir: AdaBoost repondère les observations mal classées, puis vote selon la qualité de chaque modèle.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 17
+- id: dl08-q11
+  type: unique
+  titre: Calculer une mise à jour de gradient boosting
+  enonce: >-
+    Ta prédiction actuelle vaut Fm-1(x) = 2,0. Le nouvel arbre donne hm(x) = 0,5 et le
+    learning_rate vaut η = 0,1. Que vaut la nouvelle prédiction Fm(x) ?
+  code: |
+    Fm(x) = Fm-1(x) + η · hm(x)
+  choix:
+  - texte: 2,05, car 2,0 + 0,1 fois 0,5 égale 2,05.
+    juste: true
+    pourquoi: Le nouvel arbre apprend les résidus et ne corrige qu'une part η de sa correction. Ici, 0,1 fois 0,5 égale 0,05.
+  - texte: 2,5, car 2,0 + 0,5 égale 2,5.
+    juste: false
+    pourquoi: Tu as oublié le learning_rate. La correction de l'arbre est multipliée par η avant d'être ajoutée.
+  - texte: 0,05, car 0,1 fois 0,5 égale 0,05.
+    juste: false
+    pourquoi: 0,05 est seulement la correction ajoutée. La nouvelle prédiction garde l'ancienne, 2,0, plus cette correction.
+  - texte: 2,0, car un learning_rate de 0,1 est trop petit pour changer la prédiction.
+    juste: false
+    pourquoi: Un petit learning_rate rend l'apprentissage plus lent, mais chaque arbre corrige quand même un peu. Il faudra plus d'estimateurs.
+  aRetenir: Gradient boosting égale ancienne prédiction plus learning_rate fois correction sur les résidus.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 19
+- id: dl08-q12
+  type: multiple
+  titre: Régler les hyperparamètres sans se tromper
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Tu choisis les hyperparamètres par validation croisée, jamais sur le jeu de test.
+    juste: true
+    pourquoi: Le cours cite GridSearchCV et RandomizedSearchCV. Régler sur le test fausse ton estimation de performance.
+  - texte: En boosting, augmenter n_estimators baisse le biais mais augmente le risque de sur-apprentissage.
+    juste: true
+    pourquoi: En bagging et en forêt, la variance baisse puis atteint un plateau. En boosting, trop d'estimateurs fait suivre le bruit.
+  - texte: Diminuer le learning_rate permet de réduire aussi le nombre d'estimateurs.
+    juste: false
+    pourquoi: C'est l'inverse. Plus le learning_rate est petit, plus il faut d'estimateurs, mais moins on sur-apprend.
+  - texte: oob_score=True donne une estimation de l'erreur sans jeu de validation, en bagging et en forêt.
+    juste: true
+    pourquoi: L'évaluation se fait sur les observations hors échantillon, celles jamais tirées dans le bootstrap.
+  aRetenir: Hyperparamètres réglés par validation croisée, jamais sur le test. Petit learning_rate, plus d'estimateurs.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 23
+cartes:
+- id: dl08-c01
+  recto: Biais ou variance, un modèle trop simple ?
+  verso: Biais élevé, sous-apprentissage. Le biais est l'erreur systématique, par exemple une régression linéaire.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 4
+- id: dl08-c02
+  recto: Quelles sont les trois étapes de l'apprentissage d'ensemble ?
+  verso: Construire plusieurs modèles variés, combiner leurs prédictions, décider avec l'hypothèse finale de l'ensemble.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 5
+- id: dl08-c03
+  recto: Qu'est-ce qu'un weak learner ?
+  verso: Un modèle qui fait à peine mieux que le hasard. Combinés, des weak learners peuvent donner un strong learner.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 6
+- id: dl08-c04
+  recto: Vote dur ou vote souple ?
+  verso: Vote dur, majorité des voix. Vote souple, moyenne des probabilités, il faut predict_proba.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 8
+- id: dl08-c05
+  recto: Bagging ou pasting ?
+  verso: Bagging, tirage avec remise. Pasting, même principe mais tirage sans remise.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 10
+- id: dl08-c06
+  recto: À quoi sert oob_score=True ?
+  verso: À évaluer le modèle sur les observations out-of-bag, environ 37 % jamais tirées, sans jeu de validation.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 10
+- id: dl08-c07
+  recto: Quels sont les deux ingrédients d'une forêt aléatoire ?
+  verso: Le bagging d'arbres et la sélection d'attributs, p variables tirées au hasard à chaque nœud.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 12
+- id: dl08-c08
+  recto: Que donne feature_importances_ sur Iris ?
+  verso: L'importance des variables. Longueur du pétale 40 %, largeur du pétale 46 %, sépales seulement 13 %.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 13
+- id: dl08-c09
+  recto: Arbre seul, bagging, forêt sur les deux lunes bruitées ?
+  verso: Arbre seul 85,9 % en test, frontière très découpée. Bagging et forêt aléatoire 89,9 %, frontière lissée.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 14
+- id: dl08-c10
+  recto: Bagging ou boosting, parallèle ou séquence ?
+  verso: Bagging, modèles indépendants en parallèle contre la variance. Boosting, modèles dépendants en séquence contre le biais.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 16
+- id: dl08-c11
+  recto: Que fait AdaBoost des observations mal classées ?
+  verso: Il augmente leur poids. Le modèle suivant, entraîné sur l'échantillon pondéré, doit les corriger.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 17
+- id: dl08-c12
+  recto: Qu'apprend chaque arbre en gradient boosting ?
+  verso: Les résidus, la valeur réelle moins la prédiction actuelle. Mise à jour avec le learning_rate η.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 19
+- id: dl08-c13
+  recto: Petit learning_rate, quel effet ?
+  verso: Apprentissage plus lent, il faut plus d'estimateurs, mais moins de sur-apprentissage.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 20
+- id: dl08-c14
+  recto: Comment combine-t-on un ensemble en régression, et que vaut l'exemple diabetes ?
+  verso: Par moyenne des prédictions. Arbre seul R² -0,14, ensembles autour de 0,42 à 0,43, régression linéaire 0,49.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 24
+- id: dl08-c15
+  recto: Quels sont les points de vigilance avec un ensemble ?
+  verso: Régler par validation croisée jamais sur le test, surveiller le sur-apprentissage du boosting, accepter le coût et la moindre interprétabilité, éviter la fuite avec un Pipeline.
+  source:
+    fichier: Chapitre8_Apprentissage_densemble.pdf
+    page: 26
