@@ -1,0 +1,195 @@
+id: ssi03
+titre: 'Partage de secret, certificats et authentification des personnes'
+source:
+  fichier: SSI_1_Concepts.pdf
+resume: >-
+  Tu partages un secret à seuil avec Shamir, tu notaries une action avec un tiers de confiance, tu fais confiance à une clef publique grâce aux certificats et à la révocation, puis tu authentifies une personne par ce qu'elle connaît, détient ou est.
+sections:
+- id: ssi03-s01
+  titre: Partage de secret à seuil, protocole de Shamir
+  pages: '104-105'
+  texte: |-
+    Certaines opérations sont assez sensibles pour engager la responsabilité de plusieurs personnes. Tu peux vérifier l'identité de plusieurs usagers en même temps, ou raffiner selon le grade, par exemple le responsable financier seul, ou trois chefs de service, pour ouvrir un coffre.
+
+    Le problème du partage de secret est le suivant : diviser une clef d'accès, valeur numérique V, en parts, de telle façon qu'un groupe de t+1 porteurs peut reconstituer la clef, alors qu'un groupe de t porteurs ne le peut pas. Les porteurs doivent pouvoir reconstituer V dans le système d'autorisation sans jamais connaître V.
+
+    Dans le protocole de Shamir, V est une valeur numérique entière. Tu génères au hasard t valeurs entières a1 à at, et tu leur associes un polynôme dont le terme constant est V : P(x) = at x^t + ... + a1 x + V. Une part du secret est un couple (xi, P(xi)), avec xi non nul, et les parts sont générées par des xi différents.
+
+    Pour éviter qu'un groupe de porteurs complète sa connaissance par essais et erreurs, tu choisis un entier premier N grand et tu fais les calculs en arithmétique modulo N. Pour retrouver le secret, tu résous un système de t+1 équations, les parts, pour t+1 valeurs inconnues, a1 à at et V.
+
+    **Exemple.** Si t vaut 2, il faut 3 parts pour retrouver V. Avec 2 parts seulement, tu as 2 équations pour 3 inconnues, donc V reste indéterminé.
+
+    **Piège.** Le seuil est t+1, pas t. Et une part n'est pas un morceau de V, c'est un point du polynôme, le couple (xi, P(xi)).
+  verifier:
+    question: Avec t égal à 2, combien de parts faut-il pour reconstituer V, et pourquoi 2 parts ne suffisent-elles pas ?
+    reponse: Il faut t+1, donc 3 parts. Avec 2 parts, tu as 2 équations pour 3 inconnues, a1, a2 et V.
+- id: ssi03-s02
+  titre: Notarisation par un système asymétrique
+  pages: '106-110'
+  texte: |-
+    Le but de la notarisation est la non-répudiation d'une action, par exemple une commande, entre A et B. Le moyen est un tiers de confiance, le notaire N. Chacun connaît les clefs publiques des autres et sa propre paire de clefs.
+
+    A souhaite envoyer le message M à B de façon notarisée. Il envoie au notaire la transaction {A, B, M} signée avec sa clef secrète. Le notaire peut la vérifier puisqu'il connaît la clef publique de A. Il date la transaction, T, et la journalise en enregistrant A, B, M et T. La transaction ne pourra ensuite pas être reniée par A.
+
+    Le notaire signe ensuite la transaction datée avec sa clef secrète personnelle et renvoie ce message signé à A, qui le conserve comme preuve de la notarisation effectuée. A envoie alors à B la transaction signée par le notaire, sans avoir pu la modifier entre-temps. B enregistre ce message comme preuve de la requête de A, même s'il ne peut pas encore l'interpréter.
+
+    Pour connaître M, B demande au notaire le déchiffrement. Le notaire envoie à B la transaction chiffrée avec la clef publique de B, donc seul B peut la lire, ce qui donne la confidentialité et l'intégrité. Pour terminer complètement le protocole, le notaire doit disposer d'une preuve de remise à B, un acquittement signé par B qu'il enregistre.
+
+    **Exemple.** Tu gardes le message signé par le notaire comme preuve datée de ta commande, et B garde le même message comme preuve de ta requête.
+
+    **Piège.** Le notaire n'est pas un simple relais. Il date, journalise, signe, et c'est cette trace qui empêche A de renier la transaction.
+  verifier:
+    question: Quel est le but de la notarisation, et que fait le notaire quand il reçoit la transaction de A ?
+    reponse: Le but est la non-répudiation. Le notaire date la transaction, la journalise avec A, B, M et T, puis la signe avec sa clef secrète.
+- id: ssi03-s03
+  titre: Autorités de certification et confiance dans la clef publique
+  pages: '112-115'
+  texte: |-
+    En cryptage asymétrique, tout repose sur la confiance dans la provenance de la clef publique. Dans une attaque de type Man-In-The-Middle, celui qui veut écouter les messages de ton correspondant te remet une fausse clef publique pour cette personne. Le support note que SSH ne gère pas les certificats.
+
+    La solution est qu'une autorité signe les clefs publiques. Cette autorité s'appelle l'autorité de certification, Certificate Authority ou CA, en français AC. La norme de représentation des certificats est X.509, et la norme de protocole d'accès citée est LDAP.
+
+    L'AC chiffre avec sa clef privée une empreinte qui contient l'identité du titulaire, personne, serveur ou application, c'est le Distinguished Name of Subject, sa clef publique, et les informations relatives à l'usage de cette clef, période de validité, type des opérations possibles. L'ensemble est appelé certificat X.509, selon la norme ITU-T X.509 version 3 de 1996, RFC 2459.
+
+    Le rôle de l'AC est de vérifier les demandes de certificats, Certificate Signing Request, de générer les certificats et de les publier, et de générer les listes de certificats révoqués, Certificate Revocation List. Par l'intermédiaire d'une autorité d'enregistrement, elle vérifie l'identité des demandeurs et les éléments de la demande, et recueille et vérifie les demandes de révocation.
+
+    Pour contrôler un certificat, toute entité du schéma à clef publique doit détenir la clef publique de l'AC. À chaque accès, tu vérifies que la signature est valide, que la date courante est dans la période de validité, et la clef publique du certificat en vérifiant la signature apposée à l'aide de la clef publique de l'AC. Pour éviter les rejeux de certificats invalidés, le serveur d'annuaire doit s'authentifier, ou dater et signer sa réponse, ou transmettre périodiquement des listes de révocation datées et signées.
+
+    **Exemple.** Tu ne fais confiance qu'aux clefs signées par une AC dont tu détiens déjà la clef publique.
+
+    **Piège.** Il existe des certificats auto-signés, sans CA officiel. La signature seule ne suffit pas si tu ne connais pas l'émetteur.
+  verifier:
+    question: Pourquoi une clef publique reçue directement ne suffit-elle pas, et quelle est la solution du support ?
+    reponse: Un intermédiaire peut te remettre une fausse clef publique, attaque Man-In-The-Middle. La solution est de faire signer les clefs publiques par une autorité de certification.
+- id: ssi03-s04
+  titre: Structure et utilisation des certificats
+  pages: '116-119'
+  texte: |-
+    Un certificat est composé de deux éléments, des informations sur l'entité propriétaire du certificat et des informations sur l'entité émettrice, l'annuaire ou l'autorité de certification. Côté propriétaire, tu trouves le nom, la clef publique de l'entité à identifier et des informations supplémentaires. Côté émetteur, tu trouves la date de validité du certificat, le but de la clef, l'empreinte du certificat faite par l'annuaire, le nom de l'entité émettrice et des informations sur les algorithmes utilisés.
+
+    La structure regroupe donc la clef publique de l'entité, les informations sur l'entité, nom et pays, la période de validité, les attributs du certificat, les systèmes de chiffrement utilisés, les informations sur l'AC, nom et KeyId, et la signature du certificat par l'AC. Le certificat établit un lien fort entre le nom, DN, de son titulaire et sa clé publique, ce qui donne une authentification forte.
+
+    L'exemple de certificat X.509 du support montre cette structure en pratique, version, numéro de série, algorithme de signature, émetteur, période de validité avec dates de début et de fin, sujet, informations sur la clef publique du sujet, algorithme et clef, puis extensions X.509 version 3, contraintes de base, usage de la clef, usage étendu, identifiants de clef du sujet et de l'autorité, nom alternatif du sujet et point de distribution de la liste de révocation, et enfin la signature.
+
+    Les protocoles cités sont TLS/SSL, S/MIME, VPN et Java. Les usages cités sont l'horodatage, la signature, le e-commerce, le e-vote et la e-administration. Côté juridique, le support cite la validité de l'écrit électronique, la reconnaissance juridique de la signature électronique, l'obligation de dématérialisation des procédures et la e-administration, par exemple la déclaration d'impôts, dans un cadre défini par la loi du 13 mars 2000 et les décrets et arrêté de 2001 et 2002 cités dans le support.
+
+    **Exemple.** Quand tu lis un certificat, cherche d'abord qui est le sujet, quelle est sa clef publique, qui a émis le certificat, jusqu'à quand il est valide, et quelle signature le protège.
+
+    **Piège.** Ne confonds pas le sujet et l'émetteur. Le sujet est le titulaire de la clef publique, l'émetteur est l'AC qui signe.
+  verifier:
+    question: Quel lien fort le certificat établit-il, et entre quoi et quoi ?
+    reponse: Il établit un lien fort entre le nom, DN, du titulaire et sa clé publique, ce qui donne une authentification forte.
+- id: ssi03-s05
+  titre: Création de certificat et révocation, CRL
+  pages: '120-122'
+  texte: |-
+    Dans la création avec annuaire public, Alice obtient d'abord le certificat de l'AC, génère sa paire de clefs publique et privée, génère un certificat avec son nom, sa clef publique et la date, le stocke de façon sûre chiffré avec un mot de passe, puis envoie sa demande de création à l'AC. L'AC déchiffre la demande, fait un contrôle externe de l'identité d'Alice, met à jour l'annuaire de certificats et renvoie le certificat signé, qui contient le nom, la clef publique, la date et l'empreinte signée par l'AC.
+
+    Dans la création avec annuaire privé, Alice envoie sa demande à l'AC, qui fait le contrôle externe de son identité, génère la paire de clefs et le certificat, puis transmet le certificat et le mot de passe par voie confidentielle, par fichier, disquette ou carte à puce, et met à jour l'annuaire. La différence porte donc sur qui génère les clefs et comment le secret est transmis.
+
+    La révocation répond au cas où un certificat ne doit plus être accepté. CRL signifie Certificate Revocation List. Les CRL sont la liste des certificats révoqués, liste signée par la CA, similaire à l'opposition d'une carte bancaire ou d'un chèque en cas de vol. Le support note qu'il n'y a pas encore de CRL incrémentale, que le certificat contient une URL du fichier de CRL, et que la révocation est une limite théorique au modèle des PKI.
+
+    Les navigateurs doivent vérifier par eux-mêmes les CRL, mais c'est mal implémenté et donc souvent non vérifié.
+
+    **Exemple.** Un certificat encore dans sa période de validité mais présent dans la CRL signée par la CA ne doit plus être accepté.
+
+    **Piège.** Vérifier la signature et la date ne suffit pas. Sans contrôle de la révocation, tu peux accepter un certificat invalidé rejoué.
+  verifier:
+    question: Qu'est-ce qu'une CRL, qui la signe, et à quoi le support la compare-t-il ?
+    reponse: C'est la liste des certificats révoqués, signée par la CA, similaire à l'opposition d'une carte bancaire ou d'un chèque en cas de vol.
+- id: ssi03-s06
+  titre: Authentification et contrôle d'accès
+  pages: '124-126'
+  texte: |-
+    Le contrôle d'accès est la base des mécanismes informatiques. Il permet de spécifier la politique dans le domaine de l'informatique et définit la façon dont le système contrôle ces droits. En théorie, il devrait encapsuler toutes les autres techniques informatiques, mais pour l'instant ce n'est pas le cas.
+
+    Le principe du moindre privilège dit qu'un objet ne doit disposer que des droits strictement nécessaires pour réaliser les tâches qui lui sont dévolues. Avec une politique obligatoire, la politique doit le moins possible dépendre des utilisateurs en tant que personnes, mais reposer sur les rôles de la politique de sécurité du système d'information.
+
+    L'authentification est la vérification de l'identité d'une entité. C'est l'une des mesures les plus importantes de la sécurité, car il est impossible d'assurer la confidentialité, l'intégrité, la non-répudiation et l'auditabilité sans la garantie de l'identité de l'entité qui soumet une requête.
+
+    L'authentification peut être assurée en continu, ou ponctuelle, par exemple à l'ouverture d'un objet ou en début de session. En continu, elle est coûteuse et contraignante. Ponctuelle, elle est plus faible, une personne peut quitter son poste en le laissant ouvert, d'où la déconnexion automatique et l'authentification périodique, et une entité informatique peut être corrompue, avec une substitution possible, surtout en réseau, d'où la nécessité de protocoles de sécurité.
+
+    L'authentification des personnes se fait par trois méthodes, ce que connaît l'utilisateur, le secret, par exemple un mot de passe, ce que détient l'utilisateur, la possession, par exemple une carte ou une clef, et ce qu'est l'utilisateur, l'être, par méthode biométrique.
+
+    **Exemple.** Tu t'authentifies en début de session, c'est ponctuel. Si tu quittes ton poste ouvert, quelqu'un d'autre peut agir sous ton identité.
+
+    **Piège.** Authentifier ne suffit pas à tout régler. Il faut aussi le contrôle d'accès et le moindre privilège pour limiter les droits après l'identification.
+  verifier:
+    question: Quelles sont les trois méthodes d'authentification des personnes ?
+    reponse: Ce que connaît l'utilisateur, le secret, ce que détient l'utilisateur, la possession, et ce qu'est l'utilisateur, l'être, par biométrie.
+- id: ssi03-s07
+  titre: Mot de passe et hachage
+  pages: '127-128'
+  texte: |-
+    L'authentification par connaissance, mot de passe ou code confidentiel, est la technique la plus simple et la plus répandue. Ses problèmes sont bien connus. Si le mot de passe est simple, il peut être trouvé par une attaque par dictionnaire. S'il est compliqué, l'utilisateur le note pour s'en souvenir. La frappe du mot de passe peut être publique. Et les mots de passe doivent être stockés, ce qui est un point sensible.
+
+    Les parades citées sont de ne jamais utiliser ton login, ton nom, le nom de ton chien, ton numéro de téléphone ou un mot d'un dictionnaire, d'utiliser chiffres et lettres avec des caractères spéciaux, au moins 6 à 7 caractères selon le support, avec un moyen mnémotechnique, d'obliger l'usager à changer régulièrement de mot de passe, de surveiller les tentatives d'accès illicite par comptage et de les afficher, et de prévenir l'usager des connexions précédentes en affichant la date et l'heure du dernier accès.
+
+    On ne stocke pas les mots de passe en clair. Tu utilises une fonction de hachage H à sens unique, en utilisant la difficulté des collisions faible et forte. Le système stocke H(password), et il est impossible de revenir au mot de passe car la fonction est à sens unique. À l'authentification, l'utilisateur saisit son mot de passe p, le système calcule H(p) et compare H(password) et H(p).
+
+    Trouver un autre p prime tel que H(password) égale H(p prime) doit être calculatoirement difficile, et la combinatoire importante rend l'attaque par force brute difficile. L'altération par un paramètre, le SALT, le sel, introduit des différences entre les entités pour éviter le pré-calcul de mots de passe simples, le dictionnaire de hachés. Le support note qu'habituellement 5 à 15 pour cent des mots de passe sont devinables, parfois jusqu'à 30 pour cent suivant les personnes.
+
+    **Exemple.** Deux utilisateurs avec le même mot de passe mais des sels différents n'auront pas la même empreinte stockée, donc un dictionnaire de hachés pré-calculé ne se réutilise pas tel quel.
+
+    **Piège.** Le système ne déchiffre pas l'empreinte pour retrouver le mot de passe. Il recalcule H(p) sur la saisie et compare les empreintes.
+  verifier:
+    question: Que stocke le système à la place du mot de passe en clair, et comment vérifie-t-il une saisie ?
+    reponse: Il stocke H(password). À la saisie de p, il calcule H(p) et compare les deux empreintes.
+- id: ssi03-s08
+  titre: Objet et biométrie, principes et erreurs
+  pages: '129-132'
+  texte: |-
+    L'authentification par objet repose sur un secret matérialisé physiquement, la clé traditionnelle, une carte magnétique, à code-barres ou à puce, un stick USB, ou un porte-clefs générateur de clef temporaire. C'est une technique simple et répandue. Ses problèmes sont la perte ou le vol du support, la duplication, plus ou moins facile mais toujours possible, et le fait qu'elle nécessite souvent l'intervention humaine.
+
+    L'authentification par l'utilisateur lui-même repose sur les méthodes biométriques, une solution en rapide développement, qui peut être très efficace, souvent onéreuse, et parfois difficile à accepter par l'utilisateur. Il faut des études approfondies sur la variabilité du caractère utilisé, à l'intérieur du groupe des usagers autorisés ou dans une population quelconque.
+
+    Les incertitudes viennent de la variabilité intra-individuelle au cours du temps, stabilité et résistance, et de la variabilité inter-individuelle, différence entre individus, pouvoir discriminant. Cela conduit à deux types d'erreurs, le rejet à tort d'un individu autorisé, False No-Match Rate, et l'acceptation à tort d'une personne non autorisée, False Match Rate.
+
+    D'autres problèmes sont soulevés. Les éléments biométriques ne sont pas secrets et peuvent se voler, avec des limites entre identification et authentification. Ils ne peuvent être révoqués ni régénérés, un individu change rarement de manière radicale mais il évolue. Il y a un effet de bord, la violation de la vie privée, la coercition des porteurs biométriques, et un élément biométrique peut être corrompu ou contaminé.
+
+    Les critères de caractérisation sont l'acceptation, les personnes acceptent-elles facilement de présenter cet élément, la permanence, varie-t-il beaucoup au cours du temps, l'universalité, toutes les personnes le possèdent-elles, la quantifiabilité, est-il aisément quantifiable et accessible, l'unicité, plusieurs personnes peuvent-elles être confondues, l'efficacité, est-il facile, rapide et peu coûteux à collecter et bon discriminant, et l'incorruptibilité, est-il falsifiable, copiable ou corruptible.
+
+    **Exemple.** Rejeter à tort un usager autorisé et accepter à tort un inconnu sont deux erreurs opposées, tu dois regarder les deux taux.
+
+    **Piège.** Un élément biométrique n'est ni secret ni révocable comme un mot de passe. Tu ne peux pas le régénérer s'il est compromis.
+  verifier:
+    question: Quelles sont les deux erreurs possibles en biométrie ?
+    reponse: Le rejet à tort d'un individu autorisé, False No-Match Rate, et l'acceptation à tort d'une personne non autorisée, False Match Rate.
+- id: ssi03-s09
+  titre: Techniques biométriques
+  pages: '133-151'
+  texte: |-
+    Le support cite l'empreinte digitale, la vascularisation de la rétine, l'iris, la voix, la géométrie de la main et du visage, la dynamique de la signature, la dynamique de la frappe clavier, l'empreinte génétique et la thermographie faciale.
+
+    La reconnaissance de voix analyse le comportement, par un code, dépendance au texte, ou par le timbre, indépendance au texte. Elle est facile à gérer et bien acceptée, mais le vol est aisé, elle est sensible aux bruits parasites de l'environnement, avec une importance des erreurs, une faible qualité et une grande variabilité. Son unicité, sa durabilité, son efficacité et son incorruptibilité sont faibles selon le tableau du support.
+
+    La reconnaissance de l'iris porte sur la géométrie de l'iris, anneau de l'œil entre la pupille et le blanc de l'œil, stable à partir de 2 ans, avec une grande quantité d'informations distinctives. Elle reconnaît les vrais jumeaux, permet la reconnaissance à distance, avec très peu de possibilités de modification ou de contrefaçon et la détection des lentilles. Ses problèmes sont le coût élevé et l'accueil du public. Unicité, durabilité, efficacité et incorruptibilité sont hautes, acceptation basse.
+
+    La reconnaissance rétinienne porte sur les vaisseaux sanguins du fond de l'œil, avec peu de facteurs de variation et de très bons taux de réussite, utilisée dans les prisons selon le support. Elle est très chère, intrusive donc peu populaire, et devient moins efficace avec le temps et l'âge. La reconnaissance faciale, géométrie faciale basée sur les distances entre yeux, bouche, nez, sourcils et lèvres, est la plus courante, facile à gérer et à distance, utile pour l'analyse de foule mais de faible qualité et facilement corruptible, perturbée par l'environnement, incapable d'identifier les vrais jumeaux, sensible aux maladies, accidents, lunettes, piercing, maquillage, masque et perruques.
+
+    La thermographie étudie le spectre électromagnétique infrarouge, cartographie de la chaleur du visage et des vaisseaux sanguins, unique à chaque individu et non modifiable, avec un bon taux de reconnaissance, non intrusive, sans contact et sans besoin de lumière, et elle reconnaît les vrais jumeaux. Elle reste expérimentale et sensible à l'état d'esprit, par exemple la colère. La géométrie de la main étudie la forme de la main, longueur et largeur des doigts, assez courante, simple et peu coûteuse, peu affectée par les problèmes de peau, mais peu discriminatoire, avec une variabilité intra importante, un gros capteur, et elle peut être combinée à la lecture des empreintes.
+
+    L'étude des comportements porte sur les habitudes de connexion, adresse IP, outils habituels, temps et horaires, nombre d'actions et pages visitées, et sur les saisies, vitesse de frappe, remplissage des formulaires, orthographe et niveau de langue. Elle est présentée comme agnostique, sans besoin de connaître l'identité pour authentifier, mais avec des incertitudes, une imprécision et la nécessité d'une collecte importante de données.
+
+    **Exemple.** L'iris et la thermographie reconnaissent les vrais jumeaux selon le support, alors que la reconnaissance faciale ne le peut pas.
+
+    **Piège.** Aucune technique n'est bonne sur tous les critères. Compare toujours unicité, permanence, acceptation et incorruptibilité avant de choisir.
+  verifier:
+    question: Cite une technique qui reconnaît les vrais jumeaux et une qui ne le peut pas, selon le support.
+    reponse: L'iris, et aussi la thermographie, reconnaissent les vrais jumeaux. La reconnaissance faciale ne peut pas les identifier.
+- id: ssi03-s10
+  titre: Multimétrique et authentification bi-factuelle
+  pages: '152-153'
+  texte: |-
+    Les biométriques seules sont insuffisantes. L'authentification multimétrique combine différentes techniques, des biométriques, par exemple la reconnaissance par empreinte digitale, et des méthodes traditionnelles, par exemple mot de passe ou Smart Cards avec des informations.
+
+    Le support lui attribue un fort taux de réussite en authentification, une grande résistance car elle nécessite le cassage des n méthodes, et un coût raisonnable.
+
+    L'authentification bi-factuelle, comme la multimétrique, combine deux méthodes, quelque chose que vous connaissez, le secret, par exemple un mot de passe, et quelque chose que vous avez, l'appareil. L'appareil stocke ou fait tourner un algorithme de génération de clefs uniques configuré pour l'utilisateur. Le support note que la plupart des systèmes dits OPT dans le support utilisent la double identification.
+
+    **Exemple.** Tu saisis ton mot de passe, ce que tu connais, et ton appareil génère une clef unique, ce que tu as. Les deux ensemble authentifient.
+
+    **Piège.** Deux mots de passe ne font pas du bi-factuel. Il faut deux méthodes de nature différente, connaissance et possession dans l'exemple du support.
+  verifier:
+    question: Quelles deux méthodes combine l'authentification bi-factuelle du support ?
+    reponse: Quelque chose que vous connaissez, un secret comme un mot de passe, et quelque chose que vous avez, un appareil qui génère des clefs uniques.
