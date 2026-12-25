@@ -23,8 +23,23 @@ Objectif : un schéma clair pour les notions difficiles, affiché dans le cours.
 - Trait plein : le chemin principal. Pointillés : archivage ou chemin secondaire.
 - Aucune flèche ne traverse un texte ou un bloc. Aucun texte ne dépasse de son cadre.
 - Couleurs de zones : ambre `#c98a12`, vert `#2f9a63`, bleu `#3f9bd8`, violet `#9478d6`, orange `#bd3d18`. Encre `#0f3442`. Pas de dégradé, pas d'ombre, pas d'emoji.
-- Pas de logo de marque : écris le nom. Le sens ne doit jamais dépendre de la couleur seule.
+- **Mets le logo de chaque outil**, à gauche ou au-dessus de son nom, environ 36 à 48 de côté. Le nom reste toujours écrit. Voir la partie Logos.
+- Le sens ne doit jamais dépendre de la couleur seule.
 - Français simple. Garde les mots du professeur.
+
+## Logos
+
+Ne dessine jamais un logo toi-même, il serait faux. Écris seulement son emplacement :
+
+```svg
+<path data-logo="apachekafka" transform="translate(56 336) scale(1.6)"/>
+```
+
+Puis lance `npm run logos` : le tracé officiel et la couleur viennent de la bibliothèque [Simple Icons](https://simpleicons.org). Un logo mesure 24 × 24 avant `scale`. Sans accès au dépôt, laisse la balise vide : l'IA 1 lance la commande.
+
+Noms utiles : `apachekafka`, `apachespark`, `apacheflink`, `apachehadoop`, `apacheparquet`, `snowflake`, `databricks`, `mongodb`, `postgresql`, `sqlite`, `neo4j`, `minio`, `docker`, `python`, `r`, `rstudioide`, `tidyverse`, `pandas`, `numpy`, `scikitlearn`, `tensorflow`, `keras`, `plotly`, `streamlit`, `opencv`, `ffmpeg`, `ultralytics`, `jupyter`, `huggingface`, `langchain`, `openssl`, `gradle`, `junit5`, `git`.
+
+Pièges : `delta` est une compagnie aérienne, pas Delta Lake. `yolo` n'est pas YOLO, prends `ultralytics`. Delta Lake, SeaweedFS, Iceberg et ggplot2 n'ont pas de logo dans cette bibliothèque : écris leur nom seul.
 
 ## Exactitude
 
