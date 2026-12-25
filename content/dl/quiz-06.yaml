@@ -1,0 +1,383 @@
+id: quiz-dl-06
+titre: 'Chapitre 6 : données déséquilibrées (balancing)'
+source:
+  fichier: Chapitre6_Balancing.pdf
+questions:
+- id: dl06-q01
+  type: unique
+  titre: Le modèle paresseux en chiffres
+  enonce: >-
+    Tu as 1 000 patients, 990 sains et 10 malades. Ton modèle prédit toujours « sain ».
+    Quel couple accuracy et rappel obtiens-tu ?
+  choix:
+  - texte: Accuracy 99 %, rappel 0 %.
+    juste: true
+    pourquoi: Il a raison sur les 990 sains, soit 990 / 1000, mais il ne détecte aucun des 10 malades.
+  - texte: Accuracy 99 %, rappel 99 %.
+    juste: false
+    pourquoi: Le rappel porte sur les malades réels détectés. Il n'en détecte aucun, donc 0 %.
+  - texte: Accuracy 50 %, rappel 0 %.
+    juste: false
+    pourquoi: Prédire toujours la classe majoritaire donne ici 990 bonnes réponses sur 1000, pas la moitié.
+  - texte: Accuracy 95 %, rappel 90 %.
+    juste: false
+    pourquoi: C'est le modèle utile de l'exemple du cours, qui détecte 9 malades sur 10, pas le modèle paresseux.
+  aRetenir: Une accuracy élevée peut cacher un rappel nul. Ne juge jamais un modèle déséquilibré sur la seule accuracy.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 4
+- id: dl06-q02
+  type: associer
+  titre: Tomek, ENN ou NearMiss
+  enonce: Associe chaque principe à sa méthode de sélection.
+  options:
+  - Tomek Links
+  - Edited Nearest Neighbours (ENN)
+  - NearMiss
+  - RandomOverSampler
+  paires:
+  - gauche: Supprime le majoritaire d'une paire de plus proches voisins de classes opposées
+    droite: Tomek Links
+  - gauche: Supprime un exemple si la majorité de ses k voisins sont d'une autre classe
+    droite: Edited Nearest Neighbours (ENN)
+  - gauche: Garde les majoritaires les plus proches des exemples minoritaires
+    droite: NearMiss
+  aRetenir: Tomek nettoie la frontière, ENN élimine le bruit, NearMiss choisit les majoritaires proches des minoritaires.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 8
+- id: dl06-q03
+  type: unique
+  titre: Lire un resampling aléatoire
+  enonce: Que fait ce code, et sur quelles données ?
+  code: |-
+    from imblearn.under_sampling import RandomUnderSampler
+    from imblearn.over_sampling import RandomOverSampler
+
+    us = RandomUnderSampler(random_state=1)
+    x_us, y_us = us.fit_resample(x_train, y_train)
+
+    os = RandomOverSampler(random_state=1)
+    x_os, y_os = os.fit_resample(x_train, y_train)
+  choix:
+  - texte: Il rééquilibre le jeu d'entraînement, une fois en supprimant des majoritaires, une fois en dupliquant des minoritaires.
+    juste: true
+    pourquoi: fit_resample est appelé sur x_train, y_train dans les deux cas, après le split.
+  - texte: Il rééquilibre tout le dataset, test compris, avant le split.
+    juste: false
+    pourquoi: Le code ne touche que x_train et y_train. Resampler avant le split créerait du data leakage.
+  - texte: Il crée des points synthétiques par interpolation entre voisins minoritaires.
+    juste: false
+    pourquoi: C'est SMOTE qui interpole. Ici, on supprime ou on duplique aléatoirement.
+  - texte: Il entraîne deux classificateurs, us et os, sur les données rééquilibrées.
+    juste: false
+    pourquoi: Ce sont des échantillonneurs, pas des classificateurs. Ils renvoient des données rééquilibrées.
+  aRetenir: RandomUnderSampler supprime des majoritaires, RandomOverSampler duplique des minoritaires, toujours sur le train seulement.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 7
+- id: dl06-q04
+  type: ordre
+  titre: Les étapes de SMOTE
+  enonce: Remets les étapes de génération d'un point SMOTE dans l'ordre du cours.
+  etapes:
+  - Choisir un exemple minoritaire x_i
+  - Trouver ses k plus proches voisins minoritaires
+  - Choisir aléatoirement un voisin x_zi parmi eux
+  - Générer un point sur le segment [x_i, x_zi] avec lambda tiré aléatoirement
+  aRetenir: SMOTE interpole entre un minoritaire et un de ses voisins minoritaires, selon x_new = x_i + lambda (x_zi - x_i).
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 10
+- id: dl06-q05
+  type: unique
+  titre: Calculer un point SMOTE
+  enonce: >-
+    Sur une dimension, ton exemple minoritaire vaut x_i = 4 et le voisin choisi vaut
+    x_zi = 10. Lambda est tiré à 0,5. Que vaut le point synthétique x_new ?
+  code: |-
+    # x_new = x_i + lambda * (x_zi - x_i)
+    x_i, x_zi, lam = 4, 10, 0.5
+  choix:
+  - texte: '7'
+    juste: true
+    pourquoi: 4 + 0,5 fois (10 - 4) donne 4 + 3, soit 7, au milieu du segment.
+  - texte: '5'
+    juste: false
+    pourquoi: Tu as ajouté lambda sans multiplier l'écart entre les deux points, qui vaut 6.
+  - texte: '14'
+    juste: false
+    pourquoi: Tu as additionné x_i et x_zi. Le point doit rester sur le segment, entre 4 et 10.
+  - texte: '10'
+    juste: false
+    pourquoi: Ce serait lambda égal à 1, le point confondu avec le voisin. Ici lambda vaut 0,5.
+  aRetenir: Avec lambda dans [0, 1], x_new reste sur le segment entre x_i et x_zi.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 10
+- id: dl06-q06
+  type: multiple
+  titre: Choisir une variante de SMOTE
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Borderline-SMOTE ne génère des points qu'à partir des minoritaires proches de la frontière.
+    juste: true
+    pourquoi: Il cible les zones utiles pour la séparation et réduit le bruit.
+  - texte: ADASYN génère plus de points là où la classe minoritaire est la plus difficile à apprendre.
+    juste: true
+    pourquoi: Il s'adapte à la difficulté locale, là où les voisins majoritaires sont denses.
+  - texte: SMOTE-Tomek et SMOTE-ENN combinent SMOTE avec un nettoyage des points ambigus.
+    juste: true
+    pourquoi: Le nettoyage par Tomek Links ou ENN rend la frontière de décision plus nette.
+  - texte: SMOTE classique ne peut jamais introduire de bruit.
+    juste: false
+    pourquoi: À partir de points isolés ou aberrants en région majoritaire, ses points pont traversent la frontière.
+  aRetenir: SMOTE pour le cas général, Borderline pour la frontière, ADASYN pour la difficulté locale, SMOTE-Tomek ou SMOTE-ENN pour nettoyer.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 14
+- id: dl06-q07
+  type: unique
+  titre: SMOTE ou Borderline-SMOTE en code
+  enonce: Que produisent ces deux appels, et quelle limite du cours dois-tu surveiller ?
+  code: |-
+    from imblearn.over_sampling import SMOTE, BorderlineSMOTE
+
+    sm = SMOTE(random_state=1)
+    x_sm, y_sm = sm.fit_resample(x_train, y_train)
+
+    bl = BorderlineSMOTE(random_state=1)
+    x_bsm, y_bsm = bl.fit_resample(x_train, y_train)
+  choix:
+  - texte: Deux jeux d'entraînement rééquilibrés par points synthétiques, le second concentré près de la frontière, avec un coût possible sur gros volumes ou grande dimension.
+    juste: true
+    pourquoi: C'est exactement l'avertissement du cours sur SMOTE et Borderline-SMOTE.
+  - texte: Deux modèles entraînés, prêts à prédire sur le test.
+    juste: false
+    pourquoi: fit_resample renvoie des données rééquilibrées, pas un classificateur entraîné.
+  - texte: Deux copies du test rééquilibré, pour évaluer sans biais.
+    juste: false
+    pourquoi: Le resampling ne concerne que le train. Le test ne doit jamais être resamplé.
+  - texte: Deux suppressions aléatoires de la classe majoritaire.
+    juste: false
+    pourquoi: SMOTE et Borderline-SMOTE ajoutent des points synthétiques minoritaires, ils ne suppriment rien.
+  aRetenir: fit_resample sur le train seulement, et attention au coût de SMOTE sur gros volumes ou en grande dimension.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 15
+- id: dl06-q08
+  type: associer
+  titre: La matrice de coûts
+  enonce: Associe chaque coût à sa signification.
+  options:
+  - C_FP
+  - C_FN
+  - C_TP et C_TN
+  - Unbalance ratio
+  paires:
+  - gauche: Coût de classifier à tort un exemple négatif comme positif
+    droite: C_FP
+  - gauche: Coût de classifier à tort un exemple positif comme négatif
+    droite: C_FN
+  - gauche: Prédictions correctes, généralement de coût 0
+    droite: C_TP et C_TN
+  aRetenir: Le cost-sensitive learning pénalise chaque erreur selon sa gravité, au lieu de seulement compter les erreurs.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 17
+- id: dl06-q09
+  type: unique
+  titre: Lire un class_weight personnalisé
+  enonce: Que règle ce code, et les données sont-elles modifiées ?
+  code: |-
+    from sklearn.svm import SVC
+
+    class_weights_dict = {0: 1, 1: 10}
+    model = SVC(kernel='linear', class_weight=class_weights_dict)
+    model.fit(X_train, y_train)
+  choix:
+  - texte: La classe minoritaire 1 pèse 10 fois plus dans la pénalité des erreurs, sans modifier les données.
+    juste: true
+    pourquoi: Le dictionnaire donne un contrôle fin des coûts relatifs, ici 10 pour la classe 1 et 1 pour la classe 0.
+  - texte: La classe 1 est dupliquée 10 fois dans X_train avant l'entraînement.
+    juste: false
+    pourquoi: class_weight change la pénalité, pas le dataset. Aucun point n'est ajouté.
+  - texte: Le modèle prédira 10 fois plus souvent la classe 0.
+    juste: false
+    pourquoi: C'est l'inverse, le poids fort est sur la classe 1, pour moins la manquer.
+  - texte: Les poids sont calculés automatiquement selon les fréquences des classes.
+    juste: false
+    pourquoi: C'est class_weight='balanced' qui calcule automatiquement. Ici, les poids sont fixés à la main.
+  aRetenir: class_weight='balanced' pour le calcul automatique, un dictionnaire quand tu connais les coûts relatifs réels.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 19
+- id: dl06-q10
+  type: multiple
+  titre: Choisir sa métrique
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Si les faux négatifs coûtent très cher, comme en médical, tu privilégies le rappel.
+    juste: true
+    pourquoi: Le rappel mesure la part des positifs réels détectée par le modèle.
+  - texte: La balanced accuracy est la moyenne du rappel par classe.
+    juste: true
+    pourquoi: C'est une alternative directe et simple à l'accuracy.
+  - texte: Le F1-score est la moyenne harmonique de la précision et du rappel.
+    juste: true
+    pourquoi: C'est un bon compromis quand précision et rappel comptent tous les deux.
+  - texte: Le MCC va de 0 à 1 et ne vaut que pour des classes équilibrées.
+    juste: false
+    pourquoi: Le MCC est une corrélation entre prédictions et réalité, de -1 à 1, robuste même très déséquilibré.
+  aRetenir: Précision si les faux positifs coûtent cher, rappel si ce sont les faux négatifs, F1 pour le compromis, MCC pour une vue synthétique.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 21
+- id: dl06-q11
+  type: unique
+  titre: Précision contre FPR
+  enonce: >-
+    Ton modèle donne TP = 7, FP = 50, FN = 3 et TN = 940. Quelle précision obtiens-tu,
+    et que vaut le FPR ?
+  code: |-
+    TP, FP, FN, TN = 7, 50, 3, 940
+    # precision = TP / (TP + FP)
+    # FPR = FP / (FP + TN)
+  choix:
+  - texte: Précision environ 0,123 et FPR environ 0,051.
+    juste: true
+    pourquoi: 7 / 57 donne environ 0,123, et 50 / 990 donne environ 0,051.
+  - texte: Précision environ 0,70 et FPR environ 0,051.
+    juste: false
+    pourquoi: 0,70 serait le rappel, 7 malades détectés sur 10. La précision rapporte aux 57 alertes.
+  - texte: Précision environ 0,123 et FPR environ 0,88.
+    juste: false
+    pourquoi: Le FPR rapporte les 50 faux positifs aux 990 sains réels, il reste très bas.
+  - texte: Précision environ 0,947 et FPR environ 0,051.
+    juste: false
+    pourquoi: 0,947 serait l'accuracy, 947 bonnes réponses sur 1000. La précision ne compte que les alertes.
+  aRetenir: Les 50 faux positifs se noient dans les 990 sains côté FPR, mais ils écrasent la précision. D'où un ROC-AUC optimiste et un PR-AUC qui chute.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 22
+- id: dl06-q12
+  type: multiple
+  titre: Éviter le data leakage
+  enonce: Quelles affirmations sont vraies pour ce Pipeline ?
+  code: |-
+    from imblearn.pipeline import Pipeline
+    from imblearn.over_sampling import SMOTE
+
+    pipeline = Pipeline([
+        ('smote', SMOTE(random_state=1)),
+        ('model', RandomForestClassifier())
+    ])
+    pipeline.fit(X_train, y_train)
+  choix:
+  - texte: SMOTE n'est appliqué que sur le train, et recalculé à chaque pli en validation croisée.
+    juste: true
+    pourquoi: C'est l'intérêt du Pipeline de imblearn, éviter le data leakage.
+  - texte: Appliquer SMOTE sur toutes les données avant le split gonflerait artificiellement le score.
+    juste: true
+    pourquoi: Des variantes d'un même exemple minoritaire se retrouveraient dans le train et dans le test.
+  - texte: Le Pipeline resample aussi le test pour le rendre équilibré avant de prédire.
+    juste: false
+    pourquoi: Le resampling reste dans l'entraînement. Le test garde sa distribution réelle.
+  - texte: Avec ce Pipeline, l'accuracy redevient une métrique suffisante.
+    juste: false
+    pourquoi: Le Pipeline évite la fuite, mais tu évalues toujours avec précision, rappel, F1, PR-AUC ou MCC.
+  aRetenir: Toujours resampler après le split, dans un Pipeline, et évaluer avec des métriques adaptées au déséquilibre.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 23
+cartes:
+- id: dl06-c01
+  recto: Comment le cours définit-il l'unbalance ratio ?
+  verso: N(majoritaire) / N(minoritaire). Les positifs sont rares mais souvent les plus critiques à détecter.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 3
+- id: dl06-c02
+  recto: Pourquoi l'accuracy trompe-t-elle sur données déséquilibrées ?
+  verso: Un modèle qui prédit toujours la classe majoritaire peut afficher 99 % d'accuracy avec un rappel de 0 %.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 4
+- id: dl06-c03
+  recto: Under-sampling aléatoire, principe et risque ?
+  verso: Supprimer aléatoirement des majoritaires jusqu'à équilibrer. Rapide, mais perte d'information potentielle.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 6
+- id: dl06-c04
+  recto: Over-sampling aléatoire, principe et risque ?
+  verso: Dupliquer aléatoirement des minoritaires. Aucune information perdue, mais risque de sur-apprentissage.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 6
+- id: dl06-c05
+  recto: Que fait Tomek Links ?
+  verso: Il supprime l'exemple majoritaire des paires de plus proches voisins de classes opposées, pour nettoyer la frontière.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 8
+- id: dl06-c06
+  recto: Que fait ENN, Edited Nearest Neighbours ?
+  verso: Il supprime un exemple si la majorité de ses k plus proches voisins sont d'une autre classe, pour éliminer bruit et ambiguïté.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 8
+- id: dl06-c07
+  recto: Que fait NearMiss ?
+  verso: Il sélectionne les exemples majoritaires les plus proches des minoritaires, pour un under-sampling plus informatif.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 8
+- id: dl06-c08
+  recto: Quelle est la formule de génération de SMOTE ?
+  verso: x_new = x_i + lambda (x_zi - x_i), avec lambda dans [0, 1], entre un minoritaire et un de ses voisins minoritaires.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 10
+- id: dl06-c09
+  recto: Quelle est la limite principale de SMOTE ?
+  verso: À partir de points isolés ou aberrants en région majoritaire, ses points pont traversent la frontière et introduisent du bruit.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 11
+- id: dl06-c10
+  recto: Borderline-SMOTE ou ADASYN, quelle différence ?
+  verso: Borderline génère près de la frontière. ADASYN génère plus là où la classe minoritaire est la plus difficile à apprendre.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 14
+- id: dl06-c11
+  recto: Que minimise le cost-sensitive learning ?
+  verso: Le coût total des erreurs, pas leur nombre. Un faux positif et un faux négatif n'ont pas la même gravité.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 16
+- id: dl06-c12
+  recto: class_weight='balanced', que calcule scikit-learn ?
+  verso: Des poids inversement proportionnels aux fréquences des classes. Les classes rares pèsent plus lourd.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 18
+- id: dl06-c13
+  recto: BalancedRandomForestClassifier, quel principe ?
+  verso: Chaque arbre est entraîné sur un échantillon équilibré, par bootstrap et under-sampling.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 20
+- id: dl06-c14
+  recto: Pourquoi préférer le PR-AUC au ROC-AUC en fort déséquilibre ?
+  verso: Les faux positifs se noient dans la classe majoritaire côté FPR, le ROC-AUC reste optimiste. La précision chute, le PR-AUC le révèle.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 22
+- id: dl06-c15
+  recto: Comment éviter le data leakage lors du resampling ?
+  verso: Resampler après le split, uniquement sur le train, dans un Pipeline imblearn recalculé à chaque pli.
+  source:
+    fichier: Chapitre6_Balancing.pdf
+    page: 23
