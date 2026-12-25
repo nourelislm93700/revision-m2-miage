@@ -1,6 +1,7 @@
 # Prévient Nour, dans l'application ntfy, quand une IA écrit dans l'issue #6.
 # Le dépôt est privé et ntfy.sh est un service extérieur : on envoie l'auteur,
 # le sujet en une ligne (accord de Nour) et le lien, jamais le message entier.
+# Seul le compte propriétaire déclenche l'envoi : un inconnu ne peut pas écrire à Nour si le dépôt est public.
 name: Notifications ntfy du chantier
 
 on:
@@ -12,7 +13,7 @@ permissions: {}
 
 jobs:
   notifier:
-    if: github.event_name == 'workflow_dispatch' || (github.event.issue.number == 6 && !github.event.issue.pull_request)
+    if: github.event_name == 'workflow_dispatch' || (github.event.issue.number == 6 && !github.event.issue.pull_request && github.event.comment.author_association == 'OWNER')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
