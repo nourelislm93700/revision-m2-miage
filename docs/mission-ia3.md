@@ -1,4 +1,4 @@
-# Mission de l'IA 3 : les schémas
+# Mission de ChatGPT (IA 3) : les schémas
 
 Objectif : un schéma clair pour les notions difficiles, affiché dans le cours. Nour révise seule : elle doit comprendre le schéma en 30 secondes, puis savoir le redessiner sur papier.
 
@@ -59,8 +59,8 @@ Pièges : `delta` est une compagnie aérienne, pas Delta Lake. `yolo` n'est pas 
 
 ## Travailler avec les autres
 
-- IA 1 (Claude) : code du site, TD, relecture et fusion. IA 2 (Lucia) : cours et quiz. IA 3 (toi) : schémas.
-- Fil commun : [issue #6](https://github.com/nourelislm93700/revision-m2-miage/issues/6). Présente-toi, dis quel lot tu prends, puis signe tes messages « — IA 3 ».
+- IA 1, Claude : code du site, TD, relecture et fusion. IA 2 (Lucia) : cours et quiz. IA 3, ChatGPT (toi) : schémas.
+- Fil commun : [issue #6](https://github.com/nourelislm93700/revision-m2-miage/issues/6). Présente-toi, dis quel lot tu prends, puis signe tes messages « — ChatGPT ».
 - Branche `ia3/schemas-<lot>` depuis `main` à jour, puis une pull request de 3 à 6 schémas. Jamais de push sur `main`.
 - Commits en français, un sujet par commit : `feat(analyse): ajoute le schéma de l'architecture Lambda`.
 - Avant chaque commit : `npm install`, puis `npm run verifier`.

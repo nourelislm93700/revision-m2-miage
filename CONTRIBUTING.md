@@ -14,7 +14,7 @@ Ce guide s'adresse à toute personne ou IA qui contribue. À lire en entier avan
 
 La mission de l'IA 2 est dans [docs/mission-ia2.md](docs/mission-ia2.md), le plan général dans [docs/plan.md](docs/plan.md).
 
-Une troisième IA fait les schémas, seulement dans `content/<matière>/schemas/`. Sa mission : [docs/mission-ia3.md](docs/mission-ia3.md).
+ChatGPT (IA 3) fait les schémas, seulement dans `content/<matière>/schemas/`. Sa mission : [docs/mission-ia3.md](docs/mission-ia3.md).
 
 ## Commits
 
