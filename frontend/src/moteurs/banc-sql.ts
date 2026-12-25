@@ -66,6 +66,7 @@ export function verifierSql(SQL: SqlJsStatic, code: string, ex?: Pick<Exercice, 
       // Un échantillon libre se compare à la table entière.
       const solution = ex.verif.echantillon === undefined ? ex.solution : ex.solution.replace(/LIMIT\s+\d+/i, '')
       const v = comparer(t, executer(ref, complet(solution), ex.jeu), ex.verif)
+      if (ex.controle) v.message = v.message.replace('Un filtre est peut-être trop strict, ou un LIMIT est en trop.', 'Ce sont les lignes de la table après ton code. Une insertion ou une étape manque peut-être.')
       r.verdict = v.juste || i === 0 ? v : { juste: false, message: 'Juste sur ces données, mais faux sur un second jeu. Une valeur est peut-être écrite en dur.' }
       if (!v.juste) return r
     } finally {
