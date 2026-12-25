@@ -34,7 +34,7 @@ Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`
 
 | Matière | Examen | Cours | TD et ateliers de code | Quiz |
 | --- | --- | --- | --- | --- |
-| Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks, dataviz, analyse vidéo, analyse en R | TP Snowflake (34 questions, 8 ateliers), TP CinéData (20 questions, 7 ateliers), TP noté de R (19 questions, 5 ateliers), TP Dataviz (15 questions, 6 ateliers), TP Lac de données (18 questions, 5 ateliers) | 6 |
+| Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks, dataviz, analyse vidéo, analyse en R, fiche de synthèse | TP Snowflake (34 questions, 8 ateliers), TP CinéData (20 questions, 7 ateliers), TP noté de R (19 questions, 5 ateliers), TP Dataviz (15 questions, 6 ateliers), TP Lac de données (18 questions, 5 ateliers), TP SmartTraffic (23 questions, 6 ateliers) | 7 |
 | TDM | 05/01, matin | Spark RDD, MongoDB | TP1 SQL (21 questions, 7 ateliers), TP Spark RDD (88 questions, 8 ateliers), TP1 et TP2 MongoDB (91 questions, 12 ateliers) | 6, dont les 20 questions de Révision |
 | Deep Learning | 05/01, après-midi | Chapitres 1 à 11 | TP1 à TP6, TD7, TD8, TP sentiment (154 questions, 44 ateliers) | 11 |
 | Recherche et développement 2 | À confirmer | Méthode empirique, projet GitSkills | Statistiques du projet (10 questions, 4 ateliers) | 1 |

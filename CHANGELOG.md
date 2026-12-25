@@ -3,6 +3,7 @@
 ## En préparation
 
 - Analyse : TP Data Visualisation (6 ateliers) et TP Lac de données (5 ateliers), avec Kafka, MinIO et les graphiques simulés.
+- Analyse : TP SmartTraffic (6 ateliers) et fiche de synthèse de tout le cours. Tous les TP d'Analyse sont couverts.
 - Analyse : schéma de l'architecture Lambda, par ChatGPT.
 - LLM : cours et quiz des sessions 1 à 5, par Lucia.
 
