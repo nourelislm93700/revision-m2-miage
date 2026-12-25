@@ -1,0 +1,734 @@
+id: td8-anomalies
+titre: TD8 Détection d’anomalies
+langage: python
+source:
+  fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+  question: Exercices 1 et 2, puis Q1 à Q19
+etiquette: Correction générée
+but: Repérer des fraudes sans étiquettes avec Isolation Forest et One-Class SVM, convertir leurs sorties, puis choisir un seuil d’alerte selon le coût.
+revoir:
+- texte: Bruit ou anomalie
+  lien: '#/cours/dl/dl09/dl09-s02'
+- texte: One-Class SVM
+  lien: '#/cours/dl/dl09/dl09-s05'
+- texte: Isolation Forest
+  lien: '#/cours/dl/dl09/dl09-s07'
+- texte: Évaluer un détecteur
+  lien: '#/cours/dl/dl09/dl09-s10'
+execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
+  pas ici : trace-les dans ton notebook.'
+jeux: 'Exercices 1 et 2 : même tirage que l’énoncé, 2 000 points dont 40 fraudes. Q1 à Q19 : creditcard.csv n’est pas dans tes dossiers, le site utilise
+  6 000 transactions créées, dont 60 fraudes. Les nombres diffèrent donc du vrai jeu.'
+parties:
+- titre: 'Exercices 1 et 2 : première prise en main'
+  questions:
+  - num: Exercice 1
+    enonce: Entraîne les deux modèles avec contamination et nu à 0,02. Pourquoi fit sans y ?
+    source:
+      fichier: ExerciceAnomalyDetection_CORRECTION.ipynb
+      question: Exercice 1
+    reponse: 'C’est **non supervisé** : les étiquettes ne servent qu’à évaluer. `contamination` et `nu` indiquent la part d’anomalies attendue.'
+    morceau: ano-iforest
+  - num: Exercice 2
+    enonce: Convertis les sorties, puis lis les matrices de confusion.
+    source:
+      fichier: ExerciceAnomalyDetection_CORRECTION.ipynb
+      question: Exercice 2
+    reponse: '−1 devient 1 (fraude) et 1 devient 0. Isolation Forest trouve **12 fraudes sur 12** avec 1 fausse alerte. One-Class SVM trouve 12 sur 12 sans
+      fausse alerte. Le corrigé rappelle que ce score ne se généralise pas : les fraudes sont ici très éloignées des points normaux.'
+    morceau: ano-convertir
+    note: Résultats identiques à ceux du corrigé du professeur, retrouvés dans le site.
+- titre: 'Partie 1 : bruit ou anomalie'
+  questions:
+  - num: Q1
+    enonce: Applique la règle de l’IQR à Amount. Quelle part des transactions et des fraudes est signalée ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q1
+    reponse: 'Borne haute = Q3 + 1,5 × IQR. Sur les données du site : 110,25 €, **9,1 %** des transactions signalées, mais seulement **23 %** des fraudes.'
+    morceau: ano-iqr
+  - num: Q2
+    enonce: Ces montants élevés sont-ils du bruit ? Faut-il les supprimer ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q2
+    reponse: 'Non. Ce sont de vrais achats, parfois des fraudes : les supprimer ferait perdre l’information cherchée. Une règle sur une seule variable ne
+      suffit pas, car la plupart des fraudes ont un montant ordinaire.'
+- titre: 'Partie 2 : préparer'
+  questions:
+  - num: Q3
+    enonce: Sépare en 70/30 et standardise.
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q3
+    reponse: '`stratify=y`, puis `fit_transform` sur le train et `transform` sur le test. On retire `Time`, peu utile ici.'
+  - num: Q4
+    enonce: Pourquoi standardiser pour One-Class SVM et pas forcément pour Isolation Forest ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q4
+    reponse: 'Le noyau RBF calcule des **distances** : une variable à grande échelle dominerait. Isolation Forest coupe une variable à la fois : seul l’ordre
+      des valeurs compte.'
+- titre: 'Partie 3 : Isolation Forest'
+  questions:
+  - num: Q5
+    enonce: Complète vers_binaire.
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q5
+    reponse: '`(pred == -1).astype(int)` : −1 devient 1, +1 devient 0.'
+    morceau: ano-convertir
+  - num: Q6
+    enonce: Entraîne Isolation Forest et calcule un score où grand signifie suspect.
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q6
+    reponse: '`-iso.decision_function(X)`. Le signe moins est nécessaire : dans scikit-learn, une valeur **basse** indique une anomalie.'
+    morceau: ano-iforest
+  - num: Q7
+    enonce: Interprète la précision et le rappel. Est-ce utilisable tel quel ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q7
+    reponse: 'Données du site : 16 alertes, dont 6 vraies fraudes sur 18. Précision **0,38**, rappel **0,33**. Non : deux fraudes sur trois passent. Il
+      peut servir à classer les cas à vérifier.'
+  - num: Q8
+    enonce: Fixer contamination au vrai taux est-il réaliste ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q8
+    reponse: 'Non, ce taux est inconnu en production. Trop haut : trop de fausses alertes. Trop bas : des fraudes ratées. `contamination` déplace le **seuil**,
+      elle ne change pas les scores relatifs des points.'
+- titre: 'Partie 4 : One-Class SVM'
+  questions:
+  - num: Q9
+    enonce: Entraîne une OneClassSVM sur des transactions normales.
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q9
+    reponse: 'On passe seulement les lignes où `y_train == 0`. C’est du **semi-supervisé** : il faut savoir lesquelles sont normales.'
+    morceau: ano-ocsvm
+  - num: Q10
+    enonce: Compare les deux méthodes.
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q10
+    reponse: 'Données du site : One-Class SVM donne 74 alertes, précision 0,18, rappel **0,72**, PR-AUC 0,41. Isolation Forest : 16 alertes, 0,38, 0,33
+      et 0,36. L’une alerte plus et détecte plus. Isolation Forest est plus rapide sur un grand jeu et n’a pas besoin d’étiquettes.'
+  - num: Q11
+    enonce: Que représente nu ? Que se passe-t-il de 0,01 à 0,2 ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q11
+    reponse: 'C’est la part maximale de points d’apprentissage laissés hors de la frontière. À 0,2, environ 20 % des normales sont rejetées : le rappel
+      monte, la précision chute.'
+- titre: 'Partie 5 : seuil et coût'
+  questions:
+  - num: Q12
+    enonce: Calcule FP, FN et le coût pour chaque taux d’alertes.
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q12
+    reponse: 'FP : alerte et y = 0. FN : pas d’alerte et y = 1. Coût = 5 × FP + 120 × FN.'
+    morceau: ano-cout
+  - num: Q13
+    enonce: Comment évoluent précision et rappel ? Quel taux minimise le coût ? Et si une fausse alerte coûtait 50 € ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q13
+    reponse: Quand on alerte plus, le **rappel monte** et la **précision tend à baisser**. Sur les données du site, le minimum testé est **5 %** d’alertes
+      (985 €), contre 1 185 € à 10 %. Avec des fausses alertes à 50 €, le meilleur taux serait plus **bas**.
+    morceau: ano-cout
+  - num: Q14
+    enonce: Sans étiquettes, comment choisir le seuil ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q14
+    reponse: Partir de la capacité de l’équipe, par exemple 100 vérifications par jour. Faire vérifier les alertes, noter les vraies fraudes, puis ajuster.
+- titre: 'Parties 6 et 7 : visualiser et conclure'
+  questions:
+  - num: Q15
+    enonce: Trouve les deux variables les plus liées à la fraude et entraîne les modèles dessus.
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q15
+    reponse: 'Corrélation absolue avec Class **sur le train**, triée, puis les deux premières. Sur les données du site : V1 et V2.'
+  - num: Q16
+    enonce: Décris les deux frontières. Des fraudes sont-elles dans la zone normale ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q16
+    reponse: 'One-Class SVM : courbe lisse. Isolation Forest : bords plutôt droits, faits de coupes parallèles aux axes. Oui, certaines fraudes ressemblent
+      à des transactions normales : un détecteur d’anomalies ne peut pas les voir.'
+  - num: Q17
+    enonce: Entraîne une forêt aléatoire supervisée et compare.
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q17
+    reponse: 'Données du site : précision **1,00**, rappel 0,39, PR-AUC **0,70**. Elle classe bien mieux que les deux détecteurs, dont la PR-AUC est de
+      0,36 et 0,41.'
+  - num: Q18
+    enonce: Pourquoi le modèle supervisé est-il meilleur ? À quoi servent alors les détecteurs ?
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q18
+    reponse: Il apprend à quoi ressemble une **fraude**, pas seulement ce qui est rare. Les détecteurs servent quand il n’y a pas d’étiquettes, ou pour
+      repérer une fraude d’un **type nouveau**.
+  - num: Q19
+    enonce: Rédige la conclusion.
+    source:
+      fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+      question: Q19
+    reponse: 'Le bruit est une erreur à nettoyer. L’anomalie est un fait réel et rare à repérer : un gros achat n’est pas une erreur. Sans étiquettes, on
+      utilise un détecteur. Avec assez d’étiquettes, un classifieur supervisé. L’accuracy est inadaptée, car répondre toujours « normal » donne déjà 99
+      %. Le seuil se choisit selon le coût et le nombre de vérifications possibles.'
+morceaux:
+- id: ano-iqr
+  titre: Signaler avec la règle de l’IQR
+  langage: python
+  source:
+    fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+    question: Q1
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `signaler_iqr(s)`. `s` est une Series. Renvoie `(borne_haute, masque)`, où `masque` vaut True au-dessus de Q3 + 1,5 × IQR.
+    jeu: ml
+    depart: "def signaler_iqr(s):\n    "
+    solution: |
+      def signaler_iqr(s):
+          q1 = s.quantile(0.25)
+          q3 = s.quantile(0.75)
+          iqr = q3 - q1
+          borne_haute = q3 + 1.5 * iqr
+          return borne_haute, s > borne_haute
+    verif:
+      tests:
+      - nom: Une valeur extrême
+        appel: signaler_iqr(pd.Series([1, 2, 3, 4, 100]))
+        attendu: (7.0, [False, False, False, False, True])
+      - nom: Montants du site
+        appel: signaler_iqr(charger("fraude")["Amount"])[0]
+        attendu: '110.25375'
+    indices:
+    - Deux quartiles, un écart, une borne.
+    - IQR = Q3 − Q1.
+    - borne = q3 + 1.5 * iqr, puis s > borne.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une seule variable à la fois.
+    sans: Rien à appeler.
+    apres: Series de montants.
+  - l: 2
+    fait: Calcule Q1.
+    pourquoi: 25 % des valeurs sont en dessous.
+    sans: Pas d’IQR.
+    apres: '2.0'
+  - l: 3
+    fait: Calcule Q3.
+    pourquoi: 75 % des valeurs sont en dessous.
+    sans: Pas d’IQR.
+    apres: '4.0'
+  - l: 4
+    fait: Calcule l’écart interquartile.
+    pourquoi: Il mesure la dispersion du centre.
+    sans: La borne ne s’adapte pas aux données.
+    apres: '2.0'
+  - l: 5
+    fait: Calcule la borne haute.
+    pourquoi: 1,5 est la convention du cours.
+    sans: Rien à comparer.
+    apres: '7.0'
+  - l: 6
+    fait: Renvoie la borne et le masque.
+    pourquoi: On signale sans supprimer.
+    sans: None.
+    apres: 100 est signalé.
+  predire:
+    question: Un achat réel de 2 000 € dépasse la borne. Que faire ?
+    choix:
+    - texte: Le signaler, sans le supprimer
+      juste: true
+      pourquoi: C’est un événement réel, peut-être une fraude.
+    - texte: Le supprimer, c’est du bruit
+      juste: false
+      pourquoi: On perdrait l’information cherchée.
+    - texte: Le remplacer par la médiane
+      juste: false
+      pourquoi: Cela effacerait un vrai montant.
+  trous:
+  - - quantile
+    - quantile
+  - - '0.25'
+    - '0.75'
+    - q3 - q1
+  - - s.quantile(0.25)
+    - s.quantile(0.75)
+    - q3 + 1.5 * iqr
+    - s > borne_haute
+  refaire:
+    consigne: 'Écris `z_score(s, seuil)` : la liste des valeurs dont l’écart à la moyenne dépasse `seuil` écarts-types (écart-type de pandas, `std()`).'
+    jeu: ml
+    depart: "def z_score(s, seuil):\n    "
+    solution: |
+      def z_score(s, seuil):
+          z = (s - s.mean()) / s.std()
+          return s[z.abs() > seuil].tolist()
+    verif:
+      tests:
+      - nom: Une valeur extrême
+        appel: z_score(pd.Series([10, 11, 9, 10, 10, 11, 9, 10, 10, 60]), 2)
+        attendu: '[60]'
+  pieges:
+  - si: q1 \+ 1\.5
+    alors: La borne haute part de Q3, pas de Q1.
+- id: ano-convertir
+  titre: Convertir −1 et +1 en fraude ou normal
+  langage: python
+  source:
+    fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+    question: Exercice 2 et Q5
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `evaluer(modele, X_test, y_test)`. `modele` est déjà entraîné et prédit −1 (anomalie) ou 1 (normal). Convertis en 1 (fraude) et 0, puis
+      renvoie `(precision, rappel)`.
+    jeu: ml
+    depart: "def evaluer(modele, X_test, y_test):\n    "
+    solution: |
+      from sklearn.metrics import precision_score, recall_score
+
+      def evaluer(modele, X_test, y_test):
+          brut = np.asarray(modele.predict(X_test))
+          y_pred = (brut == -1).astype(int)
+          return precision_score(y_test, y_pred, zero_division=0), recall_score(y_test, y_pred)
+    verif:
+      tests:
+      - nom: Prédictions −1, −1, 1, 1
+        appel: 'evaluer(type("M", (), {"predict": lambda s, X: np.array(X)})(), [-1, -1, 1, 1], [1, 0, 0, 1])'
+        attendu: (0.5, 0.5)
+      - nom: Trois fraudes trouvées
+        appel: 'evaluer(type("M", (), {"predict": lambda s, X: np.array(X)})(), [-1, 1, -1, -1], [1, 0, 1, 1])'
+        attendu: (1.0, 1.0)
+    indices:
+    - Prédis, convertis, mesure.
+    - −1 veut dire anomalie, donc 1 dans y_test.
+    - (brut == -1).astype(int)
+  lignes:
+  - l: 1
+    fait: Importe deux métriques.
+    pourquoi: On surveille la classe fraude.
+    sans: NameError.
+    apres: Deux fonctions.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Elle marche pour les deux détecteurs.
+    sans: Rien à appeler.
+    apres: Modèle entraîné.
+  - l: 4
+    fait: Prédit −1 ou 1.
+    pourquoi: C’est la convention de scikit-learn.
+    sans: Rien à convertir.
+    apres: '[-1, 1, 1, …]'
+  - l: 5
+    fait: Convertit en 1 ou 0.
+    pourquoi: y_test utilise 1 pour fraude.
+    sans: Les métriques échouent ou comptent à l’envers.
+    apres: '[1, 0, 0, …]'
+  - l: 6
+    fait: Mesure précision et rappel.
+    pourquoi: L’accuracy serait trompeuse.
+    sans: None.
+    apres: (0.92, 1.0)
+  predire:
+    question: IsolationForest.predict renvoie [1, -1, 1]. Que contient le résultat converti ?
+    choix:
+    - texte: '[0, 1, 0]'
+      juste: true
+      pourquoi: Seul −1 devient une fraude.
+    - texte: '[1, 0, 1]'
+      juste: false
+      pourquoi: 'C’est l’inverse : 1 veut dire normal.'
+    - texte: '[1, -1, 1]'
+      juste: false
+      pourquoi: Aucune conversion n’a été faite.
+  trous:
+  - - predict
+    - precision_score
+    - recall_score
+  - - == -1
+    - astype(int)
+  - - modele.predict(X_test)
+    - (brut == -1).astype(int)
+    - recall_score(y_test, y_pred)
+  refaire:
+    consigne: 'Écris `vers_sklearn(y)` : la conversion inverse, de 0/1 (normal/fraude) vers 1/−1.'
+    jeu: ml
+    depart: "def vers_sklearn(y):\n    "
+    solution: |
+      def vers_sklearn(y):
+          return np.where(np.asarray(y) == 1, -1, 1)
+    verif:
+      tests:
+      - nom: Trois étiquettes
+        appel: vers_sklearn([0, 1, 0])
+        attendu: '[1, -1, 1]'
+  pieges:
+  - si: ==\s*1\)\.astype
+    alors: 1 veut dire normal ici. Teste == -1.
+- id: ano-iforest
+  titre: Entraîner Isolation Forest et noter
+  langage: python
+  source:
+    fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+    question: Exercice 1 et Q6
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `isoler(X_train, X_test, taux)`. Entraîne une Isolation Forest (`n_estimators=100`, `random_state=42`) avec `taux` d’anomalies attendu.
+      Renvoie le **score d’anomalie** du test : grand = suspect.'
+    jeu: ml
+    depart: "def isoler(X_train, X_test, taux):\n    "
+    solution: |
+      from sklearn.ensemble import IsolationForest
+
+      def isoler(X_train, X_test, taux):
+          iso = IsolationForest(contamination=taux, n_estimators=100, random_state=42)
+          iso.fit(X_train)
+          return -iso.decision_function(X_test)
+    verif:
+      tests:
+      - nom: Un point loin de tout est plus suspect
+        appel: '(lambda s: s[1] > s[0])(isoler(charger("transactions")[["x1", "x2"]].values, np.array([[2.0, 2.0], [6.0, -2.0]]), 0.02))'
+        attendu: 'True'
+      - nom: Scores des 5 premiers points
+        appel: isoler(charger("transactions")[["x1", "x2"]], charger("transactions")[["x1", "x2"]].head(5), 0.02).round(4)
+        attendu: solution
+    indices:
+    - Crée, entraîne sans y, puis note.
+    - contamination reçoit le taux.
+    - 'decision_function est basse pour une anomalie : ajoute un signe moins.'
+  lignes:
+  - l: 1
+    fait: Importe Isolation Forest.
+    pourquoi: C’est un ensemble d’arbres.
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Aucune étiquette en entrée.
+    sans: Rien à appeler.
+    apres: Points en 2D.
+  - l: 4
+    fait: Règle le modèle.
+    pourquoi: contamination fixe le seuil entre −1 et 1.
+    sans: Seuil automatique.
+    apres: Modèle vide.
+  - l: 5
+    fait: Entraîne sans y.
+    pourquoi: Un point rare est isolé en peu de coupes.
+    sans: NotFittedError.
+    apres: 100 arbres.
+  - l: 6
+    fait: Renvoie le score inversé.
+    pourquoi: On veut grand = suspect, comme une probabilité de fraude.
+    sans: La PR-AUC serait calculée à l’envers.
+    apres: 'Négatif : normal. Positif : suspect.'
+  predire:
+    question: Pourquoi une anomalie a-t-elle un chemin court dans les arbres ?
+    choix:
+    - texte: Peu de coupes suffisent pour la séparer des autres
+      juste: true
+      pourquoi: Elle est loin des zones denses.
+    - texte: Elle est toujours testée en premier
+      juste: false
+      pourquoi: Les coupes sont tirées au hasard.
+    - texte: Les arbres sont peu profonds
+      juste: false
+      pourquoi: Les points normaux vont plus profond.
+  trous:
+  - - IsolationForest
+    - fit
+    - decision_function
+  - - contamination=taux
+    - iso.fit(X_train)
+  - - IsolationForest(contamination=taux, n_estimators=100, random_state=42)
+    - -iso.decision_function(X_test)
+  refaire:
+    consigne: 'Écris `plus_suspects(X, n)` : les positions des `n` points les plus suspects selon une Isolation Forest (`random_state=42`) entraînée sur
+      `X`, du plus au moins suspect.'
+    jeu: ml
+    depart: "def plus_suspects(X, n):\n    "
+    solution: |
+      from sklearn.ensemble import IsolationForest
+
+      def plus_suspects(X, n):
+          iso = IsolationForest(random_state=42).fit(X)
+          return np.argsort(iso.decision_function(X))[:n]
+    verif:
+      tests:
+      - nom: 3 points les plus suspects
+        appel: plus_suspects(charger("transactions")[["x1", "x2"]], 3)
+        attendu: solution
+  pieges:
+  - si: fit\(\s*X_train\s*,\s*y
+    alors: 'Isolation Forest est non supervisée : fit reçoit seulement X.'
+  - si: return iso\.decision_function
+    alors: 'Ajoute un signe moins : une valeur basse indique une anomalie.'
+- id: ano-ocsvm
+  titre: Apprendre la zone normale avec One-Class SVM
+  langage: python
+  source:
+    fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+    question: Q9
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `frontiere(X_train, y_train, X_test, nu)`. Standardise avec le train, entraîne une One-Class SVM RBF (`gamma="scale"`) sur les lignes
+      **normales** du train, puis renvoie les alertes du test en 0/1.
+    jeu: ml
+    depart: "def frontiere(X_train, y_train, X_test, nu):\n    "
+    solution: |
+      from sklearn.preprocessing import StandardScaler
+      from sklearn.svm import OneClassSVM
+
+      def frontiere(X_train, y_train, X_test, nu):
+          scaler = StandardScaler().fit(X_train)
+          normales = X_train[y_train == 0]
+          oc = OneClassSVM(nu=nu, kernel="rbf", gamma="scale")
+          oc.fit(scaler.transform(normales))
+          return (oc.predict(scaler.transform(X_test)) == -1).astype(int)
+    verif:
+      tests:
+      - nom: Un point au centre, un point loin
+        appel: '(lambda d: frontiere(d[["x1", "x2"]], d["fraude"], pd.DataFrame({"x1": [2.0, 6.0], "x2": [2.0, -2.0]}), 0.01))(charger("transactions"))'
+        attendu: '[0, 1]'
+      - nom: Nombre d’alertes sur 1 000 transactions
+        appel: 'int(sum((lambda d: frontiere(d.iloc[:3000, 1:8], d["Class"][:3000], d.iloc[3000:4000, 1:8], 0.01))(charger("fraude"))))'
+        attendu: solution
+    indices:
+    - Filtre d’abord les transactions normales.
+    - Le même scaler sert pour le train et le test.
+    - (oc.predict(...) == -1).astype(int)
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Importe scaler et modèle.
+    pourquoi: RBF calcule des distances.
+    sans: NameError.
+    apres: Deux noms.
+  - l:
+    - 3
+    - 4
+    fait: Déclare la fonction.
+    pourquoi: y_train sert seulement à filtrer.
+    sans: Rien à appeler.
+    apres: Train et test.
+  - l: 5
+    fait: Apprend l’échelle sur le train.
+    pourquoi: Pas de fuite depuis le test.
+    sans: Une variable domine.
+    apres: Moyennes et écarts-types.
+  - l: 6
+    fait: Garde les lignes normales.
+    pourquoi: Le modèle apprend à quoi ressemble le normal.
+    sans: Des fraudes élargissent la frontière.
+    apres: Moins de lignes.
+  - l: 7
+    fait: Règle le modèle.
+    pourquoi: nu borne la part de normales rejetées.
+    sans: 'nu = 0,5 par défaut : beaucoup trop d’alertes.'
+    apres: Modèle vide.
+  - l: 8
+    fait: Apprend la frontière.
+    pourquoi: 'Sans y : une seule classe.'
+    sans: NotFittedError.
+    apres: Zone normale apprise.
+  - l: 9
+    fait: Prédit et convertit.
+    pourquoi: '−1 : hors de la zone.'
+    sans: Des −1 et des 1 au lieu de 0 et 1.
+    apres: '[0, 1]'
+  predire:
+    question: On passe nu de 0,01 à 0,2. Que se passe-t-il ?
+    choix:
+    - texte: Plus d’alertes, dont beaucoup de fausses
+      juste: true
+      pourquoi: La frontière se resserre autour du centre.
+    - texte: Moins d’alertes
+      juste: false
+      pourquoi: nu borne la part de points rejetés.
+    - texte: Rien, seul gamma compte
+      juste: false
+      pourquoi: Les deux agissent sur la frontière.
+  trous:
+  - - OneClassSVM
+    - fit
+    - predict
+  - - y_train == 0
+    - nu=nu
+    - == -1
+  - - X_train[y_train == 0]
+    - OneClassSVM(nu=nu, kernel="rbf", gamma="scale")
+    - (oc.predict(scaler.transform(X_test)) == -1).astype(int)
+  refaire:
+    consigne: 'Écris `taux_rejet(X, nus)` : pour chaque `nu`, la part des points de `X` rejetés par une One-Class SVM (`gamma="scale"`) entraînée sur `X`,
+      arrondie à 2 décimales.'
+    jeu: ml
+    depart: "def taux_rejet(X, nus):\n    "
+    solution: |
+      from sklearn.svm import OneClassSVM
+
+      def taux_rejet(X, nus):
+          return [round(float(np.mean(OneClassSVM(nu=nu, gamma="scale").fit(X).predict(X) == -1)), 2) for nu in nus]
+    verif:
+      tests:
+      - nom: nu = 0,05 et 0,2
+        appel: taux_rejet(charger("transactions")[["x1", "x2"]], [0.05, 0.2])
+        attendu: solution
+  pieges:
+  - si: oc\.fit\([^)]*,\s*y
+    alors: One-Class SVM apprend sans y.
+- id: ano-cout
+  titre: Choisir le taux d’alertes le moins cher
+  langage: python
+  source:
+    fichier: TD7_Detection_Anomalies_EXERCICE.ipynb
+    question: Q12 et Q13
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `meilleur_taux(y, scores, taux_testes)`. Pour chaque taux, alerte sur les scores les plus élevés (`np.quantile(scores, 1 - taux)`).
+      Coût : 5 € par fausse alerte, 120 € par fraude ratée. Renvoie `(taux, cout)` du moins cher.'
+    jeu: ml
+    depart: "def meilleur_taux(y, scores, taux_testes):\n    "
+    solution: |
+      def meilleur_taux(y, scores, taux_testes):
+          y, scores = np.asarray(y), np.asarray(scores)
+          couts = {}
+          for taux in taux_testes:
+              alertes = scores >= np.quantile(scores, 1 - taux)
+              fp = (alertes & (y == 0)).sum()
+              fn = (~alertes & (y == 1)).sum()
+              couts[taux] = 5 * fp + 120 * fn
+          taux = min(couts, key=couts.get)
+          return taux, couts[taux]
+    verif:
+      tests:
+      - nom: 10 transactions, 2 fraudes
+        appel: meilleur_taux([0, 0, 0, 0, 0, 0, 1, 0, 0, 1], range(10), [0.1, 0.4, 0.8])
+        attendu: (0.4, 10)
+      - nom: Score construit sur V1
+        appel: meilleur_taux(charger("fraude")["Class"], -charger("fraude")["V1"], [0.01, 0.05, 0.1, 0.2])
+        attendu: solution
+    indices:
+    - Un seuil par taux, puis deux comptages.
+    - 'FP : alerte et y = 0. FN : pas d’alerte et y = 1.'
+    - ~alertes inverse le masque. min(couts, key=couts.get) donne le taux.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit des scores, pas des classes.
+    sans: Rien à appeler.
+    apres: Grand = suspect.
+  - l: 2
+    fait: Convertit en tableaux.
+    pourquoi: Les masques demandent numpy.
+    sans: TypeError avec des listes.
+    apres: Deux tableaux.
+  - l: 3
+    fait: Prépare les coûts.
+    pourquoi: Un coût par taux.
+    sans: KeyError.
+    apres: '{}'
+  - l: 4
+    fait: Parcourt les taux.
+    pourquoi: Chaque taux donne un seuil.
+    sans: Un seul essai.
+    apres: '0.1'
+  - l: 5
+    fait: Marque les scores les plus élevés.
+    pourquoi: Le quantile 0,9 laisse 10 % au-dessus.
+    sans: Avec quantile(taux), on alerterait sur presque tout.
+    apres: Masque de booléens.
+  - l: 6
+    fait: Compte les fausses alertes.
+    pourquoi: Elles coûtent 5 € chacune.
+    sans: Coût incomplet.
+    apres: fp
+  - l: 7
+    fait: Compte les fraudes ratées.
+    pourquoi: Elles coûtent 120 € chacune.
+    sans: Coût incomplet.
+    apres: fn
+  - l: 8
+    fait: Calcule le coût.
+    pourquoi: On met les deux erreurs dans la même unité.
+    sans: Impossible de comparer.
+    apres: 5 × fp + 120 × fn
+  - l:
+    - 9
+    - 10
+    fait: Renvoie le taux le moins cher et son coût.
+    pourquoi: min porte sur les coûts, pas sur les taux.
+    sans: min(couts) donnerait le plus petit taux.
+    apres: (0.4, 10)
+  predire:
+    question: Une fausse alerte coûte maintenant 50 € au lieu de 5 €. Le meilleur taux d’alertes…
+    choix:
+    - texte: baisse ou reste égal
+      juste: true
+      pourquoi: Chaque alerte inutile coûte plus cher.
+    - texte: monte
+      juste: false
+      pourquoi: Il monterait si les fraudes ratées coûtaient plus cher.
+    - texte: devient toujours 0
+      juste: false
+      pourquoi: Rater une fraude coûte encore 120 €.
+  trous:
+  - - np.quantile
+    - sum
+  - - 1 - taux
+    - y == 0
+    - ~alertes
+  - - scores >= np.quantile(scores, 1 - taux)
+    - (alertes & (y == 0)).sum()
+    - (~alertes & (y == 1)).sum()
+    - 5 * fp + 120 * fn
+  refaire:
+    consigne: 'Écris `alertes_par_jour(scores, capacite)` : l’équipe peut vérifier `capacite` cas. Renvoie les positions des cas à vérifier, du plus au
+      moins suspect.'
+    jeu: ml
+    depart: "def alertes_par_jour(scores, capacite):\n    "
+    solution: |
+      def alertes_par_jour(scores, capacite):
+          return np.argsort(-np.asarray(scores))[:capacite]
+    verif:
+      tests:
+      - nom: Deux vérifications possibles
+        appel: alertes_par_jour([0.1, 0.9, 0.3, 0.7], 2)
+        attendu: '[1, 3]'
+  pieges:
+  - si: quantile\(\s*scores\s*,\s*taux
+    alors: 'Il faut 1 - taux : on alerte sur les scores les plus élevés.'
+  - si: min\(couts\)(?!\.)\s*$
+    alors: min(couts) renvoie le plus petit taux. Ajoute key=couts.get.
+squelettes:
+- titre: Isolation Forest, du début à la fin
+  code: |
+    from sklearn.ensemble import IsolationForest
+    from sklearn.metrics import average_precision_score, recall_score
+
+    iso = IsolationForest(contamination=0.01, random_state=42).fit(X_train)
+    y_pred = (iso.predict(X_test) == -1).astype(int)   # -1 : anomalie
+    score = -iso.decision_function(X_test)             # grand : suspect
+    recall_score(y_test, y_pred), average_precision_score(y_test, score)
+- titre: One-Class SVM
+  code: |
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.svm import OneClassSVM
+
+    scaler = StandardScaler().fit(X_train)
+    oc = OneClassSVM(nu=0.01, kernel="rbf", gamma="scale").fit(scaler.transform(X_train[y_train == 0]))
+    y_pred = (oc.predict(scaler.transform(X_test)) == -1).astype(int)
