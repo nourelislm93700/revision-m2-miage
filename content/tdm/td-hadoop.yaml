@@ -1,0 +1,1882 @@
+id: hadoop-tp
+titre: 'TP Hadoop : HDFS, MapReduce et YARN'
+langage: python
+source:
+  fichier: TP_Hadoop.pdf
+  question: Q1 à Q49
+etiquette: Correction générée
+but: Écrire seul un mapper, un reducer et un combiner justes, joindre deux fichiers, et expliquer ce que font HDFS et YARN pendant un job.
+revoir:
+- texte: 'HDFS : blocs et copies'
+  lien: '#/cours/tdm/hadoop/had-s03'
+- texte: MapReduce
+  lien: '#/cours/tdm/hadoop/had-s06'
+- texte: Le shuffle et le partitioner
+  lien: '#/cours/tdm/hadoop/had-s07'
+- texte: Le combiner
+  lien: '#/cours/tdm/hadoop/had-s08'
+- texte: YARN
+  lien: '#/cours/tdm/hadoop/had-s10'
+execution: 'Simulation : ton code tourne dans un petit moteur MapReduce en Python, avec les mêmes règles que le script lancer.py du TP. Les fonctions mapper
+  et reducer marchent telles quelles dans les fichiers du TP. HDFS et YARN ne sont pas reproduits : lance leurs commandes dans Docker.'
+jeux: 'Les ateliers utilisent de petites données créées (1 200 ventes). Les chiffres des réponses viennent des vraies données du TP (60 000 ventes), calculés
+  avec lancer.py : ils passent toutes les vérifications du sujet. Aucun corrigé du professeur n’a été trouvé : les corrections sont générées.'
+parties:
+- titre: 'Partie 1 : HDFS'
+  questions:
+  - num: Q1
+    enonce: Taille, réplication et nombre de blocs de textes.txt ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q1
+    reponse: 'Environ **0,3 Mo** (290 307 octets). Réplication **2** : c’est le réglage du TP (`dfs.replication=2`), alors que la valeur habituelle est
+      3. **1 seul bloc**, car le fichier est plus petit que 128 Mo. Il n’occupe que sa vraie taille sur le disque, pas 128 Mo.'
+  - num: Q2
+    enonce: Combien de blocs de 1 Mo pour ventes.csv ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q2
+    reponse: 2 906 247 ÷ 1 048 576 = **2,77**, donc **3 blocs**. Les deux premiers sont pleins, le dernier contient le reste.
+  - num: Q3
+    enonce: Combien de répliques, et où ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q3
+    reponse: '3 blocs × 2 copies = **6 répliques**. Les deux copies d’un bloc sont sur deux DataNodes **différents**. La liste exacte dépend de ton cluster
+      : lis les adresses dans la sortie de `fsck`.'
+  - num: Q4
+    enonce: Et avec des blocs de 128 Mo ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q4
+    reponse: '**1 seul bloc**, donc en général un seul mapper : aucun parallélisme. Le nombre de mappers suit le nombre de splits, souvent proche du nombre
+      de blocs.'
+  - num: Q5
+    enonce: Que change -setrep 3 ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q5
+    reponse: 'Le nombre de copies passe à 3 : **9 répliques**. Avec trois DataNodes, chacun a maintenant une copie de **chaque** bloc. La taille des blocs
+      ne change pas.'
+  - num: Q6
+    enonce: Au bout de combien de temps un DataNode est-il déclaré mort ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q6
+    reponse: 'Grâce aux **heartbeats** : un signal toutes les 3 secondes. Dans ce TP : environ **50 secondes**. Dans un cluster normal : environ **10 minutes**
+      (cours p. 47).'
+    note: Le professeur a accéléré la détection dans le fichier `config` du TP. À l’examen, la réponse du cours est 10 minutes.
+  - num: Q7
+    enonce: Que deviennent les blocs ? Le fichier est-il lisible ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q7
+    reponse: 'Ils deviennent **under-replicated** : il manque une copie. Le NameNode ordonne d’en recréer une ailleurs, entre DataNodes. Le fichier **reste
+      lisible** grâce aux autres copies.'
+    note: 'Piège du TP : après `-setrep 3`, il ne reste que 2 DataNodes vivants. La troisième copie est **impossible** : deux copies ne vont jamais sur
+      le même nœud. Les blocs restent donc sous-répliqués.'
+  - num: Q8
+    enonce: Tu redémarres le conteneur. Que se passe-t-il ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q8
+    reponse: Le DataNode envoie de nouveau des heartbeats et la liste de ses blocs. Le compte de copies redevient bon. S’il y en a trop, le NameNode en
+      supprime.
+  - num: Q9
+    enonce: Pourquoi les données ne passent-elles pas par le NameNode ? Et s’il tombe ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q9
+    reponse: 'Il serait un **goulot** : tout le débit du cluster passerait par une machine. Il donne seulement les adresses.
+
+
+      S’il tombe, plus personne ne sait où sont les blocs : HDFS est **inaccessible**. La **haute disponibilité** ajoute un NameNode en attente, synchronisé,
+      qui prend le relais. Le *Secondary NameNode* n’est **pas** un secours.'
+- titre: 'Partie 2 : le cadre de travail'
+  questions:
+  - num: Q10
+    enonce: Combien de phrases de 14 mots ? De 20 mots ? Et la somme ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q10
+    reponse: '14 mots : **545**. 20 mots : **246**. La somme vaut **3 000**, le nombre de phrases : chaque ligne est comptée une seule fois.'
+  - num: Q11
+    enonce: À quoi correspond sort dans le pipeline ? Et si on l’oublie ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q11
+    reponse: C’est le **shuffle & sort**. Sans lui, les mêmes clés ne sont plus côte à côte. Un reducer qui compte les clés **consécutives** donnerait plusieurs
+      lignes pour la même clé, avec des totaux partiels.
+    morceau: mr-streaming
+  - num: Q12
+    enonce: Après len(list(valeurs)), pourquoi sum(…) vaut-il toujours 0 ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q12
+    reponse: '`valeurs` est un **itérateur** : on ne le lit qu’une fois. `list` l’a vidé. Correction : `valeurs = list(valeurs)`, puis `len` et `sum`. Le
+      prix : **toutes** les valeurs de la clé sont en mémoire. Mieux : compter et additionner dans **une seule** boucle.'
+    morceau: mr-moyenne
+  - num: Q13
+    enonce: Pourquoi le résultat est-il un dossier ? Que veut dire _SUCCESS ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q13
+    reponse: '**Un fichier par reducer** : `part-00000`, `part-00001`… `_SUCCESS` est vide : il dit seulement que le job a réussi. Si le dossier existe
+      déjà, Hadoop **refuse** de lancer le job, pour ne rien écraser. `hjob.sh` le supprime avant.'
+- titre: 'Partie 3 : dix exercices'
+  questions:
+  - num: Q14
+    enonce: Exercice 1. Mots distincts et cinq plus fréquents ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q14
+    reponse: '**117** mots distincts. Les plus fréquents : **les** 3 265, **et** 2 037, **le** 2 015, **données** 1 796, **de** 1 264.'
+    morceau: mr-wordcount
+  - num: Q15
+    enonce: Combien de paires émises, combien reçues ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q15
+    reponse: 'Le mapper émet **47 543** paires, une par mot. Le reducer en reçoit **47 543** aussi : sans combiner, tout passe par le réseau.'
+    morceau: mr-wordcount
+  - num: Q16
+    enonce: Exercice 2. Quel magasin a le plus de ventes ? Quelle part ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q16
+    code:
+      consigne: 'Écris le job : le nombre de ventes par magasin. Attention à l’en-tête. Colonnes : id_vente, date, magasin, produit, categorie, quantite,
+        prix_unitaire.'
+      jeu: mapreduce
+      depart: "def mapper(ligne):\n    \n\ndef reducer(cle, valeurs):\n    "
+      solution: |
+        def mapper(ligne):
+            c = ligne.split(",")
+            if c[0] != "id_vente":
+                yield c[2], 1
+
+        def reducer(cle, valeurs):
+            yield cle, sum(int(v) for v in valeurs)
+      verif:
+        tests:
+        - nom: Une ligne par magasin
+          appel: lancer(mapper, reducer, "ventes.csv").lignes
+          attendu: solution
+    morceau: mr-wordcount
+    note: 'Vraies données : **Paris**, 24 084 ventes sur 60 000, soit **40 %**.'
+  - num: Q17
+    enonce: Et si le mapper ne saute pas l’en-tête ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q17
+    reponse: 'Une fausse clé apparaît : **magasin**, avec 1 vente. Le total devient 60 001. À l’exercice 3, c’est pire : `int("quantite")` lève une erreur,
+      et le job **échoue**.'
+  - num: Q18
+    enonce: 'Exercice 3. Classement par chiffre d’affaires : le même que par nombre de ventes ?'
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q18
+    reponse: '**Oui.** Paris 2 630 656,45 ; Lyon 1 222 566,33 ; Marseille 926 878,27 ; Nanterre 774 333,47 ; Lille 593 265,47 ; Nantes 459 876,27. Le montant
+      moyen est presque le même partout, donc le nombre de ventes décide.'
+    morceau: mr-ca
+  - num: Q19
+    enonce: Le reducer de l’exercice 3 peut-il servir de combiner ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q19
+    reponse: '**Oui pour la logique** : une addition est associative et commutative, et le format est le même. **Attention à l’arrondi** : avec `f"{total:.2f}"`,
+      chaque somme partielle est arrondie, et de petites erreurs peuvent s’ajouter. Mieux : un combiner qui émet la somme sans arrondir.'
+    morceau: mr-ca
+  - num: Q20
+    enonce: Exercice 4. Combien de ventes à 100 € ou plus ? Pourquoi part-m ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q20
+    code:
+      consigne: 'Écris le mapper : il recopie **telle quelle** chaque vente dont quantité × prix est au moins **100**. Pour une ligne entière : `yield ligne,
+        None`.'
+      jeu: mapreduce
+      depart: "def mapper(ligne):\n    "
+      solution: |
+        def mapper(ligne):
+            c = ligne.split(",")
+            if c[0] != "id_vente" and int(c[5]) * float(c[6]) >= 100:
+                yield ligne, None
+      verif:
+        tests:
+        - nom: Les bonnes lignes
+          appel: lancer(mapper, None, "ventes.csv").lignes
+          attendu: solution
+    note: 'Vraies données : **17 337** ventes. Un fichier **par mapper**, donc 3 dans le simulateur. `m` veut dire map, `r` veut dire reduce.'
+  - num: Q21
+    enonce: Intérêt d’un job sans reduce ? Deux autres usages ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q21
+    reponse: 'Pas de **shuffle** : ni tri, ni réseau. C’est l’étape la plus chère qui disparaît. Autres usages : **changer de format** (CSV vers JSON),
+      **nettoyer ou masquer** des données ligne par ligne.'
+  - num: Q22
+    enonce: Exercice 5. Minimum et maximum par catégorie ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q22
+    reponse: 'Alimentation 2,70 à 6,60 ; Audio 40,50 à 99,00 ; **Informatique 13,50 à 198,00** ; Papeterie 1,80 à 13,20. L’Informatique mélange des **souris**
+      et des **écrans** : des produits très différents.'
+    morceau: mr-minmax
+  - num: Q23
+    enonce: 'Le combiner : combien de lignes par clé ?'
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q23
+    reponse: '**Deux** : le min et le max, chacun sur sa ligne. Il ne peut pas émettre `min<TAB>max` : le reducer attend **un prix** par valeur, le même
+      format que le mapper.'
+    morceau: mr-minmax
+  - num: Q24
+    enonce: Exercice 6. Prix moyen par catégorie ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q24
+    reponse: Alimentation **4,6870** ; Audio **64,9747** ; Informatique **72,4171** ; Papeterie **5,9643**. Identique avec et sans combiner.
+    morceau: mr-moyenne
+  - num: Q25
+    enonce: Pourquoi le combiner doit-il produire le format du mapper ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q25
+    reponse: Hadoop peut le lancer **0, 1 ou plusieurs fois**. Le reducer reçoit donc soit la sortie du mapper, soit celle du combiner. Il doit pouvoir
+      lire les deux de la même façon.
+    morceau: mr-moyenne
+  - num: Q26
+    enonce: Exercice 7. Mois le plus et le moins rentable ? Les résultats sont-ils triés ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q26
+    reponse: 'Le plus : **novembre**, 579 548,85. Le moins : **février**, 495 362,47. Avec **un** reducer, les 12 mois sont triés. Avec plusieurs, chaque
+      fichier est trié, mais **pas l’ensemble**.'
+    morceau: mr-ca
+  - num: Q27
+    enonce: Exercice 8. Les trois produits les plus vendus à Paris ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q27
+    reponse: '**stylo** 6 276, **cafe** 6 263, **souris** 6 174.'
+    morceau: mr-top3
+  - num: Q28
+    enonce: Un combiner qui garde le top 3 de chaque mapper est-il correct ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q28
+    reponse: '**Non.** Un produit 4e partout peut être 1er au total.
+
+
+      **Contre-exemple**, deux mappers :
+
+      - M1 : a 10, b 9, c 8, **x 7**
+
+      - M2 : d 10, e 9, f 8, **x 7**
+
+
+      x vaut **14** : premier au total, mais jeté par les deux. Le bon combiner additionne **par produit** et garde tout.'
+    morceau: mr-top3
+  - num: Q29
+    enonce: Exercice 9. Effectif, moyenne et écart-type ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q29
+    reponse: 'Paris : 24 084 ventes, moyenne **109,23**, écart-type **173,74**. Lyon : 112,71 et 179,31. Les autres sont proches. L’écart-type est **plus
+      grand** que la moyenne : les ventes sont très dispersées, avec beaucoup de petites et quelques très grosses.'
+    morceau: mr-moyenne
+  - num: Q30
+    enonce: Pourquoi la formule de la variance peut-elle être dangereuse ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q30
+    reponse: 'On soustrait deux nombres **énormes et presque égaux**. Un `float` garde environ 16 chiffres : les chiffres utiles disparaissent. C’est l’**annulation
+      catastrophique**. Le résultat peut même devenir négatif, et la racine échoue.'
+  - num: Q31
+    enonce: 'Exercice 10. Pourquoi étiqueter avec C: et O: ?'
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q31
+    reponse: Le reducer reçoit un **mélange** de villes et de montants, tous en texte. Sans étiquette, il ne sait pas quoi est quoi.
+    morceau: mr-jointure
+  - num: Q32
+    enonce: Pourquoi garder les montants en mémoire ? Quel risque ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q32
+    reponse: 'La ville peut arriver **après** des montants. On les garde en attendant. Risque : un client avec des millions de commandes **sature la mémoire**.
+      Le *secondary sort* fait arriver la ville en premier : on peut alors tout traiter à la volée.'
+    morceau: mr-jointure
+  - num: Q33
+    enonce: Quelle jointure éviterait le shuffle de commandes.csv ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q33
+    reponse: 'La **map-side join** : chaque mapper charge `clients.csv` en mémoire et complète chaque commande. Condition : la petite table **tient en mémoire**.
+      Ici oui, 200 clients.'
+    morceau: mr-jointure
+  - num: Q34
+    enonce: Quelle ville a le plus fort chiffre d’affaires ? Pourquoi deux jobs ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q34
+    reponse: '**Lille**, 245 353,11. Le total des 7 villes est 1 266 003,17. Deux jobs, car il faut **deux clés** : `id_client` pour joindre, puis `ville`
+      pour additionner. Un job ne regroupe que sur une clé.'
+    morceau: mr-jointure
+    note: 'Avec une map-side join, un seul job suffirait : la ville serait connue dès le mapper.'
+  - num: Q35
+    enonce: Défi. Le meilleur mois de chaque produit ? Pourquoi pas en un job ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q35
+    reponse: 'agenda 01 (1 373), biscuits 05 (1 449), cafe 06 (1 391), cahier 01 (1 342), casque 07 (1 372), clavier 11 (1 328), ecran 11 (1 350), enceinte
+      11 (1 321), micro 07 (1 386), souris 03 (1 389), stylo 07 (1 380), the 03 (1 374).
+
+
+      Il faut d’abord le **total** de chaque mois. On ne peut chercher le maximum qu’une fois les totaux finis.'
+    morceau: mr-top3
+    note: On pourrait tricher avec une seule clé, le produit, et additionner par mois dans le reducer. Avec 12 mois, cela tient en mémoire. Le sujet demande
+      deux jobs pour apprendre à les enchaîner.
+- titre: 'Partie 4 : observer MapReduce'
+  questions:
+  - num: Q36
+    enonce: Quelle réduction du trafic avec le combiner ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q36
+    reponse: 'Sans : **47 543** paires envoyées. Avec : **351**, soit 117 mots × 3 mappers. C’est **99,3 % de moins**.'
+    morceau: mr-wordcount
+  - num: Q37
+    enonce: La moyenne naïve donne-t-elle le même résultat avec le combiner ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q37
+    reponse: '**Non.** Audio : 64,9747 sans combiner, **64,9764** avec. L’écart est petit, donc facile à rater.
+
+
+      Exemple clair : 1, 1, 1, 5 a pour moyenne **2**. Avec deux mappers [1, 1, 1] et [5], les moyennes sont 1 et 5, et leur moyenne est **3**.'
+    morceau: mr-moyenne
+  - num: Q38
+    enonce: 'Exercice 3 avec 3 reducers : combien de paires chacun ?'
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q38
+    reponse: '**10 847**, **12 541** et **36 612**. Le troisième reçoit 61 % du total : il a Paris, Lille et Nanterre. Le job dure aussi longtemps que lui.'
+    morceau: mr-moteur
+  - num: Q39
+    enonce: Comment Hadoop choisit-il le reducer ? Deux façons de rééquilibrer ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q39
+    reponse: '`hachage(clé) mod R`. Solutions : un **combiner** (chaque reducer ne reçoit plus que quelques paires), le **salage** (couper « Paris » en
+      Paris_0, Paris_1… puis un second job), ou un **partitioner** personnalisé.'
+    morceau: mr-moteur
+  - num: Q40
+    enonce: '--splits 1 puis 6 : combien de mappers ?'
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q40
+    reponse: '**1**, puis **6**. Sur un vrai cluster, c’est le nombre d’**input splits** qui décide, souvent un par bloc. On ne le choisit pas directement,
+      contrairement au nombre de reducers.'
+  - num: Q41
+    enonce: Nombre de mappers avec des blocs de 1 Mo, puis de 128 Mo ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q41
+    reponse: 'Blocs de 1 Mo : **3** mappers, un par bloc. Blocs de 128 Mo : un seul bloc, donc 1 en théorie.'
+    note: 'Avec Hadoop Streaming, tu peux lire **2** au lieu de 1 : Hadoop demande 2 mappers par défaut, et coupe le petit fichier en deux. Complément hors
+      cours : relève la valeur sur ton cluster.'
+  - num: Q42
+    enonce: Combien de conteneurs au total ? Et avec -r 3 ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q42
+    reponse: '3 maps + 1 reduce + **1 ApplicationMaster** = **5**. Avec `-r 3` : 3 + 3 + 1 = **7**.'
+  - num: Q43
+    enonce: Peut-on observer la localité ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q43
+    reponse: 'Compare la machine de chaque tâche map (interface YARN) avec les adresses des blocs (Q3). Si elles sont identiques, la tâche est **node-local**.
+      Une tâche **reduce** n’a pas de localité : ses données viennent de tous les mappers.'
+    note: Dans ce TP, NodeManager et DataNode sont des conteneurs **séparés**. La localité peut donc ne pas apparaître.
+  - num: Q44
+    enonce: Un conteneur tombe en plein job. Que se passe-t-il ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q44
+    reponse: 'La tâche est **relancée**, si possible ailleurs, jusqu’à **4 tentatives** par défaut. **Exécution spéculative** : si une tâche est anormalement
+      lente, Hadoop en lance une copie et garde la première qui finit.'
+- titre: 'Partie 5 : écrire son moteur, et bilan'
+  questions:
+  - num: Q45
+    enonce: Pourquoi convertir clés et valeurs en texte ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q45
+    reponse: 'Hadoop Streaming ne fait passer que du **texte**. Avec des entiers, ton code marcherait dans ton moteur, puis échouerait sur Hadoop : `sum(valeurs)`
+      sur des chaînes lève une erreur. Et le tri change : en texte, « 10 » passe **avant** « 9 ».'
+    morceau: mr-moteur
+  - num: Q46
+    enonce: Pourquoi crc32 et pas hash() ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q46
+    reponse: Pour un texte, `hash()` change **à chaque lancement** de Python. Deux mappers, donc deux programmes, enverraient « Paris » à deux reducers
+      différents. `crc32` donne toujours le même nombre.
+    morceau: mr-moteur
+  - num: Q47
+    enonce: '6 splits, 3 reducers, avec combiner : combien de paires reçues ?'
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q47
+    reponse: '**6, 12 et 18**, au lieu de 10 847, 12 541 et 36 612. Chaque mapper envoie au plus une paire par magasin. Le déséquilibre reste, mais il ne
+      coûte plus rien.'
+    morceau: mr-moteur
+  - num: Q48
+    enonce: Quelle phase domine sans combiner ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q48
+    reponse: 'À mesurer avec `time.perf_counter()` autour de chaque phase. En Python pur, attends-toi à voir le **map** dominer : il découpe et convertit
+      60 000 lignes. Sur un vrai cluster, c’est souvent le **shuffle**, à cause du disque et du réseau.'
+  - num: Q49
+    enonce: Trois limites de MapReduce, et la réponse de Spark ?
+    source:
+      fichier: TP_Hadoop.pdf
+      question: Q49
+    reponse: '1. **Disque entre les jobs** : l’exercice 10 écrit puis relit HDFS. Spark garde en **mémoire**.
+
+      2. **Modèle rigide** : tout doit rentrer dans map puis reduce. Spark propose join, groupBy, sort…
+
+      3. **Latence** : chaque job redémarre des tâches. Spark garde ses executors ouverts.'
+morceaux:
+- id: mr-wordcount
+  titre: Word Count, le modèle de tous les jobs
+  langage: python
+  source:
+    fichier: TP_Hadoop.pdf
+    question: Exercice 1
+  etiquette: Correction générée
+  ecrire:
+    consigne: Compte chaque mot de `textes.txt`, en **minuscules** et **sans ponctuation**. Utilise `re.findall(r"\w+", …)`.
+    jeu: mapreduce
+    depart: "import re\n\ndef mapper(ligne):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      import re
+
+      def mapper(ligne):
+          for mot in re.findall(r"\w+", ligne.lower()):
+              yield mot, 1
+
+      def reducer(cle, valeurs):
+          yield cle, sum(int(v) for v in valeurs)
+    verif:
+      tests:
+      - nom: Chaque mot et son total
+        appel: lancer(mapper, reducer, "textes.txt").lignes
+        attendu: solution
+      - nom: Une petite phrase
+        appel: lancer(mapper, reducer, ["Le chat, le chien."]).lignes
+        attendu: '[''chat\t1'', ''chien\t1'', ''le\t2'']'
+      - nom: Le reducer peut servir de combiner
+        appel: lancer(mapper, reducer, "textes.txt", combiner=reducer).lignes
+        attendu: solution
+    indices:
+    - Le mapper émet (mot, 1) pour chaque mot. Le reducer additionne.
+    - ligne.lower() d’abord, puis re.findall(r"\w+", …).
+    - 'Les valeurs sont du texte : sum(int(v) for v in valeurs).'
+  lignes:
+  - l: 1
+    fait: Importe re.
+    pourquoi: Pour découper en mots.
+    sans: re n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare le mapper.
+    pourquoi: Appelé une fois par ligne du fichier.
+    sans: Pas de job.
+    apres: Une ligne.
+  - l: 4
+    fait: Parcourt les mots.
+    pourquoi: \w+ prend lettres et chiffres, et laisse la ponctuation.
+    sans: « chat, » et « chat » seraient deux mots.
+    apres: Un mot.
+  - l: 5
+    fait: Émet le couple.
+    pourquoi: yield permet d’en émettre plusieurs.
+    sans: return s’arrêterait au premier mot.
+    apres: (mot, 1).
+  - l: 6
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 7
+    fait: Déclare le reducer.
+    pourquoi: Appelé une fois par mot différent.
+    sans: Pas de total.
+    apres: Un mot et ses 1.
+  - l: 8
+    fait: Additionne.
+    pourquoi: 'int est obligatoire : tout est du texte.'
+    sans: TypeError sur des chaînes.
+    apres: (mot, total).
+  predire:
+    question: Pourquoi ne pas compter directement dans le mapper avec un dictionnaire global ?
+    choix:
+    - texte: Un mapper ne voit que son split, et doit rester indépendant des autres
+      juste: true
+      pourquoi: Le total ne peut se faire qu’après le shuffle.
+    - texte: Python interdit les variables globales
+      juste: false
+      pourquoi: C’est permis, mais chaque mapper aurait la sienne.
+    - texte: Un dictionnaire ne sait pas compter
+      juste: false
+      pourquoi: Il sait. C’est même l’idée du combiner.
+  trous:
+  - - yield
+    - yield
+    - sum
+  - - re.findall
+    - ligne.lower()
+    - mot, 1
+    - int(v)
+  - - 'for mot in re.findall(r"\w+", ligne.lower()):'
+    - yield mot, 1
+    - yield cle, sum(int(v) for v in valeurs)
+  refaire:
+    consigne: 'Compte les phrases de `textes.txt` selon leur **nombre de mots** (séparés par des espaces) : une ligne `nombre de mots → nombre de phrases`.
+      C’est l’exemple de la partie 2.'
+    jeu: mapreduce
+    depart: "def mapper(ligne):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      def mapper(ligne):
+          yield len(ligne.split()), 1
+
+      def reducer(cle, valeurs):
+          yield cle, sum(int(v) for v in valeurs)
+    verif:
+      tests:
+      - nom: Toutes les phrases
+        appel: lancer(mapper, reducer, "textes.txt").lignes
+        attendu: solution
+      - nom: Trois phrases
+        appel: lancer(mapper, reducer, ["a b", "c", "d e"]).lignes
+        attendu: '[''1\t1'', ''2\t2'']'
+  pieges:
+  - si: return\s+mot
+    alors: return arrête la fonction au premier mot. Utilise yield.
+  - si: sum\(valeurs\)
+    alors: 'Les valeurs sont du texte : convertis avec int(v).'
+- id: mr-ca
+  titre: Calculer dans le mapper
+  langage: python
+  source:
+    fichier: TP_Hadoop.pdf
+    question: Exercices 3 et 7
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Le **chiffre d’affaires par magasin** : somme de quantité × prix unitaire, avec **2 décimales** (`f"{total:.2f}"`). Colonnes : id_vente(0),
+      date(1), magasin(2), produit(3), categorie(4), quantite(5), prix_unitaire(6).'
+    jeu: mapreduce
+    depart: "def mapper(ligne):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      def mapper(ligne):
+          c = ligne.split(",")
+          if c[0] != "id_vente":
+              yield c[2], int(c[5]) * float(c[6])
+
+      def reducer(cle, valeurs):
+          total = sum(float(v) for v in valeurs)
+          yield cle, f"{total:.2f}"
+    verif:
+      tests:
+      - nom: Les six magasins
+        appel: lancer(mapper, reducer, "ventes.csv").lignes
+        attendu: solution
+    indices:
+    - Découpe la ligne avec split(",") et saute l’en-tête.
+    - 'Émets (magasin, montant). Convertis : int(c[5]) et float(c[6]).'
+    - Le reducer additionne des float, puis formate.
+  lignes:
+  - l: 1
+    fait: Déclare le mapper.
+    pourquoi: Une ligne à la fois.
+    sans: Pas de job.
+    apres: Une vente.
+  - l: 2
+    fait: Découpe la ligne.
+    pourquoi: Le fichier est un CSV simple.
+    sans: Pas de colonnes.
+    apres: 7 textes.
+  - l: 3
+    fait: Saute l’en-tête.
+    pourquoi: Ce n’est pas une vente.
+    sans: int("quantite") échoue.
+    apres: Une vraie vente.
+  - l: 4
+    fait: Émet le montant.
+    pourquoi: Le calcul se fait au plus près des données.
+    sans: Le reducer recevrait trop de colonnes.
+    apres: (magasin, montant).
+  - l: 5
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Déclare le reducer.
+    pourquoi: Une fois par magasin.
+    sans: Pas de total.
+    apres: Un magasin.
+  - l: 7
+    fait: Additionne.
+    pourquoi: float, car les montants ont des décimales.
+    sans: int("10.5") échoue.
+    apres: Le total.
+  - l: 8
+    fait: Émet avec deux décimales.
+    pourquoi: Une sortie lisible.
+    sans: 593265.4699999.
+    apres: Une ligne.
+  predire:
+    question: Le job a 3 reducers. Combien de fichiers, et dans quel ordre sont les magasins ?
+    choix:
+    - texte: 3 fichiers, chacun trié, mais pas l’ensemble
+      juste: true
+      pourquoi: Le tri se fait à l’intérieur de chaque reducer.
+    - texte: 1 fichier, trié par magasin
+      juste: false
+      pourquoi: Un fichier par reducer.
+    - texte: 3 fichiers, et on peut les coller dans l’ordre
+      juste: false
+      pourquoi: 'crc32 disperse les clés : l’ordre global est perdu.'
+  trous:
+  - - split
+    - yield
+    - sum
+    - yield
+  - - '"id_vente"'
+    - int(c[5])
+    - float(c[6])
+    - float(v)
+    - :.2f
+  - - c = ligne.split(",")
+    - 'if c[0] != "id_vente":'
+    - yield c[2], int(c[5]) * float(c[6])
+    - yield cle, f"{total:.2f}"
+  refaire:
+    consigne: Le chiffre d’affaires par **mois**, au format `AAAA-MM`. La date est écrite « 2025-07-10 ». Toujours 2 décimales.
+    jeu: mapreduce
+    depart: "def mapper(ligne):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      def mapper(ligne):
+          c = ligne.split(",")
+          if c[0] != "id_vente":
+              yield c[1][:7], int(c[5]) * float(c[6])
+
+      def reducer(cle, valeurs):
+          yield cle, f"{sum(float(v) for v in valeurs):.2f}"
+    verif:
+      tests:
+      - nom: Les douze mois
+        appel: lancer(mapper, reducer, "ventes.csv").lignes
+        attendu: solution
+  pieges:
+  - si: c\[5\]\s*\*\s*c\[6\]
+    alors: 'Ce sont des textes : convertis avec int et float.'
+- id: mr-minmax
+  titre: Deux résultats par clé
+  langage: python
+  source:
+    fichier: TP_Hadoop.pdf
+    question: Exercice 5
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Le prix **minimum** et **maximum** par catégorie, sur **une** ligne : `min<TAB>max`, 2 décimales. Écris aussi le **combiner** : même format
+      que le mapper, deux lignes par clé. Ne parcours `valeurs` qu’une fois.'
+    jeu: mapreduce
+    depart: "def mapper(ligne):\n    \n\ndef combiner(cle, valeurs):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      def mapper(ligne):
+          c = ligne.split(",")
+          if c[0] != "id_vente":
+              yield c[4], c[6]
+
+      def combiner(cle, valeurs):
+          prix = [float(v) for v in valeurs]
+          yield cle, min(prix)
+          yield cle, max(prix)
+
+      def reducer(cle, valeurs):
+          prix = [float(v) for v in valeurs]
+          yield cle, f"{min(prix):.2f}\t{max(prix):.2f}"
+    verif:
+      tests:
+      - nom: Sans combiner
+        appel: lancer(mapper, reducer, "ventes.csv").lignes
+        attendu: solution
+      - nom: 'Avec combiner : pareil'
+        appel: lancer(mapper, reducer, "ventes.csv", combiner=combiner).lignes
+        attendu: solution
+      - nom: Le combiner réduit vraiment
+        appel: lancer(mapper, reducer, "ventes.csv", combiner=combiner).compteurs["combine_output"]
+        attendu: '24'
+    indices:
+    - Le mapper émet (catégorie, prix).
+    - 'valeurs ne se lit qu’une fois : mets les prix dans une liste avant min et max.'
+    - 'Le combiner émet deux couples : (cle, min) puis (cle, max).'
+  lignes:
+  - l: 1
+    fait: Déclare le mapper.
+    pourquoi: Une ligne à la fois.
+    sans: Pas de job.
+    apres: Une vente.
+  - l: 2
+    fait: Découpe.
+    pourquoi: CSV simple.
+    sans: Pas de colonnes.
+    apres: 7 textes.
+  - l: 3
+    fait: Saute l’en-tête.
+    pourquoi: Pas un prix.
+    sans: float("prix_unitaire") échoue plus tard.
+    apres: Une vente.
+  - l: 4
+    fait: Émet le prix.
+    pourquoi: 'On peut laisser le texte : le reducer convertit.'
+    sans: Rien à comparer.
+    apres: (catégorie, prix).
+  - l: 5
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Déclare le combiner.
+    pourquoi: Tourne près du mapper.
+    sans: Tous les prix passent par le réseau.
+    apres: Prix d’un seul split.
+  - l: 7
+    fait: Garde les prix en liste.
+    pourquoi: On a besoin de deux lectures.
+    sans: 'max recevrait un itérateur vide : erreur.'
+    apres: Une liste.
+  - l: 8
+    fait: Émet le minimum local.
+    pourquoi: 'Même format que le mapper : un prix.'
+    sans: Le min global pourrait manquer.
+    apres: 1 ligne.
+  - l: 9
+    fait: Émet le maximum local.
+    pourquoi: Une seconde ligne.
+    sans: Le max global pourrait manquer.
+    apres: 2 lignes.
+  - l: 10
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 11
+    fait: Déclare le reducer.
+    pourquoi: Reçoit des prix, d’où qu’ils viennent.
+    sans: Pas de résultat.
+    apres: Tous les min et max.
+  - l: 12
+    fait: Garde les prix en liste.
+    pourquoi: Même raison.
+    sans: Erreur sur max.
+    apres: Une liste courte.
+  - l: 13
+    fait: Émet une seule ligne.
+    pourquoi: \t sépare deux champs.
+    sans: Deux lignes difficiles à relire.
+    apres: min<TAB>max.
+  predire:
+    question: Que se passe-t-il avec min(float(v) for v in valeurs) puis max(float(v) for v in valeurs) ?
+    choix:
+    - texte: 'max échoue : valeurs est déjà vide'
+      juste: true
+      pourquoi: « max() iterable argument is empty ». Un itérateur se lit une seule fois.
+    - texte: Les deux marchent
+      juste: false
+      pourquoi: Seulement si valeurs était une liste.
+    - texte: max renvoie 0
+      juste: false
+      pourquoi: sum d’un itérateur vide vaut 0, mais max lève une erreur.
+  trous:
+  - - yield
+    - yield
+    - yield
+    - yield
+  - - c[4], c[6]
+    - min(prix)
+    - max(prix)
+    - \t
+  - - yield c[4], c[6]
+    - yield cle, min(prix)
+    - yield cle, max(prix)
+    - yield cle, f"{min(prix):.2f}\t{max(prix):.2f}"
+  refaire:
+    consigne: 'Pour chaque **magasin** : le **nombre** de ventes et la **plus grosse quantité** vendue en une fois, sur une ligne `nombre<TAB>max`. Fais-le
+      en **une seule boucle**, sans liste.'
+    jeu: mapreduce
+    depart: "def mapper(ligne):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      def mapper(ligne):
+          c = ligne.split(",")
+          if c[0] != "id_vente":
+              yield c[2], c[5]
+
+      def reducer(cle, valeurs):
+          n, plus = 0, 0
+          for v in valeurs:
+              n += 1
+              plus = max(plus, int(v))
+          yield cle, f"{n}\t{plus}"
+    verif:
+      tests:
+      - nom: Les six magasins
+        appel: lancer(mapper, reducer, "ventes.csv").lignes
+        attendu: solution
+  pieges:
+  - si: min\(valeurs\)
+    alors: Sur du texte, "10" est plus petit que "9". Convertis en float.
+- id: mr-moyenne
+  titre: La moyenne, avec un combiner juste
+  langage: python
+  source:
+    fichier: TP_Hadoop.pdf
+    question: Exercice 6, Q12, Q25 et Q37
+  etiquette: Correction générée
+  ecrire:
+    consigne: Le prix **moyen** par catégorie, avec **4 décimales**. Fais circuler le couple `"somme,effectif"`. Écris mapper, combiner et reducer. Le résultat
+      doit être le même avec et sans combiner.
+    jeu: mapreduce
+    depart: "def mapper(ligne):\n    \n\ndef combiner(cle, valeurs):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      def mapper(ligne):
+          c = ligne.split(",")
+          if c[0] != "id_vente":
+              yield c[4], f"{c[6]},1"
+
+      def additionner(valeurs):
+          somme, n = 0.0, 0
+          for v in valeurs:
+              s, k = v.split(",")
+              somme += float(s)
+              n += int(k)
+          return somme, n
+
+      def combiner(cle, valeurs):
+          somme, n = additionner(valeurs)
+          yield cle, f"{somme},{n}"
+
+      def reducer(cle, valeurs):
+          somme, n = additionner(valeurs)
+          yield cle, f"{somme / n:.4f}"
+    verif:
+      tests:
+      - nom: Sans combiner
+        appel: lancer(mapper, reducer, "ventes.csv").lignes
+        attendu: solution
+      - nom: 'Avec combiner : pareil'
+        appel: lancer(mapper, reducer, "ventes.csv", combiner=combiner).lignes
+        attendu: solution
+      - nom: Des groupes inégaux
+        appel: lancer(mapper, reducer, ["1,d,m,p,X,1,1", "2,d,m,p,X,1,1", "3,d,m,p,X,1,1", "4,d,m,p,X,1,1", "5,d,m,p,X,1,6"], combiner=combiner, splits=2).lignes
+        attendu: '[''X\t2.0000'']'
+    indices:
+    - 'Le mapper émet un texte : f"{prix},1".'
+    - Combiner et reducer additionnent les deux parties. Seul le reducer divise.
+    - 'Le combiner émet f"{somme},{n}" : exactement le format du mapper.'
+  lignes:
+  - l: 1
+    fait: Déclare le mapper.
+    pourquoi: Une ligne à la fois.
+    sans: Pas de job.
+    apres: Une vente.
+  - l: 2
+    fait: Découpe.
+    pourquoi: CSV simple.
+    sans: Pas de colonnes.
+    apres: 7 textes.
+  - l: 3
+    fait: Saute l’en-tête.
+    pourquoi: Pas une vente.
+    sans: Une erreur dans le reducer.
+    apres: Une vente.
+  - l: 4
+    fait: Émet somme et effectif.
+    pourquoi: 'Un seul prix : somme = prix, effectif = 1.'
+    sans: Impossible de savoir combien de prix on additionne.
+    apres: '"5.41,1".'
+  - l: 5
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Déclare l’addition commune.
+    pourquoi: Combiner et reducer font la même chose.
+    sans: Du code copié.
+    apres: Des couples.
+  - l: 7
+    fait: Part de zéro.
+    pourquoi: Deux totaux.
+    sans: Rien où additionner.
+    apres: 0 et 0.
+  - l: 8
+    fait: Lit chaque couple une fois.
+    pourquoi: Pas besoin de liste.
+    sans: Mémoire pleine sur un gros fichier.
+    apres: Un couple.
+  - l: 9
+    fait: Sépare les deux parties.
+    pourquoi: Ce sont des textes.
+    sans: float("5.41,1") échoue.
+    apres: '"5.41" et "1".'
+  - l: 10
+    fait: Additionne les sommes.
+    pourquoi: 'float : décimales.'
+    sans: Somme fausse.
+    apres: Total.
+  - l: 11
+    fait: Additionne les effectifs.
+    pourquoi: Le combiner peut avoir compté plusieurs ventes.
+    sans: Ajouter 1 serait faux après un combiner.
+    apres: Effectif.
+  - l: 12
+    fait: Renvoie les deux totaux.
+    pourquoi: Pas encore de division.
+    sans: None.
+    apres: (somme, n).
+  - l: 13
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 14
+    fait: Déclare le combiner.
+    pourquoi: Peut tourner 0, 1 ou plusieurs fois.
+    sans: 60 000 couples sur le réseau.
+    apres: Un split.
+  - l: 15
+    fait: Additionne localement.
+    pourquoi: Associatif.
+    sans: Rien à émettre.
+    apres: Totaux partiels.
+  - l: 16
+    fait: Réémet un couple.
+    pourquoi: Même format que le mapper.
+    sans: Le reducer ne saurait pas le lire.
+    apres: '"somme,effectif".'
+  - l: 17
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 18
+    fait: Déclare le reducer.
+    pourquoi: Une fois par catégorie.
+    sans: Pas de résultat.
+    apres: Tous les couples.
+  - l: 19
+    fait: Additionne tout.
+    pourquoi: Mêmes couples, d’où qu’ils viennent.
+    sans: Rien à diviser.
+    apres: Totaux finaux.
+  - l: 20
+    fait: Divise une seule fois.
+    pourquoi: À la toute fin.
+    sans: Une moyenne de moyennes est fausse.
+    apres: La moyenne.
+  predire:
+    question: Prix 1, 1, 1 dans un mapper et 5 dans un autre. Le combiner calcule des moyennes. Que trouve le reducer ?
+    choix:
+    - texte: 3, alors que la vraie moyenne est 2
+      juste: true
+      pourquoi: (1 + 5) / 2 = 3. Les trois prix à 1 ne pèsent plus que comme un seul.
+    - texte: 2, le résultat est juste
+      juste: false
+      pourquoi: Seulement si les deux groupes avaient la même taille.
+    - texte: 8, la somme
+      juste: false
+      pourquoi: Le reducer fait une moyenne, pas une somme.
+  trous:
+  - - split(",")
+    - somme +=
+    - n +=
+    - yield
+    - yield
+  - - ',1"'
+    - float(s)
+    - int(k)
+    - '{somme},{n}'
+    - somme / n
+  - - yield c[4], f"{c[6]},1"
+    - s, k = v.split(",")
+    - n += int(k)
+    - yield cle, f"{somme},{n}"
+    - yield cle, f"{somme / n:.4f}"
+  refaire:
+    consigne: 'Exercice 9 : pour chaque **magasin**, `n<TAB>moyenne<TAB>écart-type` du montant (quantité × prix), 2 décimales. Fais circuler `"n,somme,somme
+      des carrés"`. Écart-type = √(S2/n − moyenne²). Écris aussi le combiner.'
+    jeu: mapreduce
+    depart: "import math\n\ndef mapper(ligne):\n    \n\ndef combiner(cle, valeurs):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      import math
+
+      def mapper(ligne):
+          c = ligne.split(",")
+          if c[0] != "id_vente":
+              x = int(c[5]) * float(c[6])
+              yield c[2], f"1,{x},{x * x}"
+
+      def additionner(valeurs):
+          n, s, s2 = 0, 0.0, 0.0
+          for v in valeurs:
+              a, b, d = v.split(",")
+              n, s, s2 = n + int(a), s + float(b), s2 + float(d)
+          return n, s, s2
+
+      def combiner(cle, valeurs):
+          n, s, s2 = additionner(valeurs)
+          yield cle, f"{n},{s},{s2}"
+
+      def reducer(cle, valeurs):
+          n, s, s2 = additionner(valeurs)
+          m = s / n
+          yield cle, f"{n}\t{m:.2f}\t{math.sqrt(s2 / n - m * m):.2f}"
+    verif:
+      tests:
+      - nom: Sans combiner
+        appel: lancer(mapper, reducer, "ventes.csv").lignes
+        attendu: solution
+      - nom: 'Avec combiner : pareil'
+        appel: lancer(mapper, reducer, "ventes.csv", combiner=combiner).lignes
+        attendu: solution
+  pieges:
+  - si: combiner\s*=\s*reducer
+    alors: 'Le reducer divise : il ne peut pas servir de combiner pour une moyenne.'
+- id: mr-top3
+  titre: Un classement par clé
+  langage: python
+  source:
+    fichier: TP_Hadoop.pdf
+    question: Exercice 8
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Les **3 produits** les plus vendus (quantité totale) de chaque **magasin** : une ligne `magasin<TAB>produit<TAB>quantité` par produit. À
+      égalité, ordre alphabétique. Écris aussi un combiner **correct**.'
+    jeu: mapreduce
+    depart: "from collections import Counter\n\ndef mapper(ligne):\n    \n\ndef combiner(cle, valeurs):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      from collections import Counter
+
+      def mapper(ligne):
+          c = ligne.split(",")
+          if c[0] != "id_vente":
+              yield c[2], f"{c[3]},{c[5]}"
+
+      def totaux(valeurs):
+          t = Counter()
+          for v in valeurs:
+              produit, q = v.split(",")
+              t[produit] += int(q)
+          return t
+
+      def combiner(cle, valeurs):
+          for produit, q in totaux(valeurs).items():
+              yield cle, f"{produit},{q}"
+
+      def reducer(cle, valeurs):
+          classement = sorted(totaux(valeurs).items(), key=lambda x: (-x[1], x[0]))
+          for produit, q in classement[:3]:
+              yield cle, f"{produit}\t{q}"
+    verif:
+      tests:
+      - nom: Sans combiner
+        appel: lancer(mapper, reducer, "ventes.csv").lignes
+        attendu: solution
+      - nom: 'Avec combiner : pareil'
+        appel: lancer(mapper, reducer, "ventes.csv", combiner=combiner).lignes
+        attendu: solution
+      - nom: Un produit 4e partout peut être 1er
+        appel: lancer(mapper, reducer, ["1,d,m,%s,c,%d,1" % x for x in (("a", 10), ("b", 9), ("c", 8), ("x", 7), ("d", 10), ("e", 9), ("f", 8), ("x", 7))],
+          combiner=combiner, splits=2).lignes[0]
+        attendu: '''m\tx\t14'''
+    indices:
+    - 'Clé : le magasin. Valeur : "produit,quantite".'
+    - Counter additionne par produit. Le combiner réémet tous les totaux, sans rien couper.
+    - 'Tri : key=lambda x: (-x[1], x[0]), puis [:3].'
+  lignes:
+  - l: 1
+    fait: Importe Counter.
+    pourquoi: Un dictionnaire qui part de 0.
+    sans: Il faudrait tester chaque clé.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare le mapper.
+    pourquoi: Une ligne à la fois.
+    sans: Pas de job.
+    apres: Une vente.
+  - l: 4
+    fait: Découpe.
+    pourquoi: CSV simple.
+    sans: Pas de colonnes.
+    apres: 7 textes.
+  - l: 5
+    fait: Saute l’en-tête.
+    pourquoi: Pas une vente.
+    sans: int("quantite") échoue.
+    apres: Une vente.
+  - l: 6
+    fait: Émet produit et quantité.
+    pourquoi: 'Le magasin est la clé : tout son détail arrive au même endroit.'
+    sans: Pas de classement par magasin possible.
+    apres: (Paris, "cafe,4").
+  - l: 7
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 8
+    fait: Déclare l’addition par produit.
+    pourquoi: Commune au combiner et au reducer.
+    sans: Code copié.
+    apres: Des couples.
+  - l: 9
+    fait: Prépare le compteur.
+    pourquoi: Une entrée par produit.
+    sans: Nulle part où compter.
+    apres: Vide.
+  - l: 10
+    fait: Lit une seule fois.
+    pourquoi: Seuls les produits restent en mémoire, pas les ventes.
+    sans: Mémoire pleine.
+    apres: Un couple.
+  - l: 11
+    fait: Sépare les parties.
+    pourquoi: Texte vers deux champs.
+    sans: Pas de quantité.
+    apres: Deux textes.
+  - l: 12
+    fait: Additionne.
+    pourquoi: Par produit.
+    sans: Pas de total.
+    apres: Total à jour.
+  - l: 13
+    fait: Renvoie les totaux.
+    pourquoi: 12 produits au plus.
+    sans: None.
+    apres: Un Counter.
+  - l: 14
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 15
+    fait: Déclare le combiner.
+    pourquoi: Réduit le réseau.
+    sans: 60 000 paires envoyées.
+    apres: Un split.
+  - l: 16
+    fait: Parcourt tous les produits.
+    pourquoi: Il ne coupe rien.
+    sans: Un top 3 local perdrait des produits.
+    apres: Un total partiel.
+  - l: 17
+    fait: Réémet au format du mapper.
+    pourquoi: Le reducer lit les deux pareil.
+    sans: Lecture impossible.
+    apres: '"cafe,2101".'
+  - l: 18
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 19
+    fait: Déclare le reducer.
+    pourquoi: Une fois par magasin.
+    sans: Pas de résultat.
+    apres: Un magasin.
+  - l: 20
+    fait: Trie les totaux.
+    pourquoi: '-quantité : décroissant. Puis le nom.'
+    sans: Un ordre au hasard en cas d’égalité.
+    apres: Liste triée.
+  - l: 21
+    fait: Garde les trois premiers.
+    pourquoi: On coupe seulement ici, à la fin.
+    sans: Tous les produits sortent.
+    apres: 3 produits.
+  - l: 22
+    fait: Émet une ligne par produit.
+    pourquoi: Trois champs séparés par des tabulations.
+    sans: Rien n’est écrit.
+    apres: Paris, stylo, 6276.
+  predire:
+    question: Quand a-t-on le droit de couper à 3 ?
+    choix:
+    - texte: Seulement dans le reducer, quand tous les totaux sont connus
+      juste: true
+      pourquoi: Avant, un produit moyen partout peut encore devenir premier.
+    - texte: Dans le combiner, pour gagner du temps
+      juste: false
+      pourquoi: Le résultat peut devenir faux.
+    - texte: Dans le mapper
+      juste: false
+      pourquoi: Il ne voit qu’une ligne à la fois.
+  trous:
+  - - Counter
+    - yield
+    - sorted
+    - yield
+  - - '{c[3]},{c[5]}'
+    - t[produit] += int(q)
+    - (-x[1], x[0])
+    - '[:3]'
+  - - yield c[2], f"{c[3]},{c[5]}"
+    - t[produit] += int(q)
+    - yield cle, f"{produit},{q}"
+    - 'key=lambda x: (-x[1], x[0])'
+    - 'for produit, q in classement[:3]:'
+  refaire:
+    consigne: 'Le **défi**, en deux jobs. Job A : `mapper_a`, `reducer_a`, la quantité par `produit|AAAA-MM`. Job B : `mapper_b` lit les lignes `produit|mois<TAB>quantité`,
+      `reducer_b` donne `produit<TAB>mois<TAB>quantité` du meilleur mois. À égalité, le mois le plus ancien.'
+    jeu: mapreduce
+    depart: "def mapper_a(ligne):\n    \n\ndef reducer_a(cle, valeurs):\n    \n\ndef mapper_b(ligne):\n    \n\ndef reducer_b(cle, valeurs):\n    "
+    solution: |
+      def mapper_a(ligne):
+          c = ligne.split(",")
+          if c[0] != "id_vente":
+              yield f"{c[3]}|{c[1][:7]}", c[5]
+
+      def reducer_a(cle, valeurs):
+          yield cle, sum(int(v) for v in valeurs)
+
+      def mapper_b(ligne):
+          cle, q = ligne.split("\t")
+          produit, mois = cle.split("|")
+          yield produit, f"{mois},{q}"
+
+      def reducer_b(cle, valeurs):
+          couples = [v.split(",") for v in valeurs]
+          mois, q = min(couples, key=lambda x: (-int(x[1]), x[0]))
+          yield cle, f"{mois}\t{q}"
+    verif:
+      tests:
+      - nom: Job A
+        appel: lancer(mapper_a, reducer_a, "ventes.csv").lignes
+        attendu: solution
+      - nom: Les deux jobs enchaînés
+        appel: lancer(mapper_b, reducer_b, lancer(mapper_a, reducer_a, "ventes.csv").lignes).lignes
+        attendu: solution
+      - nom: Égalité, et 9 contre 10
+        appel: lancer(mapper_b, reducer_b, ["p|2025-03\t10", "p|2025-01\t10", "p|2025-02\t9"]).lignes
+        attendu: '[''p\t2025-01\t10'']'
+  pieges:
+  - si: most_common\(3\)
+    alors: most_common ne départage pas les égalités par ordre alphabétique. Utilise sorted avec (-quantité, produit).
+- id: mr-jointure
+  titre: Joindre deux fichiers
+  langage: python
+  source:
+    fichier: TP_Hadoop.pdf
+    question: Exercice 10
+  etiquette: Correction générée
+  ecrire:
+    consigne: Joins `clients.csv` (id_client, nom, ville) et `commandes.csv` (id_commande, id_client, montant). Le reducer émet `(ville, montant)` pour
+      **chaque commande**. `nom_fichier()` donne le fichier en cours. Étiquette avec `C:` et `O:`.
+    jeu: mapreduce
+    depart: "def mapper(ligne):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      def mapper(ligne):
+          c = ligne.split(",")
+          if c[0].startswith("id_"):
+              return
+          if nom_fichier() == "clients.csv":
+              yield c[0], "C:" + c[2]
+          else:
+              yield c[1], "O:" + c[2]
+
+      def reducer(cle, valeurs):
+          ville, montants = None, []
+          for v in valeurs:
+              if v.startswith("C:"):
+                  ville = v[2:]
+              else:
+                  montants.append(v[2:])
+          if ville is not None:
+              for m in montants:
+                  yield ville, m
+    verif:
+      tests:
+      - nom: Une ligne par commande
+        appel: sorted(lancer(mapper, reducer, "clients.csv", "commandes.csv").lignes)
+        attendu: solution
+      - nom: L’ordre des fichiers ne compte pas
+        appel: sorted(lancer(mapper, reducer, "commandes.csv", "clients.csv").lignes)
+        attendu: solution
+      - nom: Avec deux reducers
+        appel: sorted(lancer(mapper, reducer, "clients.csv", "commandes.csv", reducers=2).lignes)
+        attendu: solution
+    indices:
+    - 'La clé commune est id_client : colonne 0 dans clients, colonne 1 dans commandes.'
+    - Étiquette chaque valeur pour savoir d’où elle vient.
+    - 'La ville peut arriver en dernier : garde les montants, puis émets à la fin.'
+  lignes:
+  - l: 1
+    fait: Déclare le mapper.
+    pourquoi: Le même pour les deux fichiers.
+    sans: Pas de job.
+    apres: Une ligne.
+  - l: 2
+    fait: Découpe.
+    pourquoi: CSV simple.
+    sans: Pas de colonnes.
+    apres: 3 textes.
+  - l: 3
+    fait: Repère les en-têtes.
+    pourquoi: Ils commencent tous par id_.
+    sans: Un faux client « id_client ».
+    apres: Vrai ou faux.
+  - l: 4
+    fait: Saute la ligne.
+    pourquoi: 'return sans valeur : rien n’est émis.'
+    sans: L’en-tête passe.
+    apres: Rien.
+  - l: 5
+    fait: Regarde le fichier d’origine.
+    pourquoi: Les colonnes ne sont pas les mêmes.
+    sans: On confondrait ville et montant.
+    apres: Vrai pour clients.
+  - l: 6
+    fait: Émet la ville.
+    pourquoi: 'Clé : id_client, en colonne 0.'
+    sans: Pas de ville.
+    apres: (7, "C:Lyon").
+  - l: 7
+    fait: Sinon, c’est une commande.
+    pourquoi: Deux fichiers seulement.
+    sans: Rien pour les commandes.
+    apres: Une commande.
+  - l: 8
+    fait: Émet le montant.
+    pourquoi: 'Clé : id_client, en colonne 1.'
+    sans: Prendre la colonne 0 joindrait sur id_commande.
+    apres: (7, "O:133.17").
+  - l: 9
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 10
+    fait: Déclare le reducer.
+    pourquoi: Une fois par client.
+    sans: Pas de jointure.
+    apres: Un client.
+  - l: 11
+    fait: Prépare la mémoire.
+    pourquoi: La ville n’est pas encore connue.
+    sans: Rien où garder.
+    apres: None et [].
+  - l: 12
+    fait: Lit les valeurs.
+    pourquoi: Dans un ordre quelconque.
+    sans: Rien n’est lu.
+    apres: Une valeur.
+  - l: 13
+    fait: Reconnaît la ville.
+    pourquoi: Grâce à l’étiquette.
+    sans: Impossible de trier.
+    apres: Vrai ou faux.
+  - l: 14
+    fait: Garde la ville.
+    pourquoi: 'v[2:] retire « C: ».'
+    sans: L’étiquette resterait.
+    apres: Lyon.
+  - l: 15
+    fait: Sinon, un montant.
+    pourquoi: Étiquette O:.
+    sans: Montants perdus.
+    apres: Un montant.
+  - l: 16
+    fait: Garde le montant.
+    pourquoi: La ville arrivera peut-être après.
+    sans: On émettrait None comme ville.
+    apres: Liste plus longue.
+  - l: 17
+    fait: Vérifie que le client existe.
+    pourquoi: Comme un INNER JOIN.
+    sans: Des lignes « None ».
+    apres: Vrai si connu.
+  - l: 18
+    fait: Parcourt les commandes.
+    pourquoi: Un client peut en avoir plusieurs.
+    sans: Une seule ligne par client.
+    apres: Un montant.
+  - l: 19
+    fait: Émet la jointure.
+    pourquoi: La ville devient la clé du job suivant.
+    sans: Rien ne sort.
+    apres: (Lyon, 133.17).
+  predire:
+    question: Pourquoi un second job est-il nécessaire pour le total par ville ?
+    choix:
+    - texte: Le premier regroupe par client. Une ville a plusieurs clients, sur plusieurs reducers
+      juste: true
+      pourquoi: Il faut un nouveau shuffle, avec la ville comme clé.
+    - texte: Un job MapReduce ne sait pas additionner
+      juste: false
+      pourquoi: Il sait. Mais ici les montants d’une ville ne sont pas réunis.
+    - texte: Parce qu’il y a deux fichiers en entrée
+      juste: false
+      pourquoi: Un job peut lire plusieurs fichiers.
+  trous:
+  - - return
+    - yield
+    - yield
+    - append
+    - yield
+  - - startswith("id_")
+    - nom_fichier()
+    - '"C:" + c[2]'
+    - '"O:" + c[2]'
+    - v[2:]
+  - - 'if nom_fichier() == "clients.csv":'
+    - yield c[0], "C:" + c[2]
+    - yield c[1], "O:" + c[2]
+    - 'if v.startswith("C:"):'
+    - montants.append(v[2:])
+  refaire:
+    consigne: 'Les clients **sans aucune commande** : le reducer émet `(nom, None)` pour chacun. En SQL : `LEFT JOIN … WHERE id_commande IS NULL`. Écris
+      mapper et reducer.'
+    jeu: mapreduce
+    depart: "def mapper(ligne):\n    \n\ndef reducer(cle, valeurs):\n    "
+    solution: |
+      def mapper(ligne):
+          c = ligne.split(",")
+          if c[0].startswith("id_"):
+              return
+          if nom_fichier() == "clients.csv":
+              yield c[0], "C:" + c[1]
+          else:
+              yield c[1], "O:"
+
+      def reducer(cle, valeurs):
+          nom, commandes = None, 0
+          for v in valeurs:
+              if v.startswith("C:"):
+                  nom = v[2:]
+              else:
+                  commandes += 1
+          if nom is not None and commandes == 0:
+              yield nom, None
+    verif:
+      tests:
+      - nom: Les bons clients
+        appel: sorted(lancer(mapper, reducer, "clients.csv", "commandes.csv").lignes)
+        attendu: solution
+  pieges:
+  - si: yield c\[0\], "O:"
+    alors: 'Pour une commande, la clé est id_client : colonne 1, pas 0.'
+- id: mr-streaming
+  titre: Le reducer « brut », sans bibliothèque
+  langage: python
+  source:
+    fichier: TP_Hadoop.pdf
+    question: Partie 2, section 3.1 et Q11
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Sans `mrlib`, Hadoop donne au reducer des **lignes triées** `mot<TAB>nombre`. Écris `reduire(lignes)` : elle **renvoie** la liste des lignes
+      `mot<TAB>total`. Repère toi-même le changement de clé, sans dictionnaire.'
+    jeu: mapreduce
+    depart: "def reduire(lignes):\n    "
+    solution: |
+      def reduire(lignes):
+          sortie, courant, total = [], None, 0
+          for ligne in lignes:
+              mot, n = ligne.rstrip("\n").split("\t")
+              if mot != courant:
+                  if courant is not None:
+                      sortie.append(f"{courant}\t{total}")
+                  courant, total = mot, 0
+              total += int(n)
+          if courant is not None:
+              sortie.append(f"{courant}\t{total}")
+          return sortie
+    verif:
+      tests:
+      - nom: Trois mots
+        appel: reduire(["a\t1\n", "a\t1\n", "b\t1\n", "c\t2\n"])
+        attendu: '[''a\t2'', ''b\t1'', ''c\t2'']'
+      - nom: Le dernier mot n’est pas oublié
+        appel: reduire(["z\t5\n"])
+        attendu: '[''z\t5'']'
+      - nom: Entrée vide
+        appel: reduire([])
+        attendu: '[]'
+      - nom: Sans tri, le résultat est faux
+        appel: reduire(["a\t1", "b\t1", "a\t1"])
+        attendu: '[''a\t1'', ''b\t1'', ''a\t1'']'
+    indices:
+    - Garde le mot en cours et son total.
+    - 'Quand le mot change : écris l’ancien total, puis repars de 0.'
+    - Après la boucle, écris le dernier mot. C’est l’oubli le plus fréquent.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: lignes joue le rôle de sys.stdin.
+    sans: Rien.
+    apres: Lignes triées.
+  - l: 2
+    fait: Prépare l’état.
+    pourquoi: Aucun mot en cours au départ.
+    sans: Impossible de comparer.
+    apres: None et 0.
+  - l: 3
+    fait: Lit ligne par ligne.
+    pourquoi: Rien n’est gardé en mémoire.
+    sans: Rien n’est lu.
+    apres: Une ligne.
+  - l: 4
+    fait: Sépare le mot et le nombre.
+    pourquoi: rstrip retire le retour à la ligne.
+    sans: Pas de champs.
+    apres: Deux textes.
+  - l: 5
+    fait: Détecte un nouveau mot.
+    pourquoi: Marche car les lignes sont triées.
+    sans: Un seul total pour tout.
+    apres: Vrai au changement.
+  - l: 6
+    fait: Vérifie qu’il y a un ancien mot.
+    pourquoi: Au tout début, il n’y en a pas.
+    sans: Une ligne « None 0 ».
+    apres: Faux au premier tour.
+  - l: 7
+    fait: Écrit l’ancien total.
+    pourquoi: Ce mot ne reviendra plus.
+    sans: Totaux perdus.
+    apres: Une ligne.
+  - l: 8
+    fait: Repart sur le nouveau mot.
+    pourquoi: Compteur à zéro.
+    sans: Les totaux s’accumulent.
+    apres: Nouveau mot.
+  - l: 9
+    fait: Ajoute le nombre.
+    pourquoi: 'int : c’est du texte. Ce n’est pas toujours 1, à cause du combiner.'
+    sans: Rien n’est compté.
+    apres: Total à jour.
+  - l: 10
+    fait: Reste-t-il un mot ?
+    pourquoi: Entrée vide possible.
+    sans: Une ligne « None 0 ».
+    apres: Vrai en général.
+  - l: 11
+    fait: Écrit le dernier mot.
+    pourquoi: La boucle ne l’a pas fait.
+    sans: Le dernier mot manque.
+    apres: Dernière ligne.
+  - l: 12
+    fait: Renvoie le résultat.
+    pourquoi: Dans Hadoop, ce serait print.
+    sans: None.
+    apres: La liste.
+  predire:
+    question: Pourquoi ne pas utiliser simplement un dictionnaire ?
+    choix:
+    - texte: Tous les mots seraient en mémoire. Avec le tri, un seul suffit
+      juste: true
+      pourquoi: C’est tout l’intérêt du shuffle & sort.
+    - texte: Python ne sait pas lire stdin dans un dictionnaire
+      juste: false
+      pourquoi: Il sait. Le problème est la mémoire.
+    - texte: Le résultat serait faux
+      juste: false
+      pourquoi: Il serait juste, mais pourrait saturer la machine.
+  trous:
+  - - for
+    - if
+    - append
+    - append
+    - return
+  - - split("\t")
+    - '!= courant'
+    - courant, total = mot, 0
+    - int(n)
+  - - mot, n = ligne.rstrip("\n").split("\t")
+    - 'if mot != courant:'
+    - courant, total = mot, 0
+    - total += int(n)
+    - return sortie
+  refaire:
+    consigne: 'Écris le mapper brut : `mapper_brut(lignes)` renvoie la liste des lignes `mot<TAB>1`, en minuscules, mots séparés par des espaces. Puis `pipeline(lignes)`
+      reproduit `cat | mapper | sort` : elle renvoie les lignes du mapper **triées**.'
+    jeu: mapreduce
+    depart: "def mapper_brut(lignes):\n    \n\ndef pipeline(lignes):\n    "
+    solution: |
+      def mapper_brut(lignes):
+          return [f"{mot}\t1" for ligne in lignes for mot in ligne.lower().split()]
+
+      def pipeline(lignes):
+          return sorted(mapper_brut(lignes))
+    verif:
+      tests:
+      - nom: Le mapper
+        appel: mapper_brut(["Le chat\n", "le chien\n"])
+        attendu: '[''le\t1'', ''chat\t1'', ''le\t1'', ''chien\t1'']'
+      - nom: Après le tri
+        appel: pipeline(["Le chat\n", "le chien\n"])
+        attendu: '[''chat\t1'', ''chien\t1'', ''le\t1'', ''le\t1'']'
+  pieges:
+  - si: total\s*\+=\s*1\b
+    alors: Avec un combiner, le nombre peut être plus grand que 1. Ajoute int(n).
+- id: mr-moteur
+  titre: Écrire le cœur du moteur
+  langage: python
+  source:
+    fichier: TP_Hadoop.pdf
+    question: Partie 5, moteur.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `partitionner(paires, r)` : `r` listes, chaque paire `(cle, valeur)` allant dans la liste `crc32(cle.encode()) % r`. Puis `appliquer_par_cle(fonction,
+      paires)` : trie par clé, regroupe, appelle `fonction(cle, itérateur)` et renvoie des paires de **textes**.'
+    jeu: mapreduce
+    depart: "import itertools\nimport zlib\n\ndef partitionner(paires, r):\n    \n\ndef appliquer_par_cle(fonction, paires):\n    "
+    solution: |
+      import itertools
+      import zlib
+
+      def partitionner(paires, r):
+          bacs = [[] for _ in range(r)]
+          for cle, valeur in paires:
+              bacs[zlib.crc32(cle.encode()) % r].append((cle, valeur))
+          return bacs
+
+      def appliquer_par_cle(fonction, paires):
+          sortie = []
+          triees = sorted(paires, key=lambda kv: kv[0])
+          for cle, groupe in itertools.groupby(triees, key=lambda kv: kv[0]):
+              for k, v in fonction(cle, (v for _, v in groupe)):
+                  sortie.append((str(k), str(v)))
+          return sortie
+    verif:
+      tests:
+      - nom: Aucune paire perdue
+        appel: sum(len(b) for b in partitionner([(k, "1") for k in "abcdefghij" * 3], 3))
+        attendu: '30'
+      - nom: La bonne formule
+        appel: partitionner([(k, "1") for k in "abcdef"], 3)
+        attendu: solution
+      - nom: Regrouper et additionner
+        appel: 'appliquer_par_cle(lambda c, vs: [(c, sum(map(int, vs)))], [("b", "1"), ("a", "1"), ("b", "2"), ("a", "5")])'
+        attendu: '[(''a'', ''6''), (''b'', ''3'')]'
+      - nom: Les listes sont bien séparées
+        appel: len(partitionner([], 4))
+        attendu: '4'
+    indices:
+    - Crée r listes vides avec une liste en compréhension, pas [[]] * r.
+    - 'crc32 veut des octets : cle.encode().'
+    - 'itertools.groupby ne regroupe que des clés consécutives : trie avant.'
+  lignes:
+  - l: 1
+    fait: Importe itertools.
+    pourquoi: Pour groupby.
+    sans: itertools n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe zlib.
+    pourquoi: Pour crc32.
+    sans: zlib n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare le partitioner.
+    pourquoi: r = nombre de reducers.
+    sans: Pas de répartition.
+    apres: Des paires.
+  - l: 5
+    fait: Crée r listes séparées.
+    pourquoi: '[[]] * r donnerait r fois la même liste.'
+    sans: Tout irait partout.
+    apres: r listes vides.
+  - l: 6
+    fait: Parcourt les paires.
+    pourquoi: Une par une.
+    sans: Rien n’est réparti.
+    apres: Une paire.
+  - l: 7
+    fait: Range la paire.
+    pourquoi: Même clé, même liste, toujours.
+    sans: Une clé coupée entre deux reducers.
+    apres: Une paire rangée.
+  - l: 8
+    fait: Renvoie les listes.
+    pourquoi: Une par reducer.
+    sans: None.
+    apres: r listes.
+  - l: 9
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 10
+    fait: Déclare le regroupement.
+    pourquoi: Sert au combiner et au reducer.
+    sans: Code copié.
+    apres: Des paires.
+  - l: 11
+    fait: Prépare la sortie.
+    pourquoi: Une liste de paires.
+    sans: Nulle part où écrire.
+    apres: '[].'
+  - l: 12
+    fait: Trie par clé.
+    pourquoi: C’est le « sort » du shuffle.
+    sans: groupby ferait plusieurs groupes pour une clé.
+    apres: Paires triées.
+  - l: 13
+    fait: Regroupe les clés voisines.
+    pourquoi: groupe est un itérateur.
+    sans: Pas de groupes.
+    apres: Une clé, son groupe.
+  - l: 14
+    fait: Appelle la fonction.
+    pourquoi: On lui donne un itérateur, comme Hadoop.
+    sans: Avec une liste, on ne verrait pas l’erreur de double lecture.
+    apres: Des résultats.
+  - l: 15
+    fait: Garde des textes.
+    pourquoi: Comme Hadoop Streaming.
+    sans: Des bugs cachés jusqu’au vrai cluster.
+    apres: Une paire de textes.
+  - l: 16
+    fait: Renvoie la sortie.
+    pourquoi: Pour l’étape suivante.
+    sans: None.
+    apres: Liste de paires.
+  predire:
+    question: Que donne bacs = [[]] * 3, puis bacs[0].append("x") ?
+    choix:
+    - texte: '[["x"], ["x"], ["x"]]'
+      juste: true
+      pourquoi: Les trois éléments sont la même liste.
+    - texte: '[["x"], [], []]'
+      juste: false
+      pourquoi: C’est ce qu’on veut, mais il faut [[] for _ in range(3)].
+    - texte: Une erreur
+      juste: false
+      pourquoi: 'Aucune erreur : le bug est silencieux.'
+  trous:
+  - - range(r)
+    - append
+    - sorted
+    - groupby
+    - return
+  - - crc32
+    - cle.encode()
+    - '% r'
+    - kv[0]
+    - str(k)
+  - - bacs = [[] for _ in range(r)]
+    - bacs[zlib.crc32(cle.encode()) % r].append((cle, valeur))
+    - 'triees = sorted(paires, key=lambda kv: kv[0])'
+    - 'itertools.groupby(triees, key=lambda kv: kv[0])'
+    - sortie.append((str(k), str(v)))
+  refaire:
+    consigne: 'Écris `decouper(lignes, n)` : au plus `n` morceaux de lignes **consécutives**, de tailles presque égales (taille = longueur ÷ n, **arrondie
+      au-dessus**). Puis `executer_mapper(split, mapper)` : la liste des paires de textes ; une valeur `None` devient `""`.'
+    jeu: mapreduce
+    depart: "def decouper(lignes, n):\n    \n\ndef executer_mapper(split, mapper):\n    "
+    solution: |
+      def decouper(lignes, n):
+          if not lignes:
+              return []
+          taille = -(-len(lignes) // n)
+          return [lignes[i:i + taille] for i in range(0, len(lignes), taille)]
+
+      def executer_mapper(split, mapper):
+          return [(str(k), "" if v is None else str(v)) for ligne in split for k, v in mapper(ligne)]
+    verif:
+      tests:
+      - nom: Dix lignes en trois
+        appel: decouper(list(range(10)), 3)
+        attendu: '[[0, 1, 2, 3], [4, 5, 6, 7], [8, 9]]'
+      - nom: Moins de lignes que de morceaux
+        appel: decouper([1, 2], 5)
+        attendu: '[[1], [2]]'
+      - nom: Aucune ligne
+        appel: decouper([], 3)
+        attendu: '[]'
+      - nom: Le mapper
+        appel: 'executer_mapper(["a b", "c"], lambda l: [(m, 1) for m in l.split()])'
+        attendu: '[(''a'', ''1''), (''b'', ''1''), (''c'', ''1'')]'
+      - nom: None devient vide
+        appel: 'executer_mapper(["x"], lambda l: [(l, None)])'
+        attendu: '[(''x'', '''')]'
+  pieges:
+  - si: \bhash\(
+    alors: hash() change à chaque lancement pour un texte. Utilise zlib.crc32.
+  - si: \[\[\]\]\s*\*
+    alors: Tu crées r fois la même liste. Écris [[] for _ in range(r)].
+squelettes:
+- titre: Squelette d’un job
+  code: |
+    def mapper(ligne):
+        c = ligne.split(",")
+        if c[0] != "id_vente":              # sauter l'en-tête
+            yield c[2], int(c[5]) * float(c[6])
+
+    def reducer(cle, valeurs):              # valeurs : textes, à lire UNE fois
+        yield cle, sum(float(v) for v in valeurs)
+
+    def combiner(cle, valeurs):             # même format que le mapper
+        yield cle, sum(float(v) for v in valeurs)
+- titre: 'Moyenne : somme et effectif'
+  code: |
+    # mapper   -> (cle, "prix,1")
+    # combiner -> (cle, "somme,effectif")
+    # reducer  -> somme / effectif, une seule fois
+- titre: Jointure côté reduce
+  code: |
+    # mapper  : clients   -> (id_client, "C:" + ville)
+    #           commandes -> (id_client, "O:" + montant)
+    # reducer : garder les montants, trouver la ville, puis émettre (ville, montant)
+- titre: Commandes HDFS
+  code: |
+    hdfs dfs -mkdir -p /user/etudiant/input
+    hdfs dfs -put ventes.csv /user/etudiant/input/
+    hdfs dfs -D dfs.blocksize=1048576 -put ventes.csv /user/etudiant/input/
+    hdfs dfs -ls -h /user/etudiant/input
+    hdfs dfs -cat /chemin/part-* | head
+    hdfs dfs -setrep -w 3 /chemin
+    hdfs fsck /chemin -files -blocks -locations
+    hdfs dfsadmin -report
+- titre: Lancer avec Hadoop Streaming
+  code: |
+    hadoop jar $STREAM -D mapreduce.job.reduces=1 \
+      -files ex01.py,mrlib.py \
+      -input /user/etudiant/input/textes.txt -output /user/etudiant/out \
+      -mapper "python3 ex01.py map" \
+      -combiner "python3 ex01.py combine" \
+      -reducer "python3 ex01.py reduce"
