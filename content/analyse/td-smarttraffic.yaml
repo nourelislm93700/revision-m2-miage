@@ -1,0 +1,1087 @@
+id: smarttraffic-tp
+titre: 'TP SmartTraffic : de la vidéo au tableau de bord'
+langage: python
+source:
+  fichier: SmartTraffic_TP.pdf
+  question: Sections 1 à 20
+etiquette: Correction générée
+but: Expliquer toute la chaîne, de la vidéo aux tables Delta, et écrire seul le comptage des franchissements, le contrôle qualité et la fusion sans doublon.
+revoir:
+- texte: Architecture et rôles
+  lien: '#/cours/analyse/video/vid-s03'
+- texte: Détection et tracking
+  lien: '#/cours/analyse/video/vid-s04'
+- texte: Détecter un franchissement
+  lien: '#/cours/analyse/video/vid-s05'
+- texte: Kafka
+  lien: '#/cours/analyse/video/vid-s08'
+- texte: Idempotence et limites
+  lien: '#/cours/analyse/video/vid-s10'
+execution: 'Simulation : YOLO, Kafka, Spark et Delta Lake ne tournent pas ici. Tu écris la logique des scripts du TP en Python, avec pandas pour les tables.
+  Les commandes Docker sont réelles : lance-les dans le dossier SmartTraffic.'
+jeux: 'Des événements créés, au même format que events.jsonl et que le script fixture.py. Les chiffres « de référence » (83 franchissements, 7 lignes Gold)
+  viennent du sujet : les tiens peuvent être différents. Le sujet pose deux questions ; les autres sont créées pour préparer l’examen.'
+parties:
+- titre: Le projet et ses limites
+  questions:
+  - num: Sections 1 à 3
+    enonce: Raconte la chaîne complète en cinq étapes.
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Sections 1 à 3
+    reponse: '**Vidéo** → YOLO et OpenCV repèrent les véhicules → **événements** (events.jsonl) → **Kafka** les transporte → **Spark** les nettoie → tables
+      **Silver** et **Gold** → **Streamlit** les affiche.
+
+
+      La vidéo n’est pas une table : il faut d’abord la transformer en événements.'
+  - num: Section 2
+    enonce: Est-ce du temps réel ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 2
+    reponse: '**Non.** La vidéo est enregistrée, et analysée en entier avant. Kafka **rejoue** ensuite les événements. Les heures sont **simulées** : la
+      vidéo « commence » le 1er janvier 2026 à 8 h UTC.
+
+
+      Un seul broker Kafka et Spark en `local[2]` : on apprend les mécanismes, ce n’est pas un cluster de production.'
+  - num: Section 4
+    enonce: À quoi sert chaque outil ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 4
+    reponse: '| Outil | Rôle |
+
+      |---|---|
+
+      | OpenCV | lire les images, dessiner la ligne |
+
+      | YOLO11n | détecter et suivre les véhicules |
+
+      | FFmpeg | convertir la vidéo pour le navigateur |
+
+      | SeaweedFS | archiver les fichiers, API S3 |
+
+      | Kafka | transporter et garder les événements |
+
+      | Spark Streaming | nettoyer par petits lots |
+
+      | Delta Lake | tables avec transactions et MERGE |
+
+      | Streamlit | tableau de bord |'
+- titre: 'Vision : de l’image à l’événement'
+  questions:
+  - num: Section 7, question du sujet
+    enonce: Pourquoi compter les franchissements plutôt que toutes les détections sur toutes les images ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 7, question du sujet
+    reponse: 'Une voiture visible pendant 100 images donne **100 détections**, mais c’est **un seul** véhicule. Un franchissement est un événement **unique**
+      : le véhicule passe la ligne une fois. C’est cela qu’on veut compter.'
+    morceau: st-franchir
+  - num: Section 7
+    enonce: Quelle différence entre détection et tracking ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 7
+    reponse: '**Détection** : « il y a une voiture ici », image par image, sans mémoire. **Tracking** : « c’est la **même** voiture que tout à l’heure »,
+      grâce à un identifiant (`track_id`). `persist=True` garde ce suivi d’une image à l’autre.'
+  - num: Section 7
+    enonce: Pourquoi un identifiant de suivi peut-il fausser le comptage ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 7
+    reponse: Si un véhicule est caché un instant, il peut revenir avec un **nouvel** identifiant. Il peut alors être compté deux fois, ou pas du tout. L’identifiant
+      n’est ni une plaque, ni une identité permanente.
+    morceau: st-franchir
+  - num: Section 8
+    enonce: Pourquoi convertir la vidéo avec FFmpeg ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 8
+    reponse: 'OpenCV écrit en `mp4v`, que certains navigateurs ne lisent pas. **H.264** est mieux accepté. `+faststart` place l’index au début du fichier
+      : la lecture commence avant la fin du téléchargement. YOLO n’est **pas** relancé.'
+- titre: Des événements propres
+  questions:
+  - num: Section 9
+    enonce: Que contient une ligne de events.jsonl ? À quoi sert event_id ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 9
+    reponse: '**Un franchissement** par ligne, en JSON : caméra, vidéo, suivi, image, heure, type, score, direction.
+
+
+      `event_id` est le SHA-256 de « caméra : vidéo : suivi ». Le même véhicule donne **toujours** le même identifiant : c’est la clé pour supprimer les
+      doublons.'
+    morceau: st-evenement
+  - num: Section 9
+    enonce: Un score de confiance de 0,9 veut-il dire 90 % de comptages justes ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 9
+    reponse: '**Non.** C’est la confiance du modèle dans **une** détection. Pour mesurer la qualité du comptage, il faut compter à la main sur la vidéo
+      et comparer.'
+  - num: Section 10
+    enonce: Que vérifie quality.py ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 10
+    reponse: 'Les identifiants présents, le type dans la liste, le score entre 0,6 et 1, une date **avec fuseau**, une direction connue. `clean` retire
+      aussi les doublons. Référence du sujet : 83 valides, 0 rejeté.'
+    morceau: st-qualite
+    note: 'Avec le fichier de test `fixture.py` : 14 événements, donc **12 acceptés et 2 rejetés**, un doublon et un score de 0,2. Attention : ce script
+      **écrase** events.jsonl.'
+- titre: Stockage objet et Kafka
+  questions:
+  - num: Section 11, question du sujet
+    enonce: Distingue un objet S3 d’un fichier local. Pourquoi l’archivage ne suffit-il pas à construire une table analytique ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 11, question du sujet
+    reponse: '**Fichier local** : un chemin dans des dossiers, que l’on peut modifier sur place. **Objet S3** : une **clé** dans un bucket (`events/events.jsonl`),
+      lu par une API réseau, et **remplacé en entier** à chaque changement. Les « dossiers » ne sont qu’un préfixe du nom.
+
+
+      **Archiver, c’est seulement garder.** Une table demande en plus un **schéma**, des données **contrôlées**, sans doublons, et un journal qui dit quels
+      fichiers sont valables.'
+  - num: Section 12
+    enonce: Qu’est-ce qu’un offset ? Pourquoi 3 partitions et un facteur de réplication 1 ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 12
+    reponse: 'L’**offset** est la position d’un message **dans une partition**, pas dans tout le topic. Trois partitions permettent trois lectures en parallèle.
+      Réplication 1 : **une seule copie**. Si le broker tombe, rien ne prend le relais.'
+  - num: Section 13
+    enonce: La clé event_id empêche-t-elle les doublons dans Kafka ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 13
+    reponse: '**Non.** La clé choisit la **partition** : même clé, même partition, donc ordre gardé pour cette clé. Kafka accepte deux fois le même message.
+      La déduplication se fait dans **Silver**.'
+    morceau: st-publier
+    note: 'Référence du sujet : 83 messages répartis en 26, 24 et 33. La répartition n’est pas égale : elle dépend du hachage des clés.'
+  - num: Section 13
+    enonce: Que veut dire acks=all ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 13
+    reponse: 'Le producteur attend la confirmation de **toutes** les copies synchronisées. Ici il n’y en a qu’une : c’est donc pareil que `acks=1`.'
+    morceau: st-publier
+- titre: Spark, Silver et Gold
+  questions:
+  - num: Section 14
+    enonce: À quoi servent startingOffsets=earliest et le checkpoint ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 14
+    reponse: '`earliest` : au **premier** démarrage, lire depuis le début du topic. Ensuite, c’est le **checkpoint** qui dit où reprendre, et `earliest`
+      n’est plus regardé.'
+  - num: Section 15
+    enonce: Que fait la fonction batch, à chaque micro-lot ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 15
+    reponse: '1. Elle **filtre** les événements invalides.
+
+      2. `dropDuplicates` retire les doublons **dans le lot**.
+
+      3. `MERGE` insère dans Silver seulement les `event_id` **absents**.
+
+      4. Elle **recalcule** Gold depuis Silver : nombre par minute, caméra et type.'
+    morceau: st-silver
+  - num: Section 15
+    enonce: Pourquoi faut-il dropDuplicates ET MERGE ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 15
+    reponse: '`dropDuplicates` ne voit que le lot en cours. `MERGE` compare avec ce qui est **déjà** dans Silver. Un doublon arrivé dans un autre lot n’est
+      arrêté que par MERGE.'
+    morceau: st-silver
+  - num: Section 15
+    enonce: Pourquoi ne pas lire directement tous les fichiers Parquet de Gold ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 15
+    reponse: Gold est réécrite à chaque lot, mais les **anciens** fichiers restent sur le disque. Seul `_delta_log` dit lesquels sont valables. Tout lire
+      donnerait des lignes en trop.
+  - num: Section 16
+    enonce: Vérifie les résultats de référence.
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 16
+    reponse: 'Par type : 79 + 3 + 1 = **83**. Par minute : 12 + 27 + 6 + 30 + 8 = **83**. Les deux totaux sont égaux au nombre de lignes de Silver : c’est
+      le contrôle à faire. La minute la plus chargée est 08:03, avec 30 passages.'
+    morceau: st-gold
+- titre: Rejouer sans doublon
+  questions:
+  - num: Section 17
+    enonce: Tu republies le même fichier. Que deviennent les offsets, Silver et Gold ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 17
+    reponse: '**Kafka** : les offsets doublent, 166 messages. **Silver** : toujours **83** lignes. **Gold** : mêmes totaux. C’est l’**idempotence** : refaire
+      ne change pas le résultat.'
+    morceau: st-silver
+    note: Attends que Spark ait vraiment lu les nouveaux messages. Un résultat inchangé **avant** la lecture ne prouve rien.
+  - num: Section 17
+    enonce: Est-ce une garantie « exactly-once » de toute la chaîne ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 17
+    reponse: '**Non.** On a montré que rejouer le **même** fichier ne crée pas de doublon. Si YOLO est relancé, les identifiants de suivi peuvent changer,
+      donc les `event_id` aussi. Et Silver et Gold ne sont pas mises à jour dans une **même** transaction.'
+  - num: Section 18
+    enonce: Pourquoi ne pas supprimer seulement les checkpoints ?
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Section 18
+    reponse: 'Spark oublie où il en était et relit tout Kafka. Ici MERGE protège Silver. Mais effacer seulement **Kafka** est pire : le checkpoint demande
+      des offsets qui n’existent plus. Remise à zéro : tout ensemble.'
+  - num: Sections 19 et 20
+    enonce: Propose une extension et justifie-la.
+    source:
+      fichier: SmartTraffic_TP.pdf
+      question: Sections 19 et 20
+    reponse: '**Exemple : une table Bronze et une quarantaine.** Besoin : aujourd’hui, un message rejeté par Spark **disparaît**, sans trace. Solution :
+      écrire tous les messages bruts dans Bronze, et les rejets avec leur **motif** dans une table à part. Mesure : reçus = acceptés + rejetés + doublons.
+      Limite : plus de stockage.'
+morceaux:
+- id: st-franchir
+  titre: Compter les franchissements
+  langage: python
+  source:
+    fichier: SmartTraffic_TP.pdf
+    question: Section 7, analyze.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `franchissements(positions, ligne)`. `positions` : liste de `(track_id, x)` dans l’ordre des images. Un véhicule franchit quand il
+      change de **côté** (`x >= ligne`). Renvoie la liste des `(track_id, direction)`, avec « right » ou « left ». **Une seule fois** par véhicule.'
+    jeu: outils
+    depart: "def franchissements(positions, ligne):\n    "
+    solution: |
+      def franchissements(positions, ligne):
+          precedent, passes, resultat = {}, set(), []
+          for suivi, x in positions:
+              cote = x >= ligne
+              if suivi in precedent and precedent[suivi] != cote and suivi not in passes:
+                  passes.add(suivi)
+                  resultat.append((suivi, "right" if cote else "left"))
+              precedent[suivi] = cote
+          return resultat
+    verif:
+      tests:
+      - nom: Un passage vers la droite
+        appel: franchissements([(1, 10), (1, 40), (1, 60), (1, 90)], 50)
+        attendu: '[(1, ''right'')]'
+      - nom: Deux véhicules mélangés
+        appel: franchissements([(1, 10), (2, 90), (1, 60), (2, 30)], 50)
+        attendu: '[(1, ''right''), (2, ''left'')]'
+      - nom: Un aller-retour compte une fois
+        appel: franchissements([(1, 10), (1, 60), (1, 20)], 50)
+        attendu: '[(1, ''right'')]'
+      - nom: Apparaître à droite n’est pas franchir
+        appel: franchissements([(3, 80), (3, 90)], 50)
+        attendu: '[]'
+    indices:
+    - Garde en mémoire le côté précédent de chaque véhicule, dans un dictionnaire.
+    - 'Trois conditions : véhicule déjà vu, côté différent, pas encore compté.'
+    - Mets à jour precedent[suivi] à chaque image, même sans franchissement.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: La ligne dépend de la vidéo.
+    sans: Rien.
+    apres: Des positions.
+  - l: 2
+    fait: Prépare trois mémoires.
+    pourquoi: Le côté d’avant, les véhicules déjà comptés, le résultat.
+    sans: Impossible de comparer deux images.
+    apres: Vides.
+  - l: 3
+    fait: Lit les positions dans l’ordre.
+    pourquoi: L’ordre des images compte.
+    sans: Rien n’est lu.
+    apres: Un véhicule, une position.
+  - l: 4
+    fait: Calcule le côté.
+    pourquoi: Vrai = à droite de la ligne.
+    sans: Pas de comparaison possible.
+    apres: True ou False.
+  - l: 5
+    fait: Teste les trois conditions.
+    pourquoi: Déjà vu, a changé de côté, pas encore compté.
+    sans: Un véhicule serait compté plusieurs fois.
+    apres: Vrai au passage.
+  - l: 6
+    fait: Note qu’il est passé.
+    pourquoi: Un aller-retour ne compte qu’une fois.
+    sans: Des doublons.
+    apres: Un de plus.
+  - l: 7
+    fait: Ajoute l’événement.
+    pourquoi: Le nouveau côté donne la direction.
+    sans: Rien n’est compté.
+    apres: (1, "right").
+  - l: 8
+    fait: Mémorise le côté.
+    pourquoi: Servira à l’image suivante.
+    sans: Aucun changement ne serait jamais vu.
+    apres: Côté à jour.
+  - l: 9
+    fait: Renvoie la liste.
+    pourquoi: Un élément par véhicule passé.
+    sans: None.
+    apres: Le résultat.
+  predire:
+    question: Pourquoi tester « suivi in precedent » avant de comparer ?
+    choix:
+    - texte: À la première image, il n’y a pas encore de côté précédent
+      juste: true
+      pourquoi: 'Sans ce test : KeyError dès le premier véhicule.'
+    - texte: Pour ignorer les véhicules trop lents
+      juste: false
+      pourquoi: La vitesse n’est pas mesurée.
+    - texte: Pour ne compter que les voitures
+      juste: false
+      pourquoi: Le type est filtré avant, par YOLO.
+  trous:
+  - - for
+    - if
+    - append
+    - return
+  - - x >= ligne
+    - '!= cote'
+    - not in passes
+    - passes.add(suivi)
+    - precedent[suivi] = cote
+  - - cote = x >= ligne
+    - 'if suivi in precedent and precedent[suivi] != cote and suivi not in passes:'
+    - resultat.append((suivi, "right" if cote else "left"))
+    - precedent[suivi] = cote
+  refaire:
+    consigne: 'La vidéo a maintenant une ligne **horizontale**. Écris `par_direction(boites, ligne)` : `boites` est une liste de `(track_id, y1, y2)`. Le
+      centre est `(y1 + y2) / 2`. Renvoie `{"down": n, "up": m}` : le nombre de véhicules passés dans chaque sens (`down` : le centre arrive à `>= ligne`).'
+    jeu: outils
+    depart: "def par_direction(boites, ligne):\n    "
+    solution: |
+      def par_direction(boites, ligne):
+          precedent, passes = {}, set()
+          total = {"down": 0, "up": 0}
+          for suivi, y1, y2 in boites:
+              cote = (y1 + y2) / 2 >= ligne
+              if suivi in precedent and precedent[suivi] != cote and suivi not in passes:
+                  passes.add(suivi)
+                  total["down" if cote else "up"] += 1
+              precedent[suivi] = cote
+          return total
+    verif:
+      tests:
+      - nom: Deux sens
+        appel: par_direction([(1, 0, 20), (2, 80, 100), (1, 50, 70), (2, 10, 30)], 50)
+        attendu: '{''down'': 1, ''up'': 1}'
+      - nom: Le centre, pas le bord
+        appel: par_direction([(1, 0, 20), (1, 30, 60)], 50)
+        attendu: '{''down'': 0, ''up'': 0}'
+  pieges:
+  - si: ==\s*ligne
+    alors: Un véhicule peut sauter par-dessus la ligne entre deux images. Compare des côtés, pas une égalité.
+- id: st-evenement
+  titre: Fabriquer un événement identifiable
+  langage: python
+  source:
+    fichier: SmartTraffic_TP.pdf
+    question: Section 9, analyze.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `evenement(camera, video, suivi, image, fps, debut)`. Elle renvoie `{ event_id, track_id, timestamp }`. `event_id` : SHA-256 de `"camera:video:suivi"`.
+      `timestamp` : `debut` (texte ISO) **plus** `image / fps` secondes, au format ISO.'
+    jeu: outils
+    depart: "def evenement(camera, video, suivi, image, fps, debut):\n    "
+    solution: |
+      import hashlib
+      from datetime import datetime, timedelta
+
+      def evenement(camera, video, suivi, image, fps, debut):
+          cle = f"{camera}:{video}:{suivi}"
+          heure = datetime.fromisoformat(debut) + timedelta(seconds=image / fps)
+          return {
+              "event_id": hashlib.sha256(cle.encode()).hexdigest(),
+              "track_id": suivi,
+              "timestamp": heure.isoformat(),
+          }
+    verif:
+      tests:
+      - nom: L’heure
+        appel: evenement("CAM01", "abc", 7, 300, 10, "2026-01-01T08:00:00+00:00")["timestamp"]
+        attendu: '''2026-01-01T08:00:30+00:00'''
+      - nom: Un identifiant de 64 caractères, conforme
+        appel: evenement("CAM01", "abc", 7, 300, 10, "2026-01-01T08:00:00+00:00")["event_id"]
+        attendu: __import__("hashlib").sha256(b"CAM01:abc:7").hexdigest()
+      - nom: 'Même véhicule, autre image : même identifiant'
+        appel: evenement("C", "v", 1, 5, 10, "2026-01-01T08:00:00+00:00")["event_id"] == evenement("C", "v", 1, 9, 10, "2026-01-01T08:00:00+00:00")["event_id"]
+        attendu: 'True'
+    indices:
+    - hashlib pour le SHA-256, datetime et timedelta pour l’heure.
+    - 'sha256 veut des octets : cle.encode(). Le texte s’obtient avec hexdigest().'
+    - datetime.fromisoformat(debut) + timedelta(seconds=image / fps), puis .isoformat().
+  lignes:
+  - l: 1
+    fait: Importe hashlib.
+    pourquoi: Fournit sha256.
+    sans: hashlib n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe les dates.
+    pourquoi: timedelta est une durée.
+    sans: Calcul d’heure impossible.
+    apres: Outils prêts.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: Tout ce qui définit l’événement.
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Construit la clé.
+    pourquoi: Caméra, vidéo et suivi désignent un seul véhicule.
+    sans: Deux caméras pourraient avoir le même suivi 7.
+    apres: '"CAM01:abc:7".'
+  - l: 6
+    fait: Calcule l’heure.
+    pourquoi: Image 300 à 10 images par seconde = 30 secondes.
+    sans: Pas de série temporelle.
+    apres: '08:00:30.'
+  - l: 7
+    fait: Ouvre l’événement.
+    pourquoi: Un dictionnaire devient du JSON.
+    sans: Rien n’est renvoyé.
+    apres: Rien encore.
+  - l: 8
+    fait: Calcule l’identifiant.
+    pourquoi: Mêmes entrées, même résultat, toujours.
+    sans: Un identifiant au hasard changerait à chaque fois.
+    apres: 64 caractères.
+  - l: 9
+    fait: Garde le suivi.
+    pourquoi: Utile pour vérifier sur la vidéo.
+    sans: Champ manquant.
+    apres: track_id.
+  - l: 10
+    fait: Écrit l’heure en ISO.
+    pourquoi: Format lisible par Spark, avec le fuseau.
+    sans: JSON ne connaît pas les dates.
+    apres: Un texte.
+  - l: 11
+    fait: Ferme.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Événement prêt.
+  predire:
+    question: Pourquoi ne pas utiliser un identifiant au hasard (uuid4) ?
+    choix:
+    - texte: 'Il changerait à chaque exécution : MERGE ne reconnaîtrait plus les doublons'
+      juste: true
+      pourquoi: Pour l’idempotence, la clé doit venir du contenu.
+    - texte: Il est trop long pour Kafka
+      juste: false
+      pourquoi: Un uuid est plus court qu’un SHA-256.
+    - texte: Il n’est pas unique
+      juste: false
+      pourquoi: Il l’est, en pratique. Le problème est qu’il n’est pas reproductible.
+  trous:
+  - - timedelta(seconds
+    - sha256
+    - isoformat()
+  - - camera
+    - image / fps
+    - cle.encode()
+    - hexdigest()
+  - - cle = f"{camera}:{video}:{suivi}"
+    - datetime.fromisoformat(debut) + timedelta(seconds=image / fps)
+    - hashlib.sha256(cle.encode()).hexdigest()
+    - heure.isoformat()
+  refaire:
+    consigne: 'Écris `lire_jsonl(texte)` et `ecrire_jsonl(evenements)`. JSONL : **un objet JSON par ligne**, avec un retour à la ligne après chacun. `lire_jsonl`
+      ignore les lignes vides.'
+    jeu: outils
+    depart: "import json\n\ndef ecrire_jsonl(evenements):\n    "
+    solution: |
+      import json
+
+      def ecrire_jsonl(evenements):
+          return "".join(json.dumps(e) + "\n" for e in evenements)
+
+      def lire_jsonl(texte):
+          return [json.loads(ligne) for ligne in texte.splitlines() if ligne.strip()]
+    verif:
+      tests:
+      - nom: Écrire
+        appel: 'ecrire_jsonl([{"a": 1}, {"a": 2}])'
+        attendu: '''{"a": 1}\n{"a": 2}\n'''
+      - nom: Lire, avec une ligne vide
+        appel: 'lire_jsonl(''{"a": 1}\n\n{"a": 2}\n'')'
+        attendu: '[{"a": 1}, {"a": 2}]'
+      - nom: Aller et retour
+        appel: lire_jsonl(ecrire_jsonl(evenements(3))) == evenements(3)
+        attendu: 'True'
+  pieges:
+  - si: uuid
+    alors: L’identifiant doit être le même à chaque exécution. Utilise sha256 sur la clé.
+  - si: hash\(cle\)
+    alors: hash() change d’un lancement de Python à l’autre pour un texte. Utilise hashlib.sha256.
+- id: st-qualite
+  titre: Contrôler la qualité
+  langage: python
+  source:
+    fichier: SmartTraffic_TP.pdf
+    question: Section 10, quality.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `valide(e)` : vrai si `event_id` n’est pas vide, `vehicle_type` est dans {car, bus, truck, motorcycle}, `confidence` est entre **0,6
+      et 1 inclus**, `timestamp` est une date ISO **avec fuseau**, et `direction` est dans {up, down, left, right}. Un champ absent ou illisible donne **False**,
+      jamais une erreur.'
+    jeu: outils
+    depart: "def valide(e):\n    "
+    solution: |
+      from datetime import datetime
+
+      def valide(e):
+          try:
+              return (
+                  bool(e["event_id"])
+                  and e["vehicle_type"] in {"car", "bus", "truck", "motorcycle"}
+                  and 0.6 <= float(e["confidence"]) <= 1
+                  and datetime.fromisoformat(e["timestamp"]).tzinfo is not None
+                  and e["direction"] in {"up", "down", "left", "right"}
+              )
+          except (KeyError, ValueError, TypeError):
+              return False
+    verif:
+      tests:
+      - nom: Un bon événement
+        appel: valide(evenements(1)[0])
+        attendu: 'True'
+      - nom: Les limites du score
+        appel: '[valide(dict(evenements(1)[0], confidence=c)) for c in (0.59, 0.6, 1, 1.01)]'
+        attendu: '[False, True, True, False]'
+      - nom: Sans fuseau, ou date illisible
+        appel: '[valide(dict(evenements(1)[0], timestamp=t)) for t in ("2026-01-01T08:00:00", "hier")]'
+        attendu: '[False, False]'
+      - nom: Champ absent, type inconnu, identifiant vide
+        appel: '[valide({}), valide(dict(evenements(1)[0], vehicle_type="bike")), valide(dict(evenements(1)[0], event_id=""))]'
+        attendu: '[False, False, False]'
+    indices:
+    - Relie toutes les conditions avec and, dans un return.
+    - 'Le fuseau : datetime.fromisoformat(…).tzinfo is not None.'
+    - Entoure le tout de try, et renvoie False pour KeyError, ValueError et TypeError.
+  lignes:
+  - l: 1
+    fait: Importe datetime.
+    pourquoi: Pour lire la date.
+    sans: datetime n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Un événement, une réponse.
+    sans: Rien.
+    apres: Un dictionnaire.
+  - l: 4
+    fait: Prévoit les données cassées.
+    pourquoi: Une seule ligne abîmée ne doit pas arrêter le traitement.
+    sans: Tout s’arrête à la première erreur.
+    apres: Zone protégée.
+  - l: 5
+    fait: Renvoie un seul résultat.
+    pourquoi: Toutes les règles doivent être vraies.
+    sans: Rien n’est renvoyé.
+    apres: Rien encore.
+  - l: 6
+    fait: Identifiant non vide.
+    pourquoi: bool("") vaut False.
+    sans: Impossible de repérer les doublons.
+    apres: Vrai ou faux.
+  - l: 7
+    fait: Type connu.
+    pourquoi: Un ensemble rend la recherche simple.
+    sans: Un type inattendu fausse les totaux.
+    apres: Vrai ou faux.
+  - l: 8
+    fait: Score dans les bornes.
+    pourquoi: Python accepte a <= x <= b.
+    sans: Des détections douteuses passent.
+    apres: Vrai ou faux.
+  - l: 9
+    fait: Date avec fuseau.
+    pourquoi: Sans fuseau, 8 h peut être UTC ou Paris.
+    sans: Des événements rangés à la mauvaise heure.
+    apres: Vrai ou faux.
+  - l: 10
+    fait: Direction connue.
+    pourquoi: Quatre valeurs possibles.
+    sans: Des lignes inutilisables.
+    apres: Vrai ou faux.
+  - l: 11
+    fait: Ferme la condition.
+    pourquoi: Fin du return.
+    sans: Erreur de syntaxe.
+    apres: Vrai si tout est vrai.
+  - l: 12
+    fait: Attrape trois erreurs.
+    pourquoi: Champ absent, valeur illisible, mauvais type.
+    sans: Le programme s’arrête.
+    apres: Une erreur attendue.
+  - l: 13
+    fait: Refuse l’événement.
+    pourquoi: Dans le doute, on rejette.
+    sans: None, au lieu d’une réponse claire.
+    apres: False.
+  predire:
+    question: 'Pourquoi ne pas écrire simplement « except: » ?'
+    choix:
+    - texte: Il cacherait aussi les vraies fautes du code
+      juste: true
+      pourquoi: Une faute de frappe donnerait « tout est invalide », sans message.
+    - texte: Ce n’est pas du Python valide
+      juste: false
+      pourquoi: C’est permis, mais déconseillé.
+    - texte: Il est plus lent
+      juste: false
+      pourquoi: La vitesse est la même.
+  trous:
+  - - try
+    - return
+    - except
+  - - in {"car", "bus", "truck", "motorcycle"}
+    - 0.6 <=
+    - tzinfo is not None
+    - KeyError
+    - return False
+  - - bool(e["event_id"])
+    - 0.6 <= float(e["confidence"]) <= 1
+    - datetime.fromisoformat(e["timestamp"]).tzinfo is not None
+    - 'except (KeyError, ValueError, TypeError):'
+  refaire:
+    consigne: 'Écris `trier(liste, regle)` : renvoie `(acceptes, rejetes)`. `rejetes` contient des couples `(event_id, motif)`, avec le motif « **invalide**
+      » si `regle(e)` est faux, ou « **doublon** » si l’`event_id` a déjà été accepté. C’est la quarantaine proposée en section 20.'
+    jeu: outils
+    depart: "def trier(liste, regle):\n    "
+    solution: |
+      def trier(liste, regle):
+          vus, acceptes, rejetes = set(), [], []
+          for e in liste:
+              if not regle(e):
+                  rejetes.append((e.get("event_id"), "invalide"))
+              elif e["event_id"] in vus:
+                  rejetes.append((e["event_id"], "doublon"))
+              else:
+                  vus.add(e["event_id"])
+                  acceptes.append(e)
+          return acceptes, rejetes
+    verif:
+      tests:
+      - nom: 12 acceptés, 2 rejetés
+        appel: '(lambda r: (len(r[0]), r[1]))(trier(evenements(12, defauts=True), lambda e: e["confidence"] >= 0.6))'
+        attendu: (12, [('test-0', 'doublon'), ('bad', 'invalide')])
+      - nom: Rien ne se perd
+        appel: '(lambda r: len(r[0]) + len(r[1]))(trier(evenements(12, defauts=True), lambda e: True))'
+        attendu: '14'
+  pieges:
+  - si: '>\s*0\.6'
+    alors: 'Le score 0,6 est accepté : écris 0.6 <=, avec égal.'
+- id: st-publier
+  titre: Publier avec une clé
+  langage: python
+  source:
+    fichier: SmartTraffic_TP.pdf
+    question: Section 13, publish.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `publier_evenements(liste)` : envoie chaque événement dans `traffic.crossings`, en JSON, avec son **`event_id` comme clé** (en octets),
+      en attendant **la confirmation** de chaque envoi. Le producteur demande la confirmation de toutes les copies.'
+    jeu: outils
+    depart: "def publier_evenements(liste):\n    "
+    solution: |
+      import json
+      from kafka import KafkaProducer
+
+      def publier_evenements(liste):
+          producer = KafkaProducer(
+              bootstrap_servers="kafka:9092",
+              acks="all",
+              value_serializer=lambda e: json.dumps(e).encode(),
+          )
+          for e in liste:
+              producer.send("traffic.crossings", key=e["event_id"].encode(), value=e).get(timeout=30)
+          producer.flush()
+          producer.close()
+    verif:
+      tests:
+      - nom: Un message par événement
+        appel: len(envois("traffic.crossings", publier_evenements, evenements(5)))
+        attendu: '5'
+      - nom: Les bonnes clés
+        appel: (vider(), publier_evenements(evenements(3)), [k for k, v in TOPICS["traffic.crossings"]])[-1]
+        attendu: '[b''test-0'', b''test-1'', b''test-2'']'
+      - nom: Rejouer double les messages
+        appel: (vider(), publier_evenements(evenements(4)), publier_evenements(evenements(4)), len(TOPICS["traffic.crossings"]))[-1]
+        attendu: '8'
+    indices:
+    - Le producteur prend bootstrap_servers, acks="all" et value_serializer.
+    - 'La clé doit être en octets : e["event_id"].encode().'
+    - 'send renvoie un résultat futur : .get(timeout=30) attend la confirmation.'
+  lignes:
+  - l: 1
+    fait: Importe json.
+    pourquoi: Pour coder la valeur.
+    sans: json n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe le producteur.
+    pourquoi: Paquet kafka-python.
+    sans: KafkaProducer n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: Une liste d’événements.
+    sans: Rien.
+    apres: 83 événements.
+  - l: 5
+    fait: Crée le producteur.
+    pourquoi: Un seul pour tous les envois.
+    sans: Pas de connexion.
+    apres: Rien encore.
+  - l: 6
+    fait: Adresse interne.
+    pourquoi: kafka est le nom du service dans Docker. Depuis ton PC, ce serait une autre adresse.
+    sans: Connexion impossible.
+    apres: Adresse.
+  - l: 7
+    fait: Demande la confirmation de toutes les copies.
+    pourquoi: Le réglage le plus sûr.
+    sans: Un message pourrait être perdu sans qu’on le sache.
+    apres: acks.
+  - l: 8
+    fait: Code la valeur.
+    pourquoi: dict → JSON → octets.
+    sans: Erreur de type.
+    apres: Règle prête.
+  - l: 9
+    fait: Ferme l’appel.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Producteur prêt.
+  - l: 10
+    fait: Parcourt les événements.
+    pourquoi: Un message par événement.
+    sans: Rien ne part.
+    apres: Un événement.
+  - l: 11
+    fait: Envoie avec la clé et attend.
+    pourquoi: La clé choisit la partition. get lève une erreur si l’envoi échoue.
+    sans: Une panne passerait inaperçue.
+    apres: Message confirmé.
+  - l: 12
+    fait: Vide la file d’envoi.
+    pourquoi: Par sécurité, avant de fermer.
+    sans: Rien ici, car get a déjà attendu.
+    apres: File vide.
+  - l: 13
+    fait: Ferme.
+    pourquoi: Libère la connexion.
+    sans: Connexion ouverte pour rien.
+    apres: Fini.
+  predire:
+    question: Deux messages ont la même clé. Que garantit Kafka ?
+    choix:
+    - texte: Ils vont dans la même partition, et y gardent leur ordre
+      juste: true
+      pourquoi: Tant que le nombre de partitions ne change pas.
+    - texte: Le second remplace le premier
+      juste: false
+      pourquoi: Pas dans un topic normal. Il faudrait un topic « compacté ».
+    - texte: Le second est refusé
+      juste: false
+      pourquoi: Kafka accepte les doublons.
+  trous:
+  - - KafkaProducer
+    - send
+    - flush
+  - - acks="all"
+    - json.dumps(e).encode()
+    - key=
+    - .encode()
+    - .get(timeout=30)
+  - - acks="all"
+    - 'value_serializer=lambda e: json.dumps(e).encode()'
+    - key=e["event_id"].encode()
+    - .get(timeout=30)
+  refaire:
+    consigne: 'Écris `repartir(cles, n)` : combien de messages dans chacune des `n` partitions ? La partition d’une clé est `crc32(cle.encode()) % n` (du
+      module `zlib`). Renvoie une **liste** de `n` nombres. (Le vrai Kafka utilise un autre hachage, murmur2.)'
+    jeu: outils
+    depart: "def repartir(cles, n):\n    "
+    solution: |
+      from zlib import crc32
+
+      def repartir(cles, n):
+          total = [0] * n
+          for cle in cles:
+              total[crc32(cle.encode()) % n] += 1
+          return total
+    verif:
+      tests:
+      - nom: 83 clés, 3 partitions
+        appel: repartir([f"e{i}" for i in range(83)], 3)
+        attendu: solution
+      - nom: Rien ne se perd
+        appel: sum(repartir([f"e{i}" for i in range(83)], 3))
+        attendu: '83'
+      - nom: La même clé va toujours au même endroit
+        appel: sorted(repartir(["a"] * 5, 3))
+        attendu: '[0, 0, 5]'
+  pieges:
+  - si: key=e\["event_id"\]\s*,
+    alors: 'La clé doit être en octets : ajoute .encode().'
+- id: st-silver
+  titre: Fusionner sans doublon
+  langage: python
+  source:
+    fichier: SmartTraffic_TP.pdf
+    question: Sections 15 et 17, streaming.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'En pandas, la logique de Silver. Écris `fusionner(silver, lot)` : retire les doublons d’`event_id` **dans le lot**, puis ajoute à `silver`
+      seulement les événements dont l’`event_id` est **absent**. Renvoie la nouvelle table, avec un index remis à zéro.'
+    jeu: outils
+    depart: "def fusionner(silver, lot):\n    "
+    solution: |
+      def fusionner(silver, lot):
+          lot = lot.drop_duplicates("event_id")
+          nouveaux = lot[~lot["event_id"].isin(silver["event_id"])]
+          return pd.concat([silver, nouveaux], ignore_index=True)
+    verif:
+      tests:
+      - nom: Un premier lot avec un doublon
+        appel: len(fusionner(pd.DataFrame(evenements(0), columns=list(evenements(1)[0])), pd.DataFrame(evenements(4) + evenements(1))))
+        attendu: '4'
+      - nom: Rejouer ne change rien
+        appel: '(lambda s: len(fusionner(fusionner(s, pd.DataFrame(evenements(6))), pd.DataFrame(evenements(6)))))(pd.DataFrame(evenements(2)))'
+        attendu: '6'
+      - nom: Les bons événements, dans l’ordre
+        appel: fusionner(pd.DataFrame(evenements(2)), pd.DataFrame(evenements(5)))["event_id"].tolist()
+        attendu: '[''test-0'', ''test-1'', ''test-2'', ''test-3'', ''test-4'']'
+    indices:
+    - 'Deux étapes : nettoyer le lot, puis comparer avec Silver.'
+    - drop_duplicates("event_id"), puis isin pour tester la présence.
+    - '~ veut dire « non » : lot[~lot["event_id"].isin(silver["event_id"])].'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: 'silver : l’état actuel. lot : ce qui arrive.'
+    sans: Rien.
+    apres: Deux tables.
+  - l: 2
+    fait: Retire les doublons du lot.
+    pourquoi: C’est dropDuplicates dans Spark.
+    sans: Deux lignes identiques seraient insérées ensemble.
+    apres: Un lot propre.
+  - l: 3
+    fait: Garde les identifiants inconnus.
+    pourquoi: 'C’est le rôle de MERGE : WHEN NOT MATCHED.'
+    sans: Un rejeu doublerait la table.
+    apres: Seulement les nouveaux.
+  - l: 4
+    fait: Ajoute à la suite.
+    pourquoi: ignore_index renumérote les lignes.
+    sans: Des numéros de ligne en double.
+    apres: Silver à jour.
+  predire:
+    question: On rejoue 83 événements déjà présents. Que contient « nouveaux » ?
+    choix:
+    - texte: 0 ligne
+      juste: true
+      pourquoi: 'Tous les event_id sont déjà dans Silver. La table ne change pas : c’est l’idempotence.'
+    - texte: 83 lignes, ensuite supprimées
+      juste: false
+      pourquoi: Elles ne sont jamais insérées.
+    - texte: '1 ligne : la première est gardée'
+      juste: false
+      pourquoi: Aucune n’est nouvelle.
+  trous:
+  - - drop_duplicates
+    - isin
+    - concat
+  - - '"event_id"'
+    - ~lot["event_id"]
+    - silver["event_id"]
+    - ignore_index=True
+  - - lot.drop_duplicates("event_id")
+    - lot[~lot["event_id"].isin(silver["event_id"])]
+    - pd.concat([silver, nouveaux], ignore_index=True)
+  refaire:
+    consigne: 'Écris maintenant un **upsert** : `mettre_a_jour(silver, lot)`. Si l’`event_id` existe, la ligne du lot **remplace** l’ancienne ; sinon elle
+      est ajoutée. Renvoie la table **triée par `event_id`**, index remis à zéro. (WHEN MATCHED UPDATE + WHEN NOT MATCHED INSERT.)'
+    jeu: outils
+    depart: "def mettre_a_jour(silver, lot):\n    "
+    solution: |
+      def mettre_a_jour(silver, lot):
+          tout = pd.concat([silver, lot])
+          return tout.drop_duplicates("event_id", keep="last").sort_values("event_id", ignore_index=True)
+    verif:
+      tests:
+      - nom: Remplacer et ajouter
+        appel: 'mettre_a_jour(pd.DataFrame({"event_id": ["a", "b"], "v": [1, 2]}), pd.DataFrame({"event_id": ["b", "c"], "v": [20, 30]}))'
+        attendu: 'pd.DataFrame({"event_id": ["a", "b", "c"], "v": [1, 20, 30]})'
+      - nom: Rejouer ne change rien
+        appel: '(lambda s, l: mettre_a_jour(mettre_a_jour(s, l), l).equals(mettre_a_jour(s, l)))(pd.DataFrame({"event_id": ["a"], "v": [1]}), pd.DataFrame({"event_id":
+          ["a", "b"], "v": [5, 6]}))'
+        attendu: 'True'
+  pieges:
+  - si: \bnot\s+lot\[
+    alors: Sur une colonne, « non » s’écrit ~, pas not.
+- id: st-gold
+  titre: Agréger par minute
+  langage: python
+  source:
+    fichier: SmartTraffic_TP.pdf
+    question: Sections 15 et 16, streaming.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `gold(silver)` : le nombre d’événements par **minute**, `camera_id` et `vehicle_type`. Colonnes : `minute`, `camera_id`, `vehicle_type`,
+      `nb`, triées dans cet ordre. `timestamp` est un texte ISO : convertis-le, puis ramène-le au début de sa minute.'
+    jeu: outils
+    depart: "def gold(silver):\n    "
+    solution: |
+      def gold(silver):
+          df = silver.assign(minute=pd.to_datetime(silver["timestamp"]).dt.floor("min"))
+          return df.groupby(["minute", "camera_id", "vehicle_type"]).size().reset_index(name="nb")
+    verif:
+      tests:
+      - nom: Les totaux par minute et par type
+        appel: gold(pd.DataFrame(evenements(12)))["nb"].tolist()
+        attendu: solution
+      - nom: Les bonnes minutes
+        appel: '[str(m) for m in gold(pd.DataFrame(evenements(4)))["minute"]]'
+        attendu: solution
+      - nom: Le total est celui de Silver
+        appel: int(gold(pd.DataFrame(evenements(12)))["nb"].sum())
+        attendu: '12'
+      - nom: Les bonnes colonnes
+        appel: list(gold(pd.DataFrame(evenements(3))).columns)
+        attendu: '[''minute'', ''camera_id'', ''vehicle_type'', ''nb'']'
+    indices:
+    - Crée d’abord une colonne minute, puis regroupe sur trois colonnes.
+    - pd.to_datetime(…).dt.floor("min") ramène 08:03:42 à 08:03:00.
+    - groupby([…]).size().reset_index(name="nb").
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Gold se calcule toujours depuis Silver.
+    sans: Rien.
+    apres: La table Silver.
+  - l: 2
+    fait: Ajoute la minute.
+    pourquoi: floor arrondit vers le bas. C’est window(timestamp, 1 minute) dans Spark.
+    sans: Un groupe par seconde.
+    apres: 08:03:42 → 08:03:00.
+  - l: 3
+    fait: Compte par groupe.
+    pourquoi: size compte les lignes. reset_index refait une table simple.
+    sans: Pas d’indicateur.
+    apres: Une ligne par minute, caméra et type.
+  predire:
+    question: Pourquoi recalculer Gold depuis Silver, au lieu d’ajouter les comptes du nouveau lot ?
+    choix:
+    - texte: Un lot rejoué serait ajouté une deuxième fois
+      juste: true
+      pourquoi: 'Recalculer donne toujours le même résultat : c’est idempotent.'
+    - texte: C’est toujours plus rapide
+      juste: false
+      pourquoi: C’est plus lent si Silver est très grande. On échange de la vitesse contre de la sûreté.
+    - texte: pandas et Spark ne savent pas additionner
+      juste: false
+      pourquoi: Ils le savent. Le risque vient des doublons.
+  trous:
+  - - to_datetime
+    - groupby
+    - size()
+  - - dt.floor("min")
+    - '"minute"'
+    - '"vehicle_type"'
+    - name="nb"
+  - - pd.to_datetime(silver["timestamp"]).dt.floor("min")
+    - df.groupby(["minute", "camera_id", "vehicle_type"])
+    - .size().reset_index(name="nb")
+  refaire:
+    consigne: 'Écris `minute_la_plus_chargee(silver)` : renvoie `(heure, nombre)`, l’heure au format `"HH:MM"` et le nombre total de passages, tous types
+      confondus. À égalité, la première minute.'
+    jeu: outils
+    depart: "def minute_la_plus_chargee(silver):\n    "
+    solution: |
+      def minute_la_plus_chargee(silver):
+          minutes = pd.to_datetime(silver["timestamp"]).dt.strftime("%H:%M")
+          totaux = minutes.value_counts().sort_index()
+          return (totaux.idxmax(), int(totaux.max()))
+    verif:
+      tests:
+      - nom: Quatre passages dans la même minute
+        appel: minute_la_plus_chargee(pd.DataFrame(evenements(5) + [dict(evenements(1)[0], timestamp="2026-01-01T08:01:30+00:00")]))
+        attendu: ('08:00', 3)
+      - nom: Une autre minute
+        appel: minute_la_plus_chargee(pd.DataFrame([dict(evenements(1)[0], timestamp=f"2026-01-01T08:0{m}:10+00:00") for m in (1, 3, 3, 2)]))
+        attendu: ('08:03', 2)
+  pieges:
+  - si: \.count\(\)
+    alors: count compte les valeurs présentes, colonne par colonne. Pour des lignes, utilise size().
+squelettes:
+- titre: Lancer le TP
+  code: |
+    docker compose build vision dashboard
+    docker compose --profile bigdata build spark
+    docker compose run --rm vision                          # YOLO : events.jsonl
+    docker compose up -d dashboard                          # http://localhost:8501
+    docker compose --profile bigdata up -d objectstore kafka
+    docker compose --profile bigdata run --rm archive       # fichiers vers S3
+    docker compose --profile bigdata run --rm publisher     # events.jsonl vers Kafka
+    docker compose --profile bigdata up -d spark            # Silver et Gold
+    docker compose --profile bigdata run --rm spark python /app/src/read_gold.py
+- titre: 'Spark : lire Kafka'
+  code: |
+    raw = (spark.readStream.format("kafka")
+        .option("kafka.bootstrap.servers", "kafka:9092")
+        .option("subscribe", "traffic.crossings")
+        .option("startingOffsets", "earliest")
+        .load())
+    events = (raw
+        .select(F.from_json(F.col("value").cast("string"), schema).alias("e"))
+        .select("e.*"))
+- titre: 'Spark : MERGE dans Silver, puis Gold'
+  code: |
+    def batch(df, batch_id):
+        good = df.filter("confidence BETWEEN 0.6 AND 1").dropDuplicates(["event_id"])
+        (DeltaTable.forPath(spark, silver).alias("t")
+            .merge(good.alias("s"), "t.event_id = s.event_id")
+            .whenNotMatchedInsertAll()
+            .execute())
+        (spark.read.format("delta").load(silver)
+            .groupBy(F.window("timestamp", "1 minute"), "camera_id", "vehicle_type")
+            .count()
+            .write.format("delta").mode("overwrite").save(gold))
+
+    (events.writeStream.foreachBatch(batch)
+        .option("checkpointLocation", "/data/checkpoints/traffic")
+        .trigger(processingTime="10 seconds")
+        .start())
