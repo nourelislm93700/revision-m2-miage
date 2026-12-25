@@ -1,0 +1,320 @@
+id: mongodb
+titre: 'MongoDB : documents, agrégation, réplication et sharding'
+source:
+  fichier: BDA_NoSQL_CM1.pdf et BDA_NoSQL_CM2.pdf
+resume: Le modèle document, les requêtes à savoir écrire, et comment MongoDB copie et répartit les données.
+sections:
+- id: mongo-s01
+  titre: Du relationnel au document
+  pages: CM1 p. 6, 9 à 13, 22 à 23
+  texte: |
+    Un SGBD relationnel garantit **ACID** : tout ou rien, cohérence, isolation, durabilité. Mais son schéma est rigide, et il se répartit difficilement sur plusieurs machines.
+
+    Quand les données sont trop nombreuses, on les **distribue**. Un nouveau problème arrive : les machines peuvent ne plus se parler.
+
+    **Théorème CAP** : pendant une coupure réseau, il faut choisir entre la **cohérence** (tous voient la même donnée) et la **disponibilité** (le système répond toujours).
+
+    | Relationnel | MongoDB |
+    |---|---|
+    | table | collection |
+    | ligne | document |
+    | colonne | champ |
+    | jointure | données imbriquées, ou `$lookup` |
+
+    MongoDB stocke des documents en **BSON** : du JSON binaire, avec plus de types (date, ObjectId, int).
+
+    > **Piège.** JSON est un **format**, pas une base de données.
+  verifier:
+    question: Une coupure réseau sépare deux groupes de machines. Que dit CAP ?
+    reponse: 'Il faut choisir : refuser de répondre pour rester cohérent, ou répondre avec une donnée peut-être ancienne pour rester disponible.'
+- id: mongo-s02
+  titre: Insérer, modifier, supprimer
+  pages: CM1 p. 27 à 32
+  texte: |
+    ```javascript
+    db.movies.insertOne({ title: "Inception", year: 2010 })
+    db.movies.insertMany([{ title: "A" }, { title: "B" }])
+
+    db.movies.updateOne({ title: "A" }, { $set: { year: 2014 } })
+    db.movies.updateMany({ year: 2014 }, { $inc: { votes: 1 } })
+
+    db.movies.deleteOne({ title: "A" })
+    db.movies.deleteMany({ year: 2014 })
+    ```
+
+    - La collection est **créée toute seule** à la première insertion.
+    - Chaque document a un `_id` **unique**. Si tu ne le donnes pas, MongoDB le crée.
+    - Une modification prend **deux** objets : qui, puis quoi.
+
+    > **Piège.** Le deuxième objet commence par un opérateur : `$set`, `$inc`. Sans opérateur, updateOne renvoie une erreur.
+  verifier:
+    question: 'Que fait updateMany({ classe: "M2" }, { $inc: { note: 2 } }) ?'
+    reponse: Il ajoute 2 à la note de tous les documents dont classe vaut "M2".
+- id: mongo-s03
+  titre: Chercher avec find
+  pages: CM1 p. 33 à 41
+  texte: |
+    `find(filtre, projection)` : le filtre choisit les **documents**, la projection choisit les **champs**.
+
+    ```javascript
+    db.movies.find(
+      { "imdb.rating": { $gte: 8 }, year: { $gt: 2000 } },
+      { _id: 0, title: 1, year: 1 }
+    ).sort({ year: -1 }).limit(10)
+    ```
+
+    | Opérateur | Sens |
+    |---|---|
+    | `$gt`, `$gte` | supérieur, supérieur ou égal |
+    | `$lt`, `$lte` | inférieur, inférieur ou égal |
+    | `$ne` | différent |
+    | `$in` | une des valeurs de la liste |
+    | `$or` | au moins une condition vraie |
+
+    - Une virgule entre deux conditions veut dire **ET**.
+    - Un champ dans un objet s’écrit avec un point, **entre guillemets** : `"imdb.rating"`.
+    - `1` garde un champ, `0` l’enlève. On ne mélange pas les deux, sauf pour `_id: 0`.
+
+    > **Piège.** `_id` est toujours affiché, sauf si tu écris `_id: 0`.
+  verifier:
+    question: 'Écris le filtre : âge entre 20 inclus et 25 exclu.'
+    reponse: '{ age: { $gte: 20, $lt: 25 } }'
+- id: mongo-s04
+  titre: Chercher dans un tableau
+  pages: CM1 p. 42 ; TP1 p. 3
+  texte: |
+    Prends un film avec `genres: ["Drama", "Crime"]`.
+
+    | Tu écris | Tu trouves les films qui ont |
+    |---|---|
+    | `genres: "Drama"` | Drama dans le tableau |
+    | `genres: { $in: ["Drama", "Action"] }` | **au moins un** des deux |
+    | `genres: { $all: ["Drama", "Action"] }` | **les deux** |
+    | `genres: ["Drama", "Crime"]` | **exactement** ce tableau, dans cet ordre |
+
+    `$elemMatch` sert aux tableaux **d’objets** : un même élément doit remplir toutes les conditions.
+
+    ```javascript
+    // Un seul et même commentaire : écrit par Alice ET noté 5
+    db.films.find({ comments: { $elemMatch: { user: "Alice", note: 5 } } })
+    ```
+
+    > **Piège.** Sans `$elemMatch`, Alice peut avoir écrit un commentaire, et le 5 venir d’un autre.
+  verifier:
+    question: Quelle différence entre $in et $all ?
+    reponse: '$in : au moins une valeur est présente. $all : toutes les valeurs sont présentes.'
+- id: mongo-s05
+  titre: 'Agrégation : le pipeline'
+  pages: CM1 p. 43 à 44 ; TP1 p. 4
+  texte: |
+    Un pipeline est une **suite d’étapes**. Chaque étape reçoit les documents de la précédente.
+
+    | Étape | Rôle | En SQL |
+    |---|---|---|
+    | `$match` avant `$group` | filtrer les documents | WHERE |
+    | `$unwind` | un document par élément du tableau | |
+    | `$group` | regrouper et calculer | GROUP BY |
+    | `$match` après `$group` | filtrer les groupes | HAVING |
+    | `$sort`, `$limit` | trier, couper | ORDER BY, LIMIT |
+
+    ```javascript
+    db.commandes.aggregate([
+      { $match: { statut: "PAYEE" } },
+      { $group: { _id: "$client", total: { $sum: "$montant" } } },
+      { $sort: { total: -1 } }
+    ])
+    ```
+
+    - La clé du groupe s’appelle toujours **`_id`**.
+    - `"$client"` avec un dollar = la **valeur** du champ. `"client"` sans dollar = un simple texte.
+    - Compter : `{ $sum: 1 }`.
+
+    > **Piège.** Un film de 3 genres compte dans 3 groupes après `$unwind`. La somme des effectifs dépasse alors le nombre de films.
+  verifier:
+    question: Pourquoi filtrer avec $match au tout début ?
+    reponse: Les étapes suivantes traitent moins de documents, et $match peut utiliser un index s’il est en premier.
+- id: mongo-s06
+  titre: Valider avec JSON Schema
+  pages: CM1 p. 19 à 21, 30
+  texte: |
+    MongoDB accepte n’importe quel document. Pour imposer un **contrat minimal**, on donne une règle à la collection.
+
+    ```javascript
+    db.createCollection("etudiants", {
+      validator: { $jsonSchema: {
+        bsonType: "object",
+        required: ["nom", "age"],
+        properties: {
+          nom: { bsonType: "string" },
+          age: { bsonType: "int", minimum: 0 }
+        }
+      } }
+    })
+    ```
+
+    - `required` : la **liste** des champs obligatoires.
+    - `properties` : la règle de chaque champ. Un champ absent de `required` est contrôlé seulement s’il existe.
+    - Un document hors règle est **refusé**, à l’insertion comme à la modification.
+    - Changer la règle : `db.runCommand({ collMod: "etudiants", validator: { … } })`. La nouvelle règle **remplace** l’ancienne.
+
+    > **Piège.** `"0.8"` est une chaîne. MongoDB ne la convertit pas en nombre : le document est refusé.
+  verifier:
+    question: Un champ est dans properties mais pas dans required. Que se passe-t-il s’il manque ?
+    reponse: 'Rien : le document est accepté. S’il est présent avec un mauvais type, il est refusé.'
+- id: mongo-s07
+  titre: Index et explain
+  pages: CM1 p. 45 à 46 ; TP1 p. 5 à 6
+  texte: |
+    Sans index, MongoDB lit **toute** la collection. Un index est une liste triée qui mène aux bons documents.
+
+    ```javascript
+    db.movies.createIndex({ genres: 1, year: -1, "imdb.rating": 1 })
+    db.movies.find({ … }).explain("executionStats")
+    ```
+
+    | Dans explain | Sens |
+    |---|---|
+    | `COLLSCAN` | toute la collection est lue |
+    | `IXSCAN` | un index est utilisé |
+    | `SORT` | tri en mémoire, à éviter |
+    | `totalDocsExamined` | documents ouverts |
+    | `nReturned` | documents renvoyés |
+
+    **Bon signe** : documents examinés ≈ documents renvoyés.
+
+    **Ordre des champs d’un index composé** (complément hors cours, règle ESR) : **É**galité, puis **T**ri, puis **I**ntervalle.
+
+    **Le coût** : de la place, et des écritures plus lentes, car chaque index est mis à jour à chaque écriture.
+
+    > **Piège.** Un index composé sert seulement si la requête utilise ses **premiers champs**.
+  verifier:
+    question: explain montre 21 000 documents examinés pour 30 renvoyés. Que conclure ?
+    reponse: 'L’index manque ou ne convient pas : presque tout est lu pour rien.'
+- id: mongo-s08
+  titre: Réplication et élection
+  pages: CM1 p. 47 à 49 ; TP1 p. 6 à 9
+  texte: |
+    Un **replica set** garde plusieurs copies des **mêmes** données.
+
+    - Un seul **PRIMARY** : il reçoit toutes les écritures.
+    - Des **SECONDARY** : ils recopient, et peuvent servir des lectures.
+    - Le primaire tombe : les autres **élisent** un nouveau primaire. Il faut une **majorité** des membres : 2 sur 3.
+
+    | Confirmation d’écriture | Qui confirme ? | Risque |
+    |---|---|---|
+    | `w: 1` | le primaire | perte si le primaire tombe avant la copie |
+    | `w: "majority"` | 2 membres sur 3 | plus lent, mais plus sûr |
+
+    | Lecture | Où ? |
+    |---|---|
+    | `primary` (par défaut) | toujours le primaire |
+    | `secondary` | toujours un secondaire |
+    | `secondaryPreferred` | un secondaire, sinon le primaire |
+
+    La copie est **asynchrone** : un secondaire peut avoir un peu de retard.
+
+    > **Piège.** Un ancien primaire qui revient est **secondaire**. Il ne reprend pas sa place tout seul.
+  verifier:
+    question: Trois membres, deux tombent. Que peut faire le dernier ?
+    reponse: Seulement des lectures. Il ne peut pas être élu primaire, car il n’a pas la majorité.
+- id: mongo-s09
+  titre: 'Sharding : répartir les données'
+  pages: CM2 p. 4 à 14
+  texte: |
+    **Vertical** : une machine plus puissante, avec une limite. **Horizontal** : plus de machines. Le **sharding** découpe la collection entre plusieurs serveurs.
+
+    | | Réplication | Sharding |
+    |---|---|---|
+    | Chaque serveur a | **toutes** les données | **une partie** |
+    | But | survivre à une panne | tenir plus de données |
+
+    La **shard key** décide où va chaque document. Elle doit être couverte par un index.
+
+    - **Par plage** (`{ year: 1 }`) : les valeurs proches restent ensemble. Bon pour les intervalles. Risque de point chaud.
+    - **Par hachage** (`{ year: "hashed" }`) : répartition plus égale. Les intervalles sont moins ciblés.
+
+    Trois rôles : **mongos** reçoit et route les requêtes, les **config servers** savent où sont les données, les **shards** les stockent. Le **balancer** déplace des chunks quand la répartition est déséquilibrée.
+
+    > **Piège.** Sans la shard key dans le filtre, mongos interroge **tous** les shards : c’est le *scatter-gather*.
+  verifier:
+    question: Quelle est la différence entre réplication et sharding ?
+    reponse: 'Réplication : les mêmes données copiées, pour la disponibilité. Sharding : des données différentes sur chaque serveur, pour passer à l’échelle.'
+- id: mongo-s10
+  titre: Choisir la shard key
+  pages: CM2 p. 15 à 21
+  texte: |
+    Quatre questions à poser pour chaque champ :
+
+    1. **Cardinalité** : y a-t-il beaucoup de valeurs différentes ? `continent` n’en a que quelques-unes : mauvais.
+    2. **Fréquence** : une valeur domine-t-elle ? Avec 70 % de `FR`, un shard porte presque tout.
+    3. **Monotonie** : la valeur monte-t-elle toujours ? Avec `createdAt` par plage, toutes les nouvelles écritures vont au **dernier** chunk.
+    4. **Requêtes** : les recherches fréquentes utilisent-elles ce champ ?
+
+    | Champ d’une commande | Par plage | Par hachage |
+    |---|---|---|
+    | `customer.id` | oui, si non monotone | oui |
+    | `createdAt` | **non** : monotone | oui |
+    | `status` | non : trop peu de valeurs | non |
+    | `items.productId` | non : champ dans un tableau | non |
+
+    > **Piège.** Le hachage corrige la **monotonie**, pas la faible **cardinalité** : 3 statuts donnent toujours 3 valeurs hachées.
+  verifier:
+    question: Pourquoi hasher createdAt aide, et pas status ?
+    reponse: 'createdAt a beaucoup de valeurs qui montent : le hachage les disperse. status n’a que quelques valeurs : hachées, elles restent aussi peu nombreuses.'
+- id: mongo-s11
+  titre: JavaScript dans mongosh
+  pages: CM2 p. 30 à 36
+  texte: |
+    mongosh comprend JavaScript. On peut écrire des **fonctions** qui utilisent `db`.
+
+    ```javascript
+    function filmsDe(annee) {
+      return db.movies
+        .find({ year: annee }, { _id: 0, title: 1, runtime: 1 })
+        .limit(10)
+        .toArray()
+        .map(f => ({ titre: f.title, duree: f.runtime < 90 ? "court" : "long" }))
+    }
+    filmsDe(2000)
+    ```
+
+    - `toArray()` transforme le curseur en tableau : après, `map` et `filter` marchent.
+    - Le code tourne **côté client**, sur ta machine.
+    - Lancer un fichier : `mongosh --file films.js`, ou `load("films.js")` dans mongosh.
+
+    > **Piège.** Filtrer en JavaScript après `toArray()` télécharge tout. Filtre dans `find`, traite ensuite.
+  verifier:
+    question: Où s’exécute une fonction écrite dans mongosh ?
+    reponse: Côté client. Seules les requêtes sont envoyées au serveur.
+- id: mongo-s12
+  titre: Imbriquer ou référencer ?
+  pages: CM2 p. 38 à 50
+  texte: |
+    **Embedding** : les données liées sont **dans** le document. **Référencement** : elles sont dans une autre collection, reliées par un identifiant.
+
+    | Imbriquer si | Référencer si |
+    |---|---|
+    | lues **ensemble** | lues séparément |
+    | modifiées ensemble | modifiées séparément |
+    | taille raisonnable | peuvent grandir **sans limite** |
+    | peu de copies | trop de doublons |
+
+    Pour réunir deux collections :
+
+    ```javascript
+    db.comments.aggregate([
+      { $lookup: {
+          from: "movies",
+          localField: "movie_id",
+          foreignField: "_id",
+          as: "movie"
+      } }
+    ])
+    ```
+
+    `movie` est toujours un **tableau**, même avec un seul film trouvé. `[]` s’il n’y en a aucun.
+
+    > **Piège.** Il n’y a pas de règle unique. Commence par : « quelles données sont lues ensemble ? »
+  verifier:
+    question: Une vidéo peut avoir des millions de commentaires. Imbriquer ou référencer ?
+    reponse: 'Référencer : le tableau grandirait sans limite, et un document MongoDB ne peut pas dépasser 16 Mo (complément hors cours).'

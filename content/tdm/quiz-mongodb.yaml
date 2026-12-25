@@ -1,0 +1,365 @@
+id: mongodb
+titre: 'MongoDB : requêtes, index, réplication, sharding'
+source:
+  fichier: BDA_NoSQL_CM1.pdf et BDA_NoSQL_CM2.pdf
+questions:
+- id: mongo-q01
+  type: unique
+  titre: Lire un filtre
+  enonce: Quels films trouve ce filtre ?
+  code: |
+    { genres: { $in: ["Drama", "Sci-Fi"] }, year: { $gt: 2000 } }
+  choix:
+  - texte: Drama ou Sci-Fi, et sortis après 2000
+    juste: true
+    pourquoi: La virgule veut dire ET, $in veut dire « au moins un ».
+  - texte: Drama et Sci-Fi à la fois, après 2000
+    juste: false
+    pourquoi: « À la fois » s’écrit $all.
+  - texte: Drama ou Sci-Fi, ou sortis après 2000
+    juste: false
+    pourquoi: Pour un OU entre deux champs, il faut $or.
+  aRetenir: Virgule = ET. $in = au moins une valeur. $all = toutes les valeurs.
+  source:
+    fichier: BDA_NoSQL_CM1.pdf
+    page: 37 à 42
+- id: mongo-q02
+  type: unique
+  titre: Trouver la faute
+  enonce: Pourquoi cette requête échoue-t-elle ?
+  code: |
+    db.movies.find({ imdb.rating: { $gte: 8 } })
+  choix:
+  - texte: Le chemin imdb.rating doit être entre guillemets
+    juste: true
+    pourquoi: Une clé avec un point n’est pas un nom JavaScript valide.
+  - texte: $gte n’existe pas dans find
+    juste: false
+    pourquoi: $gte est bien un opérateur de find.
+  - texte: Il manque une projection en deuxième argument
+    juste: false
+    pourquoi: La projection est facultative.
+  aRetenir: 'Champ imbriqué : "imdb.rating", avec le point et les guillemets.'
+  source:
+    fichier: BDA_NoSQL_CM1.pdf
+    page: 41
+- id: mongo-q03
+  type: unique
+  titre: Le dollar oublié
+  enonce: Que renvoie ce pipeline ?
+  code: |
+    db.movies.aggregate([
+      { $group: { _id: "year", nb: { $sum: 1 } } }
+    ])
+  choix:
+  - texte: Un seul groupe, avec tous les films
+    juste: true
+    pourquoi: '"year" sans dollar est un texte fixe : tous les films ont la même clé.'
+  - texte: Un groupe par année, comme prévu
+    juste: false
+    pourquoi: Il faudrait "$year".
+  - texte: Une erreur, car year est inconnu
+    juste: false
+    pourquoi: MongoDB accepte un texte fixe comme clé. L’erreur est silencieuse.
+  aRetenir: Dans $group, "$champ" lit la valeur. "champ" est un simple texte.
+  source:
+    fichier: BDA_NoSQL_CM1.pdf
+    page: 43
+- id: mongo-q04
+  type: ordre
+  titre: L’ordre du pipeline
+  enonce: 'Remets les étapes dans l’ordre : parmi les films de plus de 5 000 votes, les genres de moyenne au moins 7, triés.'
+  etapes:
+  - $match sur imdb.votes
+  - $unwind sur genres
+  - $group par genre avec $avg
+  - $match sur la moyenne
+  - $sort sur la moyenne
+  aRetenir: Filtrer tôt sur les documents, dérouler, regrouper, filtrer les groupes, trier.
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 4 et 5
+- id: mongo-q05
+  type: unique
+  titre: Compter après $unwind
+  enonce: '3 films ont pour genres [Drama], [Drama, Crime] et []. Combien de documents après $unwind: "$genres" ?'
+  choix:
+  - texte: '3'
+    juste: true
+    pourquoi: 1 pour le premier, 2 pour le deuxième, 0 pour le tableau vide.
+  - texte: '4'
+    juste: false
+    pourquoi: Le film au tableau vide disparaît.
+  - texte: '2'
+    juste: false
+    pourquoi: Le deuxième film donne deux documents.
+  aRetenir: Un tableau vide ou absent fait disparaître le document, sauf avec preserveNullAndEmptyArrays.
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 4
+- id: mongo-q06
+  type: associer
+  titre: Associer SQL et MongoDB
+  enonce: Associe chaque étape à son équivalent SQL.
+  options:
+  - WHERE
+  - HAVING
+  - GROUP BY
+  - ORDER BY
+  paires:
+  - gauche: $match avant $group
+    droite: WHERE
+  - gauche: $group
+    droite: GROUP BY
+  - gauche: $match après $group
+    droite: HAVING
+  - gauche: $sort
+    droite: ORDER BY
+  aRetenir: 'Un $match peut être un WHERE ou un HAVING : tout dépend de sa place.'
+  source:
+    fichier: BDA_NoSQL_CM1.pdf
+    page: 44
+- id: mongo-q07
+  type: multiple
+  titre: Validation
+  enonce: La règle demande score de type number, entre 0 et 1, et title obligatoire. Quels documents sont acceptés ?
+  choix:
+  - texte: '{ title: "A", score: 1 }'
+    juste: true
+    pourquoi: 'maximum est inclus : 1 passe.'
+  - texte: '{ title: "A", score: "0.8" }'
+    juste: false
+    pourquoi: '"0.8" est une chaîne, pas un nombre.'
+  - texte: '{ title: "A" }, si score n’est pas dans required'
+    juste: true
+    pourquoi: Un champ facultatif absent ne pose pas de problème.
+  - texte: '{ score: 0.5 }'
+    juste: false
+    pourquoi: title est obligatoire.
+  aRetenir: required exige la présence. properties contrôle le type et les bornes. Rien n’est converti.
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 5
+- id: mongo-q08
+  type: unique
+  titre: Lire explain
+  enonce: Quel est le problème ?
+  code: |
+    { stage: "COLLSCAN" }
+    { nReturned: 30, totalKeysExamined: 0, totalDocsExamined: 21000 }
+  choix:
+  - texte: 'Aucun index : toute la collection est lue pour 30 films'
+    juste: true
+    pourquoi: COLLSCAN, 0 clé lue, et bien plus de documents ouverts que renvoyés.
+  - texte: 'Trop de résultats : il faut ajouter limit(10)'
+    juste: false
+    pourquoi: 30 résultats, c’est peu. Le coût vient de la lecture.
+  - texte: L’index est utilisé, mais il est mal trié
+    juste: false
+    pourquoi: IXSCAN apparaîtrait dans le plan.
+  aRetenir: 'Compare totalDocsExamined et nReturned. Loin l’un de l’autre : cherche un index.'
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 5
+- id: mongo-q09
+  type: unique
+  titre: Choisir l’index
+  enonce: 'La requête : genres = "Drama", note au moins 8, tri par année. Quel index évite le tri en mémoire ?'
+  choix:
+  - texte: '{ genres: 1, year: -1, "imdb.rating": 1 }'
+    juste: true
+    pourquoi: Égalité, tri, intervalle.
+  - texte: '{ genres: 1, "imdb.rating": 1, year: -1 }'
+    juste: false
+    pourquoi: 'Après un intervalle, les années ne sont plus rangées : SORT reste.'
+  - texte: '{ "imdb.rating": 1, genres: 1, year: -1 }'
+    juste: false
+    pourquoi: L’intervalle en premier empêche d’aller droit aux films Drama.
+  aRetenir: Égalité, puis tri, puis intervalle.
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 6
+- id: mongo-q10
+  type: unique
+  titre: Panne du primaire
+  enonce: Trois membres. Le primaire tombe. Que se passe-t-il ?
+  choix:
+  - texte: Les deux autres élisent un nouveau primaire
+    juste: true
+    pourquoi: '2 sur 3 : la majorité est atteinte.'
+  - texte: La base est arrêtée jusqu’à son retour
+    juste: false
+    pourquoi: C’est justement ce que la réplication évite.
+  - texte: Les deux secondaires acceptent chacun des écritures
+    juste: false
+    pourquoi: Un seul primaire à la fois, sinon les copies divergent.
+  aRetenir: 'L’élection demande une majorité des membres. Avec 1 sur 3 : lecture seule.'
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 9
+- id: mongo-q11
+  type: unique
+  titre: 'w: "majority"'
+  enonce: 'Dans un replica set de 5 membres, combien doivent confirmer avec w: "majority" ?'
+  choix:
+  - texte: '3'
+    juste: true
+    pourquoi: 'La moitié de 5 est 2,5 : il faut 3 membres.'
+  - texte: '5'
+    juste: false
+    pourquoi: Ce serait attendre tout le monde.
+  - texte: '2'
+    juste: false
+    pourquoi: 2 sur 5 n’est pas une majorité.
+  aRetenir: 'Majorité = plus de la moitié : 2 sur 3, 3 sur 5.'
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 8
+- id: mongo-q12
+  type: multiple
+  titre: Réplication ou sharding
+  enonce: Quelles phrases sont vraies ?
+  choix:
+  - texte: La réplication copie les mêmes données sur plusieurs serveurs
+    juste: true
+    pourquoi: Le but est de survivre à une panne.
+  - texte: Le sharding donne une partie des données à chaque serveur
+    juste: true
+    pourquoi: Le but est de passer à l’échelle.
+  - texte: Le sharding suffit pour survivre à une panne
+    juste: false
+    pourquoi: Un shard perdu, ce sont ses données perdues. Chaque shard est donc aussi un replica set.
+  - texte: Une lecture sur un secondaire est toujours à jour
+    juste: false
+    pourquoi: La réplication est asynchrone.
+  aRetenir: Réplication = copies. Sharding = morceaux. En production, on combine les deux.
+  source:
+    fichier: BDA_NoSQL_CM2.pdf
+    page: 5 et 23
+- id: mongo-q13
+  type: unique
+  titre: Choisir une shard key
+  enonce: Une application écrit beaucoup de commandes et cherche presque toujours par client. Quelle shard key ?
+  choix:
+  - texte: customer.id
+    juste: true
+    pourquoi: Beaucoup de valeurs, et les recherches par client ciblent un seul shard.
+  - texte: createdAt, par plage
+    juste: false
+    pourquoi: 'La date monte toujours : toutes les écritures vont au même chunk.'
+  - texte: status
+    juste: false
+    pourquoi: 'Quelques valeurs seulement : la cardinalité est trop faible.'
+  aRetenir: Cardinalité, fréquence, monotonie, requêtes fréquentes.
+  source:
+    fichier: BDA_NoSQL_CM2.pdf
+    page: 15 à 21
+- id: mongo-q14
+  type: unique
+  titre: Requête ciblée
+  enonce: 'La collection est shardée sur customer.id. Que fait mongos avec find({ status: "shipped" }) ?'
+  choix:
+  - texte: Il interroge tous les shards, puis réunit les réponses
+    juste: true
+    pourquoi: 'Sans la shard key, mongos ne sait pas où chercher : scatter-gather.'
+  - texte: Il interroge un seul shard, choisi au hasard
+    juste: false
+    pourquoi: Il manquerait des résultats.
+  - texte: Il refuse la requête, car la shard key manque
+    juste: false
+    pourquoi: La requête marche. Elle coûte seulement plus cher.
+  aRetenir: 'Shard key dans le filtre : requête ciblée. Absente : scatter-gather.'
+  source:
+    fichier: BDA_NoSQL_CM2.pdf
+    page: 14
+- id: mongo-q15
+  type: unique
+  titre: Résultat de $lookup
+  enonce: Un commentaire correspond à un seul film. Que contient le champ movie après $lookup ?
+  choix:
+  - texte: Un tableau avec un document
+    juste: true
+    pourquoi: $lookup renvoie toujours un tableau. Ajoute $unwind pour obtenir l’objet.
+  - texte: Le document du film, directement
+    juste: false
+    pourquoi: Il faut $unwind pour cela.
+  - texte: Seulement l’identifiant du film
+    juste: false
+    pourquoi: C’était déjà dans movie_id.
+  aRetenir: as reçoit toujours un tableau, vide si rien ne correspond.
+  source:
+    fichier: BDA_NoSQL_CM2.pdf
+    page: 46 et 47
+cartes:
+- id: mongo-c01
+  recto: Virgule entre deux conditions de find ?
+  verso: 'ET. Pour OU : `$or`, ou `$in` sur un même champ.'
+  source:
+    fichier: BDA_NoSQL_CM1.pdf
+    page: 36 à 39
+- id: mongo-c02
+  recto: $in ou $all ?
+  verso: '`$in` : au moins une valeur. `$all` : toutes les valeurs.'
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 3
+- id: mongo-c03
+  recto: Comment compter dans $group ?
+  verso: '`{ $sum: 1 }`'
+  source:
+    fichier: BDA_NoSQL_CM1.pdf
+    page: 43
+- id: mongo-c04
+  recto: Que fait $unwind ?
+  verso: Un document par élément du tableau.
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 4
+- id: mongo-c05
+  recto: COLLSCAN ?
+  verso: 'Toute la collection est lue : aucun index utilisé.'
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 5
+- id: mongo-c06
+  recto: Ordre d’un index composé ?
+  verso: Égalité, tri, intervalle.
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 6
+- id: mongo-c07
+  recto: 'w: 1 ?'
+  verso: Seul le primaire confirme.
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 8
+- id: mongo-c08
+  recto: 'w: "majority" ?'
+  verso: 'Plus de la moitié des membres confirment : 2 sur 3.'
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 8
+- id: mongo-c09
+  recto: secondaryPreferred ?
+  verso: Un secondaire, sinon le primaire.
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    page: 9
+- id: mongo-c10
+  recto: Rôle de mongos ?
+  verso: Recevoir les requêtes et les envoyer aux bons shards.
+  source:
+    fichier: BDA_NoSQL_CM2.pdf
+    page: 14
+- id: mongo-c11
+  recto: Clé monotone par plage ?
+  verso: Toutes les nouvelles écritures vont au dernier chunk.
+  source:
+    fichier: BDA_NoSQL_CM2.pdf
+    page: 18
+- id: mongo-c12
+  recto: Quand imbriquer ?
+  verso: Quand les données sont lues ensemble et restent petites.
+  source:
+    fichier: BDA_NoSQL_CM2.pdf
+    page: 42
