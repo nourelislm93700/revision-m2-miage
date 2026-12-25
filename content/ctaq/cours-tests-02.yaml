@@ -1,0 +1,215 @@
+id: ctaq02
+titre: 'Tests et cycle de vie logiciel'
+source:
+  fichier: CTAQ_test_C2.pdf
+resume: 'Tu places les tests dans le cycle en V et dans le développement itératif, puis tu distingues les niveaux de tests (composants, intégration, validation, acceptation) et les types de tests (fonctionnels, non fonctionnels, structurels, liés au changement, de maintenance).'
+sections:
+- id: ctaq02-s01
+  titre: 'Les modèles de cycle de vie et le cycle en V'
+  pages: '3-4'
+  texte: |-
+    Les principaux modèles sont le cycle en V et le développement itératif, avec par exemple RAD (Rapid Application Development), RUP (Rational Unified Process) et XP (Extreme Programming) et ses variantes, dont le développement agile.
+
+    Le cycle en V est central : tous les modèles en dérivent, sauf peut-être certains modèles itératifs extrêmes comme Crystal. En général, chaque itération d'un développement itératif suit elle-même un cycle en V. Comprendre le cycle en V est donc la condition nécessaire pour comprendre les autres modèles.
+
+    Dans le schéma général, la branche descendante va de l'expression du besoin à l'analyse du besoin, aux spécifications fonctionnelles, à la conception globale, à la conception détaillée, puis à la programmation (codage). La branche montante remonte par les tests unitaires, l'intégration et les tests d'intégration, les tests de validation, puis l'exploitation et la maintenance, jusqu'à la maintenance évolutive ou une nouvelle version. La gestion de projet, l'assurance qualité et la gestion de configuration encadrent l'ensemble.
+
+    La validation, la vérification et les tests (VV&T) couvrent l'ensemble des phases du cycle de vie logiciel, quel que soit le modèle.
+
+    **Exemple.** Tu retrouves la correspondance du V : les spécifications fonctionnelles, à gauche, répondent aux tests de validation, à droite ; la conception globale répond à l'intégration et à ses tests.
+
+    **Piège.** Ne réserve pas les tests à la fin du projet : la VV&T couvre toutes les phases, dès le début.
+  verifier:
+    question: 'Pourquoi le cours insiste-t-il autant sur le cycle en V ?'
+    reponse: 'Parce que tous les modèles en dérivent, sauf peut-être certains modèles itératifs extrêmes comme Crystal, et que chaque itération suit en général un cycle en V. Le comprendre est la condition nécessaire pour comprendre les autres modèles.'
+- id: ctaq02-s02
+  titre: 'Préparer les tests dès les phases de conception'
+  pages: '6-9'
+  texte: |-
+    Dès l'expression du besoin, tu dois te préoccuper de la VV&T et de la qualité en général. Des besoins mal exprimés, incomplets, ambigus ou contradictoires génèrent, tout au long du cycle de vie, des perturbations et un coût de non-qualité (CONQ). Distingue les exigences applicatives des exigences système, et les exigences fonctionnelles des exigences non fonctionnelles.
+
+    À l'analyse du besoin, prépare des tests de non-régression, à passer si une modification risque d'avoir modifié le comportement de fonctionnalités existantes. Les défauts découverts en exploitation font revenir à cette phase pour déterminer la modification à effectuer en maintenance. Dans une approche UML, l'expression et l'analyse du besoin peuvent utiliser les cas d'utilisation du système et la modélisation des processus métiers.
+
+    Les spécifications fonctionnelles consolident les deux phases précédentes et décrivent de façon exhaustive les fonctionnalités de la future application et son interface graphique (IHM). Définis bien les cas d'emploi : ils sont la spécification des scénarios des tests de validation et facilitent l'élaboration de l'architecture logicielle. La traçabilité des exigences, avec des outils comme Requisite Pro ou Doors, garantit cette exhaustivité et celle de la couverture fonctionnelle des tests de validation.
+
+    La conception globale fait passer de la « machinerie métier » (le besoin) à la « machinerie informatique » (le système). Définis une architecture testable, qui minimise le volume de tests nécessaires à la validation dans le contexte d'exploitation réelle : la simplicité de l'architecture est corrélée au volume de tests à produire et à l'effort pour les gérer. Prépare aussi les tests d'intégration, avec des dispositifs pour observer les échanges aux interfaces internes et externes, et des mécanismes de journalisation des événements pour l'observation ou le « re-jeu » d'un scénario.
+
+    **Exemple.** Si tu relies chaque exigence fonctionnelle à un cas d'emploi, tu peux vérifier qu'aucune fonctionnalité n'échappe aux scénarios de validation : c'est la traçabilité.
+
+    **Piège.** Une architecture compliquée n'est pas neutre pour les tests : elle augmente le volume de tests à produire et à gérer.
+  verifier:
+    question: 'Que garantit la traçabilité des exigences ?'
+    reponse: 'Elle garantit l''exhaustivité des spécifications fonctionnelles et, ainsi, l''exhaustivité de la couverture fonctionnelle des tests de validation.'
+- id: ctaq02-s03
+  titre: 'Réalisation, intégration et validation dans le cycle en V'
+  pages: '11-14'
+  texte: |-
+    Les tests unitaires sont absolument nécessaires : sans eux, l'intégration est détournée de son objectif principal, les tests des interfaces entre modules. Ils sont l'occasion de mesurer le taux de couverture et la complexité du code à l'aide du nombre cyclomatique de McCabe. Les revues de code sont aussi très utiles pour détecter des défauts.
+
+    L'intégration est fondamentalement une activité de test et de planification de test. Sa première difficulté : elle est totalement tributaire de la qualité des activités et des processus amont. Les stratégies d'intégration sont le big-bang, les lots fonctionnels et l'incrémentale (ascendante, descendante ou mixte), avec la notion de « bouchon » pour les tests partiels. Selon le modèle d'estimation COCOMO, l'intégration consomme de 20 à 35 % de l'effort total de développement, selon la complexité du projet. La gestion de configuration est importante pour gérer les informations nécessaires à une intégration performante.
+
+    La validation teste une application, un système ou une fédération de systèmes par rapport à leur spécification : ce sont des tests « boîte noire ». Elle concerne les tests fonctionnels et les tests non fonctionnels (voir ISO 9126) : maintenabilité, évolutivité, utilisabilité, performance, fiabilité. Pour une fédération de systèmes, intégration et validation alternent en suivant la granularité, du plus fin au plus gros : composants logiciels, application, système, fédération de systèmes.
+
+    La synthèse du cycle en V positionne les tests unitaires face à la conception détaillée de chaque module, les tests d'intégration pour le logiciel assemblé (recette logicielle), les tests de validation face aux spécifications fonctionnelles (logiciel validé) et les tests système face aux spécifications système (système opérationnel, recette du système).
+
+    **Exemple.** Pour un effort total estimé à 1 000 jours, COCOMO prévoit de 200 à 350 jours d'intégration : tu vois que ce n'est pas une petite phase.
+
+    **Piège.** Si tu sautes les tests unitaires, tu ne gagnes pas de temps : l'intégration sert alors à traquer des défauts internes aux modules au lieu de tester leurs interfaces.
+  verifier:
+    question: 'Quelle part de l''effort total l''intégration consomme-t-elle selon COCOMO ?'
+    reponse: 'De 20 à 35 % de l''effort total de développement, selon la complexité du projet.'
+- id: ctaq02-s04
+  titre: 'Tests et développement itératif : UP/RUP, XP, DSDM, Crystal'
+  pages: '16-20'
+  texte: |-
+    L'approche UP (Unified Process) est pilotée par les cas d'utilisation, centrée sur l'architecture (80 % des cas d'utilisation cartographiés), itérative et incrémentale, fondée sur la production de composants logiciels. Elle gère les besoins et les exigences, surveille la qualité et les risques. Le développement itératif UP n'est rien d'autre qu'un cycle en V répété n fois en miniature : les tests s'intègrent dans chaque itération et la validation est refaite sur l'ensemble à chaque itération.
+
+    XP (Extreme Programming) repose sur de petites « releases », des métaphores pour décrire l'architecture, la conception la plus simple possible, la programmation en binôme, l'intégration continue plusieurs fois par jour et le « refactoring » continuel du code. Les développeurs doivent aussi avoir une compétence de concepteur, l'utilisateur doit apprendre à écrire les cas de tests fonctionnels et le testeur l'aide à les écrire. Ce cycle est plutôt adapté aux « petits » logiciels, de moins de 50 KLOC.
+
+    DSDM (Dynamic Software Development Method) demande une implication active des utilisateurs, des équipes autorisées à prendre des décisions, des modifications réversibles pendant la réalisation et des tests intégrés pendant tout le cycle de vie. L'adéquation au besoin métier est le critère essentiel pour l'acceptation des fournitures. La méthode est censée améliorer la démarche RAD, semi-itérative, dont le manque de conception a posé des soucis en maintenance, la conception étant calquée sur l'interface.
+
+    Crystal, méthode créée par Alistair Cockburn, met l'accent sur la communication et le retour client, avec des releases fréquentes, en deux grandes phases : conception et planning, puis itérations. Elle est adaptée à des équipes de 6 personnes maximum, sans leadership.
+
+    Le résumé associe chaque méthode à un type de projet : RUP, processus bien définis et gros projets ; XP, équipe de moins de 13 personnes, communication informelle et autonomie ; DSDM, rôles et responsabilités bien définis, projets de moyenne importance ; Crystal, équipe de moins de 7 personnes, pratiques les moins contraignantes, méthode très peu formalisée.
+
+    **Exemple.** Avec UP, tu ne valides pas seulement la nouveauté de l'itération : la validation est refaite sur l'ensemble à chaque itération.
+
+    **Piège.** Ne confonds pas les seuils d'équipe : XP vise moins de 13 personnes, Crystal moins de 7 personnes (6 maximum), et XP vise des logiciels de moins de 50 KLOC.
+  verifier:
+    question: 'Comment les tests se placent-ils dans l''approche UP ?'
+    reponse: 'Ils s''intègrent dans chaque itération, et la validation est refaite sur l''ensemble à chaque itération, le développement itératif UP étant un cycle en V répété n fois en miniature.'
+- id: ctaq02-s05
+  titre: 'Niveaux de tests et tests de composants'
+  pages: '22-29'
+  texte: |-
+    Pour chaque niveau de tests, le cours détaille les documents nécessaires en entrée, les objets de tests, les défauts et défaillances typiques à trouver, les exigences d'environnement et de supports d'outils, les approches et les responsabilités spécifiques. Les niveaux sont : tests des composants, tests d'intégration, tests de validation / système et tests d'acceptation. Les techniques et les outils sont détaillés dans les chapitres suivants.
+
+    Que le composant soit une classe, un module ou une librairie, les tests de composants sont des tests structurels (boîte blanche), appelés tests unitaires. Chaque fonction est testée unitairement avec un jeu de tests des cas normaux, un jeu des cas aux limites et un jeu des cas d'erreur. Dans une approche objet très modulaire, une fonction ne devrait jamais excéder une vingtaine de lignes de code. Le graphe de contrôle de la fonction doit être couvert, si possible, à 100 % (chaque arc), avec des outils comme Logiscope.
+
+    Pour tester un composant séparément, tu utilises des pilotes (« drivers »), des bouchons ou souches (« stubs ») et éventuellement des simulateurs. Le pilote lit les données de test, les passe au module à tester et affiche, imprime ou stocke les résultats dans un fichier de référence. Les souches simulent la logique de comportement et retournent en général une valeur fixe conforme aux paramètres passés ; pour les souches complexes, des simulateurs peuvent être développés. Plus la conception respecte forte cohésion et faible couplage, plus l'écriture des pilotes et des souches est simplifiée.
+
+    Un composant peut être une classe, un module (un package en Java, un fichier en C++, une unité de compilation, une dll sous Windows), une librairie ou un sous-système. Un composant est testé unitairement lorsque toutes les fonctions qui le composent ont été testées unitairement. Les documents en entrée sont le document de conception du composant et son code ; en démarche agile, les tests peuvent être écrits avant le composant. Les défauts typiques sont des erreurs de codage : variables utilisées et non initialisées (l'erreur la plus fréquente), conditions inversées, sortie de boucle prématurée, pré-conditions non prévues, pointeur nul. Les défaillances typiques : message d'erreur sorti à tort, abort sur des valeurs non prévues, violation mémoire, overflow.
+
+    L'environnement est une base de tests unitaires, avec un séquenceur comme JUnit pour Java ou CppUnit pour C++, un outil de gestion de configuration et un outil de mesure de couverture. Les tests de composants relèvent de la responsabilité des développeurs, qui fournissent à l'intégration le taux de couverture de chaque composant.
+
+    L'exemple du cours prend une classe Java qui manipule des chemins Unix, par exemple "/usr/include/stdlib.h", et teste la fonction qui extrait le dernier composant du chemin :
+
+    ```java
+    Path p = new Path("/usr/include/stdlib.h");
+    assertEquals("stdlib.h", p.getLastComponent());
+    ```
+
+    **Exemple.** Pour la même fonction, le cas limite est le chemin "/" qui doit donner une chaîne vide, et le cas d'erreur présenté est "/usr/include/inexistant.cpp" qui doit donner "inexistant.cpp".
+
+    **Piège.** Ne confonds pas pilote et bouchon : le pilote appelle le composant à tester, le bouchon simule ce que le composant appelle.
+  verifier:
+    question: 'Quels trois jeux de tests prévois-tu pour chaque fonction d''un composant ?'
+    reponse: 'Un jeu de tests des cas normaux, un jeu de tests des cas aux limites et un jeu de tests des cas d''erreur, en visant si possible 100 % de couverture du graphe de contrôle.'
+- id: ctaq02-s06
+  titre: 'Tests d''intégration et stratégies d''intégration'
+  pages: '30-37'
+  texte: |-
+    Les tests d'intégration testent les interfaces entre les composants, les interactions entre différentes parties d'un système, ou les interfaces entre systèmes pour les fédérations de systèmes. Une interface est, pour une classe, sa partie publique ; pour un module au sens package Java, la partie publique de la classe publique du package ou une interface au sens du mot-clé interface Java ; pour une dll ou une librairie, l'ensemble des spécifications de ses fonctions ; en général, l'ensemble des fonctions, types et variables visibles à l'extérieur du composant. Ne confonds pas la spécification d'une interface et ses implémentations : une interface est sa spécification, éventuellement avec son contrat, c'est-à-dire des pré- et post-conditions sur l'utilisation de ses fonctions.
+
+    Les stratégies sont le big-bang (tous les modules ensemble), les lots fonctionnels (par sous-ensembles de modules) et l'incrémental (module par module) : démarche descendante (les pilotes d'abord), ascendante (les souches d'abord) ou mixte.
+
+    En big-bang, tous les composants sont assemblés en même temps et le logiciel est testé dans son intégralité. Le chaos est garanti : erreurs très difficiles à localiser, tests impossibles à préparer à l'avance, difficulté de planification, risque de boucle sans fin de correction et d'apparition d'erreurs.
+
+    L'intégration par lots fonctionnels est très liée à l'architecture fonctionnelle : les lots doivent être très cohérents, avec peu de dépendances entre eux, et le développement peut être progressif et planifié.
+
+    Les stratégies incrémentales sont l'antithèse du big-bang : le logiciel est construit et testé par petits morceaux, les erreurs sont plus faciles à localiser et à corriger, les interfaces sont testées plus complètement et précisément, et une approche systématique des tests peut être employée.
+
+    En descendante, tu regroupes et intègres d'abord les composants de plus haut niveau et tu simules ceux de plus bas niveau. Avantages : défauts de structure détectés très tôt, architecture générale mise en évidence rapidement, jeux de tests réutilisables sur plusieurs étapes et même en validation, charge de travail mieux répartie, moins de pilotes. Inconvénients : la logique des souches doit être élaborée, les composants de bas niveau ne sont testés qu'à la fin alors que leurs interfaces peuvent être délicates, par exemple avec le matériel, et les tests restent incomplets si la logique des souches est difficile à simuler.
+
+    En ascendante, tu intègres d'abord les composants de plus bas niveau (les souches) et les pilotes sont simulés. Avantages : localisation des défauts plus facile, données de tests plus faciles à définir. Inconvénients : résultats des tests plus difficiles à déterminer, jeux de tests non réutilisables pour les étapes suivantes ni en validation car trop spécifiques, et les composants les mieux testés sont ceux de bas niveau, pas toujours les plus complexes.
+
+    La mixte combine descendante et ascendante pour simplifier la mise en œuvre des tests : intégrer les composants réutilisables très tôt, ceux qui exigent la machine cible dans les dernières étapes, et les composants critiques le plus tôt possible. Il s'agit de minimiser les inconvénients en maximisant les avantages, ce qui exige une forte expérience du chef de projet et une forte compétence des équipes.
+
+    **Exemple.** Si ton risque principal est l'architecture générale, la descendante la met en évidence rapidement ; si ton risque est une interface délicate avec le matériel, la descendante la teste seulement à la fin, ce qui plaide pour la mixte.
+
+    **Piège.** Descendante ne veut pas dire « sans bouchons » : tu simules les composants de bas niveau, donc tu écris des souches, et leur logique peut limiter les tests.
+  verifier:
+    question: 'Quelle est la différence entre intégration descendante et ascendante ?'
+    reponse: 'En descendante, tu intègres d''abord les composants de plus haut niveau et tu simules ceux de plus bas niveau. En ascendante, tu intègres d''abord les composants de plus bas niveau et les pilotes sont simulés.'
+- id: ctaq02-s07
+  titre: 'Choisir une stratégie et caractéristiques des tests d''intégration'
+  pages: '38-43'
+  texte: |-
+    Pour choisir la stratégie, regarde la préparation des tests (optimiser leur nombre, faciliter leur réalisation, optimiser le nombre de pilotes et de souches), leur mise en œuvre (diminuer leur nombre et leur complexité, faciliter la localisation des défauts, minimiser l'utilisation de la machine cible, qui peut être lourde à mettre en œuvre) et la gestion de projet (minimiser la taille des équipes et la complexité organisationnelle, faciliter le lissage de la charge et des affectations).
+
+    Intègre dès que possible, pour minimiser les risques, les modules devant être fortement testés, ceux à forte probabilité de défauts et ceux à fonctionnalités les plus critiques, vitales et centrales pour le système. Le plan d'intégration, élaboré durant la conception globale, définit la stratégie dominante et l'ordre d'intégration des composants ; il conditionne les priorités de développement et de tests unitaires.
+
+    L'exemple du cours utilise cinq composants reliés par les interfaces I-12, I-13, I-24, I-25 et I-45. En intégration descendante : étape 1, C1 et C3, tests I-13 ; étape 2, C2, tests I-12 ; étape 3, C4, tests I-24 ; étape 4, C5, tests I-25 et I-45. En intégration ascendante : étape 1, C2 et C5, tests I-25 ; étape 2, C4, tests I-24 et I-45 ; étape 3, C1 et C3, tests I-12 et I-13. L'équipe d'intégration doit comprendre l'architecture du logiciel.
+
+    Les documents en entrée des tests d'intégration sont la documentation d'architecture et les documents de conception globale, selon la granularité : spécification des classes, des composants, d'une application ou d'un système. Les objets des tests sont des interfaces de classe, de composant, d'application ou de système.
+
+    Les défauts typiques dépendent du type d'interface : par messages, défaut dans le format chez l'émetteur ou le récepteur, défaut de routage ; par événements, défaut sur les arguments (typage, nombre), événement inexistant ; par structure de données, valeurs erronées ; par transactions, transaction mal construite, valeurs erronées. L'environnement comprend une base de données des tests d'intégration et, éventuellement, bouchons, pilotes et simulateurs. Les outils : gestionnaire de configuration, indispensable dès que le projet dépasse une certaine taille, séquenceur de tests et outils de reporting vers les équipes de développement.
+
+    Pour les projets supérieurs à 75 à 100 KLOC, l'équipe d'intégration devrait être indépendante, avec un circuit court de remontée des anomalies entre intégration et développement. L'objectif est de tendre vers 100 % de couverture des interfaces, en incluant tous les contextes d'utilisation, ce qui est très difficile pour les systèmes complexes. Pour les logiciels de plus d'un million de lignes, une personne devrait être dédiée à la gestion de configuration : composants, jeux de tests, anomalies.
+
+    **Exemple.** Un module critique et à forte probabilité de défauts ne doit pas attendre la fin : tu l'intègres dès que possible pour minimiser les risques.
+
+    **Piège.** La couverture visée en intégration porte sur les interfaces et leurs contextes d'utilisation, pas seulement sur les lignes de code des composants.
+  verifier:
+    question: 'Quels modules dois-tu intégrer dès que possible ?'
+    reponse: 'Les modules devant être fortement testés, ceux à forte probabilité de défauts et ceux à fonctionnalités les plus critiques, vitales et centrales pour le système.'
+- id: ctaq02-s08
+  titre: 'Tests de validation, système et d''acceptation'
+  pages: '44-48'
+  texte: |-
+    Les tests de validation et/ou système traitent le comportement du logiciel ou du système complet, tel que défini dans la portée du projet ou du programme de développement : ce sont des tests boîte noire. La validation doit se faire dans un environnement le plus proche possible de l'environnement cible, pour minimiser les risques de défaillances spécifiques à l'environnement utilisé et de non-découverte de défauts qui ne se révèlent que dans l'environnement final.
+
+    Ce n'est pas toujours possible, pour des raisons de coût ou de mise en œuvre : centrale nucléaire, avion, systèmes d'armes. On recourt alors à la simulation, en fait la bi-simulation : le logiciel réel est simulé et, pour chaque jeu de données ou d'événements, les résultats sont comparés à un modèle idéal, lui-même simulé. Se pose alors le problème de la tolérance sur les écarts éventuels, par exemple pour une trajectoire de missile.
+
+    Les documents en entrée sont les spécifications fonctionnelles, les spécifications non fonctionnelles (performance, maintenabilité, etc.), le manuel utilisateur et les cas d'utilisation. L'objet des tests est le logiciel dans son intégralité, et les défauts typiques sont tout comportement non conforme aux documents d'entrée. Les outils sont une base d'incidents et d'anomalies et un circuit court de remontée vers le développement. L'approche vise une couverture maximale des fonctionnalités et des cas d'utilisation, avec une équipe indépendante de validation.
+
+    Pour une fédération de systèmes, les étapes d'intégration et de validation alternent : applications spécifiques validées, intégration et validation de chaque système d'information, puis intégration de la fédération et validation de la fédération.
+
+    Les tests d'acceptation s'assurent du fonctionnement du système en conformité avec les besoins et les spécifications, c'est-à-dire la conformité aux exigences ; la recherche d'anomalies n'en est pas l'objectif principal. Ils peuvent aussi évaluer le niveau de préparation du système avant son déploiement et son utilisation, par exemple l'installation et l'administration, ce qui relève des tests non fonctionnels.
+
+    Les tests d'acceptation utilisateur vérifient l'aptitude et l'utilisabilité du système par des utilisateurs dans l'environnement cible ; l'utilisabilité de l'IHM aura normalement été testée sur maquette ou prototype dès la spécification. Les tests d'acceptation opérationnelle concernent surtout les administrateurs : backups et restaurations, reprise après sinistre, gestion des utilisateurs, vérification des vulnérabilités et de la sécurité. Les tests d'acceptation contractuelle concernent surtout les logiciels développés « sur mesure », avec des critères définis dès le contrat ; les tests d'acceptation réglementaire sont définis par rapport aux règlements et législations à respecter, obligations légales, gouvernementales ou de sécurité.
+
+    **Exemple.** Tester la restauration d'une sauvegarde avant la mise en production, c'est de l'acceptation opérationnelle, pas de l'acceptation utilisateur.
+
+    **Piège.** L'acceptation ne cherche pas d'abord des anomalies : elle vérifie la conformité aux besoins et aux spécifications.
+  verifier:
+    question: 'Quel est l''objectif principal des tests d''acceptation ?'
+    reponse: 'S''assurer du fonctionnement du système en conformité avec les besoins et les spécifications, c''est-à-dire la conformité aux exigences. La recherche d''anomalies n''en est pas l''objectif principal.'
+- id: ctaq02-s09
+  titre: 'Types de tests : fonctionnels, non fonctionnels, structurels'
+  pages: '50-54'
+  texte: |-
+    Les types de tests sont les tests fonctionnels, les tests non fonctionnels, les tests structurels (boîte blanche), les tests liés au changement (confirmation et régression) et les tests de maintenance. Ne confonds pas niveaux et types : les niveaux sont en relation avec les phases du cycle de vie (unitaire, intégration, validation, système), tandis que les types peuvent se trouver à différents niveaux, c'est une notion transverse au cycle de vie.
+
+    Les tests fonctionnels concernent une application, un système, un sous-système ou un composant, et examinent le comportement extérieur du logiciel : ce sont des tests boîtes noires. Selon le niveau, tu utilises les descriptions de cas d'utilisation, les spécifications fonctionnelles ou les descriptions des composants. Les tests de sécurité sont un type particulier de tests fonctionnels : ils testent les fonctions prévues pour faire face aux menaces, comme l'intrusion pour vol ou modification d'information, les virus ou le déni de service.
+
+    Les caractéristiques non fonctionnelles ne correspondent pas à des besoins fonctionnels au sens des fonctions du système : fiabilité, maintenabilité, utilisabilité, etc. Ce sont des tests de « comment » le système fonctionne, effectués quasiment à tous les niveaux. Bien que ce soit généralement difficile, elles doivent pouvoir être quantifiées : portabilité par le nombre d'interfaces propriétaires rapporté au nombre d'interfaces standard, performance par le temps de réponse, fiabilité statique par la vérification des règles de programmation. Le modèle qualité ISO 9126 peut être appliqué.
+
+    Le modèle ISO 9126 distingue la fonctionnalité (adéquation des fonctions, précision et fidélité des résultats, interopérabilité, sécurité, conformité aux exigences fonctionnelles), la facilité d'emploi (compréhension, apprentissage, exploitation, ergonomie de l'IHM du point de vue métier), la fiabilité (maturité, tolérance aux pannes, remise en état de marche), la performance (temps de réponse, comportement dynamique, utilisation des ressources), la maintenabilité ou garantie de service (analyse des défaillances, modification, stabilité, test) et l'évolutivité ou portabilité (adaptation et évolution, installation des modifications, remplacement, cohabitation), plus la conformité aux exigences non fonctionnelles.
+
+    Les tests structurels concernent principalement les tests unitaires, dont l'objet est le code, les tests d'intégration, dont l'objet est les interfaces entre composants, et les tests d'IHM, l'ensemble des éléments de chaque menu et les boîtes de dialogue. Ils utilisent des notions de couverture : une couverture mesure ce qui est effectivement testé par une série de tests, couverture des instructions, des branchements, de l'utilisation d'une variable. L'objectif est un taux de couverture le plus proche possible de 100 %, ce qui n'est ni toujours facile, ni toujours possible.
+
+    **Exemple.** Mesurer un temps de réponse, c'est quantifier la performance, une caractéristique non fonctionnelle ; vérifier qu'un menu contient tous ses éléments, c'est un test structurel d'IHM.
+
+    **Piège.** Un même type peut exister à plusieurs niveaux : des tests non fonctionnels peuvent être effectués quasiment à tous les niveaux, ce n'est pas un niveau en soi.
+  verifier:
+    question: 'Quelle est la différence entre un niveau de tests et un type de tests ?'
+    reponse: 'Les niveaux sont en relation avec les phases du cycle de vie, comme unitaire, intégration, validation et système. Les types peuvent se trouver à différents niveaux : c''est une notion transverse au cycle de vie.'
+- id: ctaq02-s10
+  titre: 'Tests liés au changement et tests de maintenance'
+  pages: '55-57'
+  texte: |-
+    Quand un défaut est détecté et corrigé, le logiciel doit être retesté pour confirmer que le défaut original a bien été corrigé : c'est le test de confirmation. Le déboguage est une activité de développement, pas une activité de tests.
+
+    Le test de régression est la répétition des tests sur un logiciel déjà testé, après des modifications, pour mettre à jour tout défaut introduit ou découvert en résultat de ces changements. Les tests de régression sont exécutés quand le logiciel ou son environnement est modifié. Leur étendue est basée sur le risque de ne pas trouver d'anomalie dans un logiciel qui fonctionnait auparavant. Ils s'appliquent à tous les niveaux et aux tests fonctionnels, non fonctionnels et structurels. Leurs suites sont exécutées de nombreuses fois et évoluent en général lentement, car les besoins et exigences ne sont pas modifiés de façon incessante : ce sont donc de bons candidats à l'automatisation.
+
+    Les tests de maintenance sont effectués sur un système opérationnel existant et déclenchés par des modifications, des migrations ou des suppressions de parties de logiciel ou de systèmes. Dans certains milieux, comme le domaine militaire, « maintenance » ne désigne que la maintenance corrective, toute évolution donnant lieu à un nouveau cycle de développement ; dans l'approche qualité de Mac Call, la maintenabilité n'est liée qu'aux corrections et l'évolutivité à la maintenance évolutive. Lors d'une migration, par exemple d'une plate-forme à une autre, les tests doivent inclure des tests opérationnels du nouvel environnement ainsi que du logiciel modifié. En maintenance, des tests de régression approfondis peuvent porter sur les parties non modifiées quand des corrections de grande ampleur sont exercées ; l'étendue des tests dépend des risques liés aux modifications, de la taille du système existant et de l'ampleur des modifications.
+
+    L'analyse d'impact détermine comment un système existant est affecté par des modifications ; elle sert à décider de la quantité de tests de régression à effectuer. Les tests de maintenance peuvent être difficiles à déterminer et à effectuer si les spécifications sont périmées ou manquantes, d'où l'importance primordiale de la documentation, de sa qualité et de sa mise à jour permanente. L'exemple du cours : un audit d'une application de 600 KLOC de Cobol datant de plus de trente ans a révélé une documentation non mise à jour depuis la version d'origine, et le coût du passage en TMA (Tierce Maintenance Applicative) s'est avéré prohibitif.
+
+    **Exemple.** Tu corriges un défaut, puis tu relances le test qui le révélait : c'est la confirmation. Tu relances ensuite les tests des fonctions voisines déjà validées : c'est la régression.
+
+    **Piège.** Ne confonds pas déboguage et test de confirmation : déboguer relève du développement, confirmer la correction relève des tests.
+  verifier:
+    question: 'À quoi sert l''analyse d''impact en maintenance ?'
+    reponse: 'Elle détermine comment un système existant est affecté par des modifications et sert à décider de la quantité de tests de régression à effectuer.'
