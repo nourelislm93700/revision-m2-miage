@@ -45,9 +45,9 @@ test('cours : lire, vérifier, puis garder la progression après rechargement', 
   await page.getByRole('button', { name: '+ sortBy' }).click()
   await expect(page.getByText('1 job, 3 stages, 16 tâches')).toBeVisible()
   await page.getByRole('link', { name: /J’ai compris/ }).click()
-  await expect(page.getByRole('link', { name: 'Shuffle, stages et tâches, lu' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Shuffle, stages et tâches\s*, lu/ })).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('link', { name: 'Shuffle, stages et tâches, lu' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Shuffle, stages et tâches\s*, lu/ })).toBeVisible()
 })
 
 test('question rédigée : la réponse vient après la mienne', async ({ page }) => {
