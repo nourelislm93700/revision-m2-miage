@@ -134,7 +134,7 @@ sections:
   texte: |-
     purrr applique une fonction à chaque élément d'une liste ou d'un vecteur, sans écrire de boucle. map(.x, .f) renvoie une liste. Les variantes typées renvoient un vecteur du type annoncé : map_dbl() des nombres, map_int() des entiers, map_chr() des chaînes, map_lgl() des logiques, map_dfr() et map_dfc() un tableau assemblé par lignes ou par colonnes. map2() applique une fonction à des paires d'éléments de deux listes, pmap() à des groupes d'éléments de plusieurs listes. walk() sert aux effets de bord, comme afficher ou enregistrer, sans résultat utile.
 
-    Pour les listes, keep() garde les éléments qui passent un test, discard() garde ceux qui ne le passent pas, compact() retire les éléments vides, pluck() extrait un élément par nom ou par indice. every() teste si tous les éléments passent, some() si au moins un passe. reduce() combine les éléments en une seule valeur, accumulate() garde en plus les résultats intermédiaires. safely() et possibly() transforment une fonction qui peut échouer en fonction qui renvoie une valeur par défaut au lieu de planter.
+    Pour les listes, keep() garde les éléments qui passent un test, discard() garde ceux qui ne le passent pas, compact() retire les éléments vides, pluck() extrait un élément par nom ou par indice. every() teste si tous les éléments passent, some() si au moins un passe. reduce() combine les éléments en une seule valeur, accumulate() garde en plus les résultats intermédiaires. possibly() renvoie une valeur par défaut en cas d'erreur. safely() renvoie une liste avec le résultat et l'erreur.
 
     **Exemple.** map(x, is.logical) teste chaque élément. map2(x, y, sum) additionne les paires. reduce(x, sum) donne la somme totale.
 
@@ -147,7 +147,7 @@ sections:
       map_dbl(). map() renverrait une liste, map_dbl() simplifie en vecteur numérique.
 - id: r-s09
   titre: Une variable, tendance centrale, dispersion et effectifs
-  pages: Rappels_StatDes_Uni_Bi.pdf p. 2-6
+  pages: Rappels_StatDes_Uni_Bi.pdf p. 2-6, médiane des prix Intro_R_tidyverse.pdf p. 7
   texte: |-
     Pour une variable quantitative x observée sur n individus, tu résumes la tendance centrale par la moyenne empirique, la somme des xi divisée par n, et la dispersion par la variance empirique, la moyenne des carrés des écarts à la moyenne. L'écart-type est la racine carrée de la variance, dans la même unité que x.
 
@@ -158,6 +158,8 @@ sections:
     **Exemple.** Le prix moyen des diamants vaut 3933 dollars, mais la médiane vaut 2401 : la moyenne est tirée vers le haut par les prix extrêmes.
 
     **Piège.** Moyenne seule ne suffit pas : sans dispersion ni graphique, tu rates la dissymétrie et les valeurs atypiques. Et une variance se lit en dollars au carré, pas en dollars.
+
+    Complément hors cours : dans R, var() et sd() divisent par n - 1, alors que la formule du support p. 3 divise par n. Sur 2, 4, 6, var() renvoie 4 et non 2,67.
   verifier:
     question: Le prix moyen vaut 3933 dollars et la médiane 2401. Que dit cet écart ?
     reponse: >-

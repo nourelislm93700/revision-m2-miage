@@ -413,10 +413,10 @@ cartes:
   recto: Moyenne très au-dessus de la médiane, ça dit quoi ?
   verso: >-
     Une distribution dissymétrique vers la droite : une minorité de grandes valeurs tire
-    la moyenne vers le haut, comme les prix des diamants.
+    la moyenne vers le haut, comme les prix des diamants, moyenne 3933 et médiane 2401.
   source:
-    fichier: Rappels_StatDes_Uni_Bi.pdf
-    page: 4
+    fichier: Intro_R_tidyverse.pdf
+    page: 7
 - id: r-c12
   recto: Pourquoi passer en log(price) ?
   verso: >-
