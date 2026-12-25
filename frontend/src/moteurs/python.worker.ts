@@ -3,6 +3,7 @@ import donneesMl from './donnees_ml.py?raw'
 import donnees from './donnees.py?raw'
 import outils from './outils_simules.py?raw'
 import dataframe from './mini_dataframe.py?raw'
+import flink from './mini_flink.py?raw'
 import kafka from './mini_kafka.py?raw'
 import mapreduce from './mini_mapreduce.py?raw'
 import minispark from './minispark.py?raw'
@@ -22,7 +23,7 @@ async function charger(base: string): Promise<Py> {
   const url = `${base}moteurs/pyodide/`
   const { loadPyodide } = await import(/* @vite-ignore */ `${url}pyodide.mjs`)
   const py: Py = await loadPyodide({ indexURL: url })
-  for (const [nom, texte] of Object.entries({ minispark, mini_mapreduce: mapreduce, mini_kafka: kafka, mini_dataframe: dataframe, donnees, banc })) py.FS.writeFile(`${nom}.py`, texte)
+  for (const [nom, texte] of Object.entries({ minispark, mini_mapreduce: mapreduce, mini_kafka: kafka, mini_flink: flink, mini_dataframe: dataframe, donnees, banc })) py.FS.writeFile(`${nom}.py`, texte)
   py.runPython('import sys; sys.path.insert(0, "."); import donnees, banc, json')
   return py
 }

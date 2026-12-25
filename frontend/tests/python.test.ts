@@ -10,7 +10,7 @@ import { bilanPython, mesurer, suivrePython } from './couverture.ts'
 let py: PyodideAPI
 beforeAll(async () => {
   py = await loadPyodide()
-  for (const n of ['minispark', 'mini_mapreduce', 'mini_kafka', 'mini_dataframe', 'donnees', 'banc']) py.FS.writeFile(`${n}.py`, readFileSync(`src/moteurs/${n}.py`, 'utf8'))
+  for (const n of ['minispark', 'mini_mapreduce', 'mini_kafka', 'mini_dataframe', 'mini_flink', 'donnees', 'banc']) py.FS.writeFile(`${n}.py`, readFileSync(`src/moteurs/${n}.py`, 'utf8'))
   if (mesurer) suivrePython(py)
   py.runPython('import sys; sys.path.insert(0, "."); import donnees, banc, json')
   // Les mêmes paquets que ceux servis au navigateur.
@@ -20,7 +20,7 @@ beforeAll(async () => {
   for (const p of paquets.filter((x) => x.pur)) py.unpackArchive(new Uint8Array(readFileSync(resolve(dossier, p.url))), 'wheel')
   for (const n of ['donnees_ml', 'outils_simules']) py.FS.writeFile(`${n}.py`, readFileSync(`src/moteurs/${n}.py`, 'utf8'))
 }, 120_000)
-afterAll(() => { if (mesurer) bilanPython(py, ['minispark.py', 'mini_mapreduce.py', 'mini_kafka.py', 'mini_dataframe.py', 'donnees.py', 'banc.py', 'donnees_ml.py', 'outils_simules.py']) })
+afterAll(() => { if (mesurer) bilanPython(py, ['minispark.py', 'mini_mapreduce.py', 'mini_kafka.py', 'mini_dataframe.py', 'mini_flink.py', 'donnees.py', 'banc.py', 'donnees_ml.py', 'outils_simules.py']) })
 
 function verifier(code: string, ex: Pick<Exercice, 'solution' | 'verif'> & { jeu?: string }): ResultatPython {
   py.globals.set('_demande', JSON.stringify({ code, solution: ex.solution, tests: ex.verif.tests ?? [], jeu: ex.jeu ?? 'spark' }))
