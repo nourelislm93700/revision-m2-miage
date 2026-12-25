@@ -59,3 +59,14 @@ test('question rédigée : la réponse vient après la mienne', async ({ page })
   await page.goto('/#/td/tdm/tp-rdd')
   await expect(page.getByRole('link', { name: /^Q19.*faite/ })).toBeVisible()
 })
+
+test('MapReduce : un combiner faux est repéré', async ({ page }) => {
+  await page.goto('/#/atelier/mr-moyenne/5')
+  const code = (combiner: string) => `def mapper(ligne):\n    c = ligne.split(",")\n    if c[0] != "id_vente":\n        yield c[4], c[6] + ",1"\n\ndef tout(vs):\n    s, n = 0, 0\n    for v in vs:\n        a, b = v.split(",")\n        s, n = s + float(a), n + int(b)\n    return s, n\n\ndef combiner(cle, valeurs):\n    s, n = tout(valeurs)\n    yield cle, ${combiner}\n\ndef reducer(cle, valeurs):\n    s, n = tout(valeurs)\n    yield cle, f"{s / n:.4f}"`
+  await ecrire(page, code('f"{s / n},1"'))
+  await page.getByRole('button', { name: 'Exécuter' }).click()
+  await expect(page.getByText('Tests réussis : 1 sur 3')).toBeVisible({ timeout: 60_000 })
+  await ecrire(page, code('f"{s},{n}"'))
+  await page.getByRole('button', { name: 'Exécuter' }).click()
+  await expect(page.getByText('Tests réussis : 3 sur 3')).toBeVisible({ timeout: 60_000 })
+})
