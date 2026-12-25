@@ -134,6 +134,9 @@ select.champ { width: auto; max-width: 100%; }
 .lecture button[aria-pressed='true'] { background: #ffffff24; border-color: var(--ligne); }
 .editeur { border: 0; background: var(--code-fond); }
 .editeur .cm-editor { font-size: 0.94rem; max-height: 30rem; min-height: 11rem; }
+/* « >= » reste deux signes, comme au clavier. */
+code, pre, .code, .papier, .cm-editor, .cm-scroller { font-variant-ligatures: none; }
+.editeur .cm-editor .cm-gutters { background: var(--code-fond); }
 .editeur .cm-editor.cm-focused { outline: 3px solid var(--ligne); }
 .barre-code { display: flex; flex-wrap: wrap; background: var(--carte); border-bottom: 1px solid var(--trait); }
 .barre-code button { border: 0; border-right: 2px solid var(--fond); background: none; padding: 0.85rem 1.2rem 0.65rem; font-weight: 700; }
