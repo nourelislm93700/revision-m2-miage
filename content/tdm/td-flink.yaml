@@ -1,0 +1,1876 @@
+id: flink-tp
+titre: 'TP Flink : temps, fenêtres, état et pannes'
+langage: python
+source:
+  fichier: TP_Flink.pdf
+  question: Q1.1 à Q7.2
+etiquette: Correction générée
+but: Écrire seul une table Flink et une fenêtre d’une minute, expliquer quand une fenêtre se ferme, et dire ce qu’il faut pour ne rien perdre ni doubler
+  après une panne.
+revoir:
+- texte: Requête continue
+  lien: '#/cours/tdm/flink/fl-s04'
+- texte: Temps et watermark
+  lien: '#/cours/tdm/flink/fl-s05'
+- texte: Fenêtres
+  lien: '#/cours/tdm/flink/fl-s06'
+- texte: État
+  lien: '#/cours/tdm/flink/fl-s07'
+- texte: Checkpoints
+  lien: '#/cours/tdm/flink/fl-s08'
+- texte: Exactement une fois
+  lien: '#/cours/tdm/flink/fl-s09'
+- texte: Kafka et parallélisme
+  lien: '#/cours/tdm/flink/fl-s10'
+execution: 'Simulation : Flink ne tourne pas dans un navigateur. Un moteur en Python rejoue le scénario fixe du TP dans l’ordre d’arrivée. Les fenêtres,
+  les retards et les changements ont été comparés à ceux du vrai Flink 2.4 : mêmes résultats. La partie Kafka (table de sortie, transactions) suit le sujet
+  et le cours, mais n’a pas pu être comparée. Pour l’interface web et les vraies pannes, lance le TP avec Docker.'
+jeux: 'Les 240 commandes sont celles du scénario fixe du TP. Dans les ateliers, tes requêtes sont du texte Python entre trois guillemets : dans le client
+  SQL, tape seulement le SQL. Aucun corrigé du professeur n’a été trouvé : les corrections sont générées.'
+parties:
+- titre: 'Partie 1 : requêtes continues'
+  questions:
+  - num: Q1.1
+    enonce: Que signifient +I, -U et +U ? Pourquoi seulement +I pour la requête 1 ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q1.1
+    reponse: '**+I** : ligne ajoutée. **-U** : ancienne valeur retirée. **+U** : nouvelle valeur.
+
+
+      `SELECT *` ajoute une ligne par événement, et ne revient jamais dessus : que des **+I**. Le `GROUP BY` corrige un total déjà affiché : une paire **-U,
+      +U** à chaque événement.'
+    morceau: fl-journal
+  - num: Q1.2
+    enonce: Que renvoie la requête 2 ? Quand est-elle terminée ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q1.2
+    reponse: 'Elle renvoie un **flux de changements** : une table qui évolue. Elle ne se termine **jamais** seule : la source est sans fin. Il y a 3 lignes
+      finales, une par magasin, mais leurs valeurs changent sans arrêt.'
+    morceau: fl-journal
+- titre: 'Partie 2 : brancher Flink sur Kafka'
+  questions:
+  - num: Q2.1
+    enonce: Quels types ? Où sont les données ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q2.1
+    reponse: '`commande_id` BIGINT, `client_id` et `magasin` STRING, `montant` DOUBLE, `ts` TIMESTAMP(3) avec la mention **ROWTIME** : c’est le temps d’événement.
+
+
+      Les données restent dans **Kafka**. La table Flink n’est qu’une **description** : où lire, et comment.'
+    morceau: fl-table
+  - num: Q2.2
+    enonce: Que garde Flink en mémoire pour chaque magasin ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q2.2
+    reponse: 'Un petit **état** : le nombre et la somme. Pas les commandes elles-mêmes. Un événement arrive : Flink lit l’état du magasin, l’additionne,
+      l’enregistre, et émet le changement.'
+    morceau: fl-etat
+  - num: Q2.3
+    enonce: Que veut dire le lien HASH entre la source et l’agrégation ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q2.3
+    reponse: 'Les événements sont **redistribués par clé** : toutes les commandes d’un magasin vont à la même sous-tâche. C’est le **shuffle** de Spark.
+      La différence : il se fait en continu, sans attendre la fin d’une étape.'
+  - num: Q2.4
+    enonce: Combien de partitions ? Combien de sous-tâches ? Quelle répartition ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q2.4
+    reponse: '**3 partitions, 3 sous-tâches** : une chacune. La répartition est à peu près égale : le générateur utilise `commande_id` comme clé Kafka,
+      et chaque numéro est différent.'
+    note: 'Au TP Kafka, la clé était client_id : la partition 0 recevait la moitié des messages.'
+  - num: Q2.5
+    enonce: 'Tu annules et relances : les totaux repartent-ils de zéro ?'
+    source:
+      fichier: TP_Flink.pdf
+      question: Q2.5
+    reponse: 'L’**état** repart de zéro : une requête annulée ne garde rien. Mais `earliest-offset` fait **relire tout le topic**. On retrouve donc très
+      vite les totaux complets.'
+- titre: 'Partie 3 : temps d’événement, watermarks et fenêtres'
+  questions:
+  - num: Q3.1
+    enonce: Combien de lignes à la fin ? Quelles fenêtres manquent ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q3.1
+    reponse: '**15 lignes** sur 18. Il manque les 3 fenêtres de **10:05**.
+
+
+      Une fenêtre sort quand le **watermark** atteint sa fin. Ici, il faudrait un watermark à 10:06:00, donc un événement daté d’au moins **10:06:05**.
+      Le scénario s’arrête avant : le temps d’événement n’avance plus. Le nombre de commandes dans la fenêtre n’y change rien.'
+    morceau: fl-fenetre
+  - num: Q3.2
+    enonce: Les valeurs sont-elles celles de « retardataires ignorés » ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q3.2
+    reponse: '**Oui.** Les commandes 31, 71, 111, 151 et 171 ne sont comptées **nulle part**. Elles arrivent avec environ 90 s de retard : leur fenêtre
+      est déjà émise. La tolérance n’est que de 5 s.
+
+
+      Total affiché : **20 712,22** (195 commandes). Le total « attendu » de 24 443,46 contient aussi la minute 10:05, qui ne sort pas.'
+    morceau: fl-watermark
+  - num: Q3.3
+    enonce: Avec le temps de traitement, qu’obtient-on ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q3.3
+    reponse: '**1 fenêtre par magasin**, à l’heure **actuelle** en UTC (2 si l’envoi passe d’une minute à l’autre). Total de `nb` : **240** : personne n’est
+      en retard.
+
+
+      Le temps d’événement dit quand la commande a **eu lieu** : c’est la vérité du métier. Le temps de traitement dépend du moment où tu lances l’essai
+      : demain, les dates seraient différentes.'
+  - num: Q3.4
+    enonce: Complète le tableau des tolérances.
+    source:
+      fichier: TP_Flink.pdf
+      question: Q3.4
+    reponse: '| Tolérance | Retardataires comptés ? | Fenêtres | Émission |
+
+      |---|---|---|---|
+
+      | 0 s | non, et même quelques commandes juste un peu en désordre | 15 | au plus tôt |
+
+      | 5 s | non | 15 | 5 s après la fin |
+
+      | 2 min | **oui** | **9** | très tard |
+
+
+      Avec 2 minutes, le watermark finit vers 10:03:59 : seules les minutes 10:00, 10:01 et 10:02 se ferment.'
+    morceau: fl-watermark
+    note: 'Totaux du site : 20 566,73 (0 s), 20 712,22 (5 s) et 13 377,59 (2 min). Pour 0 s, ton total peut varier un peu : le vrai Flink émet les watermarks
+      toutes les 200 ms, pas à chaque événement.'
+  - num: Q3.5
+    enonce: 'Le générateur avant la requête : quel total ?'
+    source:
+      fichier: TP_Flink.pdf
+      question: Q3.5
+    reponse: 'Les retardataires sont **comptés**. Flink relit tout le topic en une fraction de seconde, alors que les watermarks ne partent que toutes les
+      **200 ms**. Quand le premier arrive, les retardataires sont déjà dans leurs fenêtres, encore ouvertes.
+
+
+      Leçon : le temps d’événement rend le résultat **presque** reproductible. Les événements en retard, eux, dépendent encore de la vitesse de lecture.'
+  - num: Q3.6
+    enonce: Quelle tolérance pour un écran ? Et pour une facture ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q3.6
+    reponse: '**Écran** : quelques secondes. On veut voir vite, et une petite erreur est acceptable.
+
+      **Facturation mensuelle** : très grande, des heures ou des jours. L’exactitude compte, et personne n’attend à la seconde près. On peut aussi récupérer
+      les retardataires à part (*side output*).'
+- titre: 'Partie 4 : parallélisme, source inactive et état'
+  questions:
+  - num: Q4.1
+    enonce: 'Parallélisme 6 pour 3 partitions : pourquoi aucune fenêtre ?'
+    source:
+      fichier: TP_Flink.pdf
+      question: Q4.1
+    reponse: 'Une partition est lue par **une** sous-tâche : **3 sous-tâches n’ont rien** à lire. Leur watermark reste au minimum. L’opérateur de fenêtre
+      prend le **minimum** de toutes ses entrées : il n’avance jamais, et rien ne se ferme.'
+    morceau: fl-watermark
+  - num: Q4.2
+    enonce: Que change idle-timeout ? Quel risque ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q4.2
+    reponse: 'Après 3 secondes sans événement, la source est déclarée **inactive** : elle ne compte plus dans le minimum. Les fenêtres repartent.
+
+
+      **Risque** d’un délai trop court : une partition seulement lente est mise de côté. Ses événements arrivent ensuite **en retard**, et sont ignorés.'
+    morceau: fl-watermark
+  - num: Q4.3
+    enonce: Une autre solution simple ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q4.3
+    reponse: 'Garder un parallélisme **inférieur ou égal** au nombre de partitions : ici 3. Ou ajouter des partitions au topic.'
+  - num: Q4.4
+    enonce: Sans TTL, que devient l’état ? Et avec 30 secondes ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q4.4
+    reponse: '**Sans TTL** : une ligne par client, **pour toujours**. L’état grandit avec le nombre de clients.
+
+      **Avec TTL** : un client silencieux plus de 30 s est **oublié**. À sa commande suivante, `nb` repart à **1**.'
+    morceau: fl-etat
+  - num: Q4.5
+    enonce: Qu’est-ce qui borne l’état ? Un cas où le TTL donne un résultat faux ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q4.5
+    reponse: 'La **fenêtre** (l’état est supprimé après l’émission), le **TTL**, une **jointure bornée** dans le temps, ou un petit nombre de clés (10 magasins).
+
+
+      **Faux** : le total depuis toujours d’un client fidèle qui achète une fois par mois. Avec un TTL d’une semaine, son total repart de zéro à chaque
+      achat.'
+- titre: 'Partie 5 : pannes, checkpoints et exactement une fois'
+  questions:
+  - num: Q5.1
+    enonce: Que contient un checkpoint ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q5.1
+    reponse: '**Source Kafka** : l’**offset** de chaque partition. **Fenêtre** : les totaux des fenêtres encore **ouvertes**, par magasin. Les deux sont
+      pris au même point du flux : c’est un instantané **cohérent**.'
+    morceau: fl-panne
+  - num: Q5.2
+    enonce: Quels états le job traverse-t-il ? Pourquoi attendre ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q5.2
+    reponse: '**RUNNING**, puis **RESTARTING**, puis **RUNNING**. Le JobManager attend d’abord l’absence de heartbeat : `heartbeat.timeout` vaut **20 secondes**
+      dans ce TP. Ensuite, il n’y a plus aucun slot : le job essaie toutes les 3 secondes, jusqu’au retour du TaskManager.'
+    note: Tu peux voir passer d’autres états très courts, comme FAILING. Relève les tiens.
+  - num: Q5.3
+    enonce: Où reprend la source ? Que devient l’état des fenêtres ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q5.3
+    reponse: 'À l’offset du **dernier checkpoint**, pas du dernier message lu. L’état des fenêtres est **rechargé** depuis le même checkpoint. Les messages
+      lus entre les deux sont relus. L’état restauré ne les avait pas comptés : le résultat reste juste.'
+    morceau: fl-panne
+  - num: Q5.4
+    enonce: Y a-t-il des trous ? Des doublons ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q5.4
+    reponse: '**Pas de trou** : la source relit tout depuis le checkpoint. **Doublons possibles** : une fenêtre écrite dans Kafka après le checkpoint est
+      recalculée, donc écrite une seconde fois. Cette table n’a pas de sink transactionnel : c’est « au moins une fois ».'
+    morceau: fl-panne
+  - num: Q5.5
+    enonce: Quand read_committed affiche-t-il des lignes ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q5.5
+    reponse: 'Seulement **avec checkpoints**. Le sink écrit dans une transaction, validée quand le checkpoint est **complet**. Sans checkpoint, elle n’est
+      **jamais** validée : les lignes sont dans Kafka, mais visibles seulement en `read_uncommitted`.'
+    morceau: fl-sink
+  - num: Q5.6
+    enonce: Les trois conditions de l’exactement une fois ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q5.6
+    reponse: '1. Une source **rejouable** : Kafka et ses offsets.
+
+      2. Un état **sauvegardé** : les checkpoints.
+
+      3. Un sink **transactionnel** ou **idempotent**, lu en `read_committed`.
+
+
+      À l’étape 1 de l’exercice 9, il manquait les **checkpoints**.'
+    morceau: fl-sink
+  - num: Q5.7
+    enonce: Quel est le coût d’un sink transactionnel ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q5.7
+    reponse: 'De la **latence** : une ligne n’est visible qu’à la fin du checkpoint suivant. Avec un intervalle de 10 s, jusqu’à une dizaine de secondes
+      de plus. Et un peu de travail pour gérer les transactions.'
+- titre: 'Partie 6 : le chiffre d’affaires par minute'
+  questions:
+  - num: Exercice 10
+    enonce: Le job de bout en bout, puis la version à 30 secondes. Pourquoi INCORRECT ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Exercice 10
+    reponse: 'Le script compare des fenêtres d’**une minute**. Avec 30 secondes, il ignore toutes les lignes, et ne trouve aucune des fenêtres qu’il attend.
+      Le job, lui, est juste : il sort 33 lignes (3 magasins × 11 fenêtres).'
+    morceau: fl-fenetre
+  - num: Q6.1
+    enonce: Combien de lignes dans ca_minute ? Comment faire sortir le reste ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q6.1
+    reponse: '**15** : 3 magasins × 5 minutes. Les 3 fenêtres de 10:05 restent ouvertes. Pour les fermer, il faut un événement daté d’au moins **10:06:05**,
+      et ce dans **chaque** partition : le watermark est un minimum.'
+    morceau: fl-fenetre
+  - num: Q6.2
+    enonce: 'Tu relances le job sans reset : que contient ca_minute ?'
+    source:
+      fichier: TP_Flink.pdf
+      question: Q6.2
+    reponse: 'Chaque fenêtre **deux fois** : 30 lignes. Le job relit tout et ajoute à la suite. Il manque au sink l’**idempotence** : avec `upsert-kafka`
+      et la clé (magasin, window_start), la seconde écriture **remplacerait** la première.'
+    morceau: fl-sink
+    note: 'Les totaux du second passage peuvent contenir les 5 retardataires : le topic est relu très vite (voir Q3.5).'
+  - num: Q6.3
+    enonce: Que changer en production ?
+    source:
+      fichier: TP_Flink.pdf
+      question: Q6.3
+    reponse: 'Trois réglages :
+
+      1. `execution.checkpointing.interval` : activer les checkpoints
+
+      2. `sink.delivery-guarantee = exactly-once`, avec `sink.transactional-id-prefix`
+
+      3. `properties.transaction.timeout.ms` sous la limite de Kafka
+
+
+      Et les lecteurs en `read_committed`.'
+    morceau: fl-sink
+- titre: 'Partie 7 : autres fenêtres (bonus)'
+  questions:
+  - num: Q7.1
+    enonce: 'Fenêtre glissante de 3 min, pas de 1 min : une commande compte combien de fois ?'
+    source:
+      fichier: TP_Flink.pdf
+      question: Q7.1
+    reponse: 'Dans **3 fenêtres** : taille ÷ pas. Coût : trois fois plus de fenêtres ouvertes qu’avec TUMBLE, donc plus d’état et plus de lignes en sortie.'
+    morceau: fl-hop
+    note: 'Flink partage le calcul entre fenêtres qui se chevauchent : le travail ne triple pas tout à fait.'
+  - num: Q7.2
+    enonce: 'Cumulative ou glissante : quelle différence ? Un usage de chacune ?'
+    source:
+      fichier: TP_Flink.pdf
+      question: Q7.2
+    reponse: '**Cumulative** : le début est **fixe**, la fin avance, puis tout repart à zéro. Usage : le chiffre d’affaires **depuis ce matin**, mis à jour
+      toutes les 10 minutes.
+
+      **Glissante** : début et fin **avancent** ensemble. Usage : les ventes des **30 dernières minutes**, ou une fraude.'
+    morceau: fl-hop
+- titre: Bilan et exercice du cours
+  questions:
+  - num: Bilan
+    enonce: Réponds aux cinq questions du bilan, en une phrase chacune.
+    source:
+      fichier: TP_Flink.pdf
+      question: Bilan
+    reponse: '1. Une requête continue ne finit jamais : elle **corrige** son résultat, d’où un flux de changements.
+
+      2. Le temps d’événement donne la vérité du métier. Le watermark dit « tout ce qui précède est arrivé » ; la tolérance laisse passer un peu de désordre.
+
+      3. Le watermark n’avance plus : plus d’événements, ou une source inactive.
+
+      4. Les offsets et l’état. On recharge le dernier checkpoint, et on rejoue la suite.
+
+      5. Source rejouable, checkpoints, sink transactionnel ou idempotent.'
+  - num: Cours p. 54
+    enonce: 8 partitions, 50 000 événements/s, 200 magasins, fenêtre d’une minute, tolérance 5 s, checkpoint par minute, parallélisme 12.
+    source:
+      fichier: TP_Flink.pdf
+      question: Cours p. 54
+    reponse: '1. **4 sous-tâches** sans partition : leur watermark bloque tout. Parallélisme 8, ou source inactive.
+
+      2. [10:00, 10:01) sort à l’arrivée d’un événement daté d’au moins **10:01:05**, dans chaque partition.
+
+      3. 50 000 × 60 = **3 millions** d’événements relus, plus ceux arrivés pendant le redémarrage.
+
+      4. 200 × 2 = environ **400** agrégats : la fenêtre en cours, et celle qui attend.
+
+      5. Sink **transactionnel**, checkpoints, et lecteur en **read_committed**.'
+morceaux:
+- id: fl-table
+  titre: Décrire un topic Kafka comme une table
+  langage: python
+  source:
+    fichier: TP_Flink.pdf
+    question: Partie 2, tables.sql
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris la table `commandes`, dans le texte `TABLE`. Colonnes : `commande_id` BIGINT, `client_id` et `magasin` STRING, `montant` DOUBLE, `ts`
+      TIMESTAMP(3). Temps d’événement sur `ts`, avec **5 secondes** de tolérance. Source : le topic Kafka `commandes`, sur `kafka:19092`, lu **depuis le
+      début**, en JSON, avec des dates ISO-8601.'
+    jeu: flink
+    depart: "TABLE = \"\"\"\nCREATE TABLE commandes (\n  \n) WITH (\n  \n)\"\"\""
+    solution: |
+      TABLE = """
+      CREATE TABLE commandes (
+        commande_id BIGINT,
+        client_id   STRING,
+        magasin     STRING,
+        montant     DOUBLE,
+        ts          TIMESTAMP(3),
+        WATERMARK FOR ts AS ts - INTERVAL '5' SECOND
+      ) WITH (
+        'connector' = 'kafka',
+        'topic' = 'commandes',
+        'properties.bootstrap.servers' = 'kafka:19092',
+        'scan.startup.mode' = 'earliest-offset',
+        'format' = 'json',
+        'json.timestamp-format.standard' = 'ISO-8601'
+      )"""
+    verif:
+      tests:
+      - nom: Les colonnes
+        appel: '(lambda f: (f.sql(TABLE), f.tables["commandes"].colonnes)[1])(Flink(prete=False))'
+        attendu: '{''commande_id'': ''BIGINT'', ''client_id'': ''STRING'', ''magasin'': ''STRING'', ''montant'': ''DOUBLE'', ''ts'': ''TIMESTAMP(3)''}'
+      - nom: Le watermark
+        appel: '(lambda f: (f.sql(TABLE), f.tables["commandes"].watermark)[1])(Flink(prete=False))'
+        attendu: ('ts', 'ts', 5)
+      - nom: Les 240 commandes sont lues
+        appel: '(lambda f: (f.sql(TABLE), f.sql("SELECT COUNT(*) FROM commandes"))[1])(Flink(prete=False))'
+        attendu: '[(240,)]'
+      - nom: Une fenêtre fonctionne
+        appel: '(lambda f: (f.sql(TABLE), len(f.sql("SELECT window_start, window_end, COUNT(*) FROM TABLE(TUMBLE(TABLE commandes, DESCRIPTOR(ts), INTERVAL
+          ''1'' MINUTE)) GROUP BY window_start, window_end")))[1])(Flink(prete=False))'
+        attendu: '5'
+    indices:
+    - 'Deux blocs : les colonnes entre parenthèses, puis WITH ( … ) pour dire où lire.'
+    - 'Le watermark est une ligne à part : WATERMARK FOR ts AS ts - INTERVAL ''5'' SECOND.'
+    - 'Options : connector, topic, properties.bootstrap.servers, scan.startup.mode, format, json.timestamp-format.standard. Tout entre apostrophes.'
+  lignes:
+  - l: 1
+    fait: Ouvre le texte.
+    pourquoi: Dans le vrai client SQL, cette ligne n’existe pas.
+    sans: Python lirait du SQL.
+    apres: Un texte.
+  - l: 2
+    fait: Déclare la table.
+    pourquoi: Une description, pas une copie.
+    sans: Pas de nom à interroger.
+    apres: commandes.
+  - l: 3
+    fait: Le numéro.
+    pourquoi: 'BIGINT : grand entier.'
+    sans: Champ perdu.
+    apres: '31.'
+  - l: 4
+    fait: Le client.
+    pourquoi: Texte.
+    sans: Champ perdu.
+    apres: '"c03".'
+  - l: 5
+    fait: Le magasin.
+    pourquoi: Texte.
+    sans: Champ perdu.
+    apres: '"Lyon".'
+  - l: 6
+    fait: Le montant.
+    pourquoi: DOUBLE.
+    sans: Rien à additionner.
+    apres: 84.5.
+  - l: 7
+    fait: La date de la commande.
+    pourquoi: 'TIMESTAMP(3) : à la milliseconde. Un STRING ne donne pas de temps.'
+    sans: Pas de temps d’événement.
+    apres: '10:00:21.'
+  - l: 8
+    fait: Déclare le temps d’événement.
+    pourquoi: Watermark = plus grand ts vu − 5 s.
+    sans: Les fenêtres sont refusées.
+    apres: '10:00:16.'
+  - l: 9
+    fait: Passe aux options.
+    pourquoi: Où et comment lire.
+    sans: Aucune source.
+    apres: Rien.
+  - l: 10
+    fait: Choisit le connecteur.
+    pourquoi: Un JAR à ajouter à Flink.
+    sans: 'Erreur : option connector absente.'
+    apres: kafka.
+  - l: 11
+    fait: Nomme le topic.
+    pourquoi: Celui du générateur.
+    sans: Rien à lire.
+    apres: commandes.
+  - l: 12
+    fait: Adresse de Kafka.
+    pourquoi: kafka:19092 depuis Docker, localhost:9092 depuis ta machine.
+    sans: Connexion impossible.
+    apres: kafka:19092.
+  - l: 13
+    fait: Point de départ.
+    pourquoi: Relit tout depuis le début.
+    sans: Seulement les nouveaux messages, selon le groupe.
+    apres: Le début.
+  - l: 14
+    fait: Format des messages.
+    pourquoi: Du JSON.
+    sans: 'Erreur : format manquant.'
+    apres: json.
+  - l: 15
+    fait: Format des dates.
+    pourquoi: 2026-12-08T10:00:21, avec un T.
+    sans: Erreur de lecture de ts.
+    apres: ISO-8601.
+  - l: 16
+    fait: Ferme.
+    pourquoi: Fin du texte.
+    sans: Erreur de syntaxe.
+    apres: Une table.
+  predire:
+    question: Tu oublies la ligne WATERMARK. Que se passe-t-il avec une fenêtre TUMBLE sur ts ?
+    choix:
+    - texte: 'Flink refuse la requête : ts n’est pas un attribut de temps'
+      juste: true
+      pourquoi: 'Message : « requires the timecol is a time attribute type, but is TIMESTAMP(3) ».'
+    - texte: La fenêtre se ferme à l’heure de la machine
+      juste: false
+      pourquoi: Il faudrait une colonne PROCTIME().
+    - texte: Tout marche, sans tolérance
+      juste: false
+      pourquoi: Sans watermark, ts est une date ordinaire.
+  trous:
+  - - CREATE TABLE
+    - WATERMARK
+    - WITH
+  - - BIGINT
+    - DOUBLE
+    - TIMESTAMP(3)
+    - INTERVAL '5' SECOND
+    - '''kafka'''
+    - '''json'''
+  - - ts          TIMESTAMP(3)
+    - WATERMARK FOR ts AS ts - INTERVAL '5' SECOND
+    - '''connector'' = ''kafka'''
+    - '''scan.startup.mode'' = ''earliest-offset'''
+  refaire:
+    consigne: 'Écris `TABLE`, qui crée `commandes_large` : **la même** table que `commandes`, déjà créée, mais avec une tolérance de **2 minutes**. N’écris
+      pas de nouveau les colonnes : utilise `LIKE`.'
+    jeu: flink
+    depart: 'TABLE = """
+
+      """'
+    solution: |
+      TABLE = """
+      CREATE TABLE commandes_large (
+        WATERMARK FOR ts AS ts - INTERVAL '2' MINUTE
+      ) LIKE commandes (OVERWRITING WATERMARKS)"""
+    verif:
+      tests:
+      - nom: La tolérance, en secondes
+        appel: '(lambda f: (f.sql(TABLE), f.tables["commandes_large"].watermark[2])[1])(Flink())'
+        attendu: '120'
+      - nom: Les colonnes et les options viennent de commandes
+        appel: '(lambda f: (f.sql(TABLE), f.tables["commandes_large"].colonnes == f.tables["commandes"].colonnes, f.tables["commandes_large"].options.get("topic"))[1:])(Flink())'
+        attendu: (True, 'commandes')
+      - nom: Seulement 9 fenêtres sortent
+        appel: '(lambda f: (f.sql(TABLE), len(f.sql("SELECT magasin, window_start, window_end, COUNT(*) FROM TABLE(TUMBLE(TABLE commandes_large, DESCRIPTOR(ts),
+          INTERVAL ''1'' MINUTE)) GROUP BY magasin, window_start, window_end")))[1])(Flink())'
+        attendu: '9'
+  pieges:
+  - si: INTERVAL\s+'\d{3,}'
+    alors: 'Deux chiffres au maximum : ''2'' MINUTE, pas ''120'' SECOND.'
+  - si: ts\s+STRING
+    alors: Un temps d’événement doit être un TIMESTAMP(3), pas un STRING.
+- id: fl-fenetre
+  titre: Le chiffre d’affaires par minute
+  langage: python
+  source:
+    fichier: TP_Flink.pdf
+    question: Exercices 3 et 10
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `REQUETE` : pour chaque **magasin** et chaque **minute** (temps d’événement `ts`), `magasin, window_start, window_end, nb, ca`. `nb`
+      est le nombre de commandes, `ca` la somme des montants à 2 décimales. La table `commandes` existe déjà, avec 5 secondes de tolérance. Le site rejoue
+      le scénario fixe du TP.'
+    jeu: flink
+    depart: "REQUETE = \"\"\"\nSELECT \n\"\"\""
+    solution: |
+      REQUETE = """
+      SELECT magasin, window_start, window_end,
+             COUNT(*) AS nb, ROUND(SUM(montant), 2) AS ca
+      FROM TABLE(
+        TUMBLE(TABLE commandes, DESCRIPTOR(ts), INTERVAL '1' MINUTE))
+      GROUP BY magasin, window_start, window_end"""
+    verif:
+      tests:
+      - nom: 15 fenêtres, pas 18
+        appel: len(Flink().sql(REQUETE))
+        attendu: '15'
+      - nom: Les bonnes valeurs
+        appel: arrondi(Flink().sql(REQUETE))
+        attendu: solution
+      - nom: Le total, sans les retardataires
+        appel: '(lambda r: (sum(x[3] for x in r), round(sum(x[4] for x in r), 2)))(Flink().sql(REQUETE))'
+        attendu: (195, 20712.22)
+    indices:
+    - 'La fenêtre est une table : FROM TABLE(TUMBLE( … )).'
+    - 'TUMBLE prend trois choses : TABLE commandes, DESCRIPTOR(ts), et la taille.'
+    - 'GROUP BY magasin, window_start, window_end : les trois.'
+  lignes:
+  - l: 1
+    fait: Ouvre le texte.
+    pourquoi: Du SQL dans un texte Python.
+    sans: Erreur de syntaxe.
+    apres: Un texte.
+  - l: 2
+    fait: Choisit la clé et la fenêtre.
+    pourquoi: TUMBLE ajoute window_start et window_end.
+    sans: On ne sait pas de quelle minute on parle.
+    apres: Lyon, 10:00, 10:01.
+  - l: 3
+    fait: Compte et additionne.
+    pourquoi: Un petit état par magasin et par fenêtre.
+    sans: Pas de résultat.
+    apres: 13 et 1556.00.
+  - l: 4
+    fait: Ouvre une fonction de table.
+    pourquoi: Obligatoire en Flink SQL.
+    sans: Erreur de syntaxe.
+    apres: Rien.
+  - l: 5
+    fait: Découpe en minutes.
+    pourquoi: Des tranches fixes, sans chevauchement, sur ts.
+    sans: Un total sans fin.
+    apres: 6 tranches.
+  - l: 6
+    fait: Regroupe.
+    pourquoi: 'Les deux bornes : c’est ce qui en fait une agrégation de fenêtre.'
+    sans: Sans elles, le résultat changerait sans fin.
+    apres: 15 lignes.
+  predire:
+    question: Le scénario s’arrête à 10:05:59. Quel événement ferait sortir la fenêtre [10:05, 10:06) ?
+    choix:
+    - texte: Un événement daté de 10:06:05 ou plus
+      juste: true
+      pourquoi: 'Watermark = 10:06:05 − 5 s = 10:06:00 : la fin de la fenêtre est atteinte.'
+    - texte: Un événement daté de 10:06:00
+      juste: false
+      pourquoi: 'Le watermark serait à 10:05:55 : trop tôt.'
+    - texte: 'Aucun : il suffit d’attendre'
+      juste: false
+      pourquoi: Le temps d’événement n’avance qu’avec des événements.
+  trous:
+  - - SELECT
+    - FROM TABLE
+    - TUMBLE
+    - GROUP BY
+  - - COUNT(*)
+    - SUM(montant)
+    - DESCRIPTOR(ts)
+    - INTERVAL '1' MINUTE
+  - - TUMBLE(TABLE commandes, DESCRIPTOR(ts), INTERVAL '1' MINUTE)
+    - GROUP BY magasin, window_start, window_end
+  refaire:
+    consigne: 'Écris `REQUETE` : par **tranche de 30 secondes**, tous magasins confondus : `window_start, window_end, nb, panier`. `panier` est le montant
+      **moyen**, à 2 décimales. Garde seulement les tranches d’**au moins 20 commandes**.'
+    jeu: flink
+    depart: "REQUETE = \"\"\"\nSELECT \n\"\"\""
+    solution: |
+      REQUETE = """
+      SELECT window_start, window_end, COUNT(*) AS nb, ROUND(AVG(montant), 2) AS panier
+      FROM TABLE(TUMBLE(TABLE commandes, DESCRIPTOR(ts), INTERVAL '30' SECOND))
+      GROUP BY window_start, window_end
+      HAVING COUNT(*) >= 20"""
+    verif:
+      tests:
+      - nom: Les tranches gardées
+        appel: arrondi(Flink().sql(REQUETE))
+        attendu: solution
+      - nom: Toutes ont au moins 20 commandes
+        appel: min(r[2] for r in Flink().sql(REQUETE)) >= 20
+        attendu: 'True'
+  pieges:
+  - si: WHERE\s+(COUNT|SUM)
+    alors: Un nombre de lignes se filtre avec HAVING, après GROUP BY.
+  - si: GROUP BY magasin, window_(start|end)\s*("""|$)
+    alors: Il faut window_start ET window_end dans GROUP BY.
+- id: fl-watermark
+  titre: Quand une fenêtre se ferme-t-elle ?
+  langage: python
+  source:
+    fichier: TP_Flink.pdf
+    question: Partie 3, cours p. 33
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'L’exemple du cours, à programmer. `evenements` est une liste de `(ts, montant)` dans l’**ordre d’arrivée**, `ts` en secondes. Fenêtres de
+      **60 secondes**. Écris `fenetres(evenements, tolerance)`, qui renvoie `(emises, ignores)`. `emises` : les `(debut, total)`, dans l’ordre de sortie.
+      `ignores` : les événements arrivés **après** l’émission de leur fenêtre. Watermark = plus grand `ts` vu − tolérance.'
+    jeu: flink
+    depart: "def fenetres(evenements, tolerance):\n    "
+    solution: |
+      def fenetres(evenements, tolerance):
+          ouvertes, emises, ignores = {}, [], []
+          watermark = float("-inf")
+          for ts, montant in evenements:
+              debut = ts // 60 * 60
+              if debut + 60 <= watermark:
+                  ignores.append((ts, montant))
+              else:
+                  ouvertes[debut] = ouvertes.get(debut, 0) + montant
+              watermark = max(watermark, ts - tolerance)
+              for d in sorted(ouvertes):
+                  if d + 60 <= watermark:
+                      emises.append((d, ouvertes.pop(d)))
+          return emises, ignores
+    verif:
+      tests:
+      - nom: 'L’exemple du cours : 90 et 15, f ignoré'
+        appel: fenetres([(10, 20), (50, 30), (63, 10), (55, 40), (67, 5), (58, 60), (128, 15)], 5)
+        attendu: ([(0, 90), (60, 15)], [(58, 60)])
+      - nom: Une fenêtre reste ouverte
+        appel: fenetres([(10, 1), (64, 2)], 5)
+        attendu: ([], [])
+      - nom: 'Pile à la fin : elle sort'
+        appel: fenetres([(10, 1), (65, 2)], 5)
+        attendu: ([(0, 1)], [])
+      - nom: Un événement en désordre ne recule pas le watermark
+        appel: fenetres([(65, 1), (5, 2), (12, 4), (70, 3)], 5)
+        attendu: ([], [(5, 2), (12, 4)])
+      - nom: Un grand saut ferme plusieurs fenêtres
+        appel: fenetres([(10, 1), (70, 2), (300, 3)], 20)
+        attendu: ([(0, 1), (60, 2)], [])
+    indices:
+    - 'Garde un dictionnaire {début de fenêtre : total} des fenêtres ouvertes.'
+    - 'Début de la fenêtre : ts // 60 * 60. En retard si début + 60 <= watermark.'
+    - 'Après chaque événement : watermark = max(watermark, ts - tolerance), puis sors les fenêtres finies.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: L’ordre d’arrivée compte.
+    sans: Rien.
+    apres: Sept événements.
+  - l: 2
+    fait: Prépare l’état.
+    pourquoi: Les totaux des fenêtres ouvertes, et les deux résultats.
+    sans: Rien où ranger.
+    apres: '{}, [], [].'
+  - l: 3
+    fait: Watermark au plus bas.
+    pourquoi: Aucun événement vu.
+    sans: Le premier max échouerait.
+    apres: −∞.
+  - l: 4
+    fait: Un événement à la fois.
+    pourquoi: Dans l’ordre d’arrivée, pas trié.
+    sans: Rien n’est lu.
+    apres: (10, 20).
+  - l: 5
+    fait: Trouve sa fenêtre.
+    pourquoi: La division entière coupe en minutes.
+    sans: On ne sait pas où compter.
+    apres: '0.'
+  - l: 6
+    fait: Teste le retard.
+    pourquoi: La fenêtre est-elle déjà sortie ?
+    sans: Une fenêtre émise serait rouverte.
+    apres: Faux.
+  - l: 7
+    fait: Garde le retardataire.
+    pourquoi: Flink l’ignore par défaut.
+    sans: On ne verrait pas la perte.
+    apres: (58, 60).
+  - l: 8
+    fait: Sinon.
+    pourquoi: La fenêtre est ouverte.
+    sans: Rien n’est compté.
+    apres: Rien.
+  - l: 9
+    fait: Ajoute au total.
+    pourquoi: Un seul nombre par fenêtre, pas la liste.
+    sans: Pas de total.
+    apres: '{0: 20}.'
+  - l: 10
+    fait: Fait avancer le watermark.
+    pourquoi: 'max : il ne recule jamais.'
+    sans: Un événement en désordre le ferait reculer.
+    apres: '5.'
+  - l: 11
+    fait: Parcourt les fenêtres ouvertes.
+    pourquoi: 'sorted crée une copie : on peut supprimer pendant la boucle.'
+    sans: 'Erreur : dictionnaire modifié.'
+    apres: '[0].'
+  - l: 12
+    fait: Teste la fin.
+    pourquoi: Fin <= watermark.
+    sans: Rien ne sort jamais.
+    apres: 60 <= 62.
+  - l: 13
+    fait: Émet et oublie.
+    pourquoi: pop rend le total et libère l’état.
+    sans: L’état grandirait sans fin.
+    apres: (0, 90).
+  - l: 14
+    fait: Renvoie les deux listes.
+    pourquoi: Résultats et pertes.
+    sans: None.
+    apres: 90 et 15.
+  predire:
+    question: 'Tolérance 5 s. Événements dans l’ordre : 10:00:50, 10:01:04, 10:00:58. Le dernier est-il compté ?'
+    choix:
+    - texte: 'Oui : le watermark vaut 10:00:59'
+      juste: true
+      pourquoi: '10:01:04 − 5 s = 10:00:59 : la fenêtre [10:00, 10:01) est encore ouverte.'
+    - texte: 'Non : il arrive après 10:01:04'
+      juste: false
+      pourquoi: Le désordre est toléré jusqu’au watermark.
+    - texte: 'Non : il a 6 s de retard, plus que la tolérance'
+      juste: false
+      pourquoi: Seule compte la fin de la fenêtre, pas le retard de l’événement.
+  trous:
+  - - for
+    - if
+    - else
+    - for
+    - return
+  - - // 60 * 60
+    - <= watermark
+    - max(watermark
+    - <= watermark
+    - .pop(d)
+  - - debut = ts // 60 * 60
+    - 'if debut + 60 <= watermark:'
+    - watermark = max(watermark, ts - tolerance)
+    - emises.append((d, ouvertes.pop(d)))
+  refaire:
+    consigne: 'Plusieurs partitions (cours p. 27, et Q4.1). Écris `watermark_operateur(partitions, tolerance, inactives=())` : `partitions` est un dictionnaire
+      `{numéro: [ts lus]}`. Renvoie le watermark de l’opérateur : le **minimum** des watermarks des partitions, **sans** celles déclarées inactives. Renvoie
+      `None` si une partition active n’a rien lu, ou s’il n’y a aucune partition active : le temps est bloqué.'
+    jeu: flink
+    depart: "def watermark_operateur(partitions, tolerance, inactives=()):\n    "
+    solution: |
+      def watermark_operateur(partitions, tolerance, inactives=()):
+          actives = [ts for p, ts in partitions.items() if p not in inactives]
+          if not actives or any(not ts for ts in actives):
+              return None
+          return min(max(ts) for ts in actives) - tolerance
+    verif:
+      tests:
+      - nom: 'L’exemple du cours : 10:00:25'
+        appel: 'watermark_operateur({0: [10, 40, 80], 1: [20, 30]}, 5)'
+        attendu: '25'
+      - nom: Une partition muette bloque tout
+        appel: 'watermark_operateur({0: [10, 40, 80], 1: []}, 5)'
+        attendu: None
+      - nom: 'Déclarée inactive : le temps repart'
+        appel: 'watermark_operateur({0: [10, 40, 80], 1: []}, 5, inactives=(1,))'
+        attendu: '75'
+      - nom: Le plus grand ts, pas le dernier
+        appel: 'watermark_operateur({0: [50, 45]}, 5)'
+        attendu: '45'
+      - nom: Tout est inactif
+        appel: 'watermark_operateur({0: [50]}, 5, inactives=(0,))'
+        attendu: None
+  pieges:
+  - si: watermark\s*=\s*ts\s*-\s*tolerance
+    alors: 'Un événement en désordre ferait reculer le watermark : garde le max.'
+  - si: sorted\(evenements
+    alors: 'Ne trie pas : Flink reçoit les événements dans l’ordre d’arrivée.'
+- id: fl-journal
+  titre: Un résultat qui se corrige
+  langage: python
+  source:
+    fichier: TP_Flink.pdf
+    question: Exercice 1, Q1.1
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `journal(commandes)` : le flux de changements de `SELECT magasin, COUNT(*), SUM(montant) … GROUP BY magasin`. `commandes` est une liste
+      de `(magasin, montant)`. Renvoie la liste des `(op, magasin, nb, ca)`. Première commande d’un magasin : `"+I"`. Ensuite, deux lignes : `"-U"` avec
+      l’**ancienne** valeur, puis `"+U"` avec la nouvelle.'
+    jeu: flink
+    depart: "def journal(commandes):\n    "
+    solution: |
+      def journal(commandes):
+          etat, sortie = {}, []
+          for magasin, montant in commandes:
+              if magasin not in etat:
+                  nb, ca = 1, montant
+                  sortie.append(("+I", magasin, nb, ca))
+              else:
+                  nb, ca = etat[magasin]
+                  sortie.append(("-U", magasin, nb, ca))
+                  nb, ca = nb + 1, ca + montant
+                  sortie.append(("+U", magasin, nb, ca))
+              etat[magasin] = (nb, ca)
+          return sortie
+    verif:
+      tests:
+      - nom: L’exemple du cours (p. 22)
+        appel: journal([("Paris", 60), ("Lyon", 80), ("Paris", 40)])
+        attendu: '[(''+I'', ''Paris'', 1, 60), (''+I'', ''Lyon'', 1, 80), (''-U'', ''Paris'', 1, 60), (''+U'', ''Paris'', 2, 100)]'
+      - nom: Comme Flink sur le scénario du TP
+        appel: '[(o, m, n, round(c, 2)) for o, m, n, c in journal([(e["magasin"], e["montant"]) for e in scenario()])] == [(o, *r) for o, r in Flink().journal("SELECT
+          magasin, COUNT(*) AS nb, ROUND(SUM(montant), 2) AS ca FROM commandes GROUP BY magasin")]'
+        attendu: 'True'
+      - nom: 477 changements pour 240 commandes
+        appel: len(journal([(e["magasin"], e["montant"]) for e in scenario()]))
+        attendu: '477'
+    indices:
+    - 'Garde un état par magasin : (nombre, somme).'
+    - 'Magasin nouveau : une ligne +I. Magasin connu : -U avec l’état actuel, puis +U.'
+    - N’oublie pas d’enregistrer le nouvel état à la fin.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Les commandes arrivent une par une.
+    sans: Rien.
+    apres: Trois commandes.
+  - l: 2
+    fait: Prépare l’état et la sortie.
+    pourquoi: 'Un état par clé : c’est le cœur de Flink.'
+    sans: Aucune mémoire.
+    apres: '{}, [].'
+  - l: 3
+    fait: Une commande à la fois.
+    pourquoi: Pas de lot.
+    sans: Rien n’est lu.
+    apres: ("Paris", 60).
+  - l: 4
+    fait: Magasin jamais vu ?
+    pourquoi: La clé n’est pas dans l’état.
+    sans: Erreur en lisant l’état.
+    apres: Vrai.
+  - l: 5
+    fait: Première valeur.
+    pourquoi: 1 commande.
+    sans: Pas de départ.
+    apres: 1, 60.
+  - l: 6
+    fait: Annonce une ligne.
+    pourquoi: '+I : insertion.'
+    sans: Le lecteur ne verrait pas le magasin.
+    apres: +I Paris 1 60.
+  - l: 7
+    fait: Sinon.
+    pourquoi: Magasin connu.
+    sans: Rien.
+    apres: Rien.
+  - l: 8
+    fait: Relit l’état.
+    pourquoi: L’ancienne valeur.
+    sans: Le total repartirait de zéro.
+    apres: 1, 60.
+  - l: 9
+    fait: Retire l’ancienne ligne.
+    pourquoi: '-U : le système suivant doit l’oublier.'
+    sans: Un total en aval compterait deux fois.
+    apres: -U Paris 1 60.
+  - l: 10
+    fait: Calcule la nouvelle valeur.
+    pourquoi: 'Seulement une addition : pas besoin de relire le passé.'
+    sans: Valeur inchangée.
+    apres: 2, 100.
+  - l: 11
+    fait: Annonce la nouvelle ligne.
+    pourquoi: +U.
+    sans: La correction manque.
+    apres: +U Paris 2 100.
+  - l: 12
+    fait: Enregistre l’état.
+    pourquoi: Pour la prochaine commande.
+    sans: Toujours +I.
+    apres: '{Paris: (2, 100)}.'
+  - l: 13
+    fait: Renvoie les changements.
+    pourquoi: Un flux, pas un tableau final.
+    sans: None.
+    apres: 4 lignes.
+  predire:
+    question: Tu veux écrire ce résultat dans un topic Kafka ordinaire (connector = kafka). Que dit Flink ?
+    choix:
+    - texte: 'Il refuse : ce topic n’accepte que des ajouts'
+      juste: true
+      pourquoi: « doesn’t support consuming update changes ». Il faut une fenêtre, ou upsert-kafka avec une clé primaire.
+    - texte: Il écrit seulement les +U
+      juste: false
+      pourquoi: 'Il ne choisit pas à ta place : il refuse.'
+    - texte: Il écrit le total à la fin
+      juste: false
+      pourquoi: Un flux n’a pas de fin.
+  trous:
+  - - for
+    - if
+    - else
+    - return
+  - - not in etat
+    - '"+I"'
+    - '"-U"'
+    - '"+U"'
+    - etat[magasin] =
+  - - 'if magasin not in etat:'
+    - sortie.append(("-U", magasin, nb, ca))
+    - sortie.append(("+U", magasin, nb, ca))
+    - etat[magasin] = (nb, ca)
+  refaire:
+    consigne: 'Le travail du système de sortie. Écris `appliquer(changements)` : à partir d’une liste de `(op, magasin, nb, ca)`, reconstruis la table finale
+      `{magasin: (nb, ca)}`. Opérations : `+I`, `-U`, `+U` et `-D` (suppression).'
+    jeu: flink
+    depart: "def appliquer(changements):\n    "
+    solution: |
+      def appliquer(changements):
+          table = {}
+          for op, magasin, nb, ca in changements:
+              if op in ("+I", "+U"):
+                  table[magasin] = (nb, ca)
+              else:
+                  table.pop(magasin, None)
+          return table
+    verif:
+      tests:
+      - nom: Deux magasins
+        appel: appliquer([("+I", "Paris", 1, 60), ("+I", "Lyon", 1, 80), ("-U", "Paris", 1, 60), ("+U", "Paris", 2, 100)])
+        attendu: '{''Paris'': (2, 100), ''Lyon'': (1, 80)}'
+      - nom: Une suppression
+        appel: appliquer([("+I", "Paris", 1, 60), ("-D", "Paris", 1, 60)])
+        attendu: '{}'
+      - nom: Vide
+        appel: appliquer([])
+        attendu: '{}'
+  pieges:
+  - si: sortie\.append\(\("U"
+    alors: 'Il faut deux lignes : -U avec l’ancienne valeur, +U avec la nouvelle.'
+- id: fl-etat
+  titre: Un état par client
+  langage: python
+  source:
+    fichier: TP_Flink.pdf
+    question: Cours, p. 36 et 37
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'L’exemple du cours, en **PyFlink**. Écris la classe `Cumul(KeyedProcessFunction)` : pour chaque client, additionne ses `montant` dans un
+      **ValueState** nommé `total`. Dès que le total dépasse **500**, produis `(client_id, total)`, total arrondi à 2 décimales, à chaque commande. Le flux
+      est déjà groupé par `client_id`. Le site provoque une panne : seul l’état géré par Flink survit.'
+    jeu: flink
+    depart: "from pyflink.common import Types\nfrom pyflink.datastream import KeyedProcessFunction\nfrom pyflink.datastream.state import ValueStateDescriptor\n\
+      \nclass Cumul(KeyedProcessFunction):\n    def open(self, ctx):\n        \n\n    def process_element(self, commande, ctx):\n        "
+    solution: |
+      from pyflink.common import Types
+      from pyflink.datastream import KeyedProcessFunction
+      from pyflink.datastream.state import ValueStateDescriptor
+
+      class Cumul(KeyedProcessFunction):
+          def open(self, ctx):
+              self.total = ctx.get_state(ValueStateDescriptor("total", Types.DOUBLE()))
+
+          def process_element(self, commande, ctx):
+              t = (self.total.value() or 0.0) + commande["montant"]
+              self.total.update(t)
+              if t > 500:
+                  yield commande["client_id"], round(t, 2)
+    verif:
+      tests:
+      - nom: Deux clients mélangés
+        appel: 'derouler(Cumul, [{"client_id": c, "montant": m} for c, m in [("a", 300.0), ("b", 400.0), ("a", 150.0), ("a", 100.0), ("b", 50.0), ("a",
+          10.0)]], lambda e: e["client_id"])'
+        attendu: '[(''a'', 550.0), (''a'', 560.0)]'
+      - nom: '500 pile : pas d’alerte'
+        appel: 'derouler(Cumul, [{"client_id": "a", "montant": 500.0}], lambda e: e["client_id"])'
+        attendu: '[]'
+      - nom: Une panne ne perd pas le total
+        appel: 'derouler(Cumul, [{"client_id": "a", "montant": 300.0}, {"client_id": "a", "montant": 250.0}], lambda e: e["client_id"], panne=1)'
+        attendu: '[(''a'', 550.0)]'
+      - nom: Le scénario du TP
+        appel: 'len(derouler(Cumul, scenario(), lambda e: e["client_id"]))'
+        attendu: solution
+    indices:
+    - 'Deux méthodes : open prépare l’état, process_element traite une commande.'
+    - 'open : self.total = ctx.get_state(ValueStateDescriptor("total", Types.DOUBLE())).'
+    - 'value() vaut None la première fois. Après l’addition : update, puis yield si besoin.'
+  lignes:
+  - l: 1
+    fait: Importe les types.
+    pourquoi: Flink doit savoir enregistrer la valeur.
+    sans: Types n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe la classe de base.
+    pourquoi: Traitement avec état, clé par clé.
+    sans: La classe n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Importe la description d’état.
+    pourquoi: Un nom et un type.
+    sans: Pas d’état.
+    apres: Outil prêt.
+  - l: 4
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Déclare l’opérateur.
+    pourquoi: Une copie par sous-tâche.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Prépare, une seule fois.
+    pourquoi: Appelée au démarrage, et après une panne.
+    sans: self.total n’existe pas.
+    apres: Rien.
+  - l: 7
+    fait: Demande un état.
+    pourquoi: Une case par clé, sauvegardée dans les checkpoints.
+    sans: Un attribut Python serait perdu à la panne.
+    apres: Une case vide.
+  - l: 8
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 9
+    fait: Traite une commande.
+    pourquoi: ctx connaît la clé en cours.
+    sans: Rien ne se passe.
+    apres: Une commande.
+  - l: 10
+    fait: Lit et additionne.
+    pourquoi: value() rend la case du bon client. None au début.
+    sans: None + 300 est une erreur.
+    apres: 300.0.
+  - l: 11
+    fait: Enregistre.
+    pourquoi: Sinon l’état ne change pas.
+    sans: Le total reste à la dernière commande.
+    apres: 300.0.
+  - l: 12
+    fait: Teste le seuil.
+    pourquoi: Strictement plus de 500.
+    sans: Une alerte à chaque commande.
+    apres: Faux.
+  - l: 13
+    fait: Produit une alerte.
+    pourquoi: 'yield : zéro, une ou plusieurs sorties.'
+    sans: Rien ne sort.
+    apres: ("a", 550.0).
+  predire:
+    question: Tu remplaces l’état par self.totaux = {} (un dictionnaire Python). Que se passe-t-il après une panne ?
+    choix:
+    - texte: 'Les totaux sont perdus : ils repartent de zéro'
+      juste: true
+      pourquoi: Flink ne sauvegarde que l’état qu’il gère. Et sans TTL ni fenêtre, ce dictionnaire grandit sans fin.
+    - texte: 'Rien : le checkpoint sauvegarde tout l’objet'
+      juste: false
+      pourquoi: Il ne connaît pas tes attributs.
+    - texte: Flink refuse de lancer le job
+      juste: false
+      pourquoi: Le code marche, jusqu’à la première panne.
+  trous:
+  - - KeyedProcessFunction
+    - def open
+    - def process_element
+    - yield
+  - - get_state
+    - ValueStateDescriptor
+    - .value()
+    - or 0.0
+    - .update(t)
+  - - 'class Cumul(KeyedProcessFunction):'
+    - self.total = ctx.get_state(ValueStateDescriptor("total", Types.DOUBLE()))
+    - t = (self.total.value() or 0.0) + commande["montant"]
+    - self.total.update(t)
+  refaire:
+    consigne: 'Écris `Hausse(KeyedProcessFunction)` : pour chaque client, compare la commande à sa commande **précédente**. Si le montant est **plus de
+      3 fois** le précédent, produis `(client_id, precedent, montant)`. L’état s’appelle `dernier`.'
+    jeu: flink
+    depart: "from pyflink.common import Types\nfrom pyflink.datastream import KeyedProcessFunction\nfrom pyflink.datastream.state import ValueStateDescriptor\n\
+      \nclass Hausse(KeyedProcessFunction):\n    "
+    solution: |
+      from pyflink.common import Types
+      from pyflink.datastream import KeyedProcessFunction
+      from pyflink.datastream.state import ValueStateDescriptor
+
+      class Hausse(KeyedProcessFunction):
+          def open(self, ctx):
+              self.dernier = ctx.get_state(ValueStateDescriptor("dernier", Types.DOUBLE()))
+
+          def process_element(self, commande, ctx):
+              avant = self.dernier.value()
+              if avant is not None and commande["montant"] > 3 * avant:
+                  yield commande["client_id"], avant, commande["montant"]
+              self.dernier.update(commande["montant"])
+    verif:
+      tests:
+      - nom: Deux clients
+        appel: 'derouler(Hausse, [{"client_id": c, "montant": m} for c, m in [("a", 10.0), ("b", 50.0), ("a", 31.0), ("b", 100.0), ("a", 93.0)]], lambda
+          e: e["client_id"])'
+        attendu: '[(''a'', 10.0, 31.0)]'
+      - nom: Après une panne
+        appel: 'derouler(Hausse, [{"client_id": "a", "montant": 10.0}, {"client_id": "a", "montant": 40.0}], lambda e: e["client_id"], panne=1)'
+        attendu: '[(''a'', 10.0, 40.0)]'
+      - nom: Le scénario du TP
+        appel: 'derouler(Hausse, scenario(), lambda e: e["client_id"])[:8]'
+        attendu: solution
+  pieges:
+  - si: self\.\w+\s*=\s*(\{\}|dict\(|0)
+    alors: 'Un attribut Python n’est pas sauvegardé : après une panne, il est vide. Demande un état avec ctx.get_state.'
+- id: fl-panne
+  titre: Reprendre après une panne
+  langage: python
+  source:
+    fichier: TP_Flink.pdf
+    question: Partie 5, Q5.1 à Q5.4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Programme le principe du checkpoint. `journal` est la liste des montants d’une partition Kafka : l’offset est l’indice. Écris `total_avec_panne(journal,
+      intervalle, panne)` : additionne tout, sauvegarde `(offset, total)` tous les `intervalle` événements, et subis **une** panne juste **avant** de traiter
+      l’offset `panne`. Reprends alors au dernier checkpoint. Renvoie `(total, relus)`, où `relus` est le nombre d’événements lus une seconde fois.'
+    jeu: flink
+    depart: "def total_avec_panne(journal, intervalle, panne):\n    "
+    solution: |
+      def total_avec_panne(journal, intervalle, panne):
+          offset, total = 0, 0
+          checkpoint = (0, 0)
+          tombe, relus = False, 0
+          while offset < len(journal):
+              if offset == panne and not tombe:
+                  tombe = True
+                  relus = offset - checkpoint[0]
+                  offset, total = checkpoint
+                  continue
+              total += journal[offset]
+              offset += 1
+              if offset % intervalle == 0:
+                  checkpoint = (offset, total)
+          return total, relus
+    verif:
+      tests:
+      - nom: Le total est juste malgré la panne
+        appel: total_avec_panne([10, 20, 30, 40, 50], 2, 3)
+        attendu: (150, 1)
+      - nom: 'Panne juste après un checkpoint : rien à relire'
+        appel: total_avec_panne([10, 20, 30, 40], 2, 2)
+        attendu: (100, 0)
+      - nom: 'Panne avant le premier checkpoint : tout est relu'
+        appel: total_avec_panne([1, 2, 3, 4, 5], 10, 4)
+        attendu: (15, 4)
+      - nom: 'Le schéma du cours (p. 42) : checkpoint à 6, panne à 10'
+        appel: total_avec_panne([1] * 12, 6, 10)
+        attendu: (12, 4)
+    indices:
+    - 'Trois choses à garder : l’offset, le total, et la dernière sauvegarde des deux.'
+    - 'À la panne : offset, total = checkpoint. Les deux ensemble, sinon le total est faux.'
+    - Un booléen évite de tomber une deuxième fois au même endroit.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une partition, un opérateur.
+    sans: Rien.
+    apres: 12 événements.
+  - l: 2
+    fait: Prépare la position et l’état.
+    pourquoi: Les deux avancent ensemble.
+    sans: Rien à sauvegarder.
+    apres: 0, 0.
+  - l: 3
+    fait: Checkpoint de départ.
+    pourquoi: Sans checkpoint, on reprend au début.
+    sans: Erreur si la panne vient tôt.
+    apres: (0, 0).
+  - l: 4
+    fait: Prépare la panne.
+    pourquoi: Une seule panne.
+    sans: Boucle sans fin.
+    apres: False, 0.
+  - l: 5
+    fait: Lit jusqu’au bout.
+    pourquoi: Un vrai flux n’aurait pas de fin.
+    sans: Rien n’est lu.
+    apres: Un tour.
+  - l: 6
+    fait: La panne arrive.
+    pourquoi: Avant de traiter cet offset.
+    sans: Pas de panne.
+    apres: Vrai à 10.
+  - l: 7
+    fait: Note qu’elle a eu lieu.
+    pourquoi: Pour ne pas retomber.
+    sans: Boucle sans fin.
+    apres: True.
+  - l: 8
+    fait: Compte ce qui sera relu.
+    pourquoi: Depuis la dernière sauvegarde.
+    sans: On ne mesure pas le coût.
+    apres: '4.'
+  - l: 9
+    fait: Recharge les deux.
+    pourquoi: 'Même point du flux : c’est la cohérence.'
+    sans: 'Seul l’offset : des montants comptés deux fois.'
+    apres: (6, 6).
+  - l: 10
+    fait: Repart.
+    pourquoi: Relit à partir du checkpoint.
+    sans: Erreur de position.
+    apres: Tour suivant.
+  - l: 11
+    fait: Additionne.
+    pourquoi: L’état change.
+    sans: Total à 0.
+    apres: 1, 2, 3, …
+  - l: 12
+    fait: Avance.
+    pourquoi: Prochain message.
+    sans: Boucle sans fin.
+    apres: offset + 1.
+  - l: 13
+    fait: Est-ce l’heure ?
+    pourquoi: Tous les « intervalle » événements.
+    sans: Aucune sauvegarde.
+    apres: Vrai à 6.
+  - l: 14
+    fait: Sauvegarde ensemble.
+    pourquoi: Position et total du même instant.
+    sans: On repartirait de zéro.
+    apres: (6, 6).
+  - l: 15
+    fait: Renvoie le résultat.
+    pourquoi: Le total est exact, avec un peu de travail en double.
+    sans: None.
+    apres: (12, 4).
+  predire:
+    question: Après la panne, Flink recharge l’offset du checkpoint, mais on garde l’ancien total. Que vaut le résultat ?
+    choix:
+    - texte: 'Trop grand : les événements relus sont comptés deux fois'
+      juste: true
+      pourquoi: 'D’où l’instantané cohérent : état et offsets pris au même point.'
+    - texte: 'Juste : c’est le même flux'
+      juste: false
+      pourquoi: Le total contient déjà les événements relus.
+    - texte: Trop petit
+      juste: false
+      pourquoi: Rien n’est perdu, c’est l’inverse.
+  trous:
+  - - while
+    - if
+    - continue
+    - return
+  - - checkpoint = (0, 0)
+    - not tombe
+    - offset, total = checkpoint
+    - '% intervalle == 0'
+  - - relus = offset - checkpoint[0]
+    - offset, total = checkpoint
+    - checkpoint = (offset, total)
+  refaire:
+    consigne: 'Ce que voit un lecteur du topic de sortie. Un job écrit une ligne par événement : l’offset lui-même. Écris `sortie(n, intervalle, panne,
+      transactionnel)`, avec la même panne unique. **Sans** transaction, chaque ligne est visible tout de suite. **Avec** transaction, les lignes attendent,
+      et deviennent visibles **au checkpoint** ; une panne efface celles qui attendent. Renvoie la liste des lignes visibles à la fin.'
+    jeu: flink
+    depart: "def sortie(n, intervalle, panne, transactionnel):\n    "
+    solution: |
+      def sortie(n, intervalle, panne, transactionnel):
+          visibles, attente = [], []
+          offset, checkpoint, tombe = 0, 0, False
+          while offset < n:
+              if offset == panne and not tombe:
+                  tombe = True
+                  offset, attente = checkpoint, []
+                  continue
+              if transactionnel:
+                  attente.append(offset)
+              else:
+                  visibles.append(offset)
+              offset += 1
+              if offset % intervalle == 0:
+                  checkpoint = offset
+                  visibles += attente
+                  attente = []
+          return visibles
+    verif:
+      tests:
+      - nom: 'Sans transaction : des doublons'
+        appel: sortie(6, 3, 5, False)
+        attendu: '[0, 1, 2, 3, 4, 3, 4, 5]'
+      - nom: 'Avec transaction : chaque ligne une fois'
+        appel: sortie(6, 3, 5, True)
+        attendu: '[0, 1, 2, 3, 4, 5]'
+      - nom: Les dernières lignes attendent encore
+        appel: sortie(8, 3, 99, True)
+        attendu: '[0, 1, 2, 3, 4, 5]'
+      - nom: Sans checkpoint, rien n’est visible
+        appel: sortie(5, 100, 99, True)
+        attendu: '[]'
+  pieges:
+  - si: offset\s*=\s*checkpoint\[0\]\s*\n(?!.*total\s*=\s*checkpoint)
+    alors: 'Recharge aussi le total : offset et état vont ensemble.'
+- id: fl-sink
+  titre: Écrire dans Kafka exactement une fois
+  langage: python
+  source:
+    fichier: TP_Flink.pdf
+    question: Exercices 9 et 10, Q6.3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Trois textes, pour un job sûr en production. `REGLAGE` : un checkpoint toutes les **10 secondes**. `SORTIE` : la table `ca_minute` (`magasin,
+      window_start, window_end, nb, ca`) vers le topic `ca_minute` de `kafka:19092`, en JSON, en **exactement une fois**, avec le préfixe `tp-ca` et un
+      délai de transaction de **600000** ms. `JOB` : écrit dedans le chiffre d’affaires par magasin et par **minute**.'
+    jeu: flink
+    depart: "REGLAGE = \"\"\n\nSORTIE = \"\"\"\nCREATE TABLE ca_minute (\n  \n) WITH (\n  \n)\"\"\"\n\nJOB = \"\"\"\nINSERT INTO ca_minute\n\"\"\""
+    solution: |
+      REGLAGE = "SET 'execution.checkpointing.interval' = '10 s'"
+
+      SORTIE = """
+      CREATE TABLE ca_minute (
+        magasin STRING,
+        window_start TIMESTAMP(3),
+        window_end TIMESTAMP(3),
+        nb BIGINT,
+        ca DOUBLE
+      ) WITH (
+        'connector' = 'kafka',
+        'topic' = 'ca_minute',
+        'properties.bootstrap.servers' = 'kafka:19092',
+        'format' = 'json',
+        'sink.delivery-guarantee' = 'exactly-once',
+        'sink.transactional-id-prefix' = 'tp-ca',
+        'properties.transaction.timeout.ms' = '600000'
+      )"""
+
+      JOB = """
+      INSERT INTO ca_minute
+      SELECT magasin, window_start, window_end, COUNT(*), ROUND(SUM(montant), 2)
+      FROM TABLE(TUMBLE(TABLE commandes, DESCRIPTOR(ts), INTERVAL '1' MINUTE))
+      GROUP BY magasin, window_start, window_end"""
+    verif:
+      tests:
+      - nom: Le réglage
+        appel: '(lambda f: (f.sql(REGLAGE), f.reglages)[1])(Flink())'
+        attendu: '{''execution.checkpointing.interval'': ''10 s''}'
+      - nom: 15 lignes visibles en read_committed
+        appel: '(lambda f: (f.sql(REGLAGE), f.sql(SORTIE), f.sql(JOB), len(f.lire("ca_minute", "read_committed")))[3])(Flink())'
+        attendu: '15'
+      - nom: Toujours 15 après une panne
+        appel: '(lambda f: (f.sql(REGLAGE), f.sql(SORTIE), f.sql(JOB), len(f.lire("ca_minute", "read_committed", panne=True)))[3])(Flink())'
+        attendu: '15'
+      - nom: Les valeurs
+        appel: '(lambda f: (f.sql(REGLAGE), f.sql(SORTIE), f.sql(JOB), arrondi(f.lire("ca_minute", "read_committed")))[3])(Flink())'
+        attendu: solution
+    indices:
+    - 'Trois conditions : checkpoints, sink transactionnel, lecteur en read_committed.'
+    - 'SET ''execution.checkpointing.interval'' = ''10 s''. Dans WITH : sink.delivery-guarantee, sink.transactional-id-prefix, properties.transaction.timeout.ms.'
+    - 'JOB : INSERT INTO ca_minute, puis la requête de fenêtre, dans l’ordre des colonnes de la table.'
+  lignes:
+  - l: 1
+    fait: Active les checkpoints.
+    pourquoi: La transaction est validée à chaque checkpoint.
+    sans: Rien n’est visible en read_committed.
+    apres: Toutes les 10 s.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Ouvre le texte.
+    pourquoi: Une table de sortie.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la table.
+    pourquoi: Même nom que le topic, par simplicité.
+    sans: Rien où écrire.
+    apres: ca_minute.
+  - l: 5
+    fait: Le magasin.
+    pourquoi: Première colonne du SELECT.
+    sans: Colonnes décalées.
+    apres: Texte.
+  - l: 6
+    fait: Début de fenêtre.
+    pourquoi: Temps à la milliseconde.
+    sans: On ne sait pas de quelle minute.
+    apres: '10:00.'
+  - l: 7
+    fait: Fin de fenêtre.
+    pourquoi: Exclue.
+    sans: Colonne manquante.
+    apres: '10:01.'
+  - l: 8
+    fait: Nombre de commandes.
+    pourquoi: COUNT rend un BIGINT.
+    sans: 'Types différents : refusé.'
+    apres: '13.'
+  - l: 9
+    fait: Chiffre d’affaires.
+    pourquoi: DOUBLE.
+    sans: Pas de résultat.
+    apres: 1556.00.
+  - l: 10
+    fait: Passe aux options.
+    pourquoi: Où écrire.
+    sans: Pas de sortie.
+    apres: Rien.
+  - l: 11
+    fait: Connecteur simple.
+    pourquoi: 'Il n’accepte que des ajouts : une fenêtre convient.'
+    sans: Erreur.
+    apres: kafka.
+  - l: 12
+    fait: Le topic.
+    pourquoi: Lu par le tableau de bord.
+    sans: Erreur.
+    apres: ca_minute.
+  - l: 13
+    fait: L’adresse.
+    pourquoi: Celle de Docker.
+    sans: Connexion impossible.
+    apres: kafka:19092.
+  - l: 14
+    fait: Le format.
+    pourquoi: Lisible.
+    sans: Erreur.
+    apres: json.
+  - l: 15
+    fait: Demande des transactions.
+    pourquoi: Validation en deux phases.
+    sans: Doublons après une panne.
+    apres: exactly-once.
+  - l: 16
+    fait: Nomme les transactions.
+    pourquoi: Stable et unique pour ce job.
+    sans: Erreur au démarrage.
+    apres: tp-ca.
+  - l: 17
+    fait: Réduit le délai.
+    pourquoi: Flink demande 1 h, Kafka accepte 15 min au plus.
+    sans: Le job échoue.
+    apres: 10 minutes.
+  - l: 18
+    fait: Ferme.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Une table.
+  - l: 19
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 20
+    fait: Ouvre le texte.
+    pourquoi: Le job.
+    sans: Rien.
+    apres: Rien.
+  - l: 21
+    fait: Écrit dans la table.
+    pourquoi: Lance un job détaché du client.
+    sans: Un simple affichage.
+    apres: Un job.
+  - l: 22
+    fait: Calcule.
+    pourquoi: Même ordre que les colonnes de sortie.
+    sans: 'Types différents : refusé.'
+    apres: 5 colonnes.
+  - l: 23
+    fait: Découpe en minutes.
+    pourquoi: Résultat final, sans correction.
+    sans: 'Sans fenêtre : Flink refuse d’écrire des mises à jour.'
+    apres: Tranches.
+  - l: 24
+    fait: Regroupe.
+    pourquoi: Clé et fenêtre.
+    sans: Pas une agrégation de fenêtre.
+    apres: 15 lignes.
+  predire:
+    question: Tu gardes exactly-once, mais tu oublies d’activer les checkpoints. Que voit un lecteur en read_committed ?
+    choix:
+    - texte: Rien, jamais
+      juste: true
+      pourquoi: La transaction n’est validée qu’à la fin d’un checkpoint.
+    - texte: Tout, avec des doublons
+      juste: false
+      pourquoi: C’est at-least-once, après une panne.
+    - texte: Tout, mais plus tard
+      juste: false
+      pourquoi: Sans checkpoint, il n’y a pas de « plus tard ».
+  trous:
+  - - SET
+    - CREATE TABLE
+    - WITH
+    - INSERT INTO
+    - GROUP BY
+  - - '''execution.checkpointing.interval'''
+    - TIMESTAMP(3)
+    - '''exactly-once'''
+    - '''sink.transactional-id-prefix'''
+    - TUMBLE
+  - - SET 'execution.checkpointing.interval' = '10 s'
+    - '''sink.delivery-guarantee'' = ''exactly-once'''
+    - '''sink.transactional-id-prefix'' = ''tp-ca'''
+    - INSERT INTO ca_minute
+  refaire:
+    consigne: 'Autre façon d’éviter les doublons : un sink **idempotent**. `SORTIE` : la table `total_magasin` (`magasin` STRING, `nb` BIGINT, `ca` DOUBLE),
+      avec `magasin` comme clé primaire, vers le topic `total_magasin`, connecteur **upsert-kafka**, `kafka:19092`, `key.format` et `value.format` en `json`.
+      `JOB` : écrit le total **depuis toujours** de chaque magasin, sans fenêtre, à 2 décimales.'
+    jeu: flink
+    depart: 'SORTIE = """
+
+      """
+
+
+      JOB = """
+
+      """'
+    solution: |
+      SORTIE = """
+      CREATE TABLE total_magasin (
+        magasin STRING,
+        nb BIGINT,
+        ca DOUBLE,
+        PRIMARY KEY (magasin) NOT ENFORCED
+      ) WITH (
+        'connector' = 'upsert-kafka',
+        'topic' = 'total_magasin',
+        'properties.bootstrap.servers' = 'kafka:19092',
+        'key.format' = 'json',
+        'value.format' = 'json'
+      )"""
+
+      JOB = """
+      INSERT INTO total_magasin
+      SELECT magasin, COUNT(*), ROUND(SUM(montant), 2)
+      FROM commandes
+      GROUP BY magasin"""
+    verif:
+      tests:
+      - nom: Trois magasins, 240 commandes
+        appel: '(lambda f: (f.sql(SORTIE), f.sql(JOB), arrondi(f.lire("total_magasin")))[2])(Flink())'
+        attendu: solution
+      - nom: 'Lancé deux fois : pas de doublon à la lecture'
+        appel: '(lambda f: (f.sql(SORTIE), f.sql(JOB), len(f.lire("total_magasin", panne=True)))[2])(Flink())'
+        attendu: '3'
+      - nom: La clé et le connecteur
+        appel: '(lambda f: (f.sql(SORTIE), f.tables["total_magasin"].cle, f.tables["total_magasin"].options["connector"])[1:])(Flink())'
+        attendu: (['magasin'], 'upsert-kafka')
+  pieges:
+  - si: at-least-once
+    alors: at-least-once peut écrire une fenêtre deux fois après une panne.
+- id: fl-hop
+  titre: Fenêtres glissantes et classement
+  langage: python
+  source:
+    fichier: TP_Flink.pdf
+    question: Exercices 11 et 12
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Deux requêtes. `GLISSANTE` : par `client_id`, la somme des achats sur **3 minutes**, mise à jour chaque **minute**. Colonnes `client_id,
+      window_start, window_end, total` (2 décimales), seulement si la somme dépasse **800**. `CLASSEMENT` : pour chaque **minute**, les **2** magasins au
+      plus grand chiffre d’affaires. Colonnes `magasin, window_start, window_end, ca, rang`.'
+    jeu: flink
+    depart: 'GLISSANTE = """
+
+      """
+
+
+      CLASSEMENT = """
+
+      """'
+    solution: |
+      GLISSANTE = """
+      SELECT client_id, window_start, window_end, ROUND(SUM(montant), 2) AS total
+      FROM TABLE(HOP(TABLE commandes, DESCRIPTOR(ts),
+                     INTERVAL '1' MINUTE, INTERVAL '3' MINUTE))
+      GROUP BY client_id, window_start, window_end
+      HAVING SUM(montant) > 800"""
+
+      CLASSEMENT = """
+      SELECT * FROM (
+        SELECT *, ROW_NUMBER() OVER (
+          PARTITION BY window_start, window_end ORDER BY ca DESC) AS rang
+        FROM (
+          SELECT magasin, window_start, window_end, ROUND(SUM(montant), 2) AS ca
+          FROM TABLE(TUMBLE(TABLE commandes, DESCRIPTOR(ts), INTERVAL '1' MINUTE))
+          GROUP BY magasin, window_start, window_end
+        )
+      ) WHERE rang <= 2"""
+    verif:
+      tests:
+      - nom: Fenêtres glissantes au-dessus de 800
+        appel: arrondi(Flink().sql(GLISSANTE))
+        attendu: solution
+      - nom: Des fenêtres de 3 minutes
+        appel: sorted({int(r[2][14:16]) - int(r[1][14:16]) for r in Flink().sql(GLISSANTE) if r[1][11:13] == "10"})
+        attendu: '[3]'
+      - nom: Les 2 premiers de chaque minute
+        appel: arrondi(Flink().sql(CLASSEMENT))
+        attendu: solution
+      - nom: Deux lignes par minute
+        appel: len(Flink().sql(CLASSEMENT))
+        attendu: '10'
+    indices:
+    - HOP prend d’abord le PAS, puis la TAILLE.
+    - 'Classement : trois étages. Les totaux, puis ROW_NUMBER, puis le filtre.'
+    - 'PARTITION BY window_start, window_end : le rang repart à 1 chaque minute.'
+  lignes:
+  - l: 1
+    fait: Ouvre le texte.
+    pourquoi: Première requête.
+    sans: Rien.
+    apres: Rien.
+  - l: 2
+    fait: Choisit et additionne.
+    pourquoi: Une ligne par client et par fenêtre.
+    sans: Pas de résultat.
+    apres: c05, 1107.42.
+  - l: 3
+    fait: Fenêtre glissante.
+    pourquoi: Sur ts.
+    sans: Rien à regrouper.
+    apres: Rien.
+  - l: 4
+    fait: Pas, puis taille.
+    pourquoi: Une commande compte dans 3 ÷ 1 = 3 fenêtres.
+    sans: 'Inversé : Flink refuse.'
+    apres: 1 min, 3 min.
+  - l: 5
+    fait: Regroupe.
+    pourquoi: Client et fenêtre.
+    sans: Pas une agrégation de fenêtre.
+    apres: 59 groupes.
+  - l: 6
+    fait: Filtre les groupes.
+    pourquoi: Après la somme.
+    sans: Tous les clients.
+    apres: 30 lignes.
+  - l: 7
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 8
+    fait: Ouvre le texte.
+    pourquoi: Seconde requête.
+    sans: Rien.
+    apres: Rien.
+  - l: 9
+    fait: Requête extérieure.
+    pourquoi: Elle peut voir rang.
+    sans: On ne pourrait pas filtrer.
+    apres: Rien.
+  - l: 10
+    fait: Ajoute un rang.
+    pourquoi: 'Fonction de fenêtre SQL : à ne pas confondre avec TUMBLE.'
+    sans: Pas de classement.
+    apres: 1, 2, 3.
+  - l: 11
+    fait: Un classement par minute.
+    pourquoi: Du plus grand au plus petit.
+    sans: Un seul classement pour tout le flux.
+    apres: Lille, Lyon, Paris.
+  - l: 12
+    fait: Lit les totaux.
+    pourquoi: L’étage du dessous.
+    sans: Rien.
+    apres: Rien.
+  - l: 13
+    fait: Calcule les totaux.
+    pourquoi: Comme l’exercice 3.
+    sans: On classerait des commandes.
+    apres: 15 lignes.
+  - l: 14
+    fait: Découpe en minutes.
+    pourquoi: Tranches fixes.
+    sans: Pas de minute.
+    apres: 5 minutes.
+  - l: 15
+    fait: Regroupe.
+    pourquoi: Magasin et fenêtre.
+    sans: Un seul total.
+    apres: 15 groupes.
+  - l: 16
+    fait: Ferme l’étage des totaux.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Rien.
+  - l: 17
+    fait: Garde deux magasins.
+    pourquoi: Flink reconnaît ce « Top-N » et ne garde que 2 lignes en mémoire.
+    sans: Les 3 magasins.
+    apres: 10 lignes.
+  predire:
+    question: HOP avec un pas de 1 minute et une taille de 5 minutes. Dans combien de fenêtres compte une commande ?
+    choix:
+    - texte: '5'
+      juste: true
+      pourquoi: Taille ÷ pas = 5 ÷ 1.
+    - texte: '1'
+      juste: false
+      pourquoi: C’est TUMBLE.
+    - texte: '6'
+      juste: false
+      pourquoi: La fin d’une fenêtre est exclue.
+  trous:
+  - - HOP
+    - GROUP BY
+    - HAVING
+    - ROW_NUMBER
+    - TUMBLE
+    - WHERE
+  - - INTERVAL '1' MINUTE, INTERVAL '3' MINUTE
+    - '> 800'
+    - PARTITION BY window_start, window_end
+    - ca DESC
+    - rang <= 2
+  - - HAVING SUM(montant) > 800
+    - PARTITION BY window_start, window_end ORDER BY ca DESC
+    - WHERE rang <= 2
+  refaire:
+    consigne: 'Écris `CUMUL` : le chiffre d’affaires de **Paris** depuis le début de chaque période de **3 minutes**, mis à jour toutes les **minutes**.
+      Colonnes `window_start, window_end, ca` (2 décimales).'
+    jeu: flink
+    depart: 'CUMUL = """
+
+      """'
+    solution: |
+      CUMUL = """
+      SELECT window_start, window_end, ROUND(SUM(montant), 2) AS ca
+      FROM TABLE(CUMULATE(TABLE commandes, DESCRIPTOR(ts), INTERVAL '1' MINUTE, INTERVAL '3' MINUTE))
+      WHERE magasin = 'Paris'
+      GROUP BY window_start, window_end"""
+    verif:
+      tests:
+      - nom: Le cumul de Paris
+        appel: arrondi(Flink().sql(CUMUL))
+        attendu: solution
+      - nom: Deux périodes, 5 lignes
+        appel: (len({r[0] for r in Flink().sql(CUMUL)}), len(Flink().sql(CUMUL)))
+        attendu: (2, 5)
+  pieges:
+  - si: INTERVAL '3' MINUTE\s*,\s*INTERVAL '1' MINUTE
+    alors: HOP prend d’abord le pas (1 minute), puis la taille (3 minutes).
+squelettes:
+- titre: Table Kafka avec watermark
+  code: |
+    CREATE TABLE commandes (
+      commande_id BIGINT,
+      client_id   STRING,
+      magasin     STRING,
+      montant     DOUBLE,
+      ts          TIMESTAMP(3),
+      WATERMARK FOR ts AS ts - INTERVAL '5' SECOND
+    ) WITH (
+      'connector' = 'kafka',
+      'topic' = 'commandes',
+      'properties.bootstrap.servers' = 'kafka:19092',
+      'scan.startup.mode' = 'earliest-offset',
+      'format' = 'json',
+      'json.timestamp-format.standard' = 'ISO-8601'
+    );
+- titre: Fenêtre d’une minute
+  code: |
+    SELECT magasin, window_start, window_end,
+           COUNT(*) AS nb, ROUND(SUM(montant), 2) AS ca
+    FROM TABLE(
+      TUMBLE(TABLE commandes, DESCRIPTOR(ts), INTERVAL '1' MINUTE))
+    GROUP BY magasin, window_start, window_end;
+- titre: Autres fenêtres
+  code: |
+    TUMBLE(TABLE t, DESCRIPTOR(ts), INTERVAL '1' MINUTE)                             -- fixe
+    HOP(TABLE t, DESCRIPTOR(ts), INTERVAL '1' MINUTE, INTERVAL '3' MINUTE)           -- pas, taille
+    CUMULATE(TABLE t, DESCRIPTOR(ts), INTERVAL '30' SECOND, INTERVAL '3' MINUTE)     -- pas, maximum
+- titre: Changer la tolérance
+  code: |
+    CREATE TABLE commandes_large (
+      WATERMARK FOR ts AS ts - INTERVAL '2' MINUTE
+    ) LIKE commandes (OVERWRITING WATERMARKS);
+- titre: Exactement une fois vers Kafka
+  code: |
+    SET 'execution.checkpointing.interval' = '10 s';
+    -- dans WITH ( … ) de la table de sortie :
+    'sink.delivery-guarantee' = 'exactly-once',
+    'sink.transactional-id-prefix' = 'tp-ca',
+    'properties.transaction.timeout.ms' = '600000'
+    -- et les lecteurs en read_committed
+- titre: Source inactive et état
+  code: |
+    SET 'table.exec.source.idle-timeout' = '3 s';
+    SET 'table.exec.state.ttl' = '30 s';
+- titre: Un état par clé, en PyFlink
+  code: |
+    class Cumul(KeyedProcessFunction):
+        def open(self, ctx):
+            self.total = ctx.get_state(ValueStateDescriptor("total", Types.DOUBLE()))
+
+        def process_element(self, commande, ctx):
+            t = (self.total.value() or 0.0) + commande["montant"]
+            self.total.update(t)
+            if t > 500:
+                yield commande["client_id"], t
