@@ -17,3 +17,11 @@ test('Deep Learning : scikit-learn s’exécute dans la page et explique une err
   await page.getByRole('button', { name: 'Exécuter' }).click()
   await expect(page.getByText('Tests réussis : 2 sur 2')).toBeVisible({ timeout: 90_000 })
 })
+
+test('Outils simulés : un graphique décrit, vérifié, et annoncé comme simulé', async ({ page }) => {
+  await page.goto('/#/atelier/viz-correlation/5')
+  await ecrire(page, 'import seaborn as sns\n\ndef carte_correlation(df):\n    corr = df[["Ventes", "Remise", "Quantité"]].corr()\n    sns.heatmap(corr, annot=True, cmap="coolwarm", vmin=-1, vmax=1)')
+  await page.getByRole('button', { name: 'Exécuter' }).click()
+  await expect(page.getByText('Tests réussis : 2 sur 2')).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByText('[Graphique simulé]').first()).toBeVisible()
+})

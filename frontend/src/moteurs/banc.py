@@ -46,9 +46,15 @@ def lire_csv(sc, nom):
 def espace(jeu="spark"):
     """Variables disponibles dans l'éditeur."""
     env = {"__name__": "__main__", "math": math, "os": os}
-    if jeu == "ml":
+    if jeu in ("ml", "outils"):
         import donnees_ml
+        import outils_simules as o
 
+        if jeu == "outils":
+            o.installer()
+            env.update({n: getattr(o, n) for n in ("ventes", "mesures", "graphique", "envois", "publier", "vider", "BUCKETS", "TOPICS")})
+        else:
+            o.retirer()
         env.update(np=donnees_ml.np, pd=donnees_ml.pd, charger=donnees_ml.charger)
     else:
         sc = SparkContext()
