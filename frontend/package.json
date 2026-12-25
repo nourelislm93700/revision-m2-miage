@@ -17,7 +17,7 @@
     "pretest": "npm run moteurs",
     "test": "vitest run",
     "precouverture": "npm run moteurs",
-    "couverture": "vitest run --coverage",
+    "couverture": "COUVERTURE_WASM=1 vitest run --coverage",
     "couverture:e2e": "COUVERTURE=1 npm run build && COUVERTURE=1 playwright test",
     "e2e": "playwright test",
     "preverifier": "npm run moteurs",

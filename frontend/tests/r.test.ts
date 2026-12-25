@@ -4,13 +4,18 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { validerFichier, type Exercice, type Td } from '../src/contenu/schema.ts'
 import { preparerR, verifierDansR } from '../src/moteurs/r.ts'
+import { bilanR, mesurer, suivreR } from './couverture.ts'
 
 let r: WebR
 beforeAll(async () => {
   r = new WebR({ interactive: false })
   await preparerR(r)
+  if (mesurer) await suivreR(r, Object.fromEntries(['tidy.R', 'banc.R'].map((f) => [f, readFileSync(`src/moteurs/${f}`, 'utf8')])))
 }, 60_000)
-afterAll(() => r.close())
+afterAll(async () => {
+  if (mesurer) await bilanR(r, ['tidy.R', 'banc.R'])
+  r.close()
+})
 
 const verifier = (code: string, ex: Pick<Exercice, 'solution' | 'verif'>) => verifierDansR(r, code, ex)
 const essai = (code: string, appel: string, attendu: string) => verifier(code, { solution: '', verif: { tests: [{ nom: 't', appel, attendu }] } })

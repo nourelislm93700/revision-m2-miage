@@ -1,15 +1,17 @@
 import { globSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { loadPyodide, type PyodideAPI } from 'pyodide'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { validerFichier, type Exercice, type Td } from '../src/contenu/schema.ts'
 import type { ResultatPython } from '../src/moteurs/client.ts'
+import { bilanPython, mesurer, suivrePython } from './couverture.ts'
 
 let py: PyodideAPI
 beforeAll(async () => {
   py = await loadPyodide()
   for (const n of ['minispark', 'donnees', 'banc']) py.FS.writeFile(`${n}.py`, readFileSync(`src/moteurs/${n}.py`, 'utf8'))
+  if (mesurer) suivrePython(py)
   py.runPython('import sys; sys.path.insert(0, "."); import donnees, banc, json')
   // Les mêmes paquets que ceux servis au navigateur.
   const dossier = resolve('public/moteurs/pyodide')
@@ -18,6 +20,7 @@ beforeAll(async () => {
   for (const p of paquets.filter((x) => x.pur)) py.unpackArchive(new Uint8Array(readFileSync(resolve(dossier, p.url))), 'wheel')
   py.FS.writeFile('donnees_ml.py', readFileSync('src/moteurs/donnees_ml.py', 'utf8'))
 }, 120_000)
+afterAll(() => { if (mesurer) bilanPython(py, ['minispark.py', 'donnees.py', 'banc.py', 'donnees_ml.py']) })
 
 function verifier(code: string, ex: Pick<Exercice, 'solution' | 'verif'> & { jeu?: string }): ResultatPython {
   py.globals.set('_demande', JSON.stringify({ code, solution: ex.solution, tests: ex.verif.tests ?? [], jeu: ex.jeu ?? 'spark' }))

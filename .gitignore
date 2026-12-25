@@ -14,6 +14,7 @@ node_modules/
 dist/
 coverage/
 coverage-e2e/
+coverage-wasm/
 playwright-report/
 test-results/
 
