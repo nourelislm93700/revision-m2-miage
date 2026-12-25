@@ -3,7 +3,11 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { envoyer, lireDistant } from './api.ts'
 import { etatVide, type Etat } from './progression.ts'
 
-const base = () => openDB('revision-m2-miage', 1, { upgrade: (db) => void db.createObjectStore('etat') })
+let connexion: ReturnType<typeof ouvrir> | undefined
+const ouvrir = () => openDB('revision-m2-miage', 1, { upgrade: (db) => void db.createObjectStore('etat') })
+
+/** Une seule connexion, gardée ouverte : l'écriture part tout de suite. */
+const base = () => (connexion ??= ouvrir())
 
 export type Sauvegarde = 'navigateur' | 'navigateur et API' | 'impossible' | 'dépassée'
 
