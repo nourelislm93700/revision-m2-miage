@@ -13,11 +13,12 @@ export function PageMatiere({ id }: { id: string }) {
   const codes = tousMorceaux.filter((x) => x.td.matiere === id)
   const sections = cours.flatMap((c) => c.sections.map((s) => `${c.id}/${s.id}`))
   const questions = tds.flatMap((t) => t.parties.flatMap((p) => p.questions.map((q) => `${t.id}:${q.num}`)))
-  const bilan: [string, number, number][] = [
+  const toutBilan: [string, number, number][] = [
     ['Cours lus', sections.filter((s) => etat.sections[s]).length, sections.length],
     ['Questions de TD réussies', questions.filter((q) => etat.questions[q]?.juste).length, questions.length],
     ['Codes acquis', codes.filter((c) => statut(etat, c.morceau.id) === 'acquis').length, codes.length],
   ]
+  const bilan = toutBilan.filter(([, , total]) => total > 0)
   return (
     <main className="page" data-matiere={id} id="contenu">
       <div className="quai">

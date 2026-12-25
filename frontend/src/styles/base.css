@@ -133,7 +133,7 @@ select.champ { width: auto; max-width: 100%; }
 .barre-code { display: flex; flex-wrap: wrap; background: var(--carte); border-bottom: 1px solid var(--trait); }
 .barre-code button { border: 0; border-right: 2px solid var(--fond); background: none; padding: 0.85rem 1.2rem 0.65rem; font-weight: 700; }
 .barre-code button:hover:not(:disabled) { background: color-mix(in srgb, var(--encre) 8%, transparent); }
-.barre-code button.fort { background: var(--action); color: var(--sur-action); font-weight: 800; }
+.barre-code button.fort, .barre-code button.fort:hover:not(:disabled) { background: var(--action); color: var(--sur-action); font-weight: 800; }
 .papier { background: var(--carte); color: var(--encre); border: 2px solid var(--encre); width: 100%; min-height: 19rem; padding: 1rem; font: 500 1rem/1.8 var(--mono); resize: vertical; }
 .trous { white-space: pre; line-height: 2.3; }
 .trous input { background: #ffffff1c; color: #fff; border: 0; border-bottom: 3px solid var(--ligne); font: inherit; padding: 0.1rem 0.4rem; line-height: 1.4; }
