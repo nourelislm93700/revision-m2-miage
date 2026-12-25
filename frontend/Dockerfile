@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 FROM deps AS dev
 COPY . .
 EXPOSE 5173
-CMD ["npm", "run", "dev", "-w", "frontend", "--", "--host", "0.0.0.0", "--port", "5173"]
+CMD ["npm", "run", "dev:serveur", "-w", "frontend", "--", "--host", "0.0.0.0", "--port", "5173"]
 
 # Construction du site statique dans frontend/dist/.
 # VITE_API=1 : le site utilise l'API de progression (voir
@@ -37,3 +37,4 @@ FROM nginx:1.27-alpine AS prod
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/frontend/dist /usr/share/nginx/html
 EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO /dev/null http://127.0.0.1/ || exit 1

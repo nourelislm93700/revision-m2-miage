@@ -1,47 +1,38 @@
 # Lancer le projet avec Docker
 
-Rien à installer sur l'ordinateur à part Docker Desktop.
-Aucun Node, aucun Python, aucun `npm install` local.
+Il faut seulement Docker Desktop. Aucun Node, aucun Python à installer.
 
-## Développement
+## Utiliser le site
+
+Dans le dossier du projet :
 
 ```powershell
-docker compose up --build
+docker compose up --build -d
 ```
 
-Puis ouvrir <http://localhost:5173>.
+Puis ouvrir <http://localhost:8080>. La première construction prend quelques minutes.
 
-Deux services démarrent : `site` (Vite, port 5173) et `api`
-(FastAPI, port 8000, santé sur <http://localhost:8000/api/sante>).
-Le code du dossier est monté dans les conteneurs : chaque
-modification recharge la page, y compris depuis Windows. Les
-dépendances restent celles des images Linux, dans des volumes
-séparés. La progression enregistrée par l'API vit dans le volume
-Docker `progression` : elle survit aux redémarrages.
+- Mettre à jour : `git pull`, puis la même commande.
+- Arrêter : `docker compose down`. La progression est gardée.
+- Tout effacer, progression comprise : `docker compose down -v`.
+- Port 8080 déjà pris : `$env:PORT=8090; docker compose up -d`, puis <http://localhost:8090>.
 
-Arrêter : `Ctrl+C`, puis `docker compose down`.
-Tout effacer, progression comprise : `docker compose down -v`.
+Deux services tournent : `site` (Nginx) et `api` (FastAPI). L'API enregistre la progression dans le volume `progression`. Elle n'est joignable qu'à travers le site, sur cet ordinateur.
 
-## Vérifier (types et tests)
+## Modifier le code
+
+```powershell
+docker compose --profile dev up --build dev
+```
+
+Puis ouvrir <http://localhost:5173>. Chaque modification recharge la page, y compris depuis Windows.
+
+## Vérifier
 
 ```powershell
 docker compose run --rm verifier
 ```
 
-C'est le même `npm run verifier` qu'en local, dans le conteneur.
-
-## Production
-
-```powershell
-docker compose --profile prod up --build prod
-```
-
-Puis ouvrir <http://localhost:8080>. Le site est construit dans
-l'image avec `VITE_API=1`, puis servi par Nginx, qui transmet
-`/api/` au service `api`.
-
 ## Ce qui n'entre jamais dans une image
 
-`cours/`, les PDF, les archives et les secrets sont exclus par
-`.dockerignore` : les supports des professeurs restent sur
-l'ordinateur, jamais dans le dépôt ni dans une image.
+`cours/`, les PDF, les archives et les secrets sont exclus par `.dockerignore`.
