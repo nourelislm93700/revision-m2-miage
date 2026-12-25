@@ -1,0 +1,392 @@
+id: dataviz
+titre: Visualisation de données avec Python
+source:
+  fichier: Data_Visualisation_Python.pdf
+questions:
+- id: viz-q01
+  type: unique
+  titre: À quoi sert la visualisation
+  enonce: Selon le cours, quel est l'objectif de la data visualization ?
+  choix:
+  - texte: Remplacer les données brutes par des images décoratives.
+    juste: false
+    pourquoi: 'Le but n''est pas décoratif : les données brutes sont difficilement interprétables, on
+      les rend lisibles.'
+  - texte: Représenter visuellement les données pour déceler des informations, communiquer et décider.
+    juste: true
+    pourquoi: 'C''est la définition du cours : identifier tendances et anomalies, communiquer les résultats,
+      faciliter la décision.'
+  - texte: Compresser les données pour gagner de la place.
+    juste: false
+    pourquoi: La visualisation ne compresse rien, elle représente.
+  - texte: Éviter toute analyse statistique.
+    juste: false
+    pourquoi: Elle aide l'analyse, elle ne la remplace pas.
+  aRetenir: Visualiser sert à comprendre, communiquer et décider, pas à décorer.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 2
+- id: viz-q02
+  type: associer
+  titre: Typologie des variables
+  enonce: Associe chaque variable à son type.
+  options:
+  - Quantitative continue
+  - Quantitative discrète
+  - Qualitative nominale
+  - Qualitative ordinale
+  - Temporelle
+  - Géospatiale
+  paires:
+  - gauche: Revenu
+    droite: Quantitative continue
+  - gauche: Nombre d'articles vendus
+    droite: Quantitative discrète
+  - gauche: Couleur
+    droite: Qualitative nominale
+  - gauche: Niveau de satisfaction
+    droite: Qualitative ordinale
+  - gauche: Mois
+    droite: Temporelle
+  aRetenir: La nature de la variable décide du graphique. Ordinale garde un ordre, nominale n'en a pas.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 4
+- id: viz-q03
+  type: multiple
+  titre: Types d'analyses visuelles
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: L'analyse univariée étudie une seule variable, par exemple avec un histogramme ou un boxplot.
+    juste: true
+    pourquoi: Elle donne la distribution et la dispersion d'une variable.
+  - texte: L'analyse bivariée étudie la relation entre deux variables.
+    juste: true
+    pourquoi: 'Exemple du cours : taille et poids, avec un scatter plot.'
+  - texte: L'analyse multivariée étudie plus de deux variables pour repérer des profils.
+    juste: true
+    pourquoi: 'Exemple : revenu, niveau d''études et âge pour repérer des segments homogènes.'
+  - texte: L'analyse temporelle se fait avec un pie chart.
+    juste: false
+    pourquoi: L'évolution temporelle se montre avec un line chart.
+  - texte: L'analyse géospatiale montre une répartition spatiale, par exemple avec une carte choroplèthe.
+    juste: true
+    pourquoi: 'Exemple : les ventes par région.'
+  aRetenir: 'Compte les variables : une, univariée ; deux, bivariée ; plus de deux, multivariée.'
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 5
+- id: viz-q04
+  type: associer
+  titre: Les trois bibliothèques
+  enonce: Associe chaque rôle à sa bibliothèque.
+  options:
+  - Matplotlib
+  - Seaborn
+  - Plotly
+  paires:
+  - gauche: Contrôle total sur les éléments graphiques, socle des autres bibliothèques
+    droite: Matplotlib
+  - gauche: Relations statistiques et distributions en une ou deux lignes de code
+    droite: Seaborn
+  - gauche: Visualisations interactives pour le web et les tableaux de bord
+    droite: Plotly
+  aRetenir: Matplotlib la fondation, Seaborn l'exploration rapide, Plotly l'interactivité.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 6
+- id: viz-q05
+  type: unique
+  titre: Histogramme et bins
+  enonce: Que fait ce code, et que règle le paramètre bins ?
+  code: 'import seaborn as sns
+
+    sns.histplot(data=df, x="age", bins=20)
+
+    '
+  choix:
+  - texte: Il compare les âges moyens de 20 catégories.
+    juste: false
+    pourquoi: Un histogramme ne compare pas des catégories, il montre une distribution.
+  - texte: Il montre la distribution des âges, découpée en 20 classes.
+    juste: true
+    pourquoi: L'histogramme visualise la distribution d'une variable continue. Les bins sont les classes,
+      à ajuster pour la clarté.
+  - texte: Il trace l'évolution des âges dans le temps.
+    juste: false
+    pourquoi: Une évolution temporelle demande un line chart.
+  - texte: Il calcule la corrélation entre l'âge et 20 variables.
+    juste: false
+    pourquoi: Une corrélation se lit sur un scatter plot ou une heatmap.
+  aRetenir: Histogramme égale distribution d'une variable continue. Trop ou trop peu de bins change la
+    lecture.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 9
+- id: viz-q06
+  type: unique
+  titre: Boxplot par groupe
+  enonce: Que permet de lire ce code ?
+  code: 'import seaborn as sns
+
+    sns.boxplot(data=df, x="region", y="ventes")
+
+    '
+  choix:
+  - texte: La proportion des ventes de chaque région dans le total.
+    juste: false
+    pourquoi: Une proportion se montre avec un pie chart, avec modération.
+  - texte: La dispersion des ventes dans chaque région et les valeurs extrêmes.
+    juste: true
+    pourquoi: Le boxplot visualise la dispersion, détecte les valeurs extrêmes et compare plusieurs distributions.
+  - texte: La tendance des ventes au fil des mois.
+    juste: false
+    pourquoi: Il n'y a aucune variable temporelle dans ce code.
+  - texte: La corrélation entre la région et les ventes.
+    juste: false
+    pourquoi: La région est une catégorie, pas une mesure. On compare des distributions.
+  aRetenir: Boxplot égale dispersion et valeurs extrêmes, groupe par groupe.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 10
+- id: viz-q07
+  type: unique
+  titre: Bar chart ordonné
+  enonce: Que produit ce code ?
+  code: 'ventes = df.groupby("categorie")["montant"].sum()
+
+    ventes = ventes.sort_values(ascending=False)
+
+    ventes.plot(kind="bar")
+
+    '
+  choix:
+  - texte: Un histogramme de la distribution des montants.
+    juste: false
+    pourquoi: Les montants sont agrégés par catégorie, ce n'est plus une distribution de valeurs brutes.
+  - texte: Un bar chart des ventes par catégorie, barres ordonnées de la plus grande à la plus petite.
+    juste: true
+    pourquoi: Le bar chart compare des catégories. Le cours conseille d'ordonner les barres par importance,
+      ce que fait sort_values.
+  - texte: Un line chart de l'évolution des ventes.
+    juste: false
+    pourquoi: Aucune variable temporelle, et kind vaut bar.
+  - texte: Une heatmap des corrélations entre catégories.
+    juste: false
+    pourquoi: Une heatmap demande une matrice de valeurs, pas une série agrégée.
+  aRetenir: 'groupby puis somme puis tri : tu compares des catégories, barres ordonnées par importance.'
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 11
+- id: viz-q08
+  type: unique
+  titre: Line chart mensuel
+  enonce: Que montre ce code ?
+  code: 'ca = df.groupby("mois")["montant"].sum()
+
+    ca.plot(kind="line", marker="o")
+
+    '
+  choix:
+  - texte: La distribution des montants de vente.
+    juste: false
+    pourquoi: Une distribution se montre avec un histogramme.
+  - texte: L'évolution du chiffre d'affaires au fil des mois.
+    juste: true
+    pourquoi: Le line chart montre une évolution temporelle et suit une tendance, par exemple les ventes
+      mensuelles.
+  - texte: La part de chaque mois dans le total annuel.
+    juste: false
+    pourquoi: Des proportions relèvent du pie chart, pas d'une ligne.
+  - texte: La dispersion des montants chaque mois.
+    juste: false
+    pourquoi: La dispersion par groupe se lit sur un boxplot.
+  aRetenir: 'Temps en abscisse, mesure en ordonnée : line chart pour la tendance.'
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 12
+- id: viz-q09
+  type: multiple
+  titre: Scatter plot et troisième variable
+  enonce: Quelles affirmations sur ce code sont vraies ?
+  code: 'import seaborn as sns
+
+    sns.scatterplot(data=df, x="remise", y="ventes", hue="region")
+
+    '
+  choix:
+  - texte: Chaque point est une observation, placée selon la remise et les ventes.
+    juste: true
+    pourquoi: Le scatter plot étudie la relation entre deux mesures.
+  - texte: La couleur représente une troisième variable, la région.
+    juste: true
+    pourquoi: Le cours conseille d'ajouter une couleur ou une taille pour une troisième variable.
+  - texte: Le graphique prouve que la remise cause les ventes.
+    juste: false
+    pourquoi: Il montre une corrélation, pas une causalité.
+  - texte: On peut y lire la distribution d'une seule variable.
+    juste: false
+    pourquoi: C'est le rôle de l'histogramme ou du boxplot.
+  aRetenir: Scatter plot égale corrélation entre deux variables, couleur ou taille pour une troisième.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 13
+- id: viz-q10
+  type: unique
+  titre: Heatmap de corrélation
+  enonce: Que produit ce code ?
+  code: 'corr = df[["age", "revenu", "ventes"]].corr()
+
+    sns.heatmap(corr, annot=True)
+
+    '
+  choix:
+  - texte: La répartition géographique des ventes.
+    juste: false
+    pourquoi: La répartition spatiale demande une carte.
+  - texte: Une matrice colorée des corrélations entre les trois variables.
+    juste: true
+    pourquoi: La heatmap visualise des intensités ou des corrélations et détecte les liens forts ou faibles.
+      L'échelle de couleur doit être pertinente.
+  - texte: La distribution de l'âge, du revenu et des ventes.
+    juste: false
+    pourquoi: Trois distributions demanderaient trois histogrammes ou boxplots.
+  - texte: Les proportions de chaque variable dans le total.
+    juste: false
+    pourquoi: Des proportions relèvent du pie chart.
+  aRetenir: Heatmap égale intensités ou corrélations. Vérifie toujours l'échelle de couleur.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 14
+- id: viz-q11
+  type: ordre
+  titre: Le workflow de visualisation
+  enonce: Remets les étapes du workflow dans l'ordre.
+  etapes:
+  - Collecter et préparer les données
+  - Explorer les variables
+  - Choisir le type de graphique
+  - Créer et personnaliser le graphique
+  - Interpréter et communiquer les résultats
+  aRetenir: Le choix du graphique vient après l'exploration des variables, jamais avant.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 17
+- id: viz-q12
+  type: multiple
+  titre: Bonnes pratiques
+  enonce: Quelles pratiques suit le cours ?
+  choix:
+  - texte: Un graphique égale une idée.
+    juste: true
+    pourquoi: C'est la règle de simplicité du cours.
+  - texte: Titres, unités et axes clairs.
+    juste: true
+    pourquoi: 'C''est la lisibilité : sans unités, le graphique ne communique rien.'
+  - texte: Le graphique adapté à la question posée.
+    juste: true
+    pourquoi: 'C''est la pertinence : distribution, comparaison, évolution ou corrélation.'
+  - texte: Le plus de couleurs possible pour attirer l'œil.
+    juste: false
+    pourquoi: Le cours demande une palette harmonieuse, pas un arc-en-ciel.
+  - texte: Laisser le lecteur deviner la conclusion.
+    juste: false
+    pourquoi: Le storytelling met en évidence la conclusion, l'insight.
+  aRetenir: 'Simplicité, lisibilité, pertinence, cohérence : les quatre bonnes pratiques.'
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 16
+cartes:
+- id: viz-c01
+  recto: Quels sont les trois objectifs de la data visualization ?
+  verso: Identifier des tendances et des anomalies, communiquer les résultats, faciliter la prise de décision.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 2
+- id: viz-c02
+  recto: 'Quantitative continue ou discrète : revenu et nombre d''articles vendus ?'
+  verso: 'Revenu : continue. Nombre d''articles vendus : discrète, c''est un comptage.'
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 4
+- id: viz-c03
+  recto: 'Nominale ou ordinale : couleur et niveau de satisfaction ?'
+  verso: 'Couleur : nominale, sans ordre. Niveau de satisfaction : ordinale, avec un ordre.'
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 4
+- id: viz-c04
+  recto: Analyse univariée, bivariée, multivariée ?
+  verso: Une variable, deux variables, plus de deux variables.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 5
+- id: viz-c05
+  recto: 'Matplotlib, Seaborn, Plotly : un mot chacun ?'
+  verso: 'Matplotlib : contrôle total, le socle. Seaborn : exploration statistique rapide. Plotly : interactivité
+    web.'
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 6
+- id: viz-c06
+  recto: Avant de tracer, quelles sont les quatre étapes pour les variables clés ?
+  verso: Définir l'objectif, comprendre la nature des variables, identifier les variables influentes,
+    sélectionner selon le type d'analyse.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 7
+- id: viz-c07
+  recto: 'Distribution, dispersion, comparaison, évolution : quels graphiques ?'
+  verso: Histogramme, boxplot, bar chart, line chart.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 8
+- id: viz-c08
+  recto: 'Corrélation, intensité, proportion, spatial : quels graphiques ?'
+  verso: Scatter plot, heatmap, pie chart, carte.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 8
+- id: viz-c09
+  recto: Que règlent les bins d'un histogramme ?
+  verso: Le nombre de classes de la distribution. Tu l'ajustes pour plus de clarté.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 9
+- id: viz-c10
+  recto: À quoi sert un boxplot ?
+  verso: Visualiser la dispersion, détecter les valeurs extrêmes, comparer plusieurs distributions.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 10
+- id: viz-c11
+  recto: Quelle astuce pour un bar chart lisible ?
+  verso: Ordonner les barres par importance.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 11
+- id: viz-c12
+  recto: 'Line chart : pour quelles données ?'
+  verso: Une évolution temporelle, une tendance, des séries temporelles continues.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 12
+- id: viz-c13
+  recto: Comment ajouter une troisième variable à un scatter plot ?
+  verso: Par la couleur ou la taille des points.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 13
+- id: viz-c14
+  recto: 'Heatmap : quel point de vigilance ?'
+  verso: L'échelle de couleur doit être pertinente, sinon la lecture des liens forts et faibles s'inverse.
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 14
+- id: viz-c15
+  recto: Les trois étapes du storytelling ?
+  verso: 'Contexte : poser la question. Analyse : visualiser les relations. Insight : mettre en évidence
+    la conclusion.'
+  source:
+    fichier: Data_Visualisation_Python.pdf
+    page: 18
