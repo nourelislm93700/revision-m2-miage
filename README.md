@@ -20,7 +20,7 @@ Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`
 
 | Matière | Examen | Cours | TD et ateliers de code | Quiz |
 | --- | --- | --- | --- | --- |
-| Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks | À venir | 3 |
+| Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks, dataviz, analyse vidéo | À venir | 5 |
 | TDM | 05/01, matin | Spark RDD | TP1 SQL (21 questions, 7 ateliers), TP Spark RDD (88 questions, 8 ateliers) | 5, dont les 20 questions de Révision |
 | Deep Learning | 05/01, après-midi | À venir | À venir | À venir |
 | SSI, LLM, CTAQ | 18/01 et 22/01 | Après le 05/01 | Après le 05/01 | Après le 05/01 |
