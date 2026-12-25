@@ -17,8 +17,8 @@ revoir:
   lien: '#/cours/dl/dl03/dl03-s07'
 execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
   pas ici : trace-les dans ton notebook.'
-jeux: Le fichier fromage.txt ne se trouve pas dans tes dossiers. Le site utilise 29 fromages créés, avec 9 variables du même type. Les groupes trouvés diffèrent
-  donc de ceux du vrai fichier.
+jeux: 'Le site utilise 29 fromages créés, avec 9 variables du même type. Le vrai fichier, formage.txt, est dans ton Drive : ses résultats sont donnés à
+  côté des réponses, pour comparer avec ton notebook.'
 parties:
 - titre: 'Sections II : importer et décrire'
   questions:
@@ -87,7 +87,8 @@ parties:
     source:
       fichier: TP3_ClusteringFormage.ipynb
       question: VI.2
-    reponse: '`silhouette_score(X, labels)`. Sur les fromages du site, les deux méthodes obtiennent 0,869.'
+    reponse: '`silhouette_score(X, labels)`. Sur les fromages du site, les deux méthodes obtiennent 0,869. Vrai fichier, 4 groupes : **0,337** pour K-means
+      (n_init=10, random_state=0) et **0,316** pour la CHA. Les vrais groupes sont donc bien moins nets.'
     morceau: clu-silhouette
   - num: VI.3
     enonce: Comment interpréter un score proche de 1, de 0 ou de −1 ?
@@ -102,7 +103,8 @@ parties:
       fichier: TP3_ClusteringFormage.ipynb
       question: VI.4
     reponse: 'Une seule case non nulle par ligne et par colonne : les deux méthodes trouvent les **mêmes groupes**, même si les numéros diffèrent. Le groupe
-      0 de K-means peut être le groupe 3 de la CHA.'
+      0 de K-means peut être le groupe 3 de la CHA. Vrai fichier : les 4 fromages frais (yaourt, petit-suisse, deux fromages frais) sont toujours ensemble.
+      Les 25 autres sont répartis un peu différemment.'
     morceau: clu-croiser
 morceaux:
 - id: clu-kmeans

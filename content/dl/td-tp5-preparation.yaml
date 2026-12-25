@@ -17,8 +17,8 @@ revoir:
   lien: '#/cours/dl/dl-05/dl05-s10'
 execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
   pas ici : trace-les dans ton notebook.'
-jeux: ObesityDataSet.csv n’est pas dans tes dossiers. Le site utilise 300 personnes créées, avec 6 variables au lieu de 16 et une cible à 2 classes (`Obese`),
-  dégradées comme dans l’énoncé. Les scores diffèrent donc du TP.
+jeux: Le vrai ObesityDataSet.csv est dans ton Drive, et ses résultats sont donnés dans les réponses. Pour les ateliers, le site utilise 300 personnes créées,
+  avec 6 variables au lieu de 16 et une cible à 2 classes (`Obese`), dégradées comme dans l’énoncé.
 parties:
 - titre: 'Étape 2 : diagnostiquer'
   questions:
@@ -35,15 +35,16 @@ parties:
       fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
       question: Q1
     reponse: 'Valeurs manquantes (Age, FCVC, CH2O, NCP, FAF, CAEC, CALC). Valeurs impossibles : 5 âges, dont −4 et 560, 4 FCVC à 9, 5 FAF à −1. Fautes de
-      frappe dans Gender, CAEC et MTRANS. 20 lignes ajoutées en double.'
+      frappe dans Gender, CAEC et MTRANS. 20 lignes ajoutées en double, mais 33 doublons détectés : le fichier d’origine en contenait déjà.'
     morceau: prep-diagnostic
   - num: Q2
     enonce: Age manque-t-il au hasard ? Compare selon MTRANS.
     source:
       fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
       question: Q2
-    reponse: 'Non : dans l’énoncé, Age manque plus souvent pour **Automobile**. L’absence dépend d’une autre variable **observée** : c’est du **MAR**. MCAR
-      : absence sans lien avec rien. MNAR : elle dépend de la valeur manquante elle-même.'
+    reponse: 'Non : dans l’énoncé, Age manque dans **19 %** des cas pour Automobile, contre 4 % pour Public_Transportation (fichier dégradé de l’énoncé).
+      L’absence dépend d’une autre variable **observée** : c’est du **MAR**. MCAR : absence sans lien avec rien. MNAR : elle dépend de la valeur manquante
+      elle-même.'
     morceau: prep-diagnostic
   - num: Q3
     enonce: Pourquoi des décimales dans des réponses à un questionnaire ?
@@ -58,7 +59,7 @@ parties:
     source:
       fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
       question: Q4
-    reponse: 'Elles se suivent presque sans se recouvrir : la classe est **définie** par l’IMC.'
+    reponse: 'Elles se suivent avec peu de recouvrement (Obesity_Type_I : 29,9 à 35,2 ; Obesity_Type_II : 34,0 à 39,8) : la classe est **définie** par l’IMC.'
   - num: Q5
     enonce: Que se passe-t-il si on donne Height et Weight au modèle ?
     source:
@@ -119,35 +120,38 @@ parties:
     source:
       fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
       question: Q10
-    reponse: À supprimer les ordres inventés. L’effet attendu est plus visible sur la **régression logistique**, qui donne un seul coefficient à une colonne
-      codée 0, 1, 2…
-    note: Les scores dépendent du vrai fichier, absent ici. Vérifie-les dans ton notebook avant de les citer.
+    reponse: 'À supprimer les ordres inventés. Ici l’effet est petit : la régression logistique passe de 0,817 à **0,827** sur le test, le k-NN de 0,843
+      à 0,848.'
+    note: Calculé avec le vrai fichier, la fonction degrader et les graines de l’énoncé. Un petit écart est possible selon la version de scikit-learn.
   - num: Q11
     enonce: 'S1 contre S2 : quel modèle profite le plus de la mise à l’échelle ?'
     source:
       fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
       question: Q11
-    reponse: Le **k-NN**. Sa distance est dominée par Weight et Age tant que les variables n’ont pas la même échelle.
+    reponse: 'On attend le k-NN, mais ici c’est la **régression logistique** : 0,827 → **0,887**. Le k-NN **baisse** : 0,848 → 0,811. Explication : sans
+      mise à l’échelle, sa distance est dominée par Weight, et c’est justement la variable qui définit presque la classe. Une règle générale se vérifie
+      toujours sur les données.'
   - num: Q12
     enonce: Les scalers et les imputations donnent-ils des résultats très différents ?
     source:
       fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
       question: Q12
-    reponse: En général, non. On compare l’écart entre deux scénarios à la variation d’un pli à l’autre. S’il est plus petit, on garde la méthode la plus
-      **simple**.
+    reponse: 'Imputations : très peu d’écart (0,887, 0,881 et 0,881 pour la régression). Scalers : oui, StandardScaler 0,887, RobustScaler 0,829, MinMaxScaler
+      **0,705**. On garde donc la médiane, la plus simple, et StandardScaler.'
   - num: Q13
     enonce: 'S2 contre S7 : que révèle la chute de performance ?'
     source:
       fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
       question: Q13
-    reponse: Le bon score de S2 venait surtout de Height et Weight. La performance à présenter est celle de **S7**, sans fuite de la cible.
+    reponse: 'Le bon score de S2 venait surtout de Height et Weight. Régression : 0,887 → **0,548**. k-NN : 0,811 → **0,689**. La performance à présenter
+      est celle de **S7**, sans fuite de la cible.'
   - num: Q14
     enonce: Où sont les erreurs dans la matrice de confusion ? Que mesure la colonne écart ?
     source:
       fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
       question: Q14
     reponse: 'Près de la **diagonale** : le modèle confond des classes voisines. `écart` est la distance moyenne, en nombre de classes, entre la prédiction
-      et la vérité.'
+      et la vérité : 0,12 classe pour S2 en régression, 0,90 pour S7.'
   - num: Q15
     enonce: Rédige tes recommandations dans l’ordre.
     source:

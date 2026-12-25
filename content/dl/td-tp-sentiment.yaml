@@ -19,8 +19,8 @@ revoir:
   lien: '#/cours/dl/dl-10/dl10-s09'
 execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
   pas ici : trace-les dans ton notebook.'
-jeux: 'Les fichiers fintech_reviews.csv ne sont pas dans tes dossiers. Le site utilise 90 avis créés, en français, 30 par classe. Ils sont plus simples
-  que de vrais avis : les scores y sont trop beaux. Les chiffres des réponses viennent de ton notebook déjà exécuté.'
+jeux: 'Les vrais fichiers fintech_reviews.csv et fintech_reviews_plus.csv sont dans ton Drive. Pour les ateliers, le site utilise 90 avis créés, en français,
+  30 par classe. Ils sont plus simples que de vrais avis : les scores y sont trop beaux. Les chiffres des réponses viennent de ton notebook déjà exécuté.'
 parties:
 - titre: 'Parties 1 et 2 : explorer et prétraiter'
   questions:
