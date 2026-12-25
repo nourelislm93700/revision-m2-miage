@@ -1,0 +1,596 @@
+id: tp5-preparation
+titre: TP5 Préparation des données
+langage: python
+source:
+  fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+  question: Étapes 2 à 7, Q1 à Q15
+etiquette: Correction générée
+but: 'Partir d’un tableau sale et arriver à un pipeline propre : diagnostiquer, nettoyer, imputer, encoder et mettre à l’échelle, sans fuite.'
+revoir:
+- texte: Explorer avec pandas
+  lien: '#/cours/dl/dl-05/dl05-s02'
+- texte: Données manquantes
+  lien: '#/cours/dl/dl-05/dl05-s04'
+- texte: Encoder les données qualitatives
+  lien: '#/cours/dl/dl-05/dl05-s07'
+- texte: Data leakage et Pipeline
+  lien: '#/cours/dl/dl-05/dl05-s10'
+execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
+  pas ici : trace-les dans ton notebook.'
+jeux: ObesityDataSet.csv n’est pas dans tes dossiers. Le site utilise 300 personnes créées, avec 6 variables au lieu de 16 et une cible à 2 classes (`Obese`),
+  dégradées comme dans l’énoncé. Les scores diffèrent donc du TP.
+parties:
+- titre: 'Étape 2 : diagnostiquer'
+  questions:
+  - num: '2.3'
+    enonce: 'Classe les 16 variables : binaire, ordinale, nominale ou numérique.'
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: '2.3'
+    reponse: '**Binaires** : Gender, family_history_with_overweight, FAVC, SMOKE, SCC. **Ordinales** : CAEC, CALC. **Nominale** : MTRANS. **Numériques**
+      : Age, Height, Weight, FCVC, NCP, CH2O, FAF, TUE.'
+  - num: Q1
+    enonce: Quels défauts trouve-t-on dans le jeu dégradé ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q1
+    reponse: 'Valeurs manquantes (Age, FCVC, CH2O, NCP, FAF, CAEC, CALC). Valeurs impossibles : 5 âges, dont −4 et 560, 4 FCVC à 9, 5 FAF à −1. Fautes de
+      frappe dans Gender, CAEC et MTRANS. 20 lignes ajoutées en double.'
+    morceau: prep-diagnostic
+  - num: Q2
+    enonce: Age manque-t-il au hasard ? Compare selon MTRANS.
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q2
+    reponse: 'Non : dans l’énoncé, Age manque plus souvent pour **Automobile**. L’absence dépend d’une autre variable **observée** : c’est du **MAR**. MCAR
+      : absence sans lien avec rien. MNAR : elle dépend de la valeur manquante elle-même.'
+    morceau: prep-diagnostic
+  - num: Q3
+    enonce: Pourquoi des décimales dans des réponses à un questionnaire ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q3
+    reponse: Une partie du jeu a été **générée** avec SMOTE, qui interpole entre deux personnes. On obtient par exemple FCVC = 2,37.
+- titre: 'Étapes 3 à 5 : cible, nettoyage, découpage'
+  questions:
+  - num: Q4
+    enonce: Que remarque-t-on sur les plages d’IMC des classes ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q4
+    reponse: 'Elles se suivent presque sans se recouvrir : la classe est **définie** par l’IMC.'
+  - num: Q5
+    enonce: Que se passe-t-il si on donne Height et Weight au modèle ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q5
+    reponse: 'Il peut retrouver l’IMC, donc la réponse. Le score est très haut, mais le modèle ne prédit rien à partir des habitudes de vie. C’est une **fuite
+      de la cible** : on retire Height et Weight pour une évaluation honnête.'
+  - num: '4.1'
+    enonce: Harmonise les modalités de Gender, CAEC et MTRANS.
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: '4.1'
+    reponse: '`str.strip()`, `str.lower()`, `str.replace(" ", "_")`, puis `map` vers le nom officiel. Les valeurs manquantes restent NaN.'
+    morceau: prep-nettoyer
+  - num: '4.2'
+    enonce: Que faire des valeurs impossibles ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: '4.2'
+    reponse: Les remplacer par **NaN** avec `between`, puis les imputer comme les autres. On ne supprime pas toute la ligne pour une seule erreur.
+    morceau: prep-nettoyer
+  - num: Q6
+    enonce: Pourquoi supprimer les doublons avant le découpage, mais imputer après ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q6
+    reponse: 'Un doublon pourrait se trouver dans le train **et** dans le test : le modèle aurait déjà vu la réponse. L’imputation, elle, **apprend** une
+      statistique (médiane) : elle doit venir du train seulement.'
+    morceau: prep-nettoyer
+- titre: 'Étape 6 : construire le prétraitement'
+  questions:
+  - num: Q7
+    enonce: D’où vient la différence entre 16 colonnes en entrée et le nombre en sortie ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q7
+    reponse: 'Du **one-hot** de MTRANS : une colonne par moyen de transport. Avec 5 modalités, on obtient 8 + 5 + 2 + 5 = **20** colonnes.'
+    morceau: prep-pipeline
+  - num: Q8
+    enonce: Pourquoi ne pas coder MTRANS par 0, 1, 2, 3, 4 ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q8
+    reponse: 'Ces nombres inventent un ordre et des distances : Walking serait « entre » deux autres transports. CAEC, lui, a un vrai ordre : no < Sometimes
+      < Frequently < Always.'
+    morceau: prep-encoder
+  - num: Q9
+    enonce: Les statistiques du StandardScaler viennent-elles du train ou du test ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q9
+    reponse: 'Du **train** : fit_transform sur le train, transform sur le test. Sinon, le test influence la préparation.'
+    morceau: prep-pipeline
+- titre: 'Étape 7 : quelles décisions comptent ?'
+  questions:
+  - num: Q10
+    enonce: 'S0 contre S1 : à quoi sert un bon encodage ?'
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q10
+    reponse: À supprimer les ordres inventés. L’effet attendu est plus visible sur la **régression logistique**, qui donne un seul coefficient à une colonne
+      codée 0, 1, 2…
+    note: Les scores dépendent du vrai fichier, absent ici. Vérifie-les dans ton notebook avant de les citer.
+  - num: Q11
+    enonce: 'S1 contre S2 : quel modèle profite le plus de la mise à l’échelle ?'
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q11
+    reponse: Le **k-NN**. Sa distance est dominée par Weight et Age tant que les variables n’ont pas la même échelle.
+  - num: Q12
+    enonce: Les scalers et les imputations donnent-ils des résultats très différents ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q12
+    reponse: En général, non. On compare l’écart entre deux scénarios à la variation d’un pli à l’autre. S’il est plus petit, on garde la méthode la plus
+      **simple**.
+  - num: Q13
+    enonce: 'S2 contre S7 : que révèle la chute de performance ?'
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q13
+    reponse: Le bon score de S2 venait surtout de Height et Weight. La performance à présenter est celle de **S7**, sans fuite de la cible.
+  - num: Q14
+    enonce: Où sont les erreurs dans la matrice de confusion ? Que mesure la colonne écart ?
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q14
+    reponse: 'Près de la **diagonale** : le modèle confond des classes voisines. `écart` est la distance moyenne, en nombre de classes, entre la prédiction
+      et la vérité.'
+  - num: Q15
+    enonce: Rédige tes recommandations dans l’ordre.
+    source:
+      fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+      question: Q15
+    reponse: '1. Harmoniser les textes. 2. Mettre les valeurs impossibles à NaN. 3. Retirer les doublons. 4. Retirer les variables qui donnent la réponse.
+      5. Découper, avec stratification. 6. Imputer : médiane ou modalité la plus fréquente. 7. Encoder selon le type. 8. Mettre à l’échelle. Les étapes
+      6 à 8 vont dans un pipeline appris sur le train.'
+morceaux:
+- id: prep-diagnostic
+  titre: Compter les défauts
+  langage: python
+  source:
+    fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+    question: Étape 2, Q1 et Q2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `diagnostic(df)`. Renvoie un dictionnaire : `manquants` (nombre par colonne, seulement les colonnes concernées, en dictionnaire) et
+      `doublons` (nombre de lignes en double).'
+    jeu: ml
+    depart: "def diagnostic(df):\n    "
+    solution: |
+      def diagnostic(df):
+          manquants = df.isna().sum()
+          manquants = manquants[manquants > 0]
+          return {"manquants": manquants.to_dict(), "doublons": df.duplicated().sum()}
+    verif:
+      tests:
+      - nom: Le jeu dégradé
+        appel: diagnostic(charger("patients"))
+        attendu: '{"manquants": {"Age": 22, "Weight": 15, "CAEC": 12}, "doublons": 10}'
+      - nom: Un tableau propre
+        appel: 'diagnostic(pd.DataFrame({"a": [1, 2]}))'
+        attendu: '{"manquants": {}, "doublons": 0}'
+    indices:
+    - Deux comptages pandas.
+    - isna().sum() compte par colonne.
+    - duplicated().sum() compte les lignes déjà vues.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Elle marche sur n’importe quel tableau.
+    sans: Rien à appeler.
+    apres: 310 lignes.
+  - l: 2
+    fait: Compte les trous par colonne.
+    pourquoi: isna donne True ou False, sum compte les True.
+    sans: On ne sait pas quoi imputer.
+    apres: Une valeur par colonne.
+  - l: 3
+    fait: Garde les colonnes concernées.
+    pourquoi: Le bilan est plus court.
+    sans: Beaucoup de zéros.
+    apres: Age, Weight, CAEC.
+  - l: 4
+    fait: Renvoie les deux bilans.
+    pourquoi: duplicated marque la deuxième apparition.
+    sans: None.
+    apres: 10 doublons.
+  predire:
+    question: Le tableau a 3 lignes identiques. Que vaut duplicated().sum() ?
+    choix:
+    - texte: '2'
+      juste: true
+      pourquoi: La première n’est pas comptée comme doublon.
+    - texte: '3'
+      juste: false
+      pourquoi: Par défaut, la première apparition est gardée.
+    - texte: '1'
+      juste: false
+      pourquoi: La deuxième et la troisième sont des doublons.
+  trous:
+  - - isna
+    - duplicated
+  - - isna().sum()
+    - duplicated().sum()
+  - - df.isna().sum()
+    - manquants[manquants > 0]
+    - df.duplicated().sum()
+  refaire:
+    consigne: 'Écris `taux_absence(df, colonne, groupe)` : la proportion de valeurs manquantes de `colonne` pour chaque valeur de `groupe`, en dictionnaire.
+      C’est le test de la Q2.'
+    jeu: ml
+    depart: "def taux_absence(df, colonne, groupe):\n    "
+    solution: |
+      def taux_absence(df, colonne, groupe):
+          return df[colonne].isna().groupby(df[groupe]).mean().to_dict()
+    verif:
+      tests:
+      - nom: Age selon MTRANS
+        appel: taux_absence(charger("patients_propres"), "Age", "MTRANS")
+        attendu: solution
+  pieges:
+  - si: dropna
+    alors: On compte les trous, on ne supprime rien à cette étape.
+- id: prep-nettoyer
+  titre: Nettoyer avec des règles fixes
+  langage: python
+  source:
+    fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+    question: Étape 4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `nettoyer(df)`. Dans l’ordre : `Gender` sans espaces, avec une majuscule ; `MTRANS` ramené aux noms de `OFFICIEL` ; `Age` hors de 10
+      à 100 remplacé par NaN ; doublons retirés et index refait.'
+    jeu: ml
+    depart: "OFFICIEL = {\"automobile\": \"Automobile\", \"public_transportation\": \"Public_Transportation\", \"walking\": \"Walking\"}\n\ndef nettoyer(df):\n\
+      \    df = df.copy()\n    "
+    solution: |
+      OFFICIEL = {"automobile": "Automobile", "public_transportation": "Public_Transportation", "walking": "Walking"}
+
+      def nettoyer(df):
+          df = df.copy()
+          df["Gender"] = df["Gender"].str.strip().str.capitalize()
+          df["MTRANS"] = df["MTRANS"].str.strip().str.lower().str.replace(" ", "_").map(OFFICIEL)
+          df["Age"] = df["Age"].where(df["Age"].between(10, 100))
+          return df.drop_duplicates().reset_index(drop=True)
+    verif:
+      tests:
+      - nom: 300 lignes, sans doublon
+        appel: '(lambda d: [len(d), int(d.duplicated().sum())])(nettoyer(charger("patients")))'
+        attendu: '[300, 0]'
+      - nom: Modalités officielles
+        appel: '(lambda d: [sorted(d["Gender"].unique()), sorted(d["MTRANS"].unique())])(nettoyer(charger("patients")))'
+        attendu: '[["Female", "Male"], ["Automobile", "Public_Transportation", "Walking"]]'
+      - nom: 'Ages : trous et maximum'
+        appel: '(lambda d: [int(d["Age"].isna().sum()), float(d["Age"].max()) <= 100])(nettoyer(charger("patients")))'
+        attendu: '[26, True]'
+    indices:
+    - Une ligne par défaut à corriger.
+    - Les méthodes de texte passent par .str.
+    - where garde la valeur si la condition est vraie, sinon met NaN.
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Donne les noms officiels.
+    pourquoi: map traduit chaque forme normalisée.
+    sans: Modalités inconnues.
+    apres: 3 transports.
+  - l:
+    - 3
+    - 4
+    fait: Déclare et copie.
+    pourquoi: On ne modifie pas le tableau d’origine.
+    sans: Effet de bord sur les données de départ.
+    apres: Copie de travail.
+  - l: 5
+    fait: Corrige Gender.
+    pourquoi: '" female" et "Female" sont la même valeur.'
+    sans: 4 modalités au lieu de 2.
+    apres: Female, Male
+  - l: 6
+    fait: Corrige MTRANS.
+    pourquoi: Espaces, casse et tirets bas varient.
+    sans: 6 modalités au lieu de 3.
+    apres: Noms officiels.
+  - l: 7
+    fait: Vide les âges impossibles.
+    pourquoi: 560 ans est une erreur de saisie.
+    sans: La moyenne est faussée.
+    apres: 4 NaN de plus.
+  - l: 8
+    fait: Retire les doublons, refait l’index.
+    pourquoi: Après correction, des lignes deviennent identiques.
+    sans: Le même patient dans train et test.
+    apres: 300 lignes.
+  predire:
+    question: Age contient [25, 560, NaN]. Que donne where(between(10, 100)) ?
+    choix:
+    - texte: '[25, NaN, NaN]'
+      juste: true
+      pourquoi: 560 est hors plage, NaN reste NaN.
+    - texte: '[25, 100, NaN]'
+      juste: false
+      pourquoi: Ce serait clip, qui invente un âge de 100 ans.
+    - texte: '[25]'
+      juste: false
+      pourquoi: where ne supprime pas de lignes.
+  trous:
+  - - strip
+    - map
+    - between
+    - drop_duplicates
+  - - .str.strip().str.capitalize()
+    - between(10, 100)
+    - reset_index(drop=True)
+  - - .str.strip().str.lower().str.replace(" ", "_").map(OFFICIEL)
+    - df["Age"].where(df["Age"].between(10, 100))
+    - drop_duplicates().reset_index(drop=True)
+  refaire:
+    consigne: Écris `hors_plage(df, plages)`. `plages` associe une colonne à `(bas, haut)`. Renvoie le nombre de valeurs **non manquantes** hors plage,
+      par colonne.
+    jeu: ml
+    depart: "def hors_plage(df, plages):\n    "
+    solution: |
+      def hors_plage(df, plages):
+          return {c: (df[c].notna() & ~df[c].between(bas, haut)).sum() for c, (bas, haut) in plages.items()}
+    verif:
+      tests:
+      - nom: Ages et tailles
+        appel: 'hors_plage(charger("patients"), {"Age": (10, 100), "Height": (1, 2.5)})'
+        attendu: '{"Age": 4, "Height": 0}'
+  pieges:
+  - si: \.dropna\(
+    alors: 'Garde les lignes : les trous seront imputés après le découpage.'
+  - si: clip\(
+    alors: clip invente une valeur. Remplace par NaN avec where.
+- id: prep-encoder
+  titre: Encoder selon le type
+  langage: python
+  source:
+    fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+    question: Étape 6, Q8
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `encoder(df)`. Encode `CAEC` en 0 à 3 dans l’ordre no, Sometimes, Frequently, Always, avec `OrdinalEncoder`. Encode `MTRANS` en one-hot
+      avec `pd.get_dummies`. Renvoie un DataFrame : la colonne `CAEC` encodée, puis les colonnes `MTRANS_…`, le tout en nombres.'
+    jeu: ml
+    depart: "def encoder(df):\n    "
+    solution: |
+      from sklearn.preprocessing import OrdinalEncoder
+
+      def encoder(df):
+          ordre = [["no", "Sometimes", "Frequently", "Always"]]
+          res = pd.get_dummies(df[["MTRANS"]], dtype=float)
+          res.insert(0, "CAEC", OrdinalEncoder(categories=ordre).fit_transform(df[["CAEC"]]).ravel())
+          return res
+    verif:
+      tests:
+      - nom: Trois personnes
+        appel: 'encoder(pd.DataFrame({"CAEC": ["Always", "no", "Sometimes"], "MTRANS": ["Walking", "Automobile", "Walking"]}))'
+        attendu: '{"CAEC": [3, 0, 1], "MTRANS_Automobile": [0, 1, 0], "MTRANS_Walking": [1, 0, 1]}'
+    indices:
+    - 'Un ordre réel : ordinal. Pas d’ordre : one-hot.'
+    - Donne l’ordre dans categories, sinon il est alphabétique.
+    - get_dummies(df[["MTRANS"]]) nomme les colonnes MTRANS_…
+  lignes:
+  - l: 1
+    fait: Importe l’encodeur ordinal.
+    pourquoi: Il garde un ordre choisi.
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Deux types, deux traitements.
+    sans: Rien à appeler.
+    apres: CAEC et MTRANS.
+  - l: 4
+    fait: Écrit l’ordre.
+    pourquoi: Une liste par colonne.
+    sans: 'Ordre alphabétique : Always = 0.'
+    apres: no = 0 … Always = 3
+  - l: 5
+    fait: Crée une colonne par transport.
+    pourquoi: Aucun ordre inventé.
+    sans: Des distances fausses.
+    apres: 0 et 1.
+  - l: 6
+    fait: Ajoute CAEC encodé.
+    pourquoi: fit_transform attend une table et renvoie une table.
+    sans: ValueError avec une Series.
+    apres: 3, 0, 1
+  - l: 7
+    fait: Renvoie le tableau.
+    pourquoi: Tout est numérique.
+    sans: None.
+    apres: Prêt pour un modèle.
+  predire:
+    question: Sans le paramètre categories, quel code reçoit « Always » ?
+    choix:
+    - texte: '0'
+      juste: true
+      pourquoi: 'L’ordre est alphabétique : Always, Frequently, Sometimes, no.'
+    - texte: '3'
+      juste: false
+      pourquoi: C’est l’ordre voulu, mais il faut l’écrire.
+    - texte: Une erreur
+      juste: false
+      pourquoi: L’encodage se fait sans message, et il est faux.
+  trous:
+  - - OrdinalEncoder
+    - get_dummies
+  - - categories=ordre
+    - df[["CAEC"]]
+  - - '["no", "Sometimes", "Frequently", "Always"]'
+    - pd.get_dummies(df[["MTRANS"]], dtype=float)
+    - OrdinalEncoder(categories=ordre).fit_transform(df[["CAEC"]])
+  refaire:
+    consigne: 'Écris `onehot(train, test)` avec `OneHotEncoder` : apprends sur la colonne `ville` du train, transforme le test, sans erreur si une ville
+      est inconnue. Renvoie le tableau du test.'
+    jeu: ml
+    depart: "def onehot(train, test):\n    "
+    solution: |
+      from sklearn.preprocessing import OneHotEncoder
+
+      def onehot(train, test):
+          enc = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+          enc.fit(train[["ville"]])
+          return enc.transform(test[["ville"]])
+    verif:
+      tests:
+      - nom: Lille est inconnue
+        appel: 'onehot(pd.DataFrame({"ville": ["Paris", "Lyon"]}), pd.DataFrame({"ville": ["Lyon", "Lille"]}))'
+        attendu: '[[1, 0], [0, 0]]'
+  pieges:
+  - si: LabelEncoder
+    alors: LabelEncoder est prévu pour la cible et suit l’ordre alphabétique.
+- id: prep-pipeline
+  titre: Assembler le ColumnTransformer
+  langage: python
+  source:
+    fichier: TP_Preparation_Donnees_Obesite_EXERCICE.ipynb
+    question: Étape 6
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `construire_prepro(num, nominale)` : un `ColumnTransformer`. Colonnes `num` : médiane puis `StandardScaler`. Colonnes `nominale` :
+      modalité la plus fréquente puis one-hot, sans erreur si une modalité est inconnue.'
+    jeu: ml
+    depart: "def construire_prepro(num, nominale):\n    "
+    solution: |
+      from sklearn.compose import ColumnTransformer
+      from sklearn.impute import SimpleImputer
+      from sklearn.pipeline import Pipeline
+      from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+      def construire_prepro(num, nominale):
+          pipe_num = Pipeline([("imputer", SimpleImputer(strategy="median")), ("scaler", StandardScaler())])
+          pipe_nom = Pipeline([("imputer", SimpleImputer(strategy="most_frequent")),
+                               ("onehot", OneHotEncoder(handle_unknown="ignore"))])
+          return ColumnTransformer([("num", pipe_num, num), ("nom", pipe_nom, nominale)])
+    verif:
+      tests:
+      - nom: 'Forme : 2 numériques + 2 + 3 modalités'
+        appel: construire_prepro(["Age", "Weight"], ["Gender", "MTRANS"]).fit_transform(charger("patients_propres")).shape
+        attendu: (300, 7)
+      - nom: Plus aucun trou
+        appel: bool(np.isnan(construire_prepro(["Age", "Weight"], ["Gender", "CAEC"]).fit_transform(charger("patients_propres"))).any())
+        attendu: 'False'
+      - nom: Trou et modalité inconnue dans le test
+        appel: 'construire_prepro(["Age"], ["MTRANS"]).fit(charger("patients_propres")[:200]).transform(pd.DataFrame({"Age": [np.nan], "MTRANS": ["Velo"]})).round(3)'
+        attendu: solution
+    indices:
+    - Un pipeline par type de colonnes, puis un ColumnTransformer.
+    - Chaque étape est un couple (nom, objet).
+    - ColumnTransformer([("num", pipe_num, num), ("nom", pipe_nom, nominale)])
+  lignes:
+  - l:
+    - 1
+    - 4
+    fait: Importe les briques.
+    pourquoi: Chacune vient d’un module différent.
+    sans: NameError.
+    apres: Cinq classes.
+  - l:
+    - 5
+    - 6
+    fait: Déclare la fonction.
+    pourquoi: Les listes de colonnes sont des paramètres.
+    sans: Rien à appeler.
+    apres: '["Age", "Weight"]'
+  - l: 7
+    fait: Prépare les numériques.
+    pourquoi: On impute avant de standardiser.
+    sans: NaN refusés par la plupart des modèles.
+    apres: Médiane, puis échelle.
+  - l:
+    - 8
+    - 9
+    fait: Prépare les nominales.
+    pourquoi: Une modalité inconnue donne des zéros partout.
+    sans: Erreur sur une nouvelle modalité.
+    apres: Une colonne par modalité.
+  - l: 10
+    fait: Applique chaque pipeline à ses colonnes.
+    pourquoi: Tout s’apprend avec un seul fit sur le train.
+    sans: Fuites et code répété.
+    apres: Un objet à mettre avant le modèle.
+  predire:
+    question: À quel moment la médiane de Age est-elle calculée ?
+    choix:
+    - texte: Pendant fit, sur le train
+      juste: true
+      pourquoi: transform réutilise cette valeur.
+    - texte: Pendant transform, sur le test
+      juste: false
+      pourquoi: Ce serait une fuite.
+    - texte: À la création du pipeline
+      juste: false
+      pourquoi: Rien n’est appris avant fit.
+  trous:
+  - - Pipeline
+    - SimpleImputer
+    - ColumnTransformer
+  - - strategy="median"
+    - strategy="most_frequent"
+    - handle_unknown="ignore"
+  - - SimpleImputer(strategy="median")
+    - OneHotEncoder(handle_unknown="ignore")
+    - ColumnTransformer([("num", pipe_num, num), ("nom", pipe_nom, nominale)])
+  refaire:
+    consigne: 'Écris `score_honnete(df)`. Prédis `Obese` à partir de `Age` et `CAEC` : médiane + standardisation, modalité fréquente + one-hot, puis régression
+      logistique (`max_iter=1000`). Renvoie l’accuracy moyenne avec `cv=5`.'
+    jeu: ml
+    depart: "def score_honnete(df):\n    "
+    solution: |
+      from sklearn.compose import ColumnTransformer
+      from sklearn.impute import SimpleImputer
+      from sklearn.linear_model import LogisticRegression
+      from sklearn.model_selection import cross_val_score
+      from sklearn.pipeline import make_pipeline
+      from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+      def score_honnete(df):
+          prepro = ColumnTransformer([
+              ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), ["Age"]),
+              ("nom", make_pipeline(SimpleImputer(strategy="most_frequent"), OneHotEncoder(handle_unknown="ignore")), ["CAEC"]),
+          ])
+          modele = make_pipeline(prepro, LogisticRegression(max_iter=1000))
+          return cross_val_score(modele, df[["Age", "CAEC"]], df["Obese"], cv=5).mean()
+    verif:
+      tests:
+      - nom: 300 personnes
+        appel: score_honnete(charger("patients_propres"))
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*handle_unknown)
+    alors: 'Ajoute handle_unknown="ignore" : sinon, une nouvelle modalité arrête le modèle.'
+squelettes:
+- titre: Prétraitement complet, sans fuite
+  code: |
+    from sklearn.compose import ColumnTransformer
+    from sklearn.impute import SimpleImputer
+    from sklearn.pipeline import Pipeline, make_pipeline
+    from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
+
+    prepro = ColumnTransformer([
+        ("num", make_pipeline(SimpleImputer(strategy="median"), StandardScaler()), num),
+        ("ord", make_pipeline(SimpleImputer(strategy="most_frequent"), OrdinalEncoder(categories=[ordre] * len(ordinale))), ordinale),
+        ("nom", make_pipeline(SimpleImputer(strategy="most_frequent"), OneHotEncoder(handle_unknown="ignore")), nominale),
+    ])
+    pipe = Pipeline([("prepro", prepro), ("modele", modele)])
+    pipe.fit(X_train, y_train)
+    pipe.score(X_test, y_test)
