@@ -1,0 +1,362 @@
+id: llm02-quiz
+titre: 'Session 2 : le pipeline RAG'
+source:
+  fichier: session2.pdf
+etiquette: Entraînement créé
+questions:
+- id: llm02-q01
+  type: unique
+  titre: Ce que le RAG naïf trichait
+  enonce: Pourquoi le RAG de la session 1 marchait-il si facilement ?
+  choix:
+  - texte: Documents courts, corpus minuscule, questions faciles, rien mesuré
+    juste: true
+    pourquoi: 'Les quatre triches listées : la métrique était « ça a l''air juste ».'
+  - texte: Le modèle d'embedding était entraîné sur le corpus du lab
+    juste: false
+    pourquoi: 'Modèle générique, corpus inventé : aucune adaptation au corpus.'
+  - texte: La recherche exacte garantissait toujours le bon passage
+    juste: false
+    pourquoi: Exacte sur 20 vecteurs, elle ne garantit pas la pertinence.
+  - texte: Les questions contenaient les réponses mot pour mot
+    juste: false
+    pourquoi: Questions amicales, oui ; réponses copiées, non.
+  aRetenir: 'Corpus réels hostiles : longs documents, 10^5 à 10^8 passages, questions reformulées.'
+  source:
+    fichier: session2.pdf
+    page: 4
+- id: llm02-q02
+  type: unique
+  titre: Dilution calculée
+  enonce: Un document couvre 9 sujets orthogonaux de poids égal. Cosinus idéalisé avec une question sur
+    un seul sujet ?
+  code: 'import math
+
+    cos = 1 / math.sqrt(9)'
+  choix:
+  - texte: 0,11 environ, soit un neuvième du maximum
+    juste: false
+    pourquoi: '1/9 serait sans la racine : la longueur croît en racine de n.'
+  - texte: 0,33 environ, soit un tiers du maximum
+    juste: true
+    pourquoi: '1 / racine de 9 = 1/3 : c''est la dilution.'
+  - texte: 0,71 environ, comme pour deux sujets couverts
+    juste: false
+    pourquoi: 0,71 correspond à n = 2, pas à n = 9.
+  - texte: 0,90 environ, presque aucun effet de dilution
+    juste: false
+    pourquoi: Neuf sujets diluent fortement, pas légèrement.
+  aRetenir: cos = 1 / racine de n dans le modèle idéalisé du cours.
+  source:
+    fichier: session2.pdf
+    page: 11
+- id: llm02-q03
+  type: unique
+  titre: Budget de contexte
+  enonce: Chunks de 500 tokens, k = 5, 10 000 questions par jour. Volume de contexte par jour ?
+  code: 'tokens_par_question = 5 * 500
+
+    tokens_par_jour = tokens_par_question * 10_000'
+  choix:
+  - texte: 2 500 tokens par jour, un seul prompt complet
+    juste: false
+    pourquoi: 2 500 tokens, c'est par question, pas par jour.
+  - texte: 25 millions de tokens de contexte par jour
+    juste: true
+    pourquoi: 5 fois 500 = 2 500 par question, fois 10 000 questions.
+  - texte: 250 000 tokens par jour, dix fois moins que prévu
+    juste: false
+    pourquoi: Il manque un facteur 100 dans ce calcul.
+  - texte: 5 millions de tokens par jour, k fois les questions
+    juste: false
+    pourquoi: Tu as oublié la taille de chunk dans le produit.
+  aRetenir: Budget environ égal à taille de chunk fois k, renvoyé à chaque question.
+  source:
+    fichier: session2.pdf
+    page: 12
+- id: llm02-q04
+  type: unique
+  titre: Compter les chunks fixes
+  enonce: Texte de 1 000 caractères, chunk_fixed avec size = 500 et overlap = 100. Combien de chunks ?
+  code: "def chunk_fixed(text, size=500, overlap=100):\n    chunks, start = [], 0\n    while start < len(text):\n\
+    \        chunks.append(text[start:start + size])\n        start += size - overlap\n    return chunks\n\
+    \nprint(len(chunk_fixed('x' * 1000)))"
+  choix:
+  - texte: 2 chunks, car 1 000 divisé par 500 égale 2
+    juste: false
+    pourquoi: L'overlap fait avancer de 400, pas de 500.
+  - texte: 3 chunks, départs aux positions 0, 400, 800
+    juste: true
+    pourquoi: start vaut 0, 400, 800, puis 1 200 arrête la boucle.
+  - texte: 4 chunks, un par tranche de 250 caractères
+    juste: false
+    pourquoi: 'Aucune tranche de 250 ici : size vaut 500.'
+  - texte: 5 chunks, un par tranche de 200 caractères
+    juste: false
+    pourquoi: 200 serait size moins 300, pas l'avancée réelle.
+  aRetenir: 'Avancée de 400 à chaque pas : départs 0, 400, 800, donc 3 chunks.'
+  source:
+    fichier: session2.pdf
+    page: 13
+- id: llm02-q05
+  type: unique
+  titre: Stratégie de départ
+  enonce: Quelle configuration de chunking le cours recommande-t-il comme point de départ ?
+  choix:
+  - texte: Sémantique, seuil fin, dès la première version
+    juste: false
+    pourquoi: 'Élégant mais cher et seuils dépendants du corpus : rarement en premier.'
+  - texte: Récursif, 300 à 800 caractères, peu d'overlap, puis mesurer
+    juste: true
+    pourquoi: Le défaut pragmatique, à contester par le gold set.
+  - texte: Fixe, 2 000 caractères, overlap de moitié partout
+    juste: false
+    pourquoi: Gros chunks dilués et overlap qui duplique l'index.
+  - texte: Documents entiers, un embedding par document complet
+    juste: false
+    pourquoi: Dilution maximale et citation au document entier.
+  aRetenir: 'Jamais régler la taille à l''intuition : mesurer sur un gold set.'
+  source:
+    fichier: session2.pdf
+    page: 15
+- id: llm02-q06
+  type: unique
+  titre: En-tête contextuel
+  enonce: À quoi sert l'en-tête contextuel préfixé à chaque chunk ?
+  choix:
+  - texte: À compresser le chunk pour économiser le budget
+    juste: false
+    pourquoi: Il ajoute du texte, il ne compresse rien.
+  - texte: À désambiguïser pronoms, dates et noms de produits
+    juste: true
+    pourquoi: 'Il voyage dans l''embedding et le prompt : document, section, date.'
+  - texte: À remplacer les métadonnées structurées du chunk
+    juste: false
+    pourquoi: Les métadonnées restent portées à part pour filtrer et citer.
+  - texte: À traduire le chunk dans la langue de la question
+    juste: false
+    pourquoi: 'Aucune traduction : c''est un préfixe d''identification.'
+  aRetenir: L'astuce bon marché qui bat le chunking raffiné.
+  source:
+    fichier: session2.pdf
+    page: 16
+- id: llm02-q07
+  type: unique
+  titre: Métrique silencieuse
+  enonce: Tu utilises L2 avec un modèle entraîné pour le cosinus, sans normaliser. Que se passe-t-il ?
+  choix:
+  - texte: Une erreur explicite arrête le pipeline de recherche
+    juste: false
+    pourquoi: 'Aucune exception : c''est un bug silencieux.'
+  - texte: Rien ne casse, le classement est juste un peu pire
+    juste: true
+    pourquoi: Scores plausibles, classement dégradé, seul le gold set l'attrape.
+  - texte: Les scores deviennent tous négatifs et inutilisables
+    juste: false
+    pourquoi: Une distance reste positive et d'allure plausible.
+  - texte: Le classement devient exactement l'inverse du bon
+    juste: false
+    pourquoi: Dégradé subtilement, pas inversé proprement.
+  aRetenir: Normalise et produit scalaire pour les modèles sentence-transformers.
+  source:
+    fichier: session2.pdf
+    page: 23
+- id: llm02-q08
+  type: unique
+  titre: Coût de la recherche exacte
+  enonce: n = 10^6 vecteurs, d = 384. Ordre de grandeur des multiplications par question en exact ?
+  choix:
+  - texte: Environ 400 000, négligeable pour un processeur
+    juste: false
+    pourquoi: 'Il manque un facteur 1 000 : n fois d.'
+  - texte: Environ 400 millions, faisable mais lent
+    juste: true
+    pourquoi: 10^6 fois 384, environ 4 fois 10^8 multiplications.
+  - texte: Environ 40 milliards, totalement infaisable
+    juste: false
+    pourquoi: C'est le régime de n = 10^8, pas 10^6.
+  - texte: Environ 384, une par dimension du vecteur
+    juste: false
+    pourquoi: 384 serait pour un seul vecteur, pas un million.
+  aRetenir: Exact en O(n · d) ; ANN échange un peu de recall contre la vitesse.
+  source:
+    fichier: session2.pdf
+    page: 24
+- id: llm02-q09
+  type: unique
+  titre: Recall et MRR calculés
+  enonce: Premier document pertinent classé 4e. Que valent recall@3 et le rang réciproque ?
+  choix:
+  - texte: recall@3 = 1 et rang réciproque = 0,25
+    juste: false
+    pourquoi: 'Classé 4e, il est hors du top 3 : recall@3 vaut 0.'
+  - texte: recall@3 = 0 et rang réciproque = 0,25
+    juste: true
+    pourquoi: Hors top 3 donc recall@3 = 0 ; 1/4 = 0,25.
+  - texte: recall@3 = 0 et rang réciproque = 0,75
+    juste: false
+    pourquoi: Le rang réciproque est 1/rang, pas 1 moins 1/rang.
+  - texte: recall@3 = 1 et rang réciproque = 4,00
+    juste: false
+    pourquoi: Un rang réciproque ne dépasse jamais 1.
+  aRetenir: 'Recall@k : dans le top k ou non. MRR : moyenne des 1/rang.'
+  source:
+    fichier: session2.pdf
+    page: 26
+- id: llm02-q10
+  type: unique
+  titre: Lire recall_at_k
+  enonce: ranked = ['a', 'b', 'c'], relevant = {'c'}. Que renvoie recall_at_k(ranked, relevant, 2) ?
+  code: "def recall_at_k(ranked_doc_ids, relevant, k):\n    return int(any(d in relevant for d in ranked_doc_ids[:k]))\n\
+    \nprint(recall_at_k(['a', 'b', 'c'], {'c'}, 2))"
+  choix:
+  - texte: 1, car le document pertinent est bien récupéré
+    juste: false
+    pourquoi: 'Récupéré 3e, mais k vaut 2 : hors fenêtre.'
+  - texte: 0, car le pertinent est hors du top 2
+    juste: true
+    pourquoi: ranked[:2] vaut a, b ; aucun n'est pertinent.
+  - texte: 0,33, car un document sur trois est pertinent
+    juste: false
+    pourquoi: recall_at_k renvoie 0 ou 1, pas une proportion.
+  - texte: 2, car deux documents précèdent le pertinent
+    juste: false
+    pourquoi: La fonction renvoie un entier booléen, 0 ou 1.
+  aRetenir: 'Le top 2 est a, b : le pertinent c est 3e, donc 0.'
+  source:
+    fichier: session2.pdf
+    page: 32
+- id: llm02-q11
+  type: unique
+  titre: Bi-encoder contre cross-encoder
+  enonce: Pourquoi le cross-encoder est-il plus précis mais non précalculable ?
+  choix:
+  - texte: Il embedde séparément puis compare par produit scalaire
+    juste: false
+    pourquoi: C'est le bi-encoder, rapide et précalculable.
+  - texte: La paire entre comme un texte, interaction au niveau des mots
+    juste: true
+    pourquoi: Un score par paire, un passage avant par paire et par question.
+  - texte: Il utilise un index ANN plus agressif que le bi-encoder
+    juste: false
+    pourquoi: 'Aucun index : il re-classe les survivants du premier étage.'
+  - texte: Il génère la réponse puis la compare aux passages
+    juste: false
+    pourquoi: Il score des paires, il ne génère rien.
+  aRetenir: 'Deux étapes : filet large bon marché, puis modèle cher sur les survivants.'
+  source:
+    fichier: session2.pdf
+    page: 28-29
+- id: llm02-q12
+  type: unique
+  titre: Classer un échec
+  enonce: La réponse est dans le top-20 récupéré, mais pas dans le top-3 passé au LLM. Quel étage a échoué
+    ?
+  choix:
+  - texte: Le corpus, car aucun chunk ne contient la réponse
+    juste: false
+    pourquoi: La réponse est bien récupérée, dans le top-20.
+  - texte: Le chunking, car la réponse est coupée en morceaux
+    juste: false
+    pourquoi: Elle est entière dans un chunk du top-20.
+  - texte: Le classement, la réponse est enterrée avant le top-k
+    juste: true
+    pourquoi: 'Enterré : top-N oui, top-k non, c''est le travail du re-ranker.'
+  - texte: La génération, car le LLM ignore le contexte fourni
+    juste: false
+    pourquoi: Le LLM n'a jamais reçu ce passage dans son prompt.
+  aRetenir: 'Taxonomie par étage : corpus, chunking, embedding, classement, génération.'
+  source:
+    fichier: session2.pdf
+    page: 35
+cartes:
+- id: llm02-c01
+  recto: Les quatre triches du RAG naïf ?
+  verso: Documents courts, corpus minuscule, questions amicales, rien de mesuré.
+  source:
+    fichier: session2.pdf
+    page: 4
+- id: llm02-c02
+  recto: Pipeline hors ligne ?
+  verso: Sources, parsing et nettoyage, chunking, embedding, index avec métadonnées.
+  source:
+    fichier: session2.pdf
+    page: 5
+- id: llm02-c03
+  recto: Pipeline en ligne ?
+  verso: Embedder la question, récupérer top-N, re-classer vers k, prompt, génération avec sources.
+  source:
+    fichier: session2.pdf
+    page: 5
+- id: llm02-c04
+  recto: Chunk ?
+  verso: L'unité qui reçoit un embedding, une entrée d'index et une citation.
+  source:
+    fichier: session2.pdf
+    page: 10
+- id: llm02-c05
+  recto: Dilution d'embedding ?
+  verso: 'Un vecteur pour beaucoup de sujets moyenne tout : cosinus idéalisé en 1 / racine de n.'
+  source:
+    fichier: session2.pdf
+    page: 11
+- id: llm02-c06
+  recto: Budget de contexte ?
+  verso: 'Environ taille de chunk fois k, renvoyé à chaque question : argent, latence, attention.'
+  source:
+    fichier: session2.pdf
+    page: 12
+- id: llm02-c07
+  recto: Chunking récursif ?
+  verso: 'Séparateur le plus fort d''abord, récurser si trop gros : le défaut pragmatique.'
+  source:
+    fichier: session2.pdf
+    page: 15
+- id: llm02-c08
+  recto: En-tête contextuel ?
+  verso: 'Document, section, date préfixés au chunk : désambiguïse dans l''embedding et le prompt.'
+  source:
+    fichier: session2.pdf
+    page: 16
+- id: llm02-c09
+  recto: ANN ?
+  verso: 'Recherche approximative de plus proches voisins : un peu de recall contre beaucoup de vitesse.'
+  source:
+    fichier: session2.pdf
+    page: 24
+- id: llm02-c10
+  recto: IVF et HNSW ?
+  verso: IVF sonde les cellules proches ; HNSW marche avidement dans un graphe de voisins en couches.
+  source:
+    fichier: session2.pdf
+    page: 25
+- id: llm02-c11
+  recto: Gold set ?
+  verso: Questions associées aux documents qui devraient être récupérés, étiquetées à la main.
+  source:
+    fichier: session2.pdf
+    page: 26
+- id: llm02-c12
+  recto: Recall@k et MRR ?
+  verso: 'Recall@k : pertinent dans le top k. MRR : moyenne de 1/rang du premier pertinent.'
+  source:
+    fichier: session2.pdf
+    page: 26
+- id: llm02-c13
+  recto: Bi-encoder ?
+  verso: Question et chunk embeddés séparément, produit scalaire, précalculable, passe à l'échelle.
+  source:
+    fichier: session2.pdf
+    page: 28
+- id: llm02-c14
+  recto: Cross-encoder ?
+  verso: La paire en un texte, un score, précis mais un passage avant par paire et par question.
+  source:
+    fichier: session2.pdf
+    page: 28
+- id: llm02-c15
+  recto: MMR ?
+  verso: 'Pénalise les passages trop similaires aux déjà choisis : diversité du top-k.'
+  source:
+    fichier: session2.pdf
+    page: 29
