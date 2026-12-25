@@ -1,0 +1,22 @@
+# Supports et corrigés des professeurs : jamais dans une image.
+cours/
+*.pdf
+*.zip
+*.bundle
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Construction et dépendances de l'ordinateur
+.git
+node_modules
+dist
+coverage
+playwright-report
+test-results
+public/moteurs
+
+.DS_Store
+*.log
