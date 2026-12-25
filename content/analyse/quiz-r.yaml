@@ -1,0 +1,452 @@
+id: r-quiz
+titre: R, tidyverse et statistique descriptive
+source:
+  fichier: Intro.pdf, Intro_R_tidyverse.pdf, R_purrr.pdf, Rappels_StatDes_Uni_Bi.pdf
+questions:
+- id: r-q01
+  type: unique
+  titre: Décrire ou prouver
+  enonce: >-
+    Sur 50 femmes et 50 hommes, le salaire moyen vaut 1966,98 euros pour les femmes et
+    2440,25 pour les hommes. Quelle affirmation est vraie ?
+  choix:
+  - texte: La statistique descriptive suffit à prouver que l'écart n'est pas dû au hasard.
+    juste: false
+    pourquoi: >-
+      Décrire l'écart ne dit pas s'il est dû au hasard. Cette question relève de la
+      statistique inférentielle.
+  - texte: Il semble que les hommes gagnent en moyenne plus, et savoir si c'est dû au hasard demande une autre étape.
+    juste: true
+    pourquoi: >-
+      C'est exactement la lecture du cours : descriptive d'abord, inférentielle ensuite
+      pour le rôle du hasard.
+  - texte: Le tableau brut des 100 salaires suffit à conclure, les moyennes sont inutiles.
+    juste: false
+    pourquoi: >-
+      Le cours dit l'inverse : du tableau brut, on ne peut pas déduire grand-chose, il
+      faut faire parler les données.
+  aRetenir: >-
+    Décrire, puis tester. Un écart de moyennes observé n'est pas encore une preuve.
+  source:
+    fichier: Intro.pdf
+    page: 5-6
+- id: r-q02
+  type: unique
+  titre: Lire un filter enchaîné
+  enonce: Combien de lignes garde ce code, et que compte-t-il ?
+  code: |-
+    diamonds %>% filter(price > 18000, color == "D") %>% count()
+  choix:
+  - texte: 312 lignes, les diamants de plus de 18000 dollars.
+    juste: false
+    pourquoi: >-
+      312, c'est le résultat de filter(price > 18000) seul. La deuxième condition réduit
+      encore l'ensemble.
+  - texte: 18 lignes, les diamants de plus de 18000 dollars et de couleur D.
+    juste: true
+    pourquoi: >-
+      Les deux conditions séparées par une virgule valent un ET. Il reste 18 diamants,
+      et count() donne ce nombre.
+  - texte: 18 lignes, les diamants de couleur D ou de plus de 18000 dollars.
+    juste: false
+    pourquoi: >-
+      La virgule dans filter() vaut ET, pas OU. Un OU garderait beaucoup plus de lignes.
+  aRetenir: >-
+    Dans filter(), des conditions séparées par des virgules doivent toutes être vraies.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 11
+- id: r-q03
+  type: ordre
+  titre: Construire un enchaînement pas à pas
+  enonce: >-
+    Tu veux, pour chaque modalité de clarity, le nombre de diamants de couleur E ou F et
+    leur prix moyen, triés par prix moyen décroissant, avec une variable volume créée au
+    passage. Remets les étapes dans l'ordre du cours.
+  etapes:
+  - 'mutate(volume = x * y * z) : créer la variable volume'
+  - 'filter(color %in% c("E", "F")) : ne garder que les couleurs E et F'
+  - 'group_by(clarity) : définir les groupes'
+  - 'summarise(n = n(), prix_moyen = mean(price)) : compter et moyenner par groupe'
+  - 'arrange(desc(prix_moyen)) : trier par prix moyen décroissant'
+  aRetenir: >-
+    Tu construis le traitement étape par étape et tu relis le résultat à chaque ajout.
+    Le tri vient après le résumé, car il porte sur le prix moyen calculé.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 14
+- id: r-q04
+  type: unique
+  titre: map ou map_dbl
+  enonce: Que renvoie ce code, et quelle variante donne directement un vecteur de nombres ?
+  code: |-
+    x <- list(1, 4, 9)
+    map(x, sqrt)
+  choix:
+  - texte: Un vecteur numérique c(1, 2, 3), et map_dbl() donnerait une liste.
+    juste: false
+    pourquoi: >-
+      C'est l'inverse : map() renvoie une liste, map_dbl() simplifie en vecteur
+      numérique.
+  - texte: Une liste contenant 1, 2 et 3, et map_dbl(x, sqrt) donnerait le vecteur c(1, 2, 3).
+    juste: true
+    pourquoi: >-
+      map() applique la fonction à chaque élément et renvoie une liste. Les variantes
+      typées comme map_dbl() renvoient un vecteur du type annoncé.
+  - texte: Une erreur, car sqrt() ne s'applique pas à une liste.
+    juste: false
+    pourquoi: >-
+      C'est le rôle de map() : appliquer la fonction élément par élément, sans boucle.
+  aRetenir: >-
+    map() pour une liste, map_dbl(), map_int(), map_chr(), map_lgl() pour un vecteur
+    typé.
+  source:
+    fichier: R_purrr.pdf
+    page: 1
+- id: r-q05
+  type: unique
+  titre: Moyenne et variance empiriques
+  enonce: >-
+    Une variable prend les valeurs 2, 4 et 6 sur 3 individus. Avec les formules du cours,
+    quelle affirmation est vraie ?
+  choix:
+  - texte: La moyenne vaut 4 et la variance empirique vaut 4.
+    juste: false
+    pourquoi: >-
+      4 s'obtient en divisant par n - 1 = 2. La variance empirique du cours divise par n.
+  - texte: La moyenne vaut 4 et la variance empirique vaut environ 2,67.
+    juste: true
+    pourquoi: >-
+      Moyenne : (2 + 4 + 6) / 3 = 4. Variance : ((2-4)² + (4-4)² + (6-4)²) / 3 = 8/3,
+      environ 2,67.
+  - texte: La moyenne vaut 12 et la variance empirique vaut 8.
+    juste: false
+    pourquoi: >-
+      12 est la somme, pas la moyenne. 8 est la somme des carrés des écarts, avant
+      division par n.
+  aRetenir: >-
+    Moyenne empirique et variance empirique divisent par n, le nombre d'individus.
+  source:
+    fichier: Rappels_StatDes_Uni_Bi.pdf
+    page: 3
+- id: r-q06
+  type: unique
+  titre: Le piège des types à l'import
+  enonce: >-
+    Une variable qualitative codée 1, 2, 3, 4 arrive en numeric dans R, et une autre
+    variable, quantitative, arrive en factor. Quelle affirmation est vraie ?
+  choix:
+  - texte: Tu laisses les deux telles quelles, R sait ce que les chiffres veulent dire.
+    juste: false
+    pourquoi: >-
+      Des codes 1, 2, 3, 4 n'ont aucun sens numérique. Sans correction, R calculera des
+      moyennes de codes sans signification.
+  - texte: Tu transformes la qualitative en facteur avec as.factor(), et pour la quantitative en factor, tu cherches un problème d'import plutôt qu'un as.numeric().
+    juste: true
+    pourquoi: >-
+      as.factor() donne le bon type à la qualitative. as.numeric() sur un facteur ne
+      redonne en général pas les bonnes valeurs : une quantitative en facteur signale
+      souvent des valeurs manquantes mal codées, à gérer avec na.strings à l'import.
+  - texte: Tu appliques as.numeric() aux deux, tout redevient numérique et correct.
+    juste: false
+    pourquoi: >-
+      La qualitative resterait traitée comme une quantité, et la quantitative convertie
+      depuis un facteur donnerait de mauvaises valeurs.
+  aRetenir: >-
+    Le type décide des méthodes. Vérifie-le avec str() juste après l'import.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 7
+- id: r-q07
+  type: multiple
+  titre: Les couches de ggplot2
+  enonce: Quelles affirmations sur ggplot2 sont vraies ?
+  choix:
+  - texte: Un graphique se construit en couches, données plus esthétique plus géométrie.
+    juste: true
+    pourquoi: >-
+      C'est la grammaire des graphiques : Graphique = données + aes + geom.
+  - texte: aes() associe des variables à des éléments visuels comme la position ou la couleur.
+    juste: true
+    pourquoi: >-
+      aes() relie les variables aux éléments visuels, x, y, couleur, taille, forme.
+  - texte: On ajoute les couches avec le pipe %>%.
+    juste: false
+    pourquoi: >-
+      Les couches ggplot2 s'ajoutent avec +, comme dans ggplot(data, aes(...)) +
+      geom_XXX().
+  - texte: geom_...() choisit le type de représentation, points, barres, histogramme, boxplot.
+    juste: true
+    pourquoi: >-
+      La géométrie décide de la forme du graphique, les données et aes() disent quoi
+      montrer.
+  aRetenir: >-
+    Données, aes(), geom, ajoutés avec +. Le pipe sert à manipuler avant de graphiquer.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 15
+- id: r-q08
+  type: multiple
+  titre: Corrélation entre prix et poids
+  enonce: >-
+    Entre price et carat, le coefficient de corrélation vaut 0,92. Quelles affirmations
+    sont vraies ?
+  choix:
+  - texte: Le lien linéaire est positif et fort.
+    juste: true
+    pourquoi: >-
+      r est proche de 1 : quand le poids augmente, le prix augmente, avec un lien
+      linéaire fort.
+  - texte: La relation est parfaitement linéaire, le nuage de points est inutile.
+    juste: false
+    pourquoi: >-
+      Le nuage montre une relation pas très linéaire, et un prix plus variable quand le
+      poids augmente. En log-log, la relation semble linéaire.
+  - texte: Le poids cause le prix, la corrélation le prouve.
+    juste: false
+    pourquoi: >-
+      La corrélation mesure un lien linéaire, pas une causalité.
+  - texte: r est toujours entre -1 et 1.
+    juste: true
+    pourquoi: >-
+      Le coefficient de corrélation est borné par -1 et 1, 0 signifiant absence de lien
+      linéaire.
+  aRetenir: >-
+    Corrélation forte ne veut dire ni causalité, ni linéarité parfaite : regarde le
+    nuage de points.
+  source:
+    fichier: Rappels_StatDes_Uni_Bi.pdf
+    page: 7-8
+- id: r-q09
+  type: unique
+  titre: Prix moyen par coupe et variable de confusion
+  enonce: >-
+    Le prix moyen par qualité de coupe vaut 4359 dollars pour Fair et 3458 pour Ideal.
+    Quelle affirmation est vraie ?
+  code: |-
+    diamonds %>%
+      group_by(cut) %>%
+      summarise(prix_moyen = mean(price), prix_sd = sd(price))
+  choix:
+  - texte: La coupe Ideal fait baisser le prix des diamants.
+    juste: false
+    pourquoi: >-
+      La comparaison brute oublie le poids des diamants, qui confond le lien entre coupe
+      et prix.
+  - texte: On ne peut pas conclure ainsi, car une autre variable, comme le poids, peut expliquer l'écart.
+    juste: true
+    pourquoi: >-
+      Même piège qu'avec la clarté : en normalisant par le poids, la lecture change.
+      Comparer des moyennes sans tenir compte des autres variables trompe.
+  - texte: Le code est faux, summarise() ne peut pas calculer deux résumés à la fois.
+    juste: false
+    pourquoi: >-
+      summarise() calcule autant de résumés que tu lui en demandes, ici moyenne et
+      écart-type par modalité.
+  aRetenir: >-
+    Une moyenne par groupe décrit, elle n'explique pas. Cherche la variable oubliée.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 12
+- id: r-q10
+  type: unique
+  titre: Profil ligne dans un tableau de contingence
+  enonce: >-
+    Dans le croisement clarity et cut, la case IF et Ideal contient 1212 diamants, et la
+    modalité IF compte 1790 diamants au total. Quelle affirmation est vraie ?
+  choix:
+  - texte: 68 % des diamants de coupe Ideal sont IF.
+    juste: false
+    pourquoi: >-
+      Ce serait un profil colonne, distribution de clarity sachant cut. Ici le total de
+      référence est celui des IF.
+  - texte: 68 % des diamants IF sont de coupe Ideal.
+    juste: true
+    pourquoi: >-
+      Profil ligne : 1212 / 1790 vaut environ 0,68. C'est la distribution de cut sachant
+      clarity = IF, comme dans le tableau des profils lignes du cours.
+  - texte: 1212 est la fréquence conjointe de la case.
+    juste: false
+    pourquoi: >-
+      1212 est un effectif croisé, nij. La fréquence conjointe divise par l'effectif
+      total n.
+  aRetenir: >-
+    Profil ligne, tu divises par le total de la ligne. Profil colonne, par celui de la
+    colonne. Le sens de la phrase change.
+  source:
+    fichier: Rappels_StatDes_Uni_Bi.pdf
+    page: 16, 20
+- id: r-q11
+  type: associer
+  titre: Fréquences conjointes, marginales, conditionnelles
+  enonce: Associe chaque fréquence à sa définition.
+  options:
+  - Fréquence conjointe
+  - Fréquence marginale
+  - Fréquence conditionnelle
+  - Effectif croisé
+  paires:
+  - gauche: nij divisé par n, la part d'une case dans le total
+    droite: Fréquence conjointe
+  - gauche: Somme des fréquences conjointes d'une ligne, fi.
+    droite: Fréquence marginale
+  - gauche: fij divisé par fi., la distribution de cut sachant clarity
+    droite: Fréquence conditionnelle
+  - gauche: nij, le nombre d'individus dans une case du tableau
+    droite: Effectif croisé
+  aRetenir: >-
+    Conjointe pour une case, marginale pour une variable seule, conditionnelle pour un
+    profil.
+  source:
+    fichier: Rappels_StatDes_Uni_Bi.pdf
+    page: 18, 20
+- id: r-q12
+  type: multiple
+  titre: Indépendance entre deux variables qualitatives
+  enonce: Quelles affirmations sur l'indépendance entre clarity et cut sont vraies ?
+  choix:
+  - texte: Il y a indépendance si, pour chaque case, fij = fi. × f.j.
+    juste: true
+    pourquoi: >-
+      C'est la définition du cours : la fréquence conjointe égale le produit des
+      fréquences marginales, pour toutes les cases.
+  - texte: Il y a indépendance si les profils lignes sont égaux.
+    juste: true
+    pourquoi: >-
+      Profils lignes égaux et fij = fi. × f.j disent la même chose : la distribution de
+      cut ne dépend pas de clarity.
+  - texte: Les profils lignes du cours sont égaux, donc clarity et cut sont indépendantes.
+    juste: false
+    pourquoi: >-
+      Les profils diffèrent nettement : 68 % d'Ideal chez les IF contre 20 % chez les
+      I1. En apparence, pas d'indépendance.
+  - texte: Le test statistique associé est le test d'indépendance du khi-deux, et le graphique en mosaïque montre des blocs presque alignés quand on est proche de l'indépendance.
+    juste: true
+    pourquoi: >-
+      Le cours donne les deux lectures, graphique en mosaïque et test du khi-deux.
+  aRetenir: >-
+    Indépendance égale profils égaux. Compare les profils, pas les effectifs bruts.
+  source:
+    fichier: Rappels_StatDes_Uni_Bi.pdf
+    page: 20, 22-23
+cartes:
+- id: r-c01
+  recto: Que fait le pipe %>% ?
+  verso: >-
+    x %>% f() équivaut à f(x) : le résultat de gauche devient le premier argument de la
+    fonction de droite, pour enchaîner les traitements dans l'ordre de lecture.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 3-4
+- id: r-c02
+  recto: install.packages() ou library() ?
+  verso: >-
+    install.packages() installe une fois, library() charge le package à chaque nouvelle
+    session.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 2
+- id: r-c03
+  recto: Une ligne, une colonne, dans un data.frame ?
+  verso: >-
+    Une ligne est un individu, une colonne est une variable. xij est la valeur de la
+    variable j pour l'individu i.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 4
+- id: r-c04
+  recto: read.table() ou read_delim() ?
+  verso: >-
+    read.table() renvoie un data.frame classique, read_delim() de readr renvoie un
+    tibble, à l'affichage plus pratique.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 5
+- id: r-c05
+  recto: select() ou filter() ?
+  verso: >-
+    select() choisit des colonnes, filter() choisit des lignes selon une condition.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 8
+- id: r-c06
+  recto: Que font group_by() et summarise() ensemble ?
+  verso: >-
+    group_by() définit les groupes, summarise() calcule un résumé par groupe, une ligne
+    de résultat par modalité.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 12
+- id: r-c07
+  recto: Les trois couches de ggplot2 ?
+  verso: >-
+    Données, esthétique aes() qui associe les variables aux éléments visuels, géométrie
+    geom_...() qui choisit la représentation. Couches ajoutées avec +.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 15
+- id: r-c08
+  recto: map() ou map_dbl() ?
+  verso: >-
+    map() applique une fonction à chaque élément et renvoie une liste. map_dbl() renvoie
+    directement un vecteur de nombres.
+  source:
+    fichier: R_purrr.pdf
+    page: 1
+- id: r-c09
+  recto: keep() ou discard() ?
+  verso: >-
+    keep() garde les éléments qui passent un test, discard() garde ceux qui ne le
+    passent pas.
+  source:
+    fichier: R_purrr.pdf
+    page: 1
+- id: r-c10
+  recto: Que fait reduce() ?
+  verso: >-
+    Il combine les éléments d'une liste en une seule valeur, par exemple reduce(x, sum)
+    pour la somme. accumulate() garde aussi les résultats intermédiaires.
+  source:
+    fichier: R_purrr.pdf
+    page: 1
+- id: r-c11
+  recto: Moyenne très au-dessus de la médiane, ça dit quoi ?
+  verso: >-
+    Une distribution dissymétrique vers la droite : une minorité de grandes valeurs tire
+    la moyenne vers le haut, comme les prix des diamants, moyenne 3933 et médiane 2401.
+  source:
+    fichier: Intro_R_tidyverse.pdf
+    page: 7
+- id: r-c12
+  recto: Pourquoi passer en log(price) ?
+  verso: >-
+    Le logarithme resserre la longue queue des prix élevés. La distribution des log(prix)
+    ressemble à un mélange, signe de sous-populations, et le lien log(prix) contre
+    log(carat) semble linéaire.
+  source:
+    fichier: Rappels_StatDes_Uni_Bi.pdf
+    page: 5, 9
+- id: r-c13
+  recto: Que mesure le coefficient de corrélation ?
+  verso: >-
+    Le lien linéaire entre deux variables quantitatives, covariance divisée par le
+    produit des écarts-types, entre -1 et 1. Pas la causalité.
+  source:
+    fichier: Rappels_StatDes_Uni_Bi.pdf
+    page: 7
+- id: r-c14
+  recto: Profil ligne ou profil colonne ?
+  verso: >-
+    Profil ligne : distribution de la variable en colonne sachant la modalité de ligne,
+    fij divisé par fi. Profil colonne : l'inverse, fij divisé par f.j.
+  source:
+    fichier: Rappels_StatDes_Uni_Bi.pdf
+    page: 20
+- id: r-c15
+  recto: Indépendance entre deux variables qualitatives ?
+  verso: >-
+    Pour chaque case, fij = fi. × f.j, donc des profils lignes égaux. Test associé : le
+    test d'indépendance du khi-deux.
+  source:
+    fichier: Rappels_StatDes_Uni_Bi.pdf
+    page: 23

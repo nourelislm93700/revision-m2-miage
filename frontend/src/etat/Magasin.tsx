@@ -1,5 +1,5 @@
 import { openDB } from 'idb'
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { envoyer, lireDistant } from './api.ts'
 import { etatVide, type Etat } from './progression.ts'
 
@@ -8,6 +8,26 @@ const ouvrir = () => openDB('revision-m2-miage', 1, { upgrade: (db) => void db.c
 
 /** Une seule connexion, gardée ouverte : l'écriture part tout de suite. */
 const base = () => (connexion ??= ouvrir())
+
+/**
+ * Copie synchrone du dernier état. IndexedDB écrit un peu après l'affichage : sans cette copie,
+ * recharger la page juste après une réussite pouvait la faire perdre.
+ */
+const CLE = 'revision-m2-miage'
+function lireCopie(): Etat | undefined {
+  try {
+    return JSON.parse(localStorage.getItem(CLE) ?? 'null') ?? undefined
+  } catch {
+    return undefined
+  }
+}
+function copier(etat: Etat) {
+  try {
+    localStorage.setItem(CLE, JSON.stringify(etat))
+  } catch {
+    // Stockage plein ou interdit : IndexedDB prend le relais.
+  }
+}
 
 export type Sauvegarde = 'navigateur' | 'navigateur et API' | 'impossible' | 'dépassée'
 
@@ -37,12 +57,16 @@ export function FournisseurEtat({ children }: { children: ReactNode }) {
       ])
       api.current = distant.disponible
       if (distant.disponible) setSauvegarde('navigateur et API')
-      const recent = (distant.etat?.maj ?? 0) > (local?.maj ?? 0) ? distant.etat : local
+      const recent = [local, lireCopie(), distant.etat].reduce((a, b) => ((b?.maj ?? 0) > (a?.maj ?? 0) ? b : a))
       setEtat({ ...etatVide(), ...recent })
     })()
   }, [])
 
-  // Écriture immédiate dans le navigateur : un rechargement ne perd rien.
+  // Avant l'affichage : ce que l'étudiante voit à l'écran est déjà enregistré.
+  useLayoutEffect(() => {
+    if (etat?.maj) copier(etat)
+  }, [etat])
+
   useEffect(() => {
     if (!etat?.maj) return
     file.current = file.current
