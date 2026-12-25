@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Exercice, Langage } from '../contenu/schema.ts'
 import type { ResultatSql } from '../moteurs/banc-sql.ts'
-import { arreter, prechaufferPython, verifierPython, verifierSql, type ResultatPython } from '../moteurs/client.ts'
+import { arreter, prechauffer, verifierCode, verifierSql, type ResultatPython } from '../moteurs/client.ts'
 import { Code } from './commun.tsx'
 import { Editeur } from './Editeur.tsx'
 import { VerdictPython, VerdictSql } from './Resultats.tsx'
@@ -16,7 +16,7 @@ export function useVerification(langage: Langage, ex: Exercice, fini: (juste: bo
   const [enCours, setEnCours] = useState(false)
   useEffect(() => {
     setResultat(null)
-    if (langage === 'python') prechaufferPython(ex.jeu)
+    prechauffer(langage, ex.jeu)
   }, [langage, ex])
 
   const lancer = async (code: string) => {
@@ -25,7 +25,7 @@ export function useVerification(langage: Langage, ex: Exercice, fini: (juste: bo
     setResultat(null)
     let r: Resultat
     try {
-      r = langage === 'sql' ? { sql: await verifierSql(code, ex) } : { python: await verifierPython(code, ex) }
+      r = langage === 'sql' ? { sql: await verifierSql(code, ex) } : { python: await verifierCode(langage, code, ex) }
     } catch (e) {
       r = { panne: (e as Error).message }
     }
@@ -38,7 +38,7 @@ export function useVerification(langage: Langage, ex: Exercice, fini: (juste: bo
 }
 
 export function VueResultat({ resultat, enCours, langage }: { resultat: Resultat | null; enCours: boolean; langage: Langage }) {
-  if (enCours) return <p role="status">{langage === 'python' ? 'Exécution… Le premier lancement charge Python, cela prend quelques secondes (jusqu’à une minute avec scikit-learn).' : 'Exécution…'}</p>
+  if (enCours) return <p role="status">{langage === 'r' ? 'Exécution… Le premier lancement charge R, cela prend quelques secondes.' : langage === 'python' ? 'Exécution… Le premier lancement charge Python, cela prend quelques secondes (jusqu’à une minute avec scikit-learn).' : 'Exécution…'}</p>
   if (!resultat) return null
   if ('panne' in resultat) return <p className="verdict" role="alert">{resultat.panne}</p>
   return 'sql' in resultat ? <VerdictSql r={resultat.sql} /> : <VerdictPython r={resultat.python} />
@@ -66,7 +66,7 @@ export function ZoneCode({ langage, ex, code, setCode, fini, papier, outils }: P
         {papier ? (
           <textarea className="papier" aria-label="Ta copie" spellCheck={false} autoCapitalize="off" autoCorrect="off" value={code} onChange={(e) => setCode(e.target.value)} readOnly={comparer} />
         ) : (
-          <Editeur langage={langage} valeur={code} changer={setCode} executer={() => void v.lancer(code)} etiquette={`Éditeur ${langage === 'sql' ? 'SQL' : 'Python'}`} />
+          <Editeur langage={langage} valeur={code} changer={setCode} executer={() => void v.lancer(code)} etiquette={`Éditeur ${{ sql: 'SQL', python: 'Python', r: 'R' }[langage]}`} />
         )}
         <div className="barre-code">
           {papier ? (

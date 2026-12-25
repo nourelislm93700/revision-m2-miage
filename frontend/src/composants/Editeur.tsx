@@ -6,7 +6,7 @@ import { EditorView, keymap } from '@codemirror/view'
 import { basicSetup } from 'codemirror'
 import { useEffect, useRef } from 'react'
 import type { Langage } from '../contenu/schema.ts'
-import { surligneur } from './couleurs.ts'
+import { modeR, surligneur } from './couleurs.ts'
 
 const theme = EditorView.theme(
   {
@@ -46,8 +46,8 @@ export function Editeur({ langage, valeur, changer, executer, etiquette }: Props
         extensions: [
           Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => (derniers.current.executer?.(), true) }])),
           basicSetup,
-          langage === 'sql' ? sql({ upperCaseKeywords: true }) : python(),
-          indentUnit.of('    '),
+          langage === 'sql' ? sql({ upperCaseKeywords: true }) : langage === 'r' ? modeR : python(),
+          indentUnit.of(langage === 'r' ? '  ' : '    '),
           syntaxHighlighting(surligneur),
           theme,
           EditorView.contentAttributes.of({ 'aria-label': etiquette, spellcheck: 'false' }),

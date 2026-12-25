@@ -1,5 +1,6 @@
 import type { Exercice, Langage } from '../contenu/schema.ts'
 import type { ResultatSql } from './banc-sql.ts'
+import { arreterR, prechaufferR, verifierR } from './r.ts'
 
 export interface ErreurPython {
   type: string
@@ -84,7 +85,7 @@ class Moteur {
   }
 }
 
-const moteurs: Record<Langage, Moteur> = {
+const moteurs: Record<'sql' | 'python', Moteur> = {
   sql: new Moteur(() => new Worker(new URL('./sql.worker.ts', import.meta.url), { type: 'module' })),
   python: new Moteur(() => new Worker(new URL('./python.worker.ts', import.meta.url), { type: 'module' })),
 }
@@ -94,10 +95,14 @@ const carnet = new Moteur(() => new Worker(new URL('./python.worker.ts', import.
 export const verifierSql = (code: string, ex: Exercice) =>
   moteurs.sql.demander<ResultatSql>({ code, ex: { jeu: ex.jeu, solution: ex.solution, verif: ex.verif, controle: ex.controle } })
 export const executerSql = (code: string, jeu: string) => moteurs.sql.demander<ResultatSql>({ code, jeu })
-export const verifierPython = (code: string, ex: Exercice) =>
+const verifierPython = (code: string, ex: Exercice) =>
   moteurs.python.demander<ResultatPython>({ action: 'verifier', jeu: ex.jeu, code, solution: ex.solution, tests: ex.verif.tests ?? [] })
-export const prechaufferPython = (jeu: string) => void moteurs.python.demander({ action: 'prechauffer', jeu }).catch(() => {})
-export const arreter = (l: Langage) => moteurs[l].arreter()
+export const verifierCode = (langage: Langage, code: string, ex: Exercice) => (langage === 'r' ? verifierR(code, ex) : verifierPython(code, ex))
+export function prechauffer(langage: Langage, jeu: string) {
+  if (langage === 'r') prechaufferR()
+  if (langage === 'python') void moteurs.python.demander({ action: 'prechauffer', jeu }).catch(() => {})
+}
+export const arreter = (l: Langage) => (l === 'r' ? arreterR() : moteurs[l].arreter())
 
 export const executerCellule = (code: string) => carnet.demander<ResultatCellule>({ action: 'cellule', code })
 export const reinitialiserCarnet = () => carnet.demander<null>({ action: 'reinitialiser' })

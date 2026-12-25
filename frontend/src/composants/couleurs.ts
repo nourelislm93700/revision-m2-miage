@@ -18,12 +18,14 @@ export const surligneur = tagHighlighter([
   { tag: [t.operator, t.arithmeticOperator, t.compareOperator, t.definitionOperator], class: 'c-operateur' },
 ])
 
+export const modeR = StreamLanguage.define(r)
+
 const langages: Record<string, Language> = {
   python: pythonLanguage,
   sql: SQLite.language,
   java: StreamLanguage.define(java),
   javascript: StreamLanguage.define(javascript),
-  r: StreamLanguage.define(r),
+  r: modeR,
   shell: StreamLanguage.define(shell),
 }
 const alias: Record<string, string> = { py: 'python', js: 'javascript', mongo: 'javascript', json: 'javascript', bash: 'shell', sh: 'shell' }
