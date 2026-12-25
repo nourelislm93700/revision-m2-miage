@@ -86,7 +86,9 @@ sections:
     grand, le contexte se noie. Mesuré sur le graphe du cours : le voisinage brut à 2 sauts d''un seul
     SKU de casque fait déjà 78 arêtes, surtout des références arrière de commandes. La chaîne qui tue
     exige 5 sauts, ticket, commande, produit, catégorie, décision, comité : rayon 2 ne peut pas répondre,
-    rayon 5 sans élagage est une inondation.
+    rayon 5 sans élagage est une inondation. Attention au comptage selon la session : ici la chaîne compte
+    ticket, commande, produit, catégorie, décision, comité, soit 5 sauts, alors que la session 4 passe en
+    plus par la règle et la politique, d''où sept contre cinq.
 
 
     **Piège.** Compter les sauts se trompe de façon fiable, les gens sous-comptent. Planifie le chemin
