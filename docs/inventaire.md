@@ -10,7 +10,7 @@ Relevé le 25/12/2026 dans le Google Drive. Les numéros de question sont ceux d
 | --- | --- | --- | --- |
 | TP1 Lac de données | Étapes guidées, sans numéro | Producteur et consommateur Kafka, dépôt Parquet dans MinIO, agrégation pandas | Non |
 | TP Snowflake | Parties A à K, Q1 à Q27 (Q25 est utilisé deux fois) | Stage, COPY INTO, CA par canal et par pays, Stream, MERGE, Task, Dynamic Table, GRANT | Non |
-| TP Databricks CinéData | 6 parties, Q1 à Q18 | Lecture CSV, contrôle qualité, Silver, Gold par film et par jour | Non |
+| TP Databricks CinéData | 6 parties, Q1 à Q19 | Lecture CSV, contrôle qualité, Silver, Gold par film et par jour | Non |
 | TP Dataviz | Étapes 1 à 16 et suivantes | hist, boxplot, countplot, scatterplot, groupby, corr et heatmap | Code donné dans l'énoncé |
 | TP SmartTraffic | Sections 1 à 20 | Événement JSONL, publication Kafka, Silver et Gold, idempotence | Code fourni |
 | Séance 2 en R (bats.csv) | Q1 à Q15 | mutate et facteurs, table, filter, select, group_by et summarise, ggplot, cor | Oui |
