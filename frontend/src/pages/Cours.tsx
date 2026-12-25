@@ -26,7 +26,7 @@ export function PageCours({ id, section }: { id: string; section?: string }) {
           {c.sections.map((x) => <a key={x.id} href={`${base}/${x.id}`} className={etat.sections[cle(x.id)] ? 'lu' : ''} aria-current={x === s ? 'page' : undefined} style={x === s ? { fontWeight: 800 } : undefined}>{x.titre}{etat.sections[cle(x.id)] && <span className="invisible">, lu</span>}</a>)}
         </nav>
         <article className="pile" style={{ gap: '1.6rem' }}>
-          <header><h1>{s.titre}</h1><p className="source">{c.source.fichier}, pages {s.pages}</p></header>
+          <header><h1>{s.titre}</h1><p className="source">{/\bp\. ?\d/.test(s.pages) ? s.pages : `${c.source.fichier}, pages ${s.pages}`}</p></header>
           <Md>{s.texte}</Md>
           {s.schema === 'wordcount' && <WordCount />}
           {s.schema === 'dag' && <Dag />}

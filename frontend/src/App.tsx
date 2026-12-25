@@ -6,10 +6,13 @@ import { PageCours } from './pages/Cours.tsx'
 import { PageMatiere } from './pages/Matiere.tsx'
 import { PageCartes, PageErreurs, PageExamen, PageQuiz, PageReglages, PageSquelettes, PageUneQuestion } from './pages/Outils.tsx'
 import { PageTd } from './pages/Td.tsx'
+import { matieres } from './config.ts'
+import { tousCours, tousQuiz, tousTd } from './contenu/index.ts'
 import { useRoute } from './route.ts'
 
-const liens = [
-  ['', 'Aujourd’hui'], ['matiere/tdm', 'TDM'], ['cartes', 'Flashcards'], ['erreurs', 'Erreurs'], ['examen', 'Examen blanc'],
+const disponibles = matieres.filter((m) => [...tousTd, ...tousCours, ...tousQuiz].some((x) => x.matiere === m.id))
+const liens: [string, string][] = [
+  ['', 'Aujourd’hui'], ...disponibles.map((m): [string, string] => [`matiere/${m.id}`, m.sigle]), ['cartes', 'Flashcards'], ['erreurs', 'Erreurs'], ['examen', 'Examen blanc'],
   ['notebook', 'Notebook'], ['squelettes', 'Squelettes'], ['reglages', 'Réglages'],
 ]
 
@@ -46,7 +49,7 @@ export function App() {
       <header className="barre"><div>
         <a className="nom" href="#/">Révision M2 MIAGE</a>
         <nav aria-label="Navigation principale">
-          {liens.map(([l, n]) => <a key={l} href={`#/${l}`} aria-current={chemin === l || (l && chemin.startsWith(`${l}/`)) || (l === 'matiere/tdm' && r[1] === 'tdm') ? 'page' : undefined}>{n}</a>)}
+          {liens.map(([l, n]) => <a key={l} href={`#/${l}`} aria-current={chemin === l || (l && chemin.startsWith(`${l}/`)) || (['cours', 'td'].includes(r[0]) && l === `matiere/${r[1]}`) ? 'page' : undefined}>{n}</a>)}
         </nav>
       </div></header>
       {page(r, theme, setTheme)}

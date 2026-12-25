@@ -111,6 +111,7 @@ export const quiz = z.strictObject({
   id: z.string(),
   titre: z.string(),
   source,
+  etiquette: z.enum(etiquettes).default('Entraînement créé'),
   questions: z.array(questionQuiz).min(1),
   cartes: z.array(z.strictObject({ id: z.string(), recto: z.string(), verso: z.string(), source })).default([]),
 })
