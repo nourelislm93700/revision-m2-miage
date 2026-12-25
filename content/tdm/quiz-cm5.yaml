@@ -1,0 +1,367 @@
+id: cm5
+titre: Spark DataFrames, SQL et performance
+source:
+  fichier: TDM_cm5.pdf
+questions:
+- id: cm5-q01
+  type: unique
+  titre: Ce que Spark ne voit pas dans un RDD
+  enonce: 'Avec un RDD de tuples, tu écris filter(lambda v: v[1] == "Paris"). Pourquoi Spark ne peut-il pas optimiser ce code comme un DataFrame ?'
+  code: |
+    paris = (ventes.filter(lambda v: v[1] == "Paris")
+                   .map(lambda v: (v[2], v[3])))
+  choix:
+  - texte: La lambda est une fonction opaque et le RDD n'a pas de schéma, donc Spark ignore quelle colonne est testée et son type.
+    juste: true
+    pourquoi: Sans colonnes nommées et typées, Spark ne peut ni réordonner l'opération, ni filtrer dès la lecture, ni élaguer les colonnes.
+  - texte: filter n'existe pas sur les RDD, il faut utiliser where.
+    juste: false
+    pourquoi: filter existe sur les RDD. Le problème est que la fonction passée est opaque pour Spark.
+  - texte: Python interdit les lambdas dans Spark, il faut écrire du SQL.
+    juste: false
+    pourquoi: Les lambdas sont acceptées, mais chaque élément fait l'aller-retour entre la JVM et Python.
+  - texte: Le RDD est déjà optimisé par Catalyst, mais seulement en Scala.
+    juste: false
+    pourquoi: Catalyst optimise les DataFrames et SQL, pas les fonctions opaques des RDD, quelle que soit la langue.
+  aRetenir: Un DataFrame donne à Spark des colonnes nommées et typées. C'est cette information qui rend l'optimisation possible.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 5
+- id: cm5-q02
+  type: unique
+  titre: Un DataFrame est un plan
+  enonce: Combien de jobs ce programme lance-t-il, et à quelle ligne le calcul a-t-il lieu ?
+  code: |
+    ventes = spark.read.parquet("ventes")
+    gros = ventes.filter(F.col("quantite") > 10)
+    paris = gros.filter(F.col("magasin") == "Paris")
+    paris.count()
+  choix:
+  - texte: Trois jobs, un par ligne qui transforme les données.
+    juste: false
+    pourquoi: read et filter ne font qu'ajouter des opérateurs à un plan logique, sans calcul.
+  - texte: Un seul job, déclenché par count(). Les deux filtres sont fusionnés dans le plan optimisé.
+    juste: true
+    pourquoi: count() est l'action. Le plan entier est optimisé au moment de l'action.
+  - texte: Aucun job, car count() est une transformation paresseuse.
+    juste: false
+    pourquoi: count() est une action sur un DataFrame, elle déclenche l'exécution.
+  - texte: Deux jobs, un pour chaque filter, et count() lit le résultat en mémoire.
+    juste: false
+    pourquoi: Les filter sont paresseux. Rien ne s'exécute avant l'action.
+  aRetenir: Un DataFrame est un plan paresseux, l'équivalent du lignage des RDD. L'action déclenche l'optimisation puis l'exécution.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 9
+- id: cm5-q03
+  type: multiple
+  titre: Schéma explicite ou inférence
+  enonce: Tu lis un gros CSV de ventes en production. Quelles affirmations sur inferSchema et le schéma explicite sont vraies ?
+  choix:
+  - texte: inferSchema ajoute une passe supplémentaire sur toutes les données pour deviner les types.
+    juste: true
+    pourquoi: Spark parcourt les données avant la vraie lecture, ce qui coûte du temps sur un gros fichier.
+  - texte: Un code postal peut être deviné comme un entier avec inferSchema, et le schéma peut changer d'une exécution à l'autre.
+    juste: true
+    pourquoi: Les types devinés sont parfois faux et instables. Le schéma explicite garantit les types et détecte les erreurs tôt.
+  - texte: Le schéma explicite impose de lire le fichier deux fois.
+    juste: false
+    pourquoi: C'est l'inverse, le schéma explicite permet une lecture en une seule passe.
+  - texte: Avec Parquet, il faut aussi donner le schéma explicitement à la lecture.
+    juste: false
+    pourquoi: Le schéma est stocké dans le pied du fichier Parquet, la question ne se pose pas.
+  aRetenir: En production, donne le schéma explicitement, en chaîne DDL comme un CREATE TABLE. Réserve inferSchema aux petits essais.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 14
+- id: cm5-q04
+  type: unique
+  titre: Quels row groups Parquet sont lus
+  enonce: 'Un fichier Parquet a trois row groups. Leurs statistiques sur montant sont : RG1 min 2, max 80 ; RG2 min 95, max 900 ; RG3 min 5, max 60. La requête est WHERE montant > 100. Quels row groups Spark lit-il ?'
+  choix:
+  - texte: Les trois, car Spark doit vérifier chaque ligne.
+    juste: false
+    pourquoi: Les statistiques min et max sont dans le pied de fichier. Spark décide avant de lire les données.
+  - texte: RG2 seulement. RG1 et RG3 sont ignorés car leur max est inférieur ou égal à 100.
+    juste: true
+    pourquoi: Si le maximum d'un row group ne dépasse pas 100, aucune ligne ne peut passer le filtre. C'est le predicate pushdown.
+  - texte: RG1 et RG2, car leur min est proche de 100.
+    juste: false
+    pourquoi: C'est le max qui compte pour un filtre montant > 100. RG1 a un max de 80, il est ignoré.
+  - texte: Aucun, car le filtre est appliqué après la lecture complète.
+    juste: false
+    pourquoi: Spark transmet le filtre au lecteur Parquet, qui saute les row groups exclus par les statistiques.
+  aRetenir: Le filtre poussé et l'élagage des colonnes font que Parquet ne lit que le nécessaire. Les statistiques aident surtout si les données sont regroupées sur la colonne filtrée.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 18
+- id: cm5-q05
+  type: unique
+  titre: Le piège des conditions en Python
+  enonce: Quelle écriture filtre correctement les ventes de Paris avec une quantité d'au moins 3 ?
+  code: |
+    # A
+    ventes.filter(F.col("magasin") == "Paris" and F.col("quantite") >= 3)
+    # B
+    ventes.filter((F.col("magasin") == "Paris") & (F.col("quantite") >= 3))
+    # C
+    ventes.filter(F.col("magasin") == "Paris" & F.col("quantite") >= 3)
+  choix:
+  - texte: A, car and est l'opérateur logique de Python.
+    juste: false
+    pourquoi: and, or et not ne fonctionnent pas sur des colonnes. Tu obtiens une erreur du type Cannot convert column into bool.
+  - texte: B, avec & et des parenthèses autour de chaque comparaison.
+    juste: true
+    pourquoi: Sur les colonnes, il faut &, | et ~. Les parenthèses sont obligatoires car & est prioritaire sur == en Python.
+  - texte: C, car & suffit sans parenthèses.
+    juste: false
+    pourquoi: Sans parenthèses, Python évalue d'abord "Paris" & F.col("quantite"), ce qui n'a pas de sens.
+  - texte: Les trois marchent, Spark traduit and en &.
+    juste: false
+    pourquoi: Spark ne traduit pas and. L'erreur arrive côté Python, avant même l'envoi du plan.
+  aRetenir: 'Conditions sur colonnes : &, |, ~, et toujours des parenthèses autour de chaque comparaison.'
+  source:
+    fichier: TDM_cm5.pdf
+    page: 23
+- id: cm5-q06
+  type: unique
+  titre: explode multiplie les lignes
+  enonce: La table cmd a deux lignes. La première a achats = ["P12", "P07"], la deuxième achats = ["P03"]. Combien de lignes donne ce select, et que devient une commande dont achats est vide ?
+  code: |
+    cmd.select("id", F.explode("achats").alias("produit_id"))
+  choix:
+  - texte: Deux lignes, une par commande. Une commande sans achat reste avec un tableau vide.
+    juste: false
+    pourquoi: explode crée une ligne par élément du tableau, le nombre de lignes change.
+  - texte: Trois lignes, P12, P07 et P03. Une commande avec un tableau vide ou null disparaît, sauf avec explode_outer.
+    juste: true
+    pourquoi: Deux éléments plus un élément donnent trois lignes. explode_outer garde les tableaux vides ou null.
+  - texte: Trois lignes, et une commande sans achat donne une ligne avec produit_id vide.
+    juste: false
+    pourquoi: Avec explode simple, la ligne sans élément disparaît. C'est explode_outer qui la garde.
+  - texte: Une ligne, car explode regroupe les achats en une seule valeur.
+    juste: false
+    pourquoi: C'est l'inverse. collect_list et collect_set regroupent, explode éclate.
+  aRetenir: explode éclate un tableau en lignes, collect_list fait le chemin inverse dans un groupBy.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 24
+- id: cm5-q07
+  type: associer
+  titre: row_number, rank, dense_rank
+  enonce: Dans un magasin, les chiffres d'affaires de trois produits sont 500, 500 et 300, triés en décroissant. Associe chaque fonction de fenêtre au rang qu'elle donne au produit à 300.
+  options:
+  - Rang 3
+  - Rang 2
+  paires:
+  - gauche: row_number
+    droite: Rang 3
+  - gauche: rank
+    droite: Rang 3
+  - gauche: dense_rank
+    droite: Rang 2
+  aRetenir: 'Pour 500, 500, 300 : row_number donne 1, 2, 3 ; rank donne 1, 1, 3 ; dense_rank donne 1, 1, 2. Choisis row_number pour exactement n lignes, rank pour garder tous les ex aequo.'
+  source:
+    fichier: TDM_cm5.pdf
+    page: 27
+- id: cm5-q08
+  type: multiple
+  titre: Jointures, les pièges
+  enonce: Tu joins ventes à produits sur produit_id. Quelles affirmations sont vraies ?
+  choix:
+  - texte: left_anti garde les ventes dont le produit n'existe pas dans produits, sans les colonnes de produits.
+    juste: true
+    pourquoi: C'est l'outil de contrôle qualité. left_semi fait l'inverse, il garde les ventes qui ont un produit, toujours sans ses colonnes.
+  - texte: Une vente dont produit_id est null se joint aux produits dont la clé est null.
+    juste: false
+    pourquoi: null = null n'est pas vrai. Les clés null ne se joignent jamais, sauf avec eqNullSafe.
+  - texte: Si produits contient deux lignes P12, chaque vente de P12 est dupliquée et le chiffre d'affaires devient faux.
+    juste: true
+    pourquoi: Une clé dupliquée du côté de la dimension multiplie les lignes. Vérifie l'unicité de la clé avant de joindre.
+  - texte: Avec on = "produit_id", les deux colonnes produit_id restent dans le résultat.
+    juste: false
+    pourquoi: Avec une clé de même nom passée par on, il ne reste qu'une seule colonne. Ce sont les conditions écrites à la main qui gardent les deux colonnes.
+  aRetenir: Avant une jointure, vérifie l'unicité de la clé et le sort des clés null. left_anti sert à trouver les orphelins.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 29
+- id: cm5-q09
+  type: associer
+  titre: Écrire avec les DataFrames
+  enonce: Associe chaque besoin à l'opération qui le résout, avec ventes(date, magasin, produit_id, quantite, prix) et produits(produit_id, nom, categorie).
+  options:
+  - groupBy("magasin") puis agg(F.sum(quantite * prix))
+  - groupBy("magasin") puis agg(F.countDistinct("produit_id"))
+  - join(produits, "produit_id", "left_anti")
+  - groupBy puis Window.partitionBy("magasin") et row_number
+  paires:
+  - gauche: Chiffre d'affaires par magasin
+    droite: groupBy("magasin") puis agg(F.sum(quantite * prix))
+  - gauche: Nombre de produits distincts vendus par magasin
+    droite: groupBy("magasin") puis agg(F.countDistinct("produit_id"))
+  - gauche: Ventes dont le produit n'existe pas dans produits
+    droite: join(produits, "produit_id", "left_anti")
+  - gauche: Meilleur produit de chaque magasin
+    droite: groupBy puis Window.partitionBy("magasin") et row_number
+  aRetenir: Agréger par groupBy et agg, trouver les orphelins par left_anti, prendre le premier de chaque groupe par une fenêtre.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 31
+- id: cm5-q10
+  type: ordre
+  titre: Les quatre phases de Catalyst
+  enonce: Remets dans l'ordre ce que Catalyst fait d'une requête SQL ou d'un DataFrame.
+  etapes:
+  - 'Analyse : vérifier que les tables et colonnes existent, résoudre les noms et les types avec le catalogue'
+  - 'Optimisation logique : réécrire la requête avec des règles, sans se soucier des algorithmes'
+  - 'Planification physique : choisir les algorithmes de jointure et d''agrégation en comparant des coûts'
+  - 'Génération de code : produire du code Java pour les opérateurs fusionnés, côté Tungsten'
+  aRetenir: Catalyst répond d'abord à quoi calculer, puis à comment le calculer. Le plan physique devient ensuite des stages et des tâches Spark Core.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 37
+- id: cm5-q11
+  type: multiple
+  titre: Lire un plan explain
+  enonce: Quelles affirmations sur ce plan sont vraies ?
+  code: |
+    ventes.filter(F.col("prix") > 10).groupBy("magasin").agg(F.sum("prix")).explain()
+    # == Physical Plan ==
+    # AdaptiveSparkPlan isFinalPlan=false
+    # +- HashAggregate(keys=[magasin], functions=[sum(prix)])
+    #    +- Exchange hashpartitioning(magasin, 200)
+    #       +- HashAggregate(keys=[magasin], functions=[partial_sum(prix)])
+    #          +- Filter(isnotnull(prix) AND (prix > 10.0))
+    #             +- FileScan parquet [magasin, prix]
+    #                PushedFilters: [IsNotNull(prix), GreaterThan(prix, 10.0)]
+    #                ReadSchema: struct<magasin: string, prix: double>
+  choix:
+  - texte: Seules deux colonnes sur cinq sont lues, et le filtre est transmis au lecteur Parquet.
+    juste: true
+    pourquoi: ReadSchema ne contient que magasin et prix, et PushedFilters montre le filtre poussé à la lecture.
+  - texte: partial_sum est une agrégation locale avant le shuffle, comme un Combiner.
+    juste: true
+    pourquoi: Chaque partition agrège d'abord localement, puis Exchange redistribue par magasin en 200 partitions.
+  - texte: Exchange signifie que le résultat est écrit dans un fichier d'échange.
+    juste: false
+    pourquoi: Exchange est le shuffle. Il regroupe les lignes de même magasin avant l'agrégation finale.
+  - texte: isFinalPlan=false veut dire que le plan est faux et que la requête va échouer.
+    juste: false
+    pourquoi: Cela veut dire que l'AQE peut encore modifier le plan pendant l'exécution, avec les tailles réelles.
+  aRetenir: Dans un plan, cherche FileScan et PushedFilters pour la lecture, Exchange pour le shuffle, et le type de jointure quand il y en a une.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 42
+- id: cm5-q12
+  type: associer
+  titre: Performance, le bon remède
+  enonce: Associe chaque situation au remède adapté.
+  options:
+  - coalesce, sans shuffle
+  - repartition, avec shuffle complet
+  - Salage de la clé
+  - Cache, puis unpersist quand tu as fini
+  paires:
+  - gauche: Trop de partitions à fusionner avant une écriture, sans redistribuer les données
+    droite: coalesce, sans shuffle
+  - gauche: Des partitions de tailles très inégales à rééquilibrer en 100 partitions
+    droite: repartition, avec shuffle complet
+  - gauche: Paris fait 40 pour cent des ventes et une tâche de jointure traite presque tout
+    droite: Salage de la clé
+  - gauche: Le même DataFrame coûteux sert à plusieurs actions
+    droite: Cache, puis unpersist quand tu as fini
+  aRetenir: coalesce ne sait que diminuer le nombre de partitions, sans shuffle. repartition redistribue. Le salage coupe une clé chaude en morceaux, l'autre table est dupliquée autant de fois.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 49
+cartes:
+- id: cm5-c01
+  recto: Qu'est-ce qu'un DataFrame ?
+  verso: Une collection distribuée de lignes organisées en colonnes nommées et typées, décrites par un schéma. L'équivalent d'une table relationnelle répartie sur le cluster.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 6
+- id: cm5-c02
+  recto: Où sont les types d'une ligne Row ?
+  verso: Pas dans la ligne. Un Row est un conteneur de valeurs, les types sont dans le schéma du DataFrame. On accède aux champs par nom, par clé ou par position.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 7
+- id: cm5-c03
+  recto: Qu'est-ce qu'un objet Column ?
+  verso: Une expression sur les colonnes, comme F.col("prix") * 2. Ce ne sont pas des données. Spark peut l'analyser, la simplifier et la déplacer dans le plan.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 8
+- id: cm5-c04
+  recto: Que contient un schéma, et que veut dire nullable ?
+  verso: La liste des colonnes avec leur nom, leur type et leur nullabilité. True veut dire que la colonne peut contenir null. Deux écritures équivalentes, objets StructType ou chaîne DDL.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 12
+- id: cm5-c05
+  recto: JSON Lines ou multiLine ?
+  verso: Par défaut, spark.read.json lit un objet JSON par ligne. multiLine lit un document réparti sur plusieurs lignes, mais il n'est pas découpable, un fichier donne une tâche.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 15
+- id: cm5-c06
+  recto: Que contient le pied d'un fichier Parquet ?
+  verso: Le schéma, la position des blocs, et pour chaque column chunk des statistiques, min, max et nombre de null. Un fichier est fait de row groups, de l'ordre de 128 Mo.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 17
+- id: cm5-c07
+  recto: À quoi ressemble le résultat d'une écriture Spark, et que fait mode overwrite ?
+  verso: Un dossier, avec un fichier par partition écrite et un fichier vide _SUCCESS quand tout est écrit. overwrite remplace tout, append ajoute, error échoue si le dossier existe, ignore ne fait rien.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 19
+- id: cm5-c08
+  recto: partitionBy("magasin"), où va la valeur magasin ?
+  verso: Dans le nom du dossier, magasin=Lyon par exemple, pas dans les fichiers. Spark la reconstitue à la lecture et ne lit que le dossier filtré, c'est l'élagage des partitions.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 20
+- id: cm5-c09
+  recto: Pourquoi donner la liste des valeurs à pivot ?
+  verso: Sans la liste, Spark lance un job supplémentaire pour chercher les valeurs distinctes de la colonne pivotée. Avec la liste, une colonne par valeur, directement.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 26
+- id: cm5-c10
+  recto: Une vue temporaire copie-t-elle les données ?
+  verso: Non. createOrReplaceTempView donne seulement un nom de table à un DataFrame, donc à un plan. La vue disparaît à la fin de la session et spark.sql reste paresseux.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 32
+- id: cm5-c11
+  recto: SQL ou API DataFrame, lequel est plus rapide ?
+  verso: Aucun. Les deux passent par le même optimiseur et donnent le même plan. Tu choisis selon la lisibilité et l'équipe.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 34
+- id: cm5-c12
+  recto: Pourquoi le format binaire de Tungsten est-il plus léger que des objets Java ?
+  verso: Une zone mémoire contiguë, sans en-tête d'objet ni pointeurs. Moins de mémoire, pas de ramasse-miettes à parcourir, accès direct à un champ, tri et comparaison sans désérialiser.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 43
+- id: cm5-c13
+  recto: Quelle stratégie de jointure quand un côté est petit, et quand il n'y a pas d'égalité de clés ?
+  verso: BroadcastHashJoin si un côté est petit, sans shuffle, la plus rapide. Sans égalité, BroadcastNestedLoop si un côté est petit, CartesianProduct sinon, à éviter.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 47
+- id: cm5-c14
+  recto: Quand mettre un DataFrame en cache, et quel est le piège ?
+  verso: Quand il sert à plusieurs actions, coûte cher à calculer et tient en mémoire. Le cache est paresseux, rien n'est stocké avant la première action. Pour un seul usage, il coûte sans rien rapporter.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 50
+- id: cm5-c15
+  recto: Structured Streaming, quelle idée et quelle tolérance aux pannes ?
+  verso: Un flux est vu comme une table d'entrée non bornée à laquelle on ajoute des lignes. Tu écris la même requête qu'en lot, Spark l'exécute par micro-lots. Un dossier de checkpoint mémorise la progression.
+  source:
+    fichier: TDM_cm5.pdf
+    page: 52
