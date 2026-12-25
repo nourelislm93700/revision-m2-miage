@@ -1,0 +1,998 @@
+id: viz-tp
+titre: 'TP Data Visualisation : choisir et coder le bon graphique'
+langage: python
+source:
+  fichier: TP.docx (TP Data Visualisation Python)
+  question: Étapes 1 à 17
+etiquette: Correction générée
+but: Partir d’une question sur les ventes, choisir le bon graphique, écrire le code Matplotlib, Seaborn ou Plotly, et lire le résultat sans se tromper.
+revoir:
+- texte: Les trois bibliothèques
+  lien: '#/cours/analyse/dataviz/viz-s04'
+- texte: Choisir le type de graphique
+  lien: '#/cours/analyse/dataviz/viz-s06'
+- texte: Histogramme et boxplot
+  lien: '#/cours/analyse/dataviz/viz-s07'
+- texte: Barres, courbes, nuages
+  lien: '#/cours/analyse/dataviz/viz-s08'
+- texte: Heatmap et carte
+  lien: '#/cours/analyse/dataviz/viz-s09'
+execution: 'Simulation : les calculs pandas sont réels, mais aucun graphique n’est dessiné. Le site vérifie ce que tu demandes : le type, les axes, le titre
+  et les valeurs. Lance le même code dans ton notebook pour voir le dessin.'
+jeux: '120 ventes créées : Date, Région, Produit, Catégorie, Quantité, Remise, Ventes. Les réponses donnent aussi les résultats de ton vrai fichier sales_data.csv
+  (300 ventes, une par jour en 2024). Le sujet donne déjà le code des étapes. Les explications et les pièges sont générés.'
+parties:
+- titre: Préparer et explorer
+  questions:
+  - num: Étapes 1 et 2
+    enonce: Importe les bibliothèques et charge sales_data.csv.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étapes 1 et 2
+    reponse: '```python
+
+      import pandas as pd
+
+      import matplotlib.pyplot as plt
+
+      import seaborn as sns
+
+      import plotly.express as px
+
+
+      df = pd.read_csv("sales_data.csv", encoding="utf-8-sig")
+
+      ```
+
+
+      `utf-8-sig` gère le caractère caché que Excel ajoute au début d’un fichier. Ton fichier en a un. pandas le retire déjà tout seul, mais d’autres outils
+      non.'
+  - num: Étape 3
+    enonce: 'Explore le jeu : que regarder ?'
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 3
+    reponse: '`df.head()` : les premières lignes. `df.info()` : les **types** et les valeurs manquantes. `df.describe()` : minimum, quartiles, moyenne,
+      maximum.
+
+
+      **Ton fichier** : 300 lignes, 7 colonnes, aucune valeur manquante. La moyenne des ventes est 528, la médiane 529.
+
+
+      Regarde le type de `Date` : si c’est du texte, convertis avec `pd.to_datetime(df["Date"])`, sinon l’axe du temps n’est pas une vraie échelle de temps.'
+- titre: 'Une variable : analyse univariée'
+  questions:
+  - num: Étape 4
+    enonce: Représente la distribution des ventes.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 4
+    reponse: 'Un **histogramme** : `plt.hist(df["Ventes"], bins=15, edgecolor="black")`. Il compte les ventes par tranche. **Ton fichier** : les 15 barres
+      ont presque la même hauteur, entre 11 et 27 ventes. La distribution est **à peu près plate**, de 50 à 997. Il n’y a pas de « vente typique ».'
+    morceau: viz-distribution
+  - num: Étape 5
+    enonce: Analyse la dispersion des remises.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 5
+    code:
+      consigne: '`boite_remises(df)` : le boxplot de la colonne `Remise`, avec Seaborn.'
+      jeu: outils
+      depart: "def boite_remises(df):\n    "
+      solution: |
+        import seaborn as sns
+
+        def boite_remises(df):
+            sns.boxplot(x=df["Remise"])
+      verif:
+        tests:
+        - nom: Un boxplot de Remise
+          appel: '(lambda g: (g[''genre''], g[''x''], g[''valeurs''],))(graphique(boite_remises, ventes()))'
+          attendu: solution
+    morceau: viz-boxplot
+    note: 'La boîte va de Q1 à Q3, le trait est la **médiane**. Les points isolés sont à plus de 1,5 fois l’écart Q3 − Q1. Ton fichier : médiane 0,15, boîte
+      de 0,07 à 0,22. Les remises y sont des fractions : 0,15 = 15 %.'
+  - num: Étape 6
+    enonce: Montre la répartition des ventes par catégorie.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 6
+    code:
+      consigne: '`nb_par_categorie(df)` : avec Seaborn, le **nombre** de ventes par `Catégorie`.'
+      jeu: outils
+      depart: "def nb_par_categorie(df):\n    "
+      solution: |
+        import seaborn as sns
+
+        def nb_par_categorie(df):
+            sns.countplot(x="Catégorie", data=df)
+      verif:
+        tests:
+        - nom: Le nombre de lignes par catégorie
+          appel: '(lambda g: (g[''genre''], g[''x''], g[''valeurs''],))(graphique(nb_par_categorie, ventes()))'
+          attendu: solution
+    note: '`countplot` compte des **lignes**, pas des euros. Ton fichier : Électronique 151, Maison 103, Vêtements 46.'
+- titre: 'Deux variables : analyse bivariée'
+  questions:
+  - num: Étape 7
+    enonce: Y a-t-il un lien entre la remise et les ventes ?
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 7
+    code:
+      consigne: '`remise_et_ventes(df)` : un nuage de points Seaborn, `Remise` en x et `Ventes` en y.'
+      jeu: outils
+      depart: "def remise_et_ventes(df):\n    "
+      solution: |
+        import seaborn as sns
+
+        def remise_et_ventes(df):
+            sns.scatterplot(x="Remise", y="Ventes", data=df)
+      verif:
+        tests:
+        - nom: Le bon nuage
+          appel: '(lambda g: (g[''genre''], g[''x''], g[''y''], g[''valeurs''],))(graphique(remise_et_ventes, ventes()))'
+          attendu: solution
+    note: 'Un nuage montre un **lien**, pas une **cause**. Ton fichier : les points sont dispersés partout, et la corrélation est de 0,15. Le lien est très
+      faible.'
+  - num: Étape 8
+    enonce: Compare les ventes selon les régions.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 8
+    reponse: '`sns.barplot(x="Région", y="Ventes", data=df, errorbar=None)`.
+
+
+      **Attention** : barplot affiche la **moyenne** par région, pas le total. **Ton fichier** : le **Nord** a la plus grande moyenne (557), mais le **Sud**
+      a le plus grand total (42 478).'
+    morceau: viz-regions
+    note: Le sujet écrit `ci=False`. Cette option est remplacée par `errorbar=None` dans les versions récentes de Seaborn.
+  - num: Étape 9
+    enonce: Étudie l’évolution des ventes dans le temps.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 9
+    reponse: '`df.groupby("Date")["Ventes"].sum().plot(kind="line")`. On **additionne d’abord** par jour : sinon la courbe relie toutes les ventes du même
+      jour, et fait des traits verticaux. Ton fichier n’a qu’une vente par jour : l’addition n’y change rien, mais garde ce réflexe.'
+    morceau: viz-temps
+- titre: 'Plusieurs variables : analyse multivariée'
+  questions:
+  - num: Étape 10
+    enonce: Calcule et affiche la matrice de corrélation.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 10
+    reponse: '`corr = df[["Ventes", "Remise", "Quantité"]].corr()`, puis `sns.heatmap(corr, annot=True, cmap="coolwarm")`. La diagonale vaut toujours **1**
+      : chaque variable avec elle-même. **Ton fichier** : Ventes et Remise 0,147, Ventes et Quantité 0,067, Remise et Quantité 0,029. Aucun lien fort.'
+    morceau: viz-correlation
+  - num: Étape 11
+    enonce: Montre plusieurs relations à la fois.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 11
+    reponse: '`sns.pairplot(df[["Ventes", "Remise", "Quantité"]])` : un nuage pour chaque paire de variables, et la distribution de chacune sur la diagonale.
+      Utile pour **explorer**, trop chargé pour présenter.'
+- titre: Graphiques interactifs avec Plotly
+  questions:
+  - num: Étape 12
+    enonce: Fais un graphique en barres interactif des ventes par région.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 12
+    reponse: '`px.bar(df, x="Région", y="Ventes", color="Région", title="Ventes par région")`. Plotly **empile** toutes les lignes d’une région : la hauteur
+      est le **total**. Compare avec l’étape 8, qui donne la moyenne.'
+    morceau: viz-regions
+  - num: Étapes 13 et 17
+    enonce: Affiche les ventes sur une carte.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étapes 13 et 17
+    reponse: "Le sujet utilise `px.choropleth(…, locationmode=\"country names\")`. Ce mode attend des **noms de pays**. « Nord » ou « Bretagne » ne sont\
+      \ pas des pays : la carte reste **vide**.\n\nPour des régions françaises, il faut un fichier **GeoJSON** avec leurs contours :\n\n```python\npx.choropleth(df,\
+      \ geojson=regions, locations=\"Region_Carte\",\n              featureidkey=\"properties.nom\", color=\"Ventes\")\n```"
+    note: 'Piège du sujet : si ta carte est vide, ton code n’est pas en cause. Le remplacement par GeoJSON est un complément hors cours. `properties.nom`
+      dépend de ton fichier.'
+  - num: Étape 14
+    enonce: Ventes par région et par catégorie.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 14
+    code:
+      consigne: '`region_categorie(df)` : barres Plotly **côte à côte**. `Région` en x, `Ventes` en y, une couleur par `Catégorie`, et `Produit` au survol.'
+      jeu: outils
+      depart: "def region_categorie(df):\n    "
+      solution: |
+        import plotly.express as px
+
+        def region_categorie(df):
+            fig = px.bar(df, x="Région", y="Ventes", color="Catégorie", hover_data=["Produit"], barmode="group")
+            fig.show()
+      verif:
+        tests:
+        - nom: Les bons axes
+          appel: '(lambda g: (g[''genre''], g[''x''], g[''y''],))(graphique(region_categorie, ventes()))'
+          attendu: solution
+        - nom: Couleur et barres côte à côte
+          appel: '(lambda o: (o.get(''color''), o.get(''barmode'')))(graphique(region_categorie, ventes())[''options''])'
+          attendu: solution
+    note: '`barmode="group"` met les barres côte à côte. Sans lui, elles sont empilées : on lit bien le total, mais mal chaque catégorie.'
+  - num: Étape 15
+    enonce: Évolution des ventes, avec un curseur sous le graphique.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 15
+    reponse: On agrège par jour avec `reset_index()`, car Plotly attend une **table avec des colonnes**. Puis `px.line(…, markers=True)` et `fig.update_xaxes(rangeslider_visible=True)`.
+    morceau: viz-temps
+  - num: Étape 16
+    enonce: Relie la remise, les ventes et la quantité.
+    source:
+      fichier: TP.docx (TP Data Visualisation Python)
+      question: Étape 16
+    reponse: 'Un **graphique à bulles** : `px.scatter` avec `size="Quantité"` et `color="Région"`. Quatre variables sur un seul dessin.'
+    morceau: viz-bulles
+morceaux:
+- id: viz-distribution
+  titre: Un histogramme lisible
+  langage: python
+  source:
+    fichier: TP.docx (TP Data Visualisation Python)
+    question: Étape 4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `distribution(df)` avec **Matplotlib** : histogramme de `Ventes` en **15** tranches, bord noir. Titre « Distribution des ventes »,
+      axe x « Montant des ventes », axe y « Fréquence ».'
+    jeu: outils
+    depart: "def distribution(df):\n    "
+    solution: |
+      import matplotlib.pyplot as plt
+
+      def distribution(df):
+          plt.hist(df["Ventes"], bins=15, edgecolor="black")
+          plt.title("Distribution des ventes")
+          plt.xlabel("Montant des ventes")
+          plt.ylabel("Fréquence")
+          plt.show()
+    verif:
+      tests:
+      - nom: Histogramme en 15 tranches
+        appel: '(lambda g: (g[''genre''], g[''valeurs''],))(graphique(distribution, ventes()))'
+        attendu: solution
+      - nom: Titre et axes
+        appel: '(lambda g: (g[''titre''], g[''x''], g[''y''],))(graphique(distribution, ventes()))'
+        attendu: ('Distribution des ventes', 'Montant des ventes', 'Fréquence')
+    indices:
+    - Il faut importer matplotlib.pyplot, sous le nom plt.
+    - plt.hist prend les valeurs, puis bins=15 et edgecolor="black".
+    - 'Le titre : plt.title(…). Les axes : plt.xlabel(…) et plt.ylabel(…).'
+  lignes:
+  - l: 1
+    fait: Importe Matplotlib.
+    pourquoi: plt est le nom habituel.
+    sans: plt n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit la table.
+    sans: Rien à appeler.
+    apres: 120 lignes.
+  - l: 4
+    fait: Compte les ventes par tranche.
+    pourquoi: bins = nombre de tranches. Le bord sépare les barres.
+    sans: Pas de graphique.
+    apres: 15 effectifs.
+  - l: 5
+    fait: Ajoute le titre.
+    pourquoi: On sait de quoi on parle.
+    sans: Un graphique sans sujet.
+    apres: Titre.
+  - l: 6
+    fait: Nomme l’axe x.
+    pourquoi: Le montant, pas la date.
+    sans: On ne sait pas ce qui est mesuré.
+    apres: Axe x.
+  - l: 7
+    fait: Nomme l’axe y.
+    pourquoi: C’est un nombre de ventes.
+    sans: On peut le confondre avec des euros.
+    apres: Axe y.
+  - l: 8
+    fait: Affiche.
+    pourquoi: Nécessaire dans un script.
+    sans: Rien n’apparaît hors d’un notebook.
+    apres: Le dessin.
+  predire:
+    question: Quelle différence entre un histogramme et un diagramme en barres ?
+    choix:
+    - texte: 'Histogramme : une variable numérique coupée en tranches. Barres : des catégories'
+      juste: true
+      pourquoi: Dans un histogramme, l’ordre des tranches a un sens.
+    - texte: Aucune, ce sont deux noms du même graphique
+      juste: false
+      pourquoi: L’un montre une distribution, l’autre compare des groupes.
+    - texte: Un histogramme montre toujours une moyenne
+      juste: false
+      pourquoi: Il montre un effectif par tranche.
+  trous:
+  - - hist
+    - title
+    - xlabel
+    - ylabel
+  - - df["Ventes"]
+    - bins=15
+    - edgecolor
+  - - plt.hist(df["Ventes"], bins=15, edgecolor="black")
+    - plt.title("Distribution des ventes")
+    - plt.xlabel("Montant des ventes")
+    - plt.ylabel("Fréquence")
+  refaire:
+    consigne: 'Écris `distribution_quantites(df)` avec Matplotlib : histogramme de `Quantité` en **8** tranches. Titre « Quantités vendues », axe x « Quantité
+      », axe y « Nombre de ventes ».'
+    jeu: outils
+    depart: "def distribution_quantites(df):\n    "
+    solution: |
+      import matplotlib.pyplot as plt
+
+      def distribution_quantites(df):
+          plt.hist(df["Quantité"], bins=8)
+          plt.title("Quantités vendues")
+          plt.xlabel("Quantité")
+          plt.ylabel("Nombre de ventes")
+          plt.show()
+    verif:
+      tests:
+      - nom: Histogramme en 8 tranches
+        appel: '(lambda g: (g[''genre''], g[''valeurs''],))(graphique(distribution_quantites, ventes()))'
+        attendu: solution
+      - nom: Titre et axes
+        appel: '(lambda g: (g[''titre''], g[''x''], g[''y''],))(graphique(distribution_quantites, ventes()))'
+        attendu: solution
+  pieges:
+  - si: plt\.bar\(
+    alors: plt.bar compare des catégories. Pour une distribution, utilise plt.hist.
+- id: viz-boxplot
+  titre: Lire et calculer un boxplot
+  langage: python
+  source:
+    fichier: TP.docx (TP Data Visualisation Python)
+    question: Étape 5
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `points_isoles(serie)` : elle renvoie `(bas, haut, nombre)`. `bas` = Q1 − 1,5 × (Q3 − Q1), `haut` = Q3 + 1,5 × (Q3 − Q1), `nombre`
+      = combien de valeurs sont **en dehors**. C’est ce que le boxplot dessine.'
+    jeu: outils
+    depart: "def points_isoles(serie):\n    "
+    solution: |
+      def points_isoles(serie):
+          q1 = serie.quantile(0.25)
+          q3 = serie.quantile(0.75)
+          ecart = q3 - q1
+          bas = q1 - 1.5 * ecart
+          haut = q3 + 1.5 * ecart
+          dehors = serie[(serie < bas) | (serie > haut)]
+          return (bas, haut, len(dehors))
+    verif:
+      tests:
+      - nom: Sur les ventes
+        appel: points_isoles(ventes()["Ventes"])
+        attendu: solution
+      - nom: Sans valeur isolée
+        appel: points_isoles(pd.Series([1, 2, 3, 4, 5]))[2]
+        attendu: '0'
+      - nom: Une valeur isolée
+        appel: points_isoles(pd.Series([1, 2, 3, 4, 100]))[2]
+        attendu: '1'
+    indices:
+    - 'Q1 et Q3 sont des quantiles : serie.quantile(0.25).'
+    - L’écart interquartile est Q3 − Q1. Les bornes sont à 1,5 fois cet écart.
+    - Filtre avec deux conditions reliées par | et mises entre parenthèses.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Elle marche pour toute colonne numérique.
+    sans: Rien.
+    apres: Une série.
+  - l: 2
+    fait: Premier quartile.
+    pourquoi: 25 % des valeurs sont en dessous.
+    sans: Pas de bas de boîte.
+    apres: Q1.
+  - l: 3
+    fait: Troisième quartile.
+    pourquoi: 75 % des valeurs sont en dessous.
+    sans: Pas de haut de boîte.
+    apres: Q3.
+  - l: 4
+    fait: Hauteur de la boîte.
+    pourquoi: La moitié centrale des données.
+    sans: Aucune mesure de dispersion.
+    apres: Écart.
+  - l: 5
+    fait: Borne basse.
+    pourquoi: 1,5 est la règle habituelle du boxplot.
+    sans: Les très petites valeurs passent.
+    apres: bas.
+  - l: 6
+    fait: Borne haute.
+    pourquoi: Même règle.
+    sans: Les très grandes valeurs passent.
+    apres: haut.
+  - l: 7
+    fait: Garde ce qui dépasse.
+    pourquoi: '| veut dire OU, valeur par valeur.'
+    sans: On compterait tout.
+    apres: Les points isolés.
+  - l: 8
+    fait: Renvoie les trois résultats.
+    pourquoi: Un tuple.
+    sans: La fonction renvoie None.
+    apres: Prêt.
+  predire:
+    question: Un point isolé dans le boxplot est-il une erreur à supprimer ?
+    choix:
+    - texte: 'Pas forcément : c’est une valeur à vérifier'
+      juste: true
+      pourquoi: Une grosse vente peut être vraie, et même la plus intéressante.
+    - texte: Oui, le boxplot ne montre que des erreurs
+      juste: false
+      pourquoi: Il applique une règle de distance, il ne connaît pas la vérité.
+    - texte: Non, il faut toujours les garder sans regarder
+      juste: false
+      pourquoi: Certaines sont de vraies fautes de saisie.
+  trous:
+  - - quantile
+    - quantile
+    - return
+  - - '0.25'
+    - '0.75'
+    - q3 - q1
+    - '1.5'
+    - '1.5'
+    - '|'
+  - - q1 = serie.quantile(0.25)
+    - q3 = serie.quantile(0.75)
+    - bas = q1 - 1.5 * ecart
+    - haut = q3 + 1.5 * ecart
+    - serie[(serie < bas) | (serie > haut)]
+  refaire:
+    consigne: 'Écris `resume_par_categorie(df)` : une **table** avec une ligne par `Catégorie` (en index) et trois colonnes `q1`, `mediane`, `q3` de `Ventes`.
+      Ce sont les chiffres d’un boxplot par catégorie.'
+    jeu: outils
+    depart: "def resume_par_categorie(df):\n    "
+    solution: |
+      def resume_par_categorie(df):
+          g = df.groupby("Catégorie")["Ventes"]
+          return pd.DataFrame({"q1": g.quantile(0.25), "mediane": g.median(), "q3": g.quantile(0.75)})
+    verif:
+      tests:
+      - nom: Les trois catégories
+        appel: resume_par_categorie(ventes()).sort_index()
+        attendu: solution
+  pieges:
+  - si: \bor\b
+    alors: Entre deux colonnes de conditions, écris | et des parenthèses, pas or.
+- id: viz-regions
+  titre: Total ou moyenne par région
+  langage: python
+  source:
+    fichier: TP.docx (TP Data Visualisation Python)
+    question: Étapes 8 et 12
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `total_par_region(df)` avec **Plotly** : un graphique en barres du **total** des `Ventes` par `Région`, **de la plus grande à la plus
+      petite**. Titre « Total des ventes par région ».'
+    jeu: outils
+    depart: "def total_par_region(df):\n    "
+    solution: |
+      import plotly.express as px
+
+      def total_par_region(df):
+          totaux = df.groupby("Région", as_index=False)["Ventes"].sum()
+          totaux = totaux.sort_values("Ventes", ascending=False)
+          fig = px.bar(totaux, x="Région", y="Ventes", title="Total des ventes par région")
+          fig.show()
+    verif:
+      tests:
+      - nom: Le total de chaque région
+        appel: '(lambda g: (g[''genre''], g[''x''], g[''y''], g[''valeurs''],))(graphique(total_par_region, ventes()))'
+        attendu: solution
+      - nom: De la plus grande à la plus petite
+        appel: list(graphique(total_par_region, ventes())['valeurs'])
+        attendu: solution
+      - nom: Le titre
+        appel: '(lambda g: (g[''titre''],))(graphique(total_par_region, ventes()))'
+        attendu: solution
+    indices:
+    - Calcule d’abord les totaux avec groupby, puis trace.
+    - 'as_index=False garde Région comme une colonne : Plotly en a besoin.'
+    - Trie avec sort_values("Ventes", ascending=False) avant px.bar.
+  lignes:
+  - l: 1
+    fait: Importe Plotly Express.
+    pourquoi: px est le nom habituel.
+    sans: px n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit la table.
+    sans: Rien.
+    apres: 120 lignes.
+  - l: 4
+    fait: Additionne par région.
+    pourquoi: 'as_index=False : Région reste une colonne.'
+    sans: 120 morceaux empilés au lieu de 4 barres nettes.
+    apres: 4 lignes.
+  - l: 5
+    fait: Trie les totaux.
+    pourquoi: L’œil compare mieux des barres rangées.
+    sans: Un ordre quelconque.
+    apres: Du plus grand au plus petit.
+  - l: 6
+    fait: Construit les barres.
+    pourquoi: 'x : la catégorie. y : la mesure.'
+    sans: Pas de graphique.
+    apres: Une figure.
+  - l: 7
+    fait: Affiche.
+    pourquoi: Ouvre le graphique interactif.
+    sans: Rien n’apparaît dans un script.
+    apres: Le dessin.
+  predire:
+    question: sns.barplot(x="Région", y="Ventes", data=df) montre Sud devant Nord. px.bar montre Nord devant Sud. Qui a raison ?
+    choix:
+    - texte: 'Les deux : Seaborn affiche la moyenne, Plotly le total'
+      juste: true
+      pourquoi: Le Nord vend plus souvent, mais de plus petites ventes. Dis toujours quelle mesure tu montres.
+    - texte: 'Seaborn : Plotly compte les lignes en double'
+      juste: false
+      pourquoi: Plotly empile chaque ligne une fois. C’est bien le total.
+    - texte: 'Plotly : Seaborn est faux si les groupes sont inégaux'
+      juste: false
+      pourquoi: La moyenne est juste. Elle répond à une autre question.
+  trous:
+  - - groupby
+    - sum
+    - px.bar
+  - - '"Région"'
+    - as_index=False
+    - ascending=False
+    - x="Région"
+    - y="Ventes"
+  - - df.groupby("Région", as_index=False)["Ventes"].sum()
+    - sort_values("Ventes", ascending=False)
+    - px.bar(totaux, x="Région", y="Ventes", title="Total des ventes par région")
+  refaire:
+    consigne: 'Écris `moyenne_par_categorie(df)` avec **Seaborn** : les barres de la **moyenne** des `Ventes` par `Catégorie`, sans barre d’erreur. Titre
+      « Vente moyenne par catégorie » (avec `plt.title`).'
+    jeu: outils
+    depart: "def moyenne_par_categorie(df):\n    "
+    solution: |
+      import matplotlib.pyplot as plt
+      import seaborn as sns
+
+      def moyenne_par_categorie(df):
+          sns.barplot(x="Catégorie", y="Ventes", data=df, errorbar=None)
+          plt.title("Vente moyenne par catégorie")
+          plt.show()
+    verif:
+      tests:
+      - nom: La moyenne par catégorie
+        appel: '(lambda g: (g[''genre''], g[''x''], g[''y''], g[''valeurs''],))(graphique(moyenne_par_categorie, ventes()))'
+        attendu: solution
+      - nom: Le titre
+        appel: '(lambda g: (g[''titre''],))(graphique(moyenne_par_categorie, ventes()))'
+        attendu: solution
+  pieges:
+  - si: \.mean\(\)
+    alors: 'La consigne demande le total : sum, pas mean.'
+- id: viz-temps
+  titre: Une courbe dans le temps
+  langage: python
+  source:
+    fichier: TP.docx (TP Data Visualisation Python)
+    question: Étapes 9 et 15
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `evolution(df)` avec **Plotly** : la courbe du **total** des `Ventes` par jour, **dans l’ordre des dates**, avec des marqueurs et un
+      curseur sous l’axe x. Titre « Évolution des ventes ».'
+    jeu: outils
+    depart: "def evolution(df):\n    "
+    solution: |
+      import plotly.express as px
+
+      def evolution(df):
+          par_jour = df.groupby("Date")["Ventes"].sum().reset_index()
+          fig = px.line(par_jour, x="Date", y="Ventes", title="Évolution des ventes", markers=True)
+          fig.update_xaxes(rangeslider_visible=True)
+          fig.show()
+    verif:
+      tests:
+      - nom: Un point par jour, dans l’ordre
+        appel: '(lambda g: (g[''genre''], g[''x''], g[''y''], g[''valeurs''],))(graphique(evolution, ventes()))'
+        attendu: solution
+      - nom: Titre et marqueurs
+        appel: '(lambda g: (g[''titre''], g[''options''].get(''markers'')))(graphique(evolution, ventes()))'
+        attendu: solution
+      - nom: Le curseur
+        appel: graphique(evolution, ventes())['options'].get('rangeslider_visible')
+        attendu: 'True'
+    indices:
+    - Additionne d’abord les ventes de chaque jour.
+    - groupby range déjà les dates dans l’ordre. reset_index refait de Date une colonne.
+    - px.line(…, markers=True), puis fig.update_xaxes(rangeslider_visible=True).
+  lignes:
+  - l: 1
+    fait: Importe Plotly Express.
+    pourquoi: Outil des graphiques interactifs.
+    sans: px n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit la table.
+    sans: Rien.
+    apres: 120 lignes.
+  - l: 4
+    fait: Un total par jour.
+    pourquoi: Il y a plusieurs ventes le même jour.
+    sans: La courbe ferait des traits verticaux.
+    apres: Une ligne par jour.
+  - l: 5
+    fait: Trace la courbe.
+    pourquoi: markers montre chaque jour.
+    sans: On devine mal les jours sans vente.
+    apres: Une figure.
+  - l: 6
+    fait: Ajoute le curseur.
+    pourquoi: Permet de zoomer sur une période.
+    sans: Toute la période reste affichée.
+    apres: Axe avec curseur.
+  - l: 7
+    fait: Affiche.
+    pourquoi: Ouvre le graphique.
+    sans: Rien n’apparaît dans un script.
+    apres: Le dessin.
+  predire:
+    question: Pourquoi une courbe et pas des barres par région reliées par une ligne ?
+    choix:
+    - texte: 'Une ligne suppose un ordre : le temps en a un, les régions non'
+      juste: true
+      pourquoi: Relier Nord et Sud laisserait croire à une évolution entre les deux.
+    - texte: Une courbe est toujours plus jolie
+      juste: false
+      pourquoi: Le choix dépend des données, pas du goût.
+    - texte: Les barres ne savent pas afficher des nombres à virgule
+      juste: false
+      pourquoi: Elles le savent très bien.
+  trous:
+  - - groupby
+    - sum
+    - reset_index
+    - px.line
+  - - '"Date"'
+    - markers=True
+    - rangeslider_visible=True
+  - - df.groupby("Date")["Ventes"].sum().reset_index()
+    - px.line(par_jour, x="Date", y="Ventes", title="Évolution des ventes", markers=True)
+    - fig.update_xaxes(rangeslider_visible=True)
+  refaire:
+    consigne: 'Écris `quantites_du_nord(df)` avec Plotly : la courbe du total des `Quantité` par jour, seulement pour la région **Nord**. Titre « Quantités
+      vendues dans le Nord ».'
+    jeu: outils
+    depart: "def quantites_du_nord(df):\n    "
+    solution: |
+      import plotly.express as px
+
+      def quantites_du_nord(df):
+          nord = df[df["Région"] == "Nord"]
+          par_jour = nord.groupby("Date")["Quantité"].sum().reset_index()
+          fig = px.line(par_jour, x="Date", y="Quantité", title="Quantités vendues dans le Nord")
+          fig.show()
+    verif:
+      tests:
+      - nom: Les bonnes valeurs
+        appel: '(lambda g: (g[''genre''], g[''x''], g[''y''], g[''valeurs''],))(graphique(quantites_du_nord, ventes()))'
+        attendu: solution
+      - nom: Le titre
+        appel: '(lambda g: (g[''titre''],))(graphique(quantites_du_nord, ventes()))'
+        attendu: solution
+  pieges:
+  - si: px\.line\(df,
+    alors: Tu traces toutes les lignes. Additionne d’abord par jour.
+- id: viz-correlation
+  titre: La carte de corrélation
+  langage: python
+  source:
+    fichier: TP.docx (TP Data Visualisation Python)
+    question: Étape 10
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `carte_correlation(df)` : la heatmap Seaborn des corrélations entre `Ventes`, `Remise` et `Quantité`, avec les **valeurs écrites**
+      dans les cases et la palette « coolwarm », de **−1 à 1**.'
+    jeu: outils
+    depart: "def carte_correlation(df):\n    "
+    solution: |
+      import seaborn as sns
+
+      def carte_correlation(df):
+          corr = df[["Ventes", "Remise", "Quantité"]].corr()
+          sns.heatmap(corr, annot=True, cmap="coolwarm", vmin=-1, vmax=1)
+    verif:
+      tests:
+      - nom: Les bonnes corrélations
+        appel: '(lambda g: (g[''genre''], g[''valeurs''],))(graphique(carte_correlation, ventes()))'
+        attendu: solution
+      - nom: Valeurs écrites, palette et bornes
+        appel: '(lambda o: (o.get(''annot''), o.get(''cmap''), o.get(''vmin''), o.get(''vmax'')))(graphique(carte_correlation, ventes())[''options''])'
+        attendu: solution
+    indices:
+    - Choisis trois colonnes avec des doubles crochets, puis corr().
+    - annot=True écrit les valeurs.
+    - vmin=-1 et vmax=1 fixent l’échelle des couleurs.
+  lignes:
+  - l: 1
+    fait: Importe Seaborn.
+    pourquoi: sns est le nom habituel.
+    sans: sns n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit la table.
+    sans: Rien.
+    apres: 120 lignes.
+  - l: 4
+    fait: Calcule les corrélations.
+    pourquoi: Seulement des colonnes numériques.
+    sans: Une erreur sur le texte.
+    apres: Une table 3 × 3.
+  - l: 5
+    fait: Dessine la table en couleurs.
+    pourquoi: 'Bornes fixes : le blanc veut toujours dire 0.'
+    sans: Une petite corrélation pourrait paraître très rouge.
+    apres: La heatmap.
+  predire:
+    question: Corrélation Remise et Ventes = 0,04. Que conclure ?
+    choix:
+    - texte: Pas de lien linéaire visible entre les deux
+      juste: true
+      pourquoi: '0,04 est presque 0. Un lien courbe reste possible : regarde le nuage.'
+    - texte: Les remises font augmenter les ventes de 4 %
+      juste: false
+      pourquoi: Une corrélation n’est pas un pourcentage, ni une cause.
+    - texte: Les données sont fausses
+      juste: false
+      pourquoi: Une corrélation proche de 0 est un résultat normal.
+  trous:
+  - - corr
+    - heatmap
+  - - annot=True
+    - '"coolwarm"'
+    - vmin=-1
+    - vmax=1
+  - - df[["Ventes", "Remise", "Quantité"]].corr()
+    - sns.heatmap(corr, annot=True, cmap="coolwarm", vmin=-1, vmax=1)
+  refaire:
+    consigne: 'Écris `plus_fort_lien(df)` : parmi `Ventes`, `Remise` et `Quantité`, renvoie un tuple avec les **deux noms**, triés par ordre alphabétique,
+      de la paire la plus corrélée en **valeur absolue**.'
+    jeu: outils
+    depart: "def plus_fort_lien(df):\n    "
+    solution: |
+      def plus_fort_lien(df):
+          colonnes = ["Ventes", "Remise", "Quantité"]
+          corr = df[colonnes].corr().abs()
+          meilleur = None
+          for i, a in enumerate(colonnes):
+              for b in colonnes[i + 1:]:
+                  if meilleur is None or corr.loc[a, b] > corr.loc[meilleur[0], meilleur[1]]:
+                      meilleur = (a, b)
+          return tuple(sorted(meilleur))
+    verif:
+      tests:
+      - nom: Sur les ventes
+        appel: plus_fort_lien(ventes())
+        attendu: ('Quantité', 'Ventes')
+      - nom: Un lien négatif compte aussi
+        appel: 'plus_fort_lien(pd.DataFrame({"Ventes": [1, 2, 3, 4], "Remise": [8, 6, 4, 2], "Quantité": [1, 3, 2, 2]}))'
+        attendu: ('Remise', 'Ventes')
+  pieges:
+  - si: df\.corr\(\)
+    alors: Sur toute la table, les colonnes de texte posent problème. Choisis les trois colonnes.
+- id: viz-bulles
+  titre: Quatre variables sur un graphique
+  langage: python
+  source:
+    fichier: TP.docx (TP Data Visualisation Python)
+    question: Étape 16
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `bulles(df)` avec **Plotly** : un nuage avec `Remise` en x, `Ventes` en y, la **taille** selon `Quantité`, la **couleur** selon `Région`,
+      et le `Produit` au survol. Titre « Remises, ventes et quantités ».'
+    jeu: outils
+    depart: "def bulles(df):\n    "
+    solution: |
+      import plotly.express as px
+
+      def bulles(df):
+          fig = px.scatter(
+              df,
+              x="Remise",
+              y="Ventes",
+              size="Quantité",
+              color="Région",
+              hover_name="Produit",
+              title="Remises, ventes et quantités",
+          )
+          fig.show()
+    verif:
+      tests:
+      - nom: Le bon nuage
+        appel: '(lambda g: (g[''genre''], g[''x''], g[''y''], g[''titre''],))(graphique(bulles, ventes()))'
+        attendu: solution
+      - nom: Taille, couleur et survol
+        appel: '(lambda o: (o.get(''size''), o.get(''color''), o.get(''hover_name'')))(graphique(bulles, ventes())[''options''])'
+        attendu: ('Quantité', 'Région', 'Produit')
+    indices:
+    - px.scatter reçoit la table, puis le nom des colonnes entre guillemets.
+    - size et color ajoutent deux variables.
+    - hover_name donne le texte en gras au survol.
+  lignes:
+  - l: 1
+    fait: Importe Plotly Express.
+    pourquoi: Outil interactif.
+    sans: px n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit la table.
+    sans: Rien.
+    apres: 120 lignes.
+  - l: 4
+    fait: Ouvre le nuage de points.
+    pourquoi: Un point par vente.
+    sans: Pas de graphique.
+    apres: Rien encore.
+  - l: 5
+    fait: Donne la table.
+    pourquoi: Les noms de colonnes seront cherchés dedans.
+    sans: Plotly ne sait pas où lire.
+    apres: 120 points.
+  - l: 6
+    fait: Axe horizontal.
+    pourquoi: Ce qu’on fait varier.
+    sans: Pas de position.
+    apres: x.
+  - l: 7
+    fait: Axe vertical.
+    pourquoi: Ce qu’on observe.
+    sans: Pas de position.
+    apres: y.
+  - l: 8
+    fait: Taille du point.
+    pourquoi: Une variable numérique positive.
+    sans: Tous les points pareils.
+    apres: 3 variables.
+  - l: 9
+    fait: Couleur du point.
+    pourquoi: Une catégorie avec peu de valeurs.
+    sans: Régions mélangées.
+    apres: 4 variables.
+  - l: 10
+    fait: Texte au survol.
+    pourquoi: Aide à identifier un point.
+    sans: On ne sait pas quel produit.
+    apres: Nom du produit.
+  - l: 11
+    fait: Titre.
+    pourquoi: Dit ce qu’on regarde.
+    sans: Graphique sans sujet.
+    apres: Titre.
+  - l: 12
+    fait: Ferme l’appel.
+    pourquoi: Fin des paramètres.
+    sans: Erreur de syntaxe.
+    apres: Une figure.
+  - l: 13
+    fait: Affiche.
+    pourquoi: Ouvre le graphique.
+    sans: Rien n’apparaît dans un script.
+    apres: Le dessin.
+  predire:
+    question: Quelle variable convient le mieux à la couleur ?
+    choix:
+    - texte: Région, avec 4 valeurs
+      juste: true
+      pourquoi: 'Peu de catégories : l’œil les distingue bien.'
+    - texte: Un identifiant, avec 120 valeurs
+      juste: false
+      pourquoi: 120 couleurs sont illisibles.
+    - texte: Le prix exact, sans légende
+      juste: false
+      pourquoi: Sans légende, la couleur ne veut rien dire.
+  trous:
+  - - px.scatter
+    - size
+    - color
+  - - x="Remise"
+    - y="Ventes"
+    - '"Quantité"'
+    - '"Région"'
+    - hover_name
+  - - x="Remise"
+    - y="Ventes"
+    - size="Quantité"
+    - color="Région"
+    - hover_name="Produit"
+  refaire:
+    consigne: 'Écris `bulles_produits(df)` avec Plotly : **un point par produit**. x = total des `Quantité`, y = total des `Ventes`, taille = total des
+      `Ventes`, survol = `Produit`.'
+    jeu: outils
+    depart: "def bulles_produits(df):\n    "
+    solution: |
+      import plotly.express as px
+
+      def bulles_produits(df):
+          p = df.groupby("Produit", as_index=False)[["Quantité", "Ventes"]].sum()
+          fig = px.scatter(p, x="Quantité", y="Ventes", size="Ventes", hover_name="Produit")
+          fig.show()
+    verif:
+      tests:
+      - nom: Un point par produit
+        appel: sorted(graphique(bulles_produits, ventes())['valeurs'])
+        attendu: solution
+      - nom: Taille et survol
+        appel: '(lambda o: (o.get(''size''), o.get(''hover_name'')))(graphique(bulles_produits, ventes())[''options''])'
+        attendu: solution
+  pieges:
+  - si: px\.scatter\(\s*x=
+    alors: 'Le premier argument est la table : px.scatter(df, …).'
+squelettes:
+- titre: Quel graphique ?
+  code: |
+    # Une variable numérique      histogramme, boxplot
+    # Des effectifs par catégorie barres (countplot)
+    # Une mesure par catégorie    barres, après groupby
+    # Une mesure dans le temps    courbe
+    # Deux variables numériques   nuage de points
+    # Corrélations                heatmap
+- titre: Matplotlib
+  code: |
+    plt.hist(df["Ventes"], bins=15, edgecolor="black")
+    plt.title("…"); plt.xlabel("…"); plt.ylabel("…")
+    plt.show()
+- titre: Seaborn
+  code: |
+    sns.boxplot(x=df["Remise"])
+    sns.countplot(x="Catégorie", data=df)                         # nombre de lignes
+    sns.barplot(x="Région", y="Ventes", data=df, errorbar=None)   # MOYENNE
+    sns.heatmap(df[["Ventes", "Remise"]].corr(), annot=True, cmap="coolwarm")
+- titre: Plotly
+  code: |
+    par_jour = df.groupby("Date")["Ventes"].sum().reset_index()
+    fig = px.line(par_jour, x="Date", y="Ventes", markers=True)
+    px.bar(df, x="Région", y="Ventes", color="Catégorie", barmode="group")   # TOTAL
+    px.scatter(df, x="Remise", y="Ventes", size="Quantité", color="Région")
+    fig.update_layout(template="plotly_white")
+    fig.show()
