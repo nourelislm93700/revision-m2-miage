@@ -1,0 +1,359 @@
+id: cm6
+titre: Apache Kafka, transporter les événements en continu
+source:
+  fichier: TDM_cm6.pdf
+questions:
+- id: cm6-q01
+  type: unique
+  titre: N fois M ou N plus M
+  enonce: Quatre sources, appli web, caisses, capteurs et mobile, doivent alimenter trois destinations, MongoDB, HDFS et les alertes. Combien de liaisons sans Kafka, et combien avec Kafka au milieu ?
+  choix:
+  - texte: 12 liaisons sans Kafka, 7 avec Kafka.
+    juste: true
+    pourquoi: Sans intermédiaire, chaque source est reliée à chaque destination, 4 fois 3. Avec Kafka, chaque système ne parle qu'à Kafka, 4 plus 3.
+  - texte: 7 liaisons sans Kafka, 12 avec Kafka, car Kafka ajoute un intermédiaire.
+    juste: false
+    pourquoi: C'est l'inverse. Kafka supprime les liaisons directes entre sources et destinations.
+  - texte: 12 liaisons dans les deux cas, Kafka ne change que les formats.
+    juste: false
+    pourquoi: Avec Kafka, on peut ajouter un consommateur sans toucher aux producteurs. Le nombre de liaisons passe de N fois M à N plus M.
+  - texte: 4 liaisons sans Kafka, 3 avec Kafka.
+    juste: false
+    pourquoi: Tu comptes les systèmes, pas les liaisons. Sans Kafka, chaque paire source et destination a sa liaison.
+  aRetenir: Kafka découple producteurs et consommateurs. Le producteur publie sans savoir qui lira, chaque consommateur lit à son rythme.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 7
+- id: cm6-q02
+  type: multiple
+  titre: Un journal, pas une file classique
+  enonce: Quelles affirmations distinguent Kafka d'une file de messages classique ?
+  choix:
+  - texte: Dans Kafka, le message lu reste pendant la durée de rétention. Chaque lecteur garde sa propre position.
+    juste: true
+    pourquoi: C'est un journal, un log. La lecture ne supprime rien, la rétention dépend du temps ou de la taille.
+  - texte: On peut rejouer l'historique, pour un nouveau consommateur, la correction d'un bug ou une nouvelle analyse.
+    juste: true
+    pourquoi: Il suffit de repositionner l'offset. Dans une file classique, le message lu disparaît, pas de relecture.
+  - texte: Un seul groupe de consommateurs peut lire un topic, les autres doivent attendre qu'il ait fini.
+    juste: false
+    pourquoi: Plusieurs groupes lisent le même topic indépendamment. C'est le mode publication-abonnement.
+  - texte: Kafka est une base de données interrogeable qui remplace MongoDB.
+    juste: false
+    pourquoi: Kafka n'est ni une base interrogeable, ni un moteur de calcul. Il transporte et conserve les événements, Spark ou Flink les transforment.
+  aRetenir: Journal distribué, rétention configurable, relecture par offset, plusieurs lecteurs indépendants. C'est pour cela qu'il sert en ingestion massive et en analyse.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 9
+- id: cm6-q03
+  type: unique
+  titre: Ordre des commandes d'un client
+  enonce: Un client passe une commande puis l'annule. Tu veux que tout consommateur voie la commande avant l'annulation, sans perdre le parallélisme. Que fais-tu ?
+  choix:
+  - texte: Tu utilises client_id comme clé. Tous les événements du client vont dans la même partition, donc restent ordonnés.
+    juste: true
+    pourquoi: Kafka garantit l'ordre au sein d'une partition, jamais entre partitions. La partition vaut hash de la clé modulo le nombre de partitions.
+  - texte: Tu mets le topic sur une seule partition, c'est la seule façon d'avoir un ordre.
+    juste: false
+    pourquoi: Une seule partition donne un ordre global, mais plus de parallélisme. L'ordre par entité suffit ici, avec la clé.
+  - texte: Tu envoies sans clé, Kafka répartit équilibré et conserve l'ordre d'envoi.
+    juste: false
+    pourquoi: Sans clé, la répartition se fait par lots, sans ordre. La commande et l'annulation peuvent tomber dans des partitions différentes.
+  - texte: Tu tries les événements par date côté consommateur, Kafka garantit les dates croissantes.
+    juste: false
+    pourquoi: Le cours ne donne aucune garantie de ce type entre partitions. La solution enseignée est la clé égale à l'identifiant de l'entité.
+  aRetenir: Ordre global, une partition. Ordre par client, compte ou capteur, clé égale identifiant de l'entité. Attention, ajouter des partitions change le modulo et une clé peut changer de partition.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 15
+- id: cm6-q04
+  type: associer
+  titre: Rétention, suppression ou compaction
+  enonce: Associe chaque besoin au réglage de rétention adapté.
+  options:
+  - cleanup.policy=delete
+  - cleanup.policy=compact
+  paires:
+  - gauche: Garder les événements sept jours par défaut, puis supprimer les anciens segments
+    droite: cleanup.policy=delete
+  - gauche: Garder la dernière valeur de chaque clé, par exemple un profil client ou un stock
+    droite: cleanup.policy=compact
+  - gauche: Borner le disque par une taille maximale, retention.bytes, en supprimant les anciens segments
+    droite: cleanup.policy=delete
+  aRetenir: La lecture ne supprime rien. La rétention peut être longue ou infinie, Kafka devient alors une source de vérité rejouable, au prix du disque.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 16
+- id: cm6-q05
+  type: unique
+  titre: Lire un producteur Python
+  enonce: Quelles affirmations sur ce producteur sont vraies ?
+  code: |
+    p = Producer({"bootstrap.servers": "localhost:9092", "acks": "all"})
+    cmd = {"commande_id": 1001, "client_id": "c17", "montant": 59.9}
+    p.produce("commandes", key="c17", value=json.dumps(cmd), on_delivery=rapport)
+    p.poll(0)
+    p.flush()
+  choix:
+  - texte: La clé c17 choisit la partition, donc les commandes de ce client restent ordonnées. flush attend l'envoi de tout ce qui est en attente, il faut toujours l'appeler avant de terminer.
+    juste: true
+    pourquoi: produce met le message dans un tampon, regroupé en lots par partition. poll déclenche les rapports de livraison, flush attend la fin des envois.
+  - texte: produce envoie immédiatement et bloque jusqu'à l'ack du broker.
+    juste: false
+    pourquoi: send et produce sont asynchrones. Le message attend dans un tampon, le temps de remplir le lot ou l'écoulement de linger.ms.
+  - texte: La clé c17 est le nom du topic, commandes est le groupe de consommateurs.
+    juste: false
+    pourquoi: Le topic est commandes. La clé sert à choisir la partition, le groupe est une notion de consommateur.
+  - texte: acks all veut dire que tous les consommateurs ont lu le message.
+    juste: false
+    pourquoi: acks concerne les réplicas du broker, pas les consommateurs. Le leader attend que les réplicas synchronisés aient copié le message.
+  aRetenir: Producteur asynchrone, lots par partition, linger.ms pour le débit, compression pour le réseau et le disque, flush avant de terminer.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 18
+- id: cm6-q06
+  type: multiple
+  titre: acks et idempotence du producteur
+  enonce: Quelles affirmations sur la livraison côté producteur sont vraies ?
+  choix:
+  - texte: acks=0 est le plus rapide mais une perte est possible. acks=1 perd le message si le leader tombe avant réplication. acks=all est le plus sûr et le défaut depuis Kafka 3.0.
+    juste: true
+    pourquoi: C'est le compromis classique, latence contre durabilité.
+  - texte: Si un ack se perd et que le producteur réessaie, le producteur idempotent évite les doublons et le désordre causés par ces réessais, dans une partition.
+    juste: true
+    pourquoi: Chaque message porte un numéro de séquence, le broker ignore les doublons d'un même producteur dans une partition. C'est activé par défaut.
+  - texte: Le producteur idempotent garantit aussi l'absence de doublon si l'application renvoie elle-même le même événement après un redémarrage.
+    juste: false
+    pourquoi: Non. Cette garantie ne couvre que les réessais du producteur. Un renvoi par l'application reste un nouvel événement.
+  - texte: acks=all suffit, seul, à ne jamais perdre une commande confirmée, même avec un facteur de réplication de 1.
+    juste: false
+    pourquoi: Avec une seule copie, la panne du broker perd les données. La recette du cours combine facteur de réplication 3, min.insync.replicas=2 et acks=all.
+  aRetenir: acks=all et idempotence sont les défauts actuels. Pour écrire atomiquement dans plusieurs partitions, ce sont les transactions.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 20
+- id: cm6-q07
+  type: unique
+  titre: Lire le lag d'un groupe
+  enonce: 'Le groupe tableau-de-bord lit le topic commandes. Partition 0, offset commité 1200, fin du log 1250. Partition 1, 1180 et 1180. Partition 2, 1215 et 1900. Quels sont les lags, et que conclus-tu ?'
+  choix:
+  - texte: Lag 50, 0 et 685. La partition 2 est très en retard, déséquilibre de clés ou consommateur lent.
+    juste: true
+    pourquoi: Lag égale fin du journal moins offset commité. 1250 moins 1200 font 50, 1900 moins 1215 font 685.
+  - texte: Lag 1200, 1180 et 1215. Le groupe a traité plus de mille messages par partition, tout va bien.
+    juste: false
+    pourquoi: Tu lis les offsets commités, pas le retard. Le lag est la différence avec la fin du log.
+  - texte: Lag 50, 0 et 685, mais c'est normal, un lag qui monte sans cesse est le signe d'un groupe en bonne santé.
+    juste: false
+    pourquoi: Un lag stable est normal. Un lag qui monte sans cesse annonce un problème, les événements arrivent plus vite que le traitement.
+  - texte: Impossible à calculer sans connaître le nombre de consommateurs du groupe.
+    juste: false
+    pourquoi: Le lag se calcule par partition, fin du log moins offset commité, sans le nombre de consommateurs.
+  aRetenir: Le lag est la métrique à surveiller. Pour le résorber, ajoute des consommateurs, donc des partitions, ou accélère le traitement.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 34
+- id: cm6-q08
+  type: unique
+  titre: Groupes de consommateurs et parallélisme
+  enonce: Un topic a 4 partitions. Un groupe compte 5 consommateurs, un deuxième groupe en compte 1. Que se passe-t-il ?
+  choix:
+  - texte: Dans le premier groupe, chaque partition est lue par un seul consommateur, le cinquième reste inactif. Le deuxième groupe reçoit tous les messages, indépendamment.
+    juste: true
+    pourquoi: Un groupe partage le travail, le parallélisme maximal est le nombre de partitions. Plusieurs groupes lisent le même topic indépendamment.
+  - texte: Les 5 consommateurs se partagent les 4 partitions, une partition est lue par deux consommateurs du même groupe.
+    juste: false
+    pourquoi: Dans un groupe, chaque partition a un seul consommateur. Le cinquième n'a rien à lire.
+  - texte: Le deuxième groupe ne reçoit que les messages que le premier groupe n'a pas lus.
+    juste: false
+    pourquoi: Chaque groupe reçoit tous les messages. C'est le mode publication-abonnement, tableau de bord, MongoDB et archivage lisent le même flux.
+  - texte: Kafka crée automatiquement une cinquième partition pour le cinquième consommateur.
+    juste: false
+    pourquoi: Le nombre de partitions est un choix de dimensionnement. On peut en ajouter, jamais en retirer, et en ajouter casse le lien clé vers partition.
+  aRetenir: Groupe égale partage du travail entre consommateurs. Groupes multiples égale diffusion à plusieurs usages indépendants.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 24
+- id: cm6-q09
+  type: multiple
+  titre: Rééquilibrage du groupe
+  enonce: Quelles affirmations sur le rééquilibrage sont vraies ?
+  choix:
+  - texte: Quand un consommateur arrive, part ou tombe, les partitions sont réattribuées dans le groupe et la lecture est brièvement interrompue.
+    juste: true
+    pourquoi: Même chose si un consommateur ne donne plus de heartbeat dans le délai session.timeout.ms.
+  - texte: Un consommateur trop lent entre deux poll, au-delà de max.poll.interval.ms, cinq minutes par défaut dans le cours, est exclu du groupe.
+    juste: true
+    pourquoi: Un traitement trop long entre deux poll est un piège classique. Il provoque une exclusion puis un rééquilibrage.
+  - texte: Le rééquilibrage déplace les messages d'une partition à l'autre pour égaliser les volumes.
+    juste: false
+    pourquoi: Il réattribue les partitions aux consommateurs. Les messages restent dans leur partition, avec leur offset.
+  - texte: Après un rééquilibrage, chaque consommateur repart du début du topic.
+    juste: false
+    pourquoi: La reprise se fait au dernier offset commité, stocké dans le topic interne __consumer_offsets.
+  aRetenir: Arrivée, départ ou panne d'un consommateur égale réattribution des partitions. Surveille le temps de traitement entre deux poll.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 25
+- id: cm6-q10
+  type: unique
+  titre: Quand commiter, quelle garantie
+  enonce: Ce consommateur traite le message, puis commite. Il tombe après le traitement mais avant le commit. Que se passe-t-il à la reprise, et quelle garantie as-tu ?
+  code: |
+    c = Consumer({"group.id": "tableau-de-bord",
+                  "auto.offset.reset": "earliest",
+                  "enable.auto.commit": False})
+    msg = c.poll(1.0)
+    cmd = json.loads(msg.value())
+    print(cmd["client_id"], cmd["montant"])
+    c.commit(message=msg)
+  choix:
+  - texte: Le message est relu, doublon possible. C'est au moins une fois, at-least-once.
+    juste: true
+    pourquoi: Commit après traitement égale au moins une fois. Le bon réflexe est un traitement idempotent, par exemple écrire dans MongoDB avec _id égal commande_id.
+  - texte: Le message est perdu. C'est au plus une fois, at-most-once.
+    juste: false
+    pourquoi: Au plus une fois, c'est le commit avant traitement, avec un crash entre commit et traitement.
+  - texte: Le message est traité exactement une fois, garanti par enable.auto.commit à False.
+    juste: false
+    pourquoi: Désactiver le commit automatique te laisse choisir le moment, il ne supprime pas les doublons. Exactement une fois passe par les transactions Kafka, et seulement à l'intérieur de Kafka.
+  - texte: Le consommateur reprend à earliest, donc relit tout l'historique.
+    juste: false
+    pourquoi: auto.offset.reset ne sert que sans offset commité. Ici, la reprise se fait au dernier offset commité.
+  aRetenir: Commit avant, au plus une fois et perte possible. Commit après, au moins une fois et doublon possible. En pratique, au moins une fois plus traitement idempotent.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 27
+- id: cm6-q11
+  type: multiple
+  titre: Réplication et recette de durabilité
+  enonce: Une partition a un facteur de réplication de 3. Quelles affirmations sont vraies ?
+  choix:
+  - texte: Producteurs et consommateurs parlent au leader, les followers copient son journal. Seuls les réplicas à jour, l'ISR, peuvent devenir leader.
+    juste: true
+    pourquoi: ISR veut dire in-sync replicas. Si le broker du leader tombe, le contrôleur élit un nouveau leader parmi l'ISR et aucune donnée confirmée n'est perdue.
+  - texte: La recette de durabilité du cours est facteur de réplication 3, min.insync.replicas=2 et acks=all côté producteur.
+    juste: true
+    pourquoi: Un message confirmé existe alors sur au moins deux brokers. Si moins de deux réplicas sont à jour, l'écriture est refusée, Kafka préfère la cohérence à la disponibilité.
+  - texte: Un consommateur voit les messages dès leur écriture chez le leader, avant réplication.
+    juste: false
+    pourquoi: Un consommateur ne voit que les messages déjà répliqués sur tout l'ISR, c'est le high watermark.
+  - texte: Avec un facteur de réplication de 3 et min.insync.replicas=2, on supporte la perte de deux brokers pour l'écriture.
+    juste: false
+    pourquoi: Le cours dit perte de deux brokers pour la lecture, d'un seul pour l'écriture avec min.insync.replicas=2.
+  aRetenir: Leader et followers, ISR, élection automatique, KRaft sans ZooKeeper depuis Kafka 4. L'élection d'un réplica en retard est désactivée par défaut.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 30
+- id: cm6-q12
+  type: unique
+  titre: Dimensionner un topic
+  enonce: 'La plateforme reçoit 20 000 commandes par seconde de 1 Ko. Un consommateur traite 5 000 messages par seconde. Rétention sept jours, facteur de réplication 3. Quels ordres de grandeur ?'
+  choix:
+  - texte: 20 Mo/s en écriture, au moins 4 partitions, environ 36 To de disque sur le cluster avant compression.
+    juste: true
+    pourquoi: 20 000 fois 1 Ko font 20 Mo/s, environ 1,7 To par jour. 20 000 divisés par 5 000 font 4 consommateurs, donc 4 partitions au minimum, avec une marge. Sept jours font environ 12 To, fois 3 pour la réplication, 36 To.
+  - texte: 2 Mo/s en écriture, 40 partitions, environ 3,6 To de disque.
+    juste: false
+    pourquoi: Tu as un facteur dix d'erreur sur le débit, donc sur tout le reste.
+  - texte: 20 Mo/s en écriture, 1 partition suffit car Kafka est rapide, environ 12 To de disque.
+    juste: false
+    pourquoi: Le parallélisme d'un groupe est borné par le nombre de partitions. Et 12 To, c'est avant réplication.
+  - texte: 20 Mo/s en écriture, au moins 4 partitions, environ 12 To de disque au total.
+    juste: false
+    pourquoi: Tu oublies le facteur de réplication. Douze téraoctets de données utiles font environ 36 To stockés.
+  aRetenir: Débit, partitions selon le débit d'un consommateur, disque selon rétention et réplication. La compression lz4 ou zstd divise souvent le volume JSON par deux à quatre.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 42
+cartes:
+- id: cm6-c01
+  recto: Qu'est-ce qu'un événement, dans le fil rouge du cours ?
+  verso: Un fait passé, daté, qu'on n'efface pas, par exemple la commande 1001 a eu lieu. Le producteur publie sans savoir qui lira, les consommateurs lisent chacun à leur rythme.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 5
+- id: cm6-c02
+  recto: Kafka en une phrase, et ce qu'il n'est pas ?
+  verso: Une plateforme distribuée de journal d'événements, qui stocke des flux de façon durable et permet de les publier et lire en continu à grande échelle. Ni une base interrogeable, ni un moteur de calcul.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 8
+- id: cm6-c03
+  recto: Pourquoi Kafka est-il rapide ?
+  verso: Écriture séquentielle sur disque, ajout en fin de fichier, cache du système d'exploitation, envois groupés et compressés, copie disque vers réseau sans passer par l'application, le zero-copy.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 11
+- id: cm6-c04
+  recto: Comment un message Kafka est-il identifié ?
+  verso: Par le triplet topic, partition, offset. L'offset est son numéro dans sa partition. Chaque partition est un journal, on ajoute à la fin, on ne modifie jamais.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 13
+- id: cm6-c05
+  recto: À quoi servent batch.size et linger.ms côté producteur ?
+  verso: send met le message dans un tampon par partition. Le producteur attend un court instant, linger.ms, pour remplir le lot. Moins de requêtes réseau, meilleur débit, un peu de latence.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 17
+- id: cm6-c06
+  recto: JSON, Avro ou Protobuf pour les messages ?
+  verso: Kafka ne voit que des octets, la sérialisation est faite par l'application. JSON est lisible mais gros et sans schéma imposé. En production, Avro ou Protobuf avec un Schema Registry qui vérifie la compatibilité.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 21
+- id: cm6-c07
+  recto: Pourquoi le consommateur tire-t-il les messages, en pull ?
+  verso: Il demande les messages avec poll et règle son rythme. Un consommateur lent ne ralentit ni le producteur ni les autres, il accumule du retard. Les offsets commités sont dans le topic interne __consumer_offsets.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 22
+- id: cm6-c08
+  recto: auto.offset.reset, latest ou earliest ?
+  verso: Où commencer sans offset commité. latest, le défaut, seulement le neuf. earliest, tout l'historique encore en rétention.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 23
+- id: cm6-c09
+  recto: Exactement une fois, garanti où et pas où ?
+  verso: Les transactions Kafka rendent atomiques la lecture, l'écriture d'un résultat et l'avancée de l'offset, à l'intérieur de Kafka. Un effet hors de Kafka, e-mail ou base externe, demande une écriture idempotente.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 31
+- id: cm6-c10
+  recto: Kafka en Docker pour les TP, quelle limite ?
+  verso: Un seul nœud en mode KRaft, image officielle apache/kafka. Le facteur de réplication est limité à 1, donc pas pour la production.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 32
+- id: cm6-c11
+  recto: Deux pièges classiques sur les partitions et la taille des messages ?
+  verso: On peut ajouter des partitions, jamais en retirer, et en ajouter casse le lien clé vers partition. Les messages trop gros, limite d'environ 1 Mo par défaut, se stockent ailleurs, on envoie une référence.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 35
+- id: cm6-c12
+  recto: Kafka Connect et Kafka Streams, quelle différence ?
+  verso: Connect intègre sans code des systèmes externes, connecteurs source et sink, bases en CDC, MongoDB, HDFS, S3, JDBC. Streams est une bibliothèque Java pour traiter les flux, filtres, agrégations, jointures, sans cluster à part.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 36
+- id: cm6-c13
+  recto: Lire Kafka avec Spark Structured Streaming, que devient une partition ?
+  verso: Chaque partition Kafka devient une partition Spark. C'est l'API DataFrame du cours 5 appliquée à un flux, avec les colonnes key, value, topic, partition, offset, timestamp. Spark suit lui-même les offsets par point de contrôle.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 37
+- id: cm6-c14
+  recto: Kafka, HDFS, MongoDB, qui fait quoi ?
+  verso: Kafka transporte et conserve un flux d'événements récents, lecture séquentielle par offset. HDFS ou S3 stocke l'historique complet pour analyser. MongoDB stocke des documents à jour pour servir une application. Complémentaires, pas concurrents.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 39
+- id: cm6-c15
+  recto: Kafka, Spark Streaming, Flink, qui calcule ?
+  verso: Kafka transporte et conserve, il ne calcule pas. Spark Streaming traite par petits lots avec l'API DataFrame et SQL. Flink est le moteur spécialisé flux, temps d'événement, fenêtres, état, faible latence.
+  source:
+    fichier: TDM_cm6.pdf
+    page: 40
