@@ -31,7 +31,7 @@ export function Comprendre({ m, fini }: { m: Morceau; fini: Fini }) {
     if (v.size === m.lignes.length) fini(true)
   }
   return (
-    <div className="cote">
+    <div className="cote code-dabord">
       <div className="pile">
         <h3>{debut === fin ? `Ligne ${debut}` : `Lignes ${debut} à ${fin}`}</h3>
         <dl className="explication" aria-live="polite">
@@ -43,7 +43,7 @@ export function Comprendre({ m, fini }: { m: Morceau; fini: Fini }) {
         <div className="rang">
           <button type="button" className="btn" disabled={courant === 0} onClick={() => voir(courant - 1)}>Précédent</button>
           <button type="button" className="btn fort" disabled={courant === m.lignes.length - 1} onClick={() => voir(courant + 1)}>Suivant</button>
-          <span className="source">{vues.size} passages lus sur {m.lignes.length}</span>
+          <span className="source">{vues.size} passage{vues.size > 1 ? 's' : ''} lu{vues.size > 1 ? 's' : ''} sur {m.lignes.length}</span>
         </div>
       </div>
       <div className="code lecture">

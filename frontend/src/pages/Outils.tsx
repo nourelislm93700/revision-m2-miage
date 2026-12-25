@@ -34,7 +34,7 @@ export function PageQuiz({ id }: { id?: string }) {
   }
   return (
     <main className="page etroit pile" data-matiere={q.matiere} id="contenu">
-      <p className="source">{quiz?.titre ?? 'Quiz du jour'}, question {i + 1} sur {serie.length}</p>
+      <p className="source">{quiz?.titre ?? 'Quiz du jour'}, question {i + 1} sur {serie.length}{quiz && `. ${quiz.etiquette}.`}</p>
       <QuestionVue key={q.id} q={q} repondu={(juste) => {
         const s = [...r]
         s[i] = juste
@@ -116,14 +116,14 @@ export function PageSquelettes({ id }: { id?: string }) {
 export function PageExamen() {
   const { etat, changer } = useMagasin()
   const dispo = matieres.filter((m) => toutesQuestions.some((q) => q.matiere === m.id))
-  const [matiere, setMatiere] = useState<string>(dispo[0].id)
+  const [matiere, setMatiere] = useState<string>(() => tousMorceaux[0]?.td.matiere ?? dispo[0].id)
   const max = toutesQuestions.filter((q) => q.matiere === matiere).length
   const [nb, setNb] = useState(15)
   const [codes, setCodes] = useState(1)
   const [minutes, setMinutes] = useState(45)
   const [epreuve, setEpreuve] = useState<{ questions: typeof toutesQuestions; codes: MorceauSitue[]; debut: number } | null>(null)
   if (epreuve) return <Epreuve {...epreuve} minutes={minutes} quitter={() => setEpreuve(null)} enregistrer={(note, sur) => changer((e) => ({ ...e, examens: [{ le: jour(), note, sur, minutes }, ...e.examens].slice(0, 50) }))} />
-  const maxCodes = tousMorceaux.filter((m) => m.td.matiere === matiere).length
+  const maxCodes = Math.min(4, tousMorceaux.filter((m) => m.td.matiere === matiere).length)
   return (
     <main className="page etroit pile" id="contenu">
       <h1>Examen blanc</h1>
@@ -133,9 +133,14 @@ export function PageExamen() {
         const g = String(Date.now())
         setEpreuve({ questions: melanger(toutesQuestions.filter((q) => q.matiere === matiere), g).slice(0, nb), codes: melanger(tousMorceaux.filter((m) => m.td.matiere === matiere), g).slice(0, codes), debut: Date.now() })
       }}>
-        <label>Matière<br /><select className="champ" value={matiere} onChange={(e) => setMatiere(e.target.value)}>{dispo.map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}</select></label>
+        <label>Matière<br /><select className="champ" value={matiere} onChange={(e) => {
+          const id = e.target.value
+          setMatiere(id)
+          setNb(Math.min(nb, toutesQuestions.filter((q) => q.matiere === id).length))
+          setCodes(tousMorceaux.some((m) => m.td.matiere === id) ? 1 : 0)
+        }}>{dispo.map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}</select></label>
         <label>Questions (de 1 à {max})<br /><input className="champ" style={{ width: '7rem' }} type="number" min={1} max={max} required value={nb} onChange={(e) => setNb(+e.target.value)} /></label>
-        <label>Codes à écrire (de 0 à {Math.min(4, maxCodes)})<br /><input className="champ" style={{ width: '7rem' }} type="number" min={0} max={Math.min(4, maxCodes)} required value={codes} onChange={(e) => setCodes(+e.target.value)} /></label>
+        <label>Codes à écrire (de 0 à {maxCodes})<br /><input className="champ" style={{ width: '7rem' }} type="number" min={0} max={maxCodes} required value={codes} onChange={(e) => setCodes(+e.target.value)} /></label>
         <label>Durée en minutes<br /><input className="champ" style={{ width: '7rem' }} type="number" min={1} max={240} required value={minutes} onChange={(e) => setMinutes(+e.target.value)} /></label>
         <div><button className="btn fort">Commencer</button></div>
       </form>

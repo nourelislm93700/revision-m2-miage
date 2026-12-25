@@ -199,7 +199,10 @@ details summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
   .cote > :first-child, .sommaire { position: static; }
   .reseau button { font-size: 0; padding-top: 1.9rem; }
   .reseau [aria-current] { font-size: 1rem; padding-top: 2.1rem; white-space: nowrap; }
+  .code-dabord > :last-child { order: -1; }
   .barre .nom { width: 100%; }
+  .barre nav { flex-wrap: nowrap; overflow-x: auto; margin-inline: -1rem; padding-inline: 1rem; width: calc(100% + 2rem); }
+  .barre nav a { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .reseau button::before { transition: border-color 0.2s, background 0.2s; }
