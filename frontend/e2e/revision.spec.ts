@@ -49,3 +49,21 @@ test('exporter, effacer, importer la progression', async ({ page }, info) => {
   await page.goto('/#/cartes')
   await expect(page.getByText(/Encore 1[12] cartes/)).toBeVisible()
 })
+
+test('une réussite affichée est déjà enregistrée, même si IndexedDB ne répond pas', async ({ page }) => {
+  // IndexedDB accepte la lecture mais n'écrit jamais : c'est le cas d'un rechargement immédiat.
+  await page.addInitScript(() => {
+    IDBObjectStore.prototype.put = () => { throw new DOMException('écriture trop tardive', 'AbortError') }
+  })
+  await page.goto('/#/atelier/snow-merge/2')
+  await page.getByRole('radio').first().check()
+  const valider = page.getByRole('button', { name: 'Valider ma prédiction' })
+  const n = await page.getByRole('radio').count()
+  for (let i = 0; i < n && !(await page.getByText('Exact.').isVisible()); i++) {
+    await page.getByRole('radio').nth(i).check()
+    await valider.click()
+  }
+  await expect(page.getByText('Exact.')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Prédire, réussi/ })).toBeVisible()
+})
