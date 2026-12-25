@@ -98,5 +98,5 @@ Le petit RNN et le LSTM Keras viendront du chapitre 11.
 
 - Texte extrait de tous les PDF de cours et de TD listés. Les plans et les questions ont été relevés, mais les cours ne sont pas encore lus page par page : cela se fera chapitre par chapitre.
 - Schémas et captures à relire visuellement au moment de chaque chapitre.
-- Repérés mais pas encore ouverts : les 9 archives « Mon rendu », les archives Alloy et TD3/TD4, td2-corrige.bundle, Installation.pdf, les Rmd du cours de R.
+- Repérés mais pas encore ouverts : les 10 archives « Mon rendu », les archives Alloy et TD3/TD4, td2-corrige.bundle, Installation.pdf, les Rmd du cours de R.
 - Écartés comme doublons ou hors périmètre : versions « 2 par page », CTAQ C1 de 2012, règlements européens, challenge Deep Learning, autres matières.
