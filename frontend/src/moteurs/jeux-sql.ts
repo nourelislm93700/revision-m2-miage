@@ -1,4 +1,6 @@
 import type { Database } from 'sql.js'
+import { executerDialecte, installer, preparerCompte, type Dialecte } from './dialecte.ts'
+import { boutique, cinedata, concerts, etapes, velos } from './jeux-analyse.ts'
 
 /** Générateur pseudo-aléatoire à graine fixe : tout le monde a les mêmes données. */
 function alea(graine: number) {
@@ -39,7 +41,7 @@ export interface Tableau {
   lignes: (string | number | null)[][]
 }
 
-interface Table { nom: string; ddl: string; lignes: (string | number | null)[][] }
+export interface Table { nom: string; ddl: string; lignes: (string | number | null)[][] }
 
 function movielens(graine: number): Table[] {
   const r = alea(graine)
@@ -100,10 +102,27 @@ function podcasts(graine: number): Table[] {
   ]
 }
 
-export const jeuxSql: Record<string, { description: string; tables: (graine: number) => Table[] }> = {
+export interface Jeu {
+  description: string
+  tables: (graine: number) => Table[]
+  /** Commandes propres à une plateforme, simulées. */
+  dialecte?: Dialecte
+  /** Fichiers déposés dans le stage. */
+  fichiers?: (graine: number) => Record<string, string>
+  /** Étapes du TP déjà faites avant l'exercice. */
+  preparer?: string
+  /** Tables créées par `preparer`, pour l'affichage. */
+  preparees?: { nom: string; colonnes: string[] }[]
+}
+
+export const jeuxSql: Record<string, Jeu> = {
   movielens: { description: 'Données créées pour le site, au format de MovieLens 25M : 160 films, 1 600 utilisateurs, environ 48 000 notes.', tables: movielens },
   podcasts: { description: 'Données créées pour le site : 40 podcasts, 300 auditeurs.', tables: podcasts },
   vide: { description: 'Base vide.', tables: () => [] },
+  ...etapes('miageshop', boutique),
+  ...etapes('locavelo', velos),
+  ...cinedata,
+  ...concerts,
 }
 
 /** Deux graines : la seconde vérifie que la requête ne dépend pas des valeurs affichées. */
@@ -120,8 +139,15 @@ export function remplir(db: Database, jeu: string, graine: number) {
     st.free()
   }
   db.run('COMMIT')
+  if (def.dialecte) {
+    installer(db)
+    preparerCompte(db, def.fichiers?.(graine) ?? {})
+    if (def.preparer) executerDialecte(db, def.preparer, def.dialecte)
+  }
 }
 
+/** Tables visibles au départ, y compris celles que les étapes précédentes ont créées. */
 export function schemaSql(jeu: string): { nom: string; colonnes: string[] }[] {
-  return jeuxSql[jeu].tables(1).map((t) => ({ nom: t.nom, colonnes: t.ddl.split(', ').map((c) => c.split(' ')[0]) }))
+  const { tables, preparees = [] } = jeuxSql[jeu]
+  return [...tables(1).map((t) => ({ nom: t.nom, colonnes: t.ddl.split(', ').map((c) => c.split(' ')[0]) })), ...preparees]
 }

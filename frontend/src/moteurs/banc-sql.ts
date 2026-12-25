@@ -1,7 +1,8 @@
 import type { Database, SqlJsStatic } from 'sql.js'
 import type { Exercice } from '../contenu/schema.ts'
 import { comparer, expliquerErreurSql, type Verdict } from './comparer.ts'
-import { graines, remplir, type Tableau } from './jeux-sql.ts'
+import { executerDialecte, installer } from './dialecte.ts'
+import { graines, jeuxSql, remplir, type Tableau } from './jeux-sql.ts'
 
 export interface ResultatSql {
   tableau: (Tableau & { total: number }) | null
@@ -23,11 +24,14 @@ function ouvrir(SQL: SqlJsStatic, jeu: string, graine: number): Database {
   }
   const db = new SQL.Database(octets)
   db.run('PRAGMA foreign_keys = ON')
+  if (jeuxSql[jeu].dialecte) installer(db)
   return db
 }
 
 /** Résultat de la dernière instruction qui renvoie des lignes. */
-export function executer(db: Database, code: string): Tableau {
+export function executer(db: Database, code: string, jeu?: string): Tableau {
+  const dialecte = jeu && jeuxSql[jeu].dialecte
+  if (dialecte) return executerDialecte(db, code, dialecte)
   let dernier: Tableau = { colonnes: [], lignes: [] }
   for (const st of db.iterateStatements(code)) {
     const lignes: Tableau['lignes'] = []
@@ -48,7 +52,7 @@ export function verifierSql(SQL: SqlJsStatic, code: string, ex?: Pick<Exercice, 
     try {
       let t: Tableau
       try {
-        t = executer(db, complet(code))
+        t = executer(db, complet(code), ex?.jeu ?? jeu)
       } catch (e) {
         r.erreur = expliquerErreurSql((e as Error).message)
         return r
@@ -61,7 +65,7 @@ export function verifierSql(SQL: SqlJsStatic, code: string, ex?: Pick<Exercice, 
       }
       // Un échantillon libre se compare à la table entière.
       const solution = ex.verif.echantillon === undefined ? ex.solution : ex.solution.replace(/LIMIT\s+\d+/i, '')
-      const v = comparer(t, executer(ref, complet(solution)), ex.verif)
+      const v = comparer(t, executer(ref, complet(solution), ex.jeu), ex.verif)
       r.verdict = v.juste || i === 0 ? v : { juste: false, message: 'Juste sur ces données, mais faux sur un second jeu. Une valeur est peut-être écrite en dur.' }
       if (!v.juste) return r
     } finally {

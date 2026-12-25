@@ -28,7 +28,7 @@ describe('solutions SQL', () => {
       const db = new SQL.Database()
       remplir(db, ex.jeu, g)
       const n = Number(ex.solution.match(/LIMIT (\d+)/)![1])
-      const t = executer(db, ex.solution.replace(/LIMIT \d+/, '')).lignes
+      const t = executer(db, ex.solution.replace(/LIMIT \d+/, ''), ex.jeu).lignes
       const col = ex.verif.ordre![0]
       if (t.length > n) expect(t[n - 1][col]).not.toBe(t[n][col])
     }

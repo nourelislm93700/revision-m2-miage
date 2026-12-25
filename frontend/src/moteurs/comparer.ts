@@ -77,6 +77,8 @@ export function expliquerErreurSql(message: string): string {
   const regles: [RegExp, (m: RegExpMatchArray) => string][] = [
     [/no such column: (\S+)/, (m) => `La colonne « ${m[1]} » n’existe pas. Vérifie son nom, son alias, et la table dans FROM ou JOIN.`],
     [/no such table: (\S+)/, (m) => `La table « ${m[1]} » n’existe pas. Regarde la liste des tables.`],
+    [/table (\S+) already exists/, (m) => `« ${m[1]} » existe déjà. Écris CREATE OR REPLACE TABLE pour la remplacer.`],
+    [/no such function: (\S+)/, (m) => `La fonction « ${m[1]} » n’existe pas ici. Vérifie son nom.`],
     [/ambiguous column name: (\S+)/, (m) => `« ${m[1]} » existe dans plusieurs tables. Préfixe-la, par exemple m.${m[1]}.`],
     [/misuse of aggregate/, () => 'Une fonction d’agrégation est mal placée. Dans WHERE, elle est interdite : filtre les groupes avec HAVING.'],
     [/near "(\S+)": syntax error/, (m) => `Erreur de syntaxe près de « ${m[1]} ». Regarde juste avant ce mot : virgule en trop, clause dans le mauvais ordre ?`],
