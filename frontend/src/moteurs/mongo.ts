@@ -240,7 +240,13 @@ class Base {
     if (!j) throw new Error(`Jeu de données inconnu : ${jeu}`)
     for (const [n, docs] of Object.entries(j())) this.collections.set(n, new Collection(this, n, docs))
   }
-  coll(n: string) { return this.collections.get(n) ?? new Collection(this, n) }
+  /** Collections nommées mais encore vides : elles n'existent pas pour « show collections ». */
+  private attente = new Map<string, Collection>()
+  coll(n: string) {
+    const c = this.collections.get(n) ?? this.attente.get(n) ?? new Collection(this, n)
+    if (!this.collections.has(n)) this.attente.set(n, c)
+    return c
+  }
   enregistrer(n: string, c: Collection) { this.collections.set(n, c) }
   oublier(n: string) { return this.collections.delete(n) }
   noms() { return [...this.collections.keys()].sort(parCode) }

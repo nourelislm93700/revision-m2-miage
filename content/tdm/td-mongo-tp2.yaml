@@ -1,0 +1,1682 @@
+id: mongo-tp2
+titre: 'TP2 MongoDB : JavaScript, modélisation et sharding'
+langage: mongo
+source:
+  fichier: BDA_NoSQL_TP2.pdf
+  question: Q1 à Q62
+etiquette: Correction générée
+but: Écrire seul des fonctions mongosh, relier deux collections avec $lookup, générer des données par lots, et justifier une shard key.
+revoir:
+- texte: JavaScript dans mongosh
+  lien: '#/cours/tdm/mongodb/mongo-s11'
+- texte: Imbriquer ou référencer
+  lien: '#/cours/tdm/mongodb/mongo-s12'
+- texte: Agrégation
+  lien: '#/cours/tdm/mongodb/mongo-s05'
+- texte: Sharding
+  lien: '#/cours/tdm/mongodb/mongo-s09'
+- texte: Choisir la shard key
+  lien: '#/cours/tdm/mongodb/mongo-s10'
+execution: 'Simulation : ce n’est pas un serveur MongoDB. Tes fonctions, requêtes et pipelines sont vraiment calculés dans la page (bibliothèque mingo).
+  Le cluster, sh et getShardDistribution ne sont pas reproduits : lance ces commandes dans mongosh.'
+jeux: '80 trajets inventés, avec les champs de sample_training.trips, dont les noms contiennent des espaces : "start station id". Certains ateliers ajoutent
+  une collection stations. Aucun corrigé du professeur n’a été trouvé : les corrections sont générées. Le sujet passe de Q11 à Q13 : il n’y a pas de question
+  12.'
+parties:
+- titre: 'Partie 1 : explorer les données'
+  questions:
+  - num: Q1
+    enonce: Affiche le nombre de documents de chaque collection.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q1
+    reponse: '`db.trips.countDocuments()`, et pareil pour companies, grades, inspections, posts, routes, zips. Plus court, avec du JavaScript :
+
+
+      ```javascript
+
+      db.getCollectionNames().forEach(n => print(n, db.getCollection(n).countDocuments()))
+
+      ```'
+  - num: Q2
+    enonce: Dans un trajet, trouve les champs simples, les objets, les tableaux, les dates, les nombres.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q2
+    reponse: '**Simples** : usertype, "start station name". **Objet** : "start station location". **Tableau** : `coordinates`, dans cet objet. **Dates**
+      : "start time", "stop time". **Nombres** : bikeid, tripduration, "birth year".'
+  - num: Q3
+    enonce: Combien de valeurs distinctes pour bikeid, start station id, end station id et usertype ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q3
+    code:
+      consigne: 'Renvoie un **objet** avec quatre nombres : `velos`, `departs`, `arrivees`, `types`. Entoure l’objet de parenthèses : `({ … })`.'
+      jeu: trips
+      depart: "({\n  \n})"
+      solution: |
+        ({
+          velos: db.trips.distinct("bikeid").length,
+          departs: db.trips.distinct("start station id").length,
+          arrivees: db.trips.distinct("end station id").length,
+          types: db.trips.distinct("usertype").length
+        })
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-cardinalite
+  - num: Q4
+    enonce: Quelles sont les cinq stations de départ avec le plus de trajets ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q4
+    code:
+      consigne: 'Champs : `_id` (la station) et `nb`. Trie par `nb` décroissant ; à égalité, par `_id` croissant. Garde 5 stations au plus (le site n’en
+        a que 4).'
+      jeu: trips
+      depart: db.
+      solution: |
+        db.trips.aggregate([
+          { $group: { _id: "$start station id", nb: { $sum: 1 } } },
+          { $sort: { nb: -1, _id: 1 } },
+          { $limit: 5 }
+        ])
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+  - num: Q5
+    enonce: Compare usertype et start station id. Pourquoi sont-ils si différents ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q5
+    reponse: '**usertype** a une **cardinalité très faible** : 2 valeurs, Subscriber et Customer. Chacune revient très souvent. **start station id** a beaucoup
+      plus de valeurs, donc chacune revient moins souvent. Cela compte pour le sharding : 2 valeurs ne peuvent pas se répartir sur 10 serveurs.'
+- titre: 'Partie 2 : JavaScript dans mongosh'
+  questions:
+  - num: Q6
+    enonce: 'Écris afficherTrajet(id) : vélo, stations de départ et d’arrivée, durée, type d’utilisateur.'
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q6
+    code:
+      consigne: '`afficherTrajet(id)` **renvoie** un objet avec `velo`, `depart`, `arrivee` (les noms), `duree` et `type`. Ici les `_id` sont des textes
+        : "t01". Dans le vrai jeu, écris `ObjectId("…")`.'
+      jeu: trips
+      depart: "function afficherTrajet(id) {\n  \n}"
+      solution: |
+        function afficherTrajet(id) {
+          const t = db.trips.findOne({ _id: id })
+          return {
+            velo: t.bikeid,
+            depart: t["start station name"],
+            arrivee: t["end station name"],
+            duree: t.tripduration,
+            type: t.usertype
+          }
+        }
+      verif:
+        tests:
+        - nom: Le trajet t01
+          appel: afficherTrajet("t01")
+          attendu: '='
+        - nom: Le trajet t42
+          appel: afficherTrajet("t42")
+          attendu: '='
+    note: 'Un champ avec un espace se lit avec des crochets : `t["start station name"]`. `t.start station name` est une erreur de syntaxe.'
+  - num: Q7
+    enonce: 'Écris trajetsParStation(stationId) : au plus 10 trajets partant de cette station.'
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q7
+    code:
+      consigne: '`trajetsParStation(stationId)` **renvoie** un tableau de 10 trajets au plus.'
+      jeu: trips
+      depart: "function trajetsParStation(stationId) {\n  \n}"
+      solution: |
+        function trajetsParStation(stationId) {
+          return db.trips.find({ "start station id": stationId }).limit(10).toArray()
+        }
+      verif:
+        tests:
+        - nom: 10 trajets au plus
+          appel: trajetsParStation(402).length
+          attendu: '10'
+        - nom: Tous partent de la station
+          appel: trajetsParStation(433).every((t) => t["start station id"] === 433)
+          attendu: 'true'
+        - nom: Une station inconnue donne un tableau vide
+          appel: trajetsParStation(1)
+          attendu: '[]'
+  - num: Q8
+    enonce: 'Écris statistiquesStation(stationId) : nombre, durée moyenne, maximale, minimale.'
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q8
+    code:
+      consigne: '`statistiquesStation(stationId)` **renvoie un objet** avec `nb`, `moyenne`, `maximum` et `minimum`.'
+      jeu: trips
+      depart: "function statistiquesStation(stationId) {\n  \n}"
+      solution: |
+        function statistiquesStation(stationId) {
+          return db.trips.aggregate([
+            { $match: { "start station id": stationId } },
+            { $group: {
+                _id: "$start station id",
+                nb: { $sum: 1 },
+                moyenne: { $avg: "$tripduration" },
+                maximum: { $max: "$tripduration" },
+                minimum: { $min: "$tripduration" }
+            } }
+          ]).toArray()[0]
+        }
+      verif:
+        tests:
+        - nom: Station 518
+          appel: (({ nb, moyenne, maximum, minimum }) => ({ nb, moyenne, maximum, minimum }))(statistiquesStation(518))
+          attendu: '='
+        - nom: Station 402
+          appel: statistiquesStation(402).nb
+          attendu: '40'
+    morceau: mongo-fonction
+  - num: Q9
+    enonce: 'Écris rapportStation(stationId) : nombre, moyenne, maximum et répartition des types d’utilisateurs. Défi : les trois arrivées les plus fréquentes.'
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q9
+    reponse: 'Une fonction peut lancer **plusieurs** requêtes : une pour les chiffres, une pour les types, une pour les arrivées. Fais l’atelier, il contient
+      le défi.'
+    morceau: mongo-rapport
+  - num: Q10
+    enonce: Charge le fichier trips.js depuis mongosh.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q10
+    reponse: '`load("trips.js")`, puis appelle les fonctions. Depuis le terminal : `mongosh --port 27017 --file trips.js`. Dans ce cas, ajoute `use("sample_training")`
+      au début du fichier, et `printjson(…)` pour voir un résultat.'
+    note: 'Dans un fichier, `use sample_training` ne marche pas : ce n’est pas du JavaScript. Écris `use("sample_training")`.'
+  - num: Q11
+    enonce: Écris analyserStations(stations), qui appelle rapportStation pour chaque station.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q11
+    code:
+      consigne: '`nbTrajets(id)` est donnée. Écris `analyserStations(stations)` : elle renvoie un tableau avec le résultat de `nbTrajets` pour chaque station,
+        dans l’ordre.'
+      jeu: trips
+      depart: "function nbTrajets(id) {\n  return db.trips.countDocuments({ \"start station id\": id })\n}\nfunction analyserStations(stations) {\n  \n}"
+      solution: |
+        function nbTrajets(id) {
+          return db.trips.countDocuments({ "start station id": id })
+        }
+        function analyserStations(stations) {
+          const resultats = []
+          for (const id of stations) resultats.push(nbTrajets(id))
+          return resultats
+        }
+      verif:
+        tests:
+        - nom: Trois stations
+          appel: analyserStations([402, 518, 1])
+          attendu: '[40, 16, 0]'
+        - nom: Aucune station
+          appel: analyserStations([])
+          attendu: '[]'
+    note: '`for (const x of tableau)` parcourt les **valeurs**. `for (const i in tableau)` parcourt les positions, en texte : « 0 », « 1 »…'
+- titre: 'Partie 3 : modélisation et $lookup'
+  questions:
+  - num: Q13
+    enonce: Propose un document de la collection stations.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q13
+    reponse: "```javascript\n{\n  _id: 518,\n  name: \"E 39 St & 2 Ave\",\n  location: { type: \"Point\", coordinates: [-73.97, 40.75] }\n}\n```\n\nL’identifiant\
+      \ de la station devient `_id` : il est unique, et déjà indexé."
+  - num: Q14
+    enonce: 'Compare : station dans chaque trajet, ou seulement son identifiant.'
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q14
+    reponse: '| | Station **dans** le trajet | Identifiant seul |
+
+      |---|---|---|
+
+      | Duplication | nom et position répétés à chaque trajet | une seule fois |
+
+      | Lire un trajet | 1 lecture | trajet + `$lookup` |
+
+      | Changer un nom | modifier tous les trajets | modifier 1 document |
+
+      | Volume | plus gros | plus petit |
+
+      | Jointure | non | oui |'
+    morceau: mongo-lookup
+  - num: Q15
+    enonce: Embedding ou référence pour quatre situations ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q15
+    reponse: '1. Afficher souvent un trajet complet : **embedding**, une seule lecture.
+
+      2. Changer souvent le nom d’une station : **référence**, un seul document à modifier.
+
+      3. Chercher une station seule : **référence**, elle a sa collection.
+
+      4. Une station pour des millions de trajets : **référence**, sinon le même nom est copié des millions de fois.'
+  - num: Q16
+    enonce: Écris construireStations(), sans créer deux fois la même station.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q16
+    reponse: 'Parcours les trajets et mémorise les identifiants déjà vus. Fais l’atelier. Pense aussi aux stations d’**arrivée** : certaines ne sont peut-être
+      jamais un départ.'
+    morceau: mongo-stations
+  - num: Q17
+    enonce: Compare le nombre de stations et de trajets. Que montre la duplication ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q17
+    reponse: 'Il y a beaucoup moins de stations que de trajets : sur le site, **4** stations pour **80** trajets. Le nom de chaque station est donc écrit
+      en moyenne 40 fois : 80 départs et 80 arrivées, pour 4 stations.'
+  - num: Q18
+    enonce: Pars de trips et ajoute la station de départ avec $lookup.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q18
+    code:
+      consigne: Ajoute un champ `station` à chaque trajet. La collection `stations` existe déjà. Son identifiant est `_id`.
+      jeu: velos
+      depart: db.
+      solution: |
+        db.trips.aggregate([
+          { $lookup: {
+              from: "stations",
+              localField: "start station id",
+              foreignField: "_id",
+              as: "station"
+          } }
+        ])
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-lookup
+  - num: Q19
+    enonce: Pourquoi $lookup renvoie-t-il un tableau ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q19
+    reponse: 'Parce que **plusieurs** documents peuvent correspondre. MongoDB ne sait pas à l’avance qu’il y en a un seul. Aucun trouvé : le tableau est
+      vide, `[]`.'
+  - num: Q20
+    enonce: Obtiens directement un objet station.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q20
+    reponse: 'Ajoute `{ $unwind: "$station" }` après `$lookup`. Attention : un trajet sans station trouvée **disparaît**. Pour le garder : `{ $unwind: {
+      path: "$station", preserveNullAndEmptyArrays: true } }`.'
+    morceau: mongo-lookup
+  - num: Q21
+    enonce: Affiche les stations de départ et d’arrivée et la durée, avec deux $lookup.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q21
+    reponse: 'Un `$lookup` par station, chacun avec son propre `as`, puis deux `$unwind` et un `$project`. Fais l’atelier.
+
+
+      **Défi** : avec l’embedding, une simple lecture suffit. Avec les références, il faut deux recherches de plus par trajet.'
+    morceau: mongo-lookup
+- titre: 'Partie 4 : générer des données'
+  questions:
+  - num: Q22
+    enonce: Écris creerEvenement(trip, numero).
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q22
+    code:
+      consigne: Renvoie `{ bikeId, startStationId, endStationId, userType, timestamp, duration }`. `timestamp` part du **1er janvier 2025 à 0 h UTC** et
+        avance d’**une minute** par numéro.
+      jeu: trips
+      depart: "function creerEvenement(trip, numero) {\n  \n}"
+      solution: |
+        function creerEvenement(trip, numero) {
+          const debut = new Date("2025-01-01T00:00:00Z")
+          return {
+            bikeId: trip.bikeid,
+            startStationId: trip["start station id"],
+            endStationId: trip["end station id"],
+            userType: trip.usertype,
+            timestamp: new Date(debut.getTime() + numero * 60 * 1000),
+            duration: trip.tripduration
+          }
+        }
+      verif:
+        tests:
+        - nom: L’événement 0
+          appel: 'creerEvenement(db.trips.findOne({ _id: "t01" }), 0)'
+          attendu: '='
+        - nom: L’événement 90 est à 1 h 30
+          appel: creerEvenement(db.trips.findOne(), 90).timestamp
+          attendu: ISODate("2025-01-01T01:30:00Z")
+    morceau: mongo-generer
+    note: 'Le pas d’une minute est un choix du site : le sujet demande seulement une date de départ et un calcul à partir du numéro. `getTime()` donne des
+      **millisecondes**.'
+  - num: Q23
+    enonce: Les timestamp sont-ils croissants ? Pourquoi est-ce intéressant ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q23
+    reponse: '**Oui** : le numéro augmente, donc la date aussi. C’est une valeur **monotone**. Elle servira à montrer le défaut du sharding **par plage**
+      : les nouvelles écritures arrivent toutes au même endroit.'
+  - num: Q24
+    enonce: Écris genererEvenements(n), qui insère par lots dans les deux collections.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q24
+    reponse: Lis quelques trajets **une fois**, tire un trajet au hasard, remplis un lot, insère-le quand il est plein. Fais l’atelier.
+    morceau: mongo-generer
+  - num: Q25
+    enonce: Génère 100 000 événements et vérifie les deux collections.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q25
+    reponse: '`genererEvenements(100000)`, puis `countDocuments()` : **100 000** dans chacune. Si l’un des deux nombres est plus petit, tu as oublié d’insérer
+      le **dernier lot**.'
+  - num: Q26
+    enonce: Pourquoi insérer par lots de quelques milliers ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q26
+    reponse: '**Tout en une fois** : 100 000 objets en mémoire, et un énorme envoi. **Un par un** : 100 000 allers-retours avec le serveur. **Par lots**
+      : peu de mémoire et peu d’allers-retours. Et si un lot échoue, on ne perd pas tout.'
+  - num: Q27
+    enonce: Mesure la taille des deux collections avec stats(). Compare.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q27
+    reponse: 'Les tailles sont **presque égales** : ce sont les mêmes documents. Regarde `count`, `size`, `avgObjSize` et `storageSize`. À relever sur ta
+      machine.'
+  - num: Q28
+    enonce: Place la génération dans generateEvents.js, avec un nombre facile à changer.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q28
+    reponse: '```javascript
+
+      use("tp2")
+
+      const NB = 100000
+
+      genererEvenements(NB)
+
+      print(db.events_hashed.countDocuments())
+
+      ```
+
+
+      Une seule **constante** en haut du fichier. Lancement : `mongosh --port 27017 --file generateEvents.js`.'
+    note: 'La source est dans une autre base : dans la fonction, lis les trajets avec `db.getSiblingDB("sample_training").trips`.'
+- titre: 'Partie 5 : choisir une shard key'
+  questions:
+  - num: Q29
+    enonce: Mesure la cardinalité de bikeId, startStationId, userType et timestamp.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q29
+    reponse: '`db.events_hashed.distinct("bikeId").length`, et pareil pour les autres. Pour timestamp, `distinct` peut dépasser la limite de 16 Mo sur de
+      très gros volumes. Compte alors avec `$group` puis `$count`.'
+    morceau: mongo-cardinalite
+  - num: Q30
+    enonce: Observe la fréquence des valeurs de startStationId et userType.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q30
+    code:
+      consigne: 'Sur le site, utilise `trips` et `usertype`. Champs : `_id` et `nb`, du plus fréquent au moins fréquent.'
+      jeu: trips
+      depart: db.
+      solution: |
+        db.trips.aggregate([
+          { $group: { _id: "$usertype", nb: { $sum: 1 } } },
+          { $sort: { nb: -1 } }
+        ])
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-cardinalite
+  - num: Q31
+    enonce: 'Complète le tableau : cardinalité, fréquence, monotonie.'
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q31
+    reponse: '| Champ | Cardinalité | Fréquence | Monotone |
+
+      |---|---|---|---|
+
+      | bikeId | élevée | assez équilibrée | non |
+
+      | startStationId | moyenne | quelques stations dominent | non |
+
+      | userType | **très faible** | une valeur domine | non |
+
+      | timestamp | **très élevée** | chaque valeur est rare | **oui** |
+
+
+      Remplace les mots par tes propres mesures de Q29 et Q30.'
+  - num: Q32
+    enonce: Un avantage et un inconvénient pour chaque champ ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q32
+    reponse: '**bikeId** : beaucoup de valeurs, mais inutile pour chercher par date.
+
+      **startStationId** : cible les recherches par station, mais une grande station peut surcharger un shard.
+
+      **userType** : simple, mais presque impossible à répartir.
+
+      **timestamp** : parfait pour les périodes, mais les nouvelles écritures vont au même endroit.'
+  - num: Q33
+    enonce: Pourquoi userType est-il peu adapté ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q33
+    reponse: '2 valeurs donnent au plus **2 morceaux** utiles, même avec 10 shards. Et tous les Subscriber restent ensemble : un shard porte presque tout.'
+  - num: Q34
+    enonce: Pourquoi timestamp peut-il poser un problème pour les insertions ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q34
+    reponse: 'La valeur monte toujours. Par plage, chaque nouvel événement va dans le **dernier** chunk, donc sur **un seul shard**. Les autres n’écrivent
+      rien : c’est un point chaud.'
+  - num: Q35
+    enonce: Pour chaque requête, le champ pourrait-il cibler efficacement ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q35
+    reponse: '**bikeId = …** : oui, un seul shard.
+
+      **startStationId = …** : oui, si cette clé est choisie.
+
+      **timestamp entre deux dates** : oui, seulement **par plage**. Hachée, non.
+
+      **userType = "Subscriber"** : ciblée, mais inutile : la valeur couvre presque tout.'
+  - num: Q36
+    enonce: Propose deux shard keys et justifie.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q36
+    reponse: '**1. `{ bikeId: "hashed" }`** : beaucoup de valeurs, écritures bien réparties, recherche par vélo ciblée. Faible pour les périodes.
+
+
+      **2. `{ startStationId: 1, timestamp: 1 }`** : recherche par station ciblée, et une période **dans** une station reste ciblée. timestamp permet de
+      couper une grosse station en plusieurs morceaux. Moins bon pour une période sur toutes les stations.
+
+
+      Le jury attend la **justification**, pas une réponse unique.'
+- titre: 'Parties 6 et 7 : préparer et vérifier le cluster'
+  questions:
+  - num: Q37
+    enonce: Vérifie que tu es connecté à mongos.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q37
+    reponse: '`db.hello()`. Le champ `msg: "isdbgrid"` prouve que tu parles à **mongos**, pas à un mongod.'
+  - num: Q38
+    enonce: Ajoute les deux shards.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q38
+    reponse: '```javascript
+
+      sh.addShard("shard1RS/localhost:27217")
+
+      sh.addShard("shard2RS/localhost:27218")
+
+      sh.status()
+
+      ```
+
+
+      Le texte est : nom du replica set, barre oblique, adresse.'
+  - num: Q39
+    enonce: Dans sh.status(), trouve le serveur de configuration, les shards et leurs replica sets.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q39
+    reponse: '**Shards** : la partie `shards` liste `shard1RS` et `shard2RS`, avec leur `host`. Le `host` contient le nom du **replica set**. **Configuration**
+      : `cfgRS` sur 27219. C’est l’adresse donnée à mongos avec `--configdb`.'
+  - num: Q40
+    enonce: Pourquoi se connecter à mongos et pas à un shard ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q40
+    reponse: 'Un shard ne connaît que **ses** données : la réponse serait incomplète. mongos lit les informations de routage, interroge les bons shards
+      et réunit les réponses.'
+- titre: 'Partie 9 : hashé ou par plage'
+  questions:
+  - num: Q41
+    enonce: Active le sharding sur la base.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q41
+    reponse: '`sh.enableSharding("tp2")`. Depuis MongoDB 6.0, ce n’est plus obligatoire : le sujet la garde pour expliquer l’étape.'
+  - num: Q42
+    enonce: Sharde events_hashed sur bikeId, clé hachée.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q42
+    reponse: '`sh.shardCollection("tp2.events_hashed", { bikeId: "hashed" })`. Le premier argument est `"base.collection"`. La collection est déjà remplie
+      : l’index `{ bikeId: "hashed" }` doit exister **avant**.'
+  - num: Q43
+    enonce: Vérifie la distribution.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q43
+    reponse: '`db.events_hashed.getShardDistribution()` donne, par shard : documents, chunks, part des données. À relever chez toi.'
+    note: 'Avec 100 000 petits documents, il est possible que **tout reste sur un seul shard**. La collection était déjà remplie, et elle est plus petite
+      qu’un seul chunk (128 Mo par défaut dans les versions récentes). Ce n’est pas une erreur de ta part : explique-le. Complément hors cours.'
+  - num: Q44
+    enonce: Sharde events_ranged sur timestamp, par plage.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q44
+    reponse: '`sh.shardCollection("tp2.events_ranged", { timestamp: 1 })`. `1` = par plage. `"hashed"` = par hachage.'
+  - num: Q45
+    enonce: Compare la distribution avec events_hashed.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q45
+    reponse: 'Relève les deux résultats côte à côte. **En théorie** : hachée, parts proches ; par plage, des dates voisines restent ensemble et la répartition
+      dépend du balancer.'
+  - num: Q46
+    enonce: Mêmes documents, distribution différente. Pourquoi ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q46
+    reponse: 'La clé change, donc le **rangement** change. Le hachage donne des valeurs dispersées : deux vélos voisins vont souvent sur des shards différents.
+      Par plage, les dates sont rangées dans l’ordre et coupées en intervalles.'
+  - num: Q47
+    enonce: 'timestamp : bonne clé pour quoi, mauvaise pour quoi ?'
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q47
+    reponse: '**Bonne** pour une période : les dates voisines sont ensemble, peu de shards sont consultés. **Mauvaise** pour les insertions : elles arrivent
+      toutes à la fin.'
+  - num: Q48
+    enonce: 'Clé hachée : mieux répartie, mais moins bonne pour les intervalles. Pourquoi ?'
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q48
+    reponse: 'Le hachage **détruit l’ordre**. 100 et 101 donnent deux valeurs très éloignées. Un intervalle de vélos est donc éparpillé partout : il faut
+      demander à tous les shards.'
+- titre: 'Partie 10 : le routage avec mongos'
+  questions:
+  - num: Q49
+    enonce: Cherche un bikeId existant dans events_hashed, avec explain.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q49
+    reponse: '`db.events_hashed.find({ bikeId: e.bikeId }).explain("executionStats")`. L’égalité sur la shard key permet de calculer le haché, donc de trouver
+      le shard.'
+  - num: Q50
+    enonce: Quels shards sont consultés ? La requête est-elle ciblée ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q50
+    reponse: '**Oui.** L’étape du haut est `SINGLE_SHARD` et la liste `shards` ne contient qu’**un** shard.'
+  - num: Q51
+    enonce: 'Même chose avec userType: "Subscriber".'
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q51
+    reponse: La requête marche, mais mongos envoie la demande **à tous les shards** qui ont des données.
+  - num: Q52
+    enonce: Pourquoi mongos ne peut-il pas choisir le shard ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q52
+    reponse: '`userType` n’est pas la shard key. Un Subscriber peut être n’importe où. C’est le **scatter-gather** : demander à tous, puis réunir (`SHARD_MERGE`).'
+  - num: Q53
+    enonce: Période d’une heure sur events_hashed. Compare avec bikeId.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q53
+    reponse: '**Scatter-gather** aussi : la clé est `bikeId`, pas `timestamp`.'
+  - num: Q54
+    enonce: La même période sur events_ranged.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q54
+    reponse: 'Requête **ciblée** : les dates demandées sont dans un seul intervalle, ou quelques-uns.'
+  - num: Q55
+    enonce: Pourquoi la shard key change-t-elle le routage ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q55
+    reponse: mongos ne connaît que les intervalles de la **shard key**. Si elle est dans le filtre, il sait où aller. Sinon, il demande à tout le monde.
+      **On choisit donc la clé d’après les requêtes fréquentes.**
+- titre: 'Partie 11 : le balancer'
+  questions:
+  - num: Q56
+    enonce: Affiche l’état du balancer.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q56
+    reponse: '`sh.getBalancerState()` renvoie `true` s’il est activé. Il l’est par défaut.'
+  - num: Q57
+    enonce: Regarde encore la distribution après un moment.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q57
+    reponse: Relance `getShardDistribution()`. Si l’écart était grand, des chunks ont changé de shard. S’il n’a pas bougé, c’est que l’écart reste sous
+      le seuil.
+  - num: Q58
+    enonce: À quoi sert le balancer ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q58
+    reponse: 'Il surveille la répartition et **déplace des chunks** des shards trop pleins vers les autres. Les données ne sont pas réparties une fois pour
+      toutes : de nouvelles arrivent, des shards sont ajoutés.'
+- titre: 'Partie 12 : problème de conception'
+  questions:
+  - num: Q59
+    enonce: Propose une shard key pour des millions d’événements de trajet.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q59
+    reponse: '**`{ startStationId: 1, timestamp: 1 }`**
+
+
+      **Cardinalité** : forte, grâce au couple station et date.
+
+      **Fréquence** : une station très utilisée peut être coupée par date.
+
+      **Requêtes** : « trajets partant d’une station » est ciblée.
+
+      **Monotonie** : la date monte, mais **dans chaque station** : les écritures vont à plusieurs endroits.
+
+
+      `{ bikeId: "hashed" }` est aussi défendable, si la recherche par vélo domine.'
+  - num: Q60
+    enonce: Quelles requêtes deviennent scatter-gather ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q60
+    reponse: 'Avec `{ startStationId: 1, timestamp: 1 }` : la recherche par **vélo**, par **station d’arrivée**, et par **période seule**. La période seule
+      ne cible pas, car `timestamp` n’est pas le premier champ.'
+  - num: Q61
+    enonce: Une seconde solution, et son scénario ?
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q61
+    reponse: '**`{ bikeId: "hashed" }`** : utile pour suivre chaque vélo, par exemple pour la maintenance, avec beaucoup d’insertions. Les périodes et les
+      stations deviennent scatter-gather.'
+  - num: Q62
+    enonce: Les requêtes portent surtout sur une période. Compare les trois clés.
+    source:
+      fichier: BDA_NoSQL_TP2.pdf
+      question: Q62
+    reponse: '| Clé | Lire une période | Écrire |
+
+      |---|---|---|
+
+      | timestamp | **ciblée** | tout au même endroit |
+
+      | bikeId hachée | tous les shards | **bien réparti** |
+
+      | startStationId | tous les shards | dépend des stations |
+
+
+      **Compromis** : si les lectures par période dominent et que les insertions restent modérées, `timestamp` se défend. Si les insertions sont massives,
+      elle devient un point chaud.'
+morceaux:
+- id: mongo-fonction
+  titre: Une fonction avec un pipeline
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP2.pdf
+    question: Q8
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `statistiquesStation(stationId)`. Elle **renvoie un objet** avec `nb`, `moyenne`, `maximum` et `minimum` des durées (`tripduration`)
+      des trajets **partant** de cette station.
+    jeu: trips
+    depart: "function statistiquesStation(stationId) {\n  \n}"
+    solution: |
+      function statistiquesStation(stationId) {
+        return db.trips.aggregate([
+          { $match: { "start station id": stationId } },
+          { $group: {
+              _id: "$start station id",
+              nb: { $sum: 1 },
+              moyenne: { $avg: "$tripduration" },
+              maximum: { $max: "$tripduration" },
+              minimum: { $min: "$tripduration" }
+          } }
+        ]).toArray()[0]
+      }
+    verif:
+      tests:
+      - nom: Station 518
+        appel: (({ nb, moyenne, maximum, minimum }) => ({ nb, moyenne, maximum, minimum }))(statistiquesStation(518))
+        attendu: '='
+      - nom: Station 293
+        appel: (({ nb, moyenne, maximum, minimum }) => ({ nb, moyenne, maximum, minimum }))(statistiquesStation(293))
+        attendu: '='
+      - nom: Un seul objet, pas un tableau
+        appel: Array.isArray(statistiquesStation(402))
+        attendu: 'false'
+    indices:
+    - Filtre d’abord les trajets de la station, puis regroupe tout.
+    - 'Un nom avec des espaces s’écrit entre guillemets : "start station id". Avec le dollar : "$start station id".'
+    - 'aggregate renvoie un curseur. Pour un objet : .toArray()[0].'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: stationId change à chaque appel.
+    sans: Il faudrait réécrire la requête pour chaque station.
+    apres: Rien n’est lancé.
+  - l: 2
+    fait: Lance le pipeline et renvoie son résultat.
+    pourquoi: Sans return, la fonction donne undefined.
+    sans: Le résultat serait perdu.
+    apres: 80 trajets.
+  - l: 3
+    fait: Garde les départs de cette station.
+    pourquoi: 'Filtrer tôt : moins de documents ensuite.'
+    sans: Les chiffres porteraient sur toutes les stations.
+    apres: 16 trajets pour 518.
+  - l: 4
+    fait: Ouvre $group.
+    pourquoi: On résume les trajets.
+    sans: Pas de calcul.
+    apres: Rien encore.
+  - l: 5
+    fait: 'Un seul groupe : la station.'
+    pourquoi: Après le filtre, il reste une seule valeur. null marcherait aussi.
+    sans: _id est obligatoire.
+    apres: 1 groupe.
+  - l: 6
+    fait: Compte.
+    pourquoi: 1 par trajet.
+    sans: Pas de nombre.
+    apres: nb.
+  - l: 7
+    fait: Durée moyenne.
+    pourquoi: $avg sur tripduration.
+    sans: Pas de moyenne.
+    apres: moyenne.
+  - l: 8
+    fait: Plus longue durée.
+    pourquoi: $max.
+    sans: Pas de maximum.
+    apres: maximum.
+  - l: 9
+    fait: Plus courte durée.
+    pourquoi: $min.
+    sans: Pas de minimum.
+    apres: minimum.
+  - l: 10
+    fait: Ferme $group.
+    pourquoi: Fin de l’étape.
+    sans: Erreur de syntaxe.
+    apres: 1 document.
+  - l: 11
+    fait: Prend le premier document.
+    pourquoi: toArray donne un tableau, [0] prend l’objet.
+    sans: On renverrait un tableau.
+    apres: Un objet.
+  - l: 12
+    fait: Ferme la fonction.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Fonction prête.
+  predire:
+    question: Que renvoie statistiquesStation(9999), une station inconnue ?
+    choix:
+    - texte: undefined
+      juste: true
+      pourquoi: 'Aucun trajet, donc aucun groupe : le tableau est vide et [0] n’existe pas.'
+    - texte: '{ nb: 0 }'
+      juste: false
+      pourquoi: Sans document, $group ne crée aucun groupe, même pas à zéro.
+    - texte: Une erreur de MongoDB
+      juste: false
+      pourquoi: Une recherche sans résultat n’est pas une erreur.
+  trous:
+  - - function
+    - return
+    - $match
+    - $group
+  - - stationId
+    - '"start station id"'
+    - $avg
+    - $max
+    - $min
+    - toArray()[0]
+  - - '{ $match: { "start station id": stationId } }'
+    - '_id: "$start station id"'
+    - 'nb: { $sum: 1 }'
+    - 'moyenne: { $avg: "$tripduration" }'
+    - .toArray()[0]
+  refaire:
+    consigne: 'Écris `velosDe(type)` : pour un type d’utilisateur ("Customer" ou "Subscriber"), renvoie le **tableau** des **3** vélos les plus utilisés,
+      avec `_id` (le vélo) et `nb`. À égalité, le plus petit numéro de vélo d’abord.'
+    jeu: trips
+    depart: "function velosDe(type) {\n  \n}"
+    solution: |
+      function velosDe(type) {
+        return db.trips.aggregate([
+          { $match: { usertype: type } },
+          { $group: { _id: "$bikeid", nb: { $sum: 1 } } },
+          { $sort: { nb: -1, _id: 1 } },
+          { $limit: 3 }
+        ]).toArray()
+      }
+    verif:
+      tests:
+      - nom: Customer
+        appel: velosDe("Customer")
+        attendu: '='
+      - nom: Subscriber
+        appel: velosDe("Subscriber")
+        attendu: '='
+  pieges:
+  - si: '"stationId"'
+    alors: 'stationId est une variable : sans guillemets.'
+  - si: \.start station
+    alors: Un nom avec des espaces s’écrit entre guillemets ou crochets.
+- id: mongo-rapport
+  titre: Un rapport avec plusieurs requêtes
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP2.pdf
+    question: Q9 et son défi
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `rapportStation(stationId)`. Elle renvoie `{ station, nb, moyenne, types, arrivees }`. `types` : tableau de `{ _id, nb }` par `usertype`,
+      trié par `_id`. `arrivees` : les **3** stations d’arrivée les plus fréquentes, `{ _id, nb }` ; à égalité, `_id` croissant.'
+    jeu: trips
+    depart: "function rapportStation(stationId) {\n  \n}"
+    solution: |
+      function rapportStation(stationId) {
+        const depart = { $match: { "start station id": stationId } }
+        const compter = (champ) => ({ $group: { _id: champ, nb: { $sum: 1 } } })
+        const total = db.trips.aggregate([
+          depart,
+          { $group: { _id: null, nb: { $sum: 1 }, moyenne: { $avg: "$tripduration" } } }
+        ]).toArray()[0]
+        return {
+          station: stationId,
+          nb: total.nb,
+          moyenne: total.moyenne,
+          types: db.trips.aggregate([depart, compter("$usertype"), { $sort: { _id: 1 } }]).toArray(),
+          arrivees: db.trips.aggregate([depart, compter("$end station id"), { $sort: { nb: -1, _id: 1 } }, { $limit: 3 }]).toArray()
+        }
+      }
+    verif:
+      tests:
+      - nom: Station 402
+        appel: rapportStation(402)
+        attendu: '='
+      - nom: Station 518
+        appel: rapportStation(518)
+        attendu: '='
+    indices:
+    - Trois requêtes, qui commencent toutes par le même filtre. Range ce filtre dans une variable.
+    - Un regroupement par usertype, un autre par "$end station id". Chacun finit par .toArray().
+    - 'Renvoie un objet : { station: stationId, nb: total.nb, … }.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Un appel = un rapport complet.
+    sans: Trois requêtes à lancer à la main.
+    apres: Rien n’est lancé.
+  - l: 2
+    fait: Range le filtre commun.
+    pourquoi: 'Une étape est un simple objet JavaScript : on peut la réutiliser.'
+    sans: Le même filtre serait écrit trois fois.
+    apres: Une étape prête.
+  - l: 3
+    fait: Fabrique une étape qui compte par champ.
+    pourquoi: Seul le champ change entre les deux répartitions.
+    sans: Du code copié.
+    apres: Une petite fonction.
+  - l: 4
+    fait: Lance la première requête.
+    pourquoi: Les chiffres globaux.
+    sans: Pas de total.
+    apres: 80 trajets.
+  - l: 5
+    fait: Garde les départs de la station.
+    pourquoi: Le filtre rangé plus haut.
+    sans: Chiffres de toutes les stations.
+    apres: 40 trajets pour 402.
+  - l: 6
+    fait: Compte et calcule la moyenne.
+    pourquoi: '_id: null met tout dans un seul groupe.'
+    sans: Pas de résumé.
+    apres: 1 document.
+  - l: 7
+    fait: Prend l’objet.
+    pourquoi: '[0] sur le tableau.'
+    sans: total.nb serait undefined.
+    apres: nb et moyenne.
+  - l: 8
+    fait: Ouvre le rapport.
+    pourquoi: On renvoie un objet.
+    sans: Rien ne sort de la fonction.
+    apres: Rien encore.
+  - l: 9
+    fait: Note la station.
+    pourquoi: Pour savoir de qui on parle.
+    sans: Rapport anonyme.
+    apres: station.
+  - l: 10
+    fait: Copie le nombre.
+    pourquoi: Vient de total.
+    sans: Champ manquant.
+    apres: nb.
+  - l: 11
+    fait: Copie la moyenne.
+    pourquoi: Vient de total.
+    sans: Champ manquant.
+    apres: moyenne.
+  - l: 12
+    fait: Répartition par type.
+    pourquoi: Deuxième requête, triée par _id.
+    sans: Pas de répartition.
+    apres: 2 lignes au plus.
+  - l: 13
+    fait: Trois arrivées les plus fréquentes.
+    pourquoi: Trier, puis couper.
+    sans: Toutes les arrivées, en désordre.
+    apres: 3 lignes au plus.
+  - l: 14
+    fait: Ferme l’objet.
+    pourquoi: Fin du rapport.
+    sans: Erreur de syntaxe.
+    apres: Objet complet.
+  - l: 15
+    fait: Ferme la fonction.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Fonction prête.
+  predire:
+    question: 'Que fait { $group: { _id: null, nb: { $sum: 1 } } } ?'
+    choix:
+    - texte: Un seul groupe avec tous les documents reçus
+      juste: true
+      pourquoi: 'Une clé fixe : tout le monde va dans le même groupe.'
+    - texte: Un groupe pour les documents sans _id
+      juste: false
+      pourquoi: _id est ici la clé du groupe, pas l’identifiant du document.
+    - texte: 'Une erreur : _id ne peut pas être null'
+      juste: false
+      pourquoi: null est permis, et très utilisé pour un total.
+  trous:
+  - - $match
+    - $group
+    - return
+    - $sort
+    - $limit
+  - - stationId
+    - '$sum: 1'
+    - '_id: null'
+    - toArray()[0]
+    - '"$usertype"'
+    - '"$end station id"'
+  - - '{ $match: { "start station id": stationId } }'
+    - '{ $group: { _id: champ, nb: { $sum: 1 } } }'
+    - '_id: null'
+    - compter("$usertype")
+    - compter("$end station id")
+  refaire:
+    consigne: 'Écris `rapportVelo(velo)`. Elle renvoie `{ velo, nb, duree, departs }` : le nombre de trajets du vélo, la **somme** des durées, et le **tableau
+      trié** des identifiants de stations de départ différentes.'
+    jeu: trips
+    depart: "function rapportVelo(velo) {\n  \n}"
+    solution: |
+      function rapportVelo(velo) {
+        const total = db.trips.aggregate([
+          { $match: { bikeid: velo } },
+          { $group: { _id: null, nb: { $sum: 1 }, duree: { $sum: "$tripduration" } } }
+        ]).toArray()[0]
+        return {
+          velo: velo,
+          nb: total.nb,
+          duree: total.duree,
+          departs: db.trips.distinct("start station id", { bikeid: velo })
+        }
+      }
+    verif:
+      tests:
+      - nom: Vélo 14703
+        appel: rapportVelo(14703)
+        attendu: '='
+      - nom: Vélo 14704
+        appel: rapportVelo(14704)
+        attendu: '='
+  pieges:
+  - si: '"\$?stationId"'
+    alors: 'stationId est une variable : sans guillemets ni dollar.'
+- id: mongo-stations
+  titre: Construire une collection sans doublon
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP2.pdf
+    question: Q16
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `construireStations()` : elle crée la collection `stations` à partir des stations de **départ et d’arrivée** des trajets. Format :
+      `{ _id, name, location }`. Jamais deux fois la même.'
+    jeu: trips
+    depart: "function construireStations() {\n  \n}"
+    solution: |
+      function construireStations() {
+        const vues = {}
+        for (const t of db.trips.find().toArray()) {
+          for (const cote of ["start", "end"]) {
+            const id = t[cote + " station id"]
+            vues[id] = { _id: id, name: t[cote + " station name"], location: t[cote + " station location"] }
+          }
+        }
+        db.stations.insertMany(Object.values(vues))
+      }
+    verif:
+      tests:
+      - nom: Le bon nombre de stations
+        appel: (construireStations(), db.stations.countDocuments())
+        attendu: '4'
+      - nom: Les bons documents
+        appel: '(construireStations(), db.stations.find().sort({ _id: 1 }).toArray())'
+        attendu: '='
+      - nom: Une station qui est seulement une arrivée est gardée
+        appel: '(db.trips.insertOne({ "start station id": 518, "start station name": "a", "end station id": 7, "end station name": "Fin" }), construireStations(),
+          db.stations.findOne({ _id: 7 }).name)'
+        attendu: '"Fin"'
+    indices:
+    - 'Utilise un objet JavaScript comme mémoire : une clé = un identifiant de station.'
+    - Pour chaque trajet, traite le départ puis l’arrivée. Écrire deux fois la même clé remplace, sans créer de doublon.
+    - 'À la fin : db.stations.insertMany(Object.values(vues)).'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Elle n’a pas de paramètre.
+    sans: Rien à appeler.
+    apres: Rien.
+  - l: 2
+    fait: Prépare la mémoire.
+    pourquoi: Un objet garde une seule valeur par clé.
+    sans: Impossible de repérer un doublon.
+    apres: '{} vide.'
+  - l: 3
+    fait: Parcourt tous les trajets.
+    pourquoi: toArray donne un tableau JavaScript.
+    sans: Aucune station trouvée.
+    apres: 80 trajets.
+  - l: 4
+    fait: Traite les deux côtés.
+    pourquoi: Une station peut être seulement une arrivée.
+    sans: Des stations manqueraient.
+    apres: start, puis end.
+  - l: 5
+    fait: Lit l’identifiant.
+    pourquoi: 'Les crochets acceptent un nom construit : "start" + " station id".'
+    sans: Il faudrait écrire deux blocs presque pareils.
+    apres: 518, par exemple.
+  - l: 6
+    fait: Mémorise la station.
+    pourquoi: 'Même identifiant : la valeur est remplacée, pas ajoutée.'
+    sans: Des doublons.
+    apres: Une entrée par station.
+  - l: 7
+    fait: Ferme la boucle des côtés.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Le trajet est traité.
+  - l: 8
+    fait: Ferme la boucle des trajets.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: 4 stations en mémoire.
+  - l: 9
+    fait: Insère tout en une fois.
+    pourquoi: Object.values donne le tableau des stations.
+    sans: Rien n’est écrit dans la base.
+    apres: 4 documents.
+  - l: 10
+    fait: Ferme la fonction.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Fonction prête.
+  predire:
+    question: 'Que se passe-t-il si on fait insertOne pour chaque trajet, avec _id: identifiant de la station ?'
+    choix:
+    - texte: 'Erreur E11000 dès la deuxième fois : _id est unique'
+      juste: true
+      pourquoi: MongoDB protège des doublons, mais le script s’arrête.
+    - texte: Les doublons sont ignorés sans rien dire
+      juste: false
+      pourquoi: MongoDB signale une erreur.
+    - texte: Le document est remplacé
+      juste: false
+      pourquoi: Pour remplacer, il faut updateOne avec upsert, ou replaceOne.
+  trous:
+  - - for
+    - toArray
+    - insertMany
+  - - vues = {}
+    - '["start", "end"]'
+    - '" station id"'
+    - '" station name"'
+    - Object.values(vues)
+  - - const vues = {}
+    - for (const t of db.trips.find().toArray())
+    - 'vues[id] = { _id: id, name: t[cote + " station name"], location: t[cote + " station location"] }'
+    - db.stations.insertMany(Object.values(vues))
+  refaire:
+    consigne: 'Écris `construireVelos()` : elle crée la collection `velos`, avec un document par vélo : `{ _id: numéro, trajets: nombre, duree: somme des
+      durées }`. Utilise une **boucle** ou un **pipeline**, au choix.'
+    jeu: trips
+    depart: "function construireVelos() {\n  \n}"
+    solution: |
+      function construireVelos() {
+        const velos = db.trips.aggregate([
+          { $group: { _id: "$bikeid", trajets: { $sum: 1 }, duree: { $sum: "$tripduration" } } }
+        ]).toArray()
+        db.velos.insertMany(velos)
+      }
+    verif:
+      tests:
+      - nom: Le bon nombre de vélos
+        appel: (construireVelos(), db.velos.countDocuments())
+        attendu: '='
+      - nom: Les bons documents
+        appel: '(construireVelos(), db.velos.find().sort({ _id: 1 }).toArray())'
+        attendu: '='
+  pieges:
+  - si: \.start station
+    alors: 'Un nom avec des espaces se lit avec des crochets : t["start station id"].'
+- id: mongo-lookup
+  titre: Relier deux collections
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP2.pdf
+    question: Q18 à Q21
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Affiche pour chaque trajet : `depart` (nom de la station), `arrivee` (nom) et `duree`, **sans `_id`**. Va chercher les noms dans la collection
+      `stations`, avec **deux** `$lookup`.'
+    jeu: velos
+    depart: db.
+    solution: |
+      db.trips.aggregate([
+        { $lookup: { from: "stations", localField: "start station id", foreignField: "_id", as: "dep" } },
+        { $lookup: { from: "stations", localField: "end station id", foreignField: "_id", as: "arr" } },
+        { $unwind: "$dep" },
+        { $unwind: "$arr" },
+        { $project: { _id: 0, depart: "$dep.name", arrivee: "$arr.name", duree: "$tripduration" } }
+      ])
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+    indices:
+    - Un $lookup par station, avec deux noms différents dans as.
+    - 'localField : le champ du trajet. foreignField : le champ de stations, donc _id.'
+    - '$unwind transforme le tableau en objet. Puis $project : depart: "$dep.name".'
+  lignes:
+  - l: 1
+    fait: Ouvre le pipeline sur trips.
+    pourquoi: On part des trajets.
+    sans: Rien.
+    apres: 80 trajets.
+  - l: 2
+    fait: Cherche la station de départ.
+    pourquoi: 'from : l’autre collection. Le résultat va dans dep.'
+    sans: Pas de nom de départ.
+    apres: 'dep : un tableau d’une station.'
+  - l: 3
+    fait: Cherche la station d’arrivée.
+    pourquoi: 'as doit être différent : sinon arr écrase dep.'
+    sans: Pas de nom d’arrivée.
+    apres: 'arr : un tableau d’une station.'
+  - l: 4
+    fait: Sort la station du tableau.
+    pourquoi: $lookup donne toujours un tableau.
+    sans: '"$dep.name" donnerait un tableau de noms.'
+    apres: dep est un objet.
+  - l: 5
+    fait: Pareil pour l’arrivée.
+    pourquoi: Même raison.
+    sans: arrivee serait un tableau.
+    apres: arr est un objet.
+  - l: 6
+    fait: Choisit les champs affichés.
+    pourquoi: '$project peut renommer : nom voulu à gauche, valeur à droite.'
+    sans: Tous les champs resteraient.
+    apres: 3 champs.
+  - l: 7
+    fait: Ferme le pipeline.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: 80 documents.
+  predire:
+    question: 'Un trajet a un "end station id" absent de stations. Que devient-il après $unwind: "$arr" ?'
+    choix:
+    - texte: Il disparaît
+      juste: true
+      pourquoi: arr vaut [], et $unwind sur un tableau vide supprime le document. C’est comme un INNER JOIN.
+    - texte: Il reste, avec arr à null
+      juste: false
+      pourquoi: 'Il faut preserveNullAndEmptyArrays: true pour cela.'
+    - texte: Le pipeline s’arrête avec une erreur
+      juste: false
+      pourquoi: 'Aucune erreur : la perte est silencieuse.'
+  trous:
+  - - $lookup
+    - $lookup
+    - $unwind
+    - $project
+  - - 'from: "stations"'
+    - 'foreignField: "_id"'
+    - 'as: "dep"'
+    - 'as: "arr"'
+    - '"$dep"'
+    - '"$arr"'
+  - - '{ $lookup: { from: "stations", localField: "start station id", foreignField: "_id", as: "dep" } }'
+    - 'localField: "end station id"'
+    - '{ $unwind: "$dep" }'
+    - 'depart: "$dep.name"'
+    - 'arrivee: "$arr.name"'
+  refaire:
+    consigne: 'Pars de **`stations`**. Pour chaque station, affiche `_id`, `name` et `nb`, le nombre de trajets qui y **arrivent**. Trie par `_id`. Indice
+      : `$lookup`, puis `{ $size: "$…" }`.'
+    jeu: velos
+    depart: db.
+    solution: |
+      db.stations.aggregate([
+        { $lookup: { from: "trips", localField: "_id", foreignField: "end station id", as: "arrivees" } },
+        { $project: { name: 1, nb: { $size: "$arrivees" } } },
+        { $sort: { _id: 1 } }
+      ])
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+  pieges:
+  - si: localField:\s*"\$
+    alors: 'localField et foreignField sont des noms de champs : sans dollar.'
+  - si: from:\s*db\.
+    alors: 'from attend un texte : "stations".'
+- id: mongo-generer
+  titre: Générer et insérer par lots
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP2.pdf
+    question: Q22 à Q26
+  etiquette: Correction générée
+  ecrire:
+    consigne: '`creerEvenement` est donnée. Écris `genererEvenements(n)` : elle crée `n` événements numérotés de 0 à n − 1, chacun à partir d’un trajet
+      tiré **au hasard**, et les insère dans `events_hashed` **et** `events_ranged` par lots de **1 000 au plus**.'
+    jeu: trips
+    depart: "function creerEvenement(trip, numero) {\n  return { bikeId: trip.bikeid, numero: numero, timestamp: new Date(Date.UTC(2025, 0, 1) + numero\
+      \ * 60000) }\n}\nfunction genererEvenements(n) {\n  \n}"
+    solution: |
+      function creerEvenement(trip, numero) {
+        return { bikeId: trip.bikeid, numero: numero, timestamp: new Date(Date.UTC(2025, 0, 1) + numero * 60000) }
+      }
+      function genererEvenements(n) {
+        const sources = db.trips.find().limit(1000).toArray()
+        let lot = []
+        for (let i = 0; i < n; i++) {
+          const trip = sources[Math.floor(Math.random() * sources.length)]
+          lot.push(creerEvenement(trip, i))
+          if (lot.length === 1000 || i === n - 1) {
+            db.events_hashed.insertMany(lot)
+            db.events_ranged.insertMany(lot)
+            lot = []
+          }
+        }
+      }
+    verif:
+      tests:
+      - nom: 2 500 événements dans chaque collection
+        appel: (genererEvenements(2500), [db.events_hashed.countDocuments(), db.events_ranged.countDocuments()])
+        attendu: '[2500, 2500]'
+      - nom: Le dernier numéro est n − 1
+        appel: '(genererEvenements(1200), db.events_ranged.find().sort({ timestamp: -1 }).limit(1).toArray()[0].numero)'
+        attendu: '1199'
+      - nom: Aucun lot de plus de 1 000
+        appel: (() => { const t = []; const c = db.events_hashed; const f = c.insertMany.bind(c); c.insertMany = (d) => { t.push(d.length); return f(d)
+          }; genererEvenements(2500); return Math.max(...t) <= 1000 && t.length <= 25 })()
+        attendu: 'true'
+      - nom: Plusieurs vélos différents
+        appel: (genererEvenements(500), db.events_hashed.distinct("bikeId").length > 3)
+        attendu: 'true'
+    indices:
+    - Lis les trajets une seule fois, avant la boucle. Garde un tableau « lot » qui se remplit.
+    - 'Un élément au hasard : sources[Math.floor(Math.random() * sources.length)].'
+    - 'Insère quand lot.length === 1000, et aussi au dernier tour : i === n - 1. Puis vide le lot.'
+  lignes:
+  - l:
+    - 1
+    - 3
+    fait: Donne la fonction du sujet, raccourcie.
+    pourquoi: Le numéro donne une date qui augmente.
+    sans: Pas d’événement.
+    apres: Fonction prête.
+  - l: 4
+    fait: Déclare le générateur.
+    pourquoi: n est facile à changer.
+    sans: Nombre fixé dans le code.
+    apres: Rien.
+  - l: 5
+    fait: Lit les trajets sources une fois.
+    pourquoi: Un tableau en mémoire est rapide à relire.
+    sans: 'Une requête par événement : très lent.'
+    apres: 80 trajets.
+  - l: 6
+    fait: Prépare un lot vide.
+    pourquoi: let, car il sera remplacé.
+    sans: Nulle part où ranger.
+    apres: '[].'
+  - l: 7
+    fait: Boucle de 0 à n − 1.
+    pourquoi: i est le numéro.
+    sans: Aucun événement.
+    apres: n tours.
+  - l: 8
+    fait: Tire un trajet au hasard.
+    pourquoi: random est entre 0 et 1 ; floor donne une position valide.
+    sans: Toujours le même trajet.
+    apres: Un trajet.
+  - l: 9
+    fait: Ajoute l’événement au lot.
+    pourquoi: On n’écrit pas encore dans la base.
+    sans: Lot vide.
+    apres: Un de plus.
+  - l: 10
+    fait: Teste si le lot est plein, ou si c’est la fin.
+    pourquoi: Le dernier lot est souvent incomplet.
+    sans: Les derniers événements seraient perdus.
+    apres: Une fois sur 1 000.
+  - l: 11
+    fait: Insère dans la première collection.
+    pourquoi: 'insertMany : un seul envoi.'
+    sans: Collection vide.
+    apres: + 1 000.
+  - l: 12
+    fait: Insère dans la seconde.
+    pourquoi: Les deux doivent être identiques.
+    sans: Comparaison impossible ensuite.
+    apres: + 1 000.
+  - l: 13
+    fait: Vide le lot.
+    pourquoi: On repart de zéro.
+    sans: 'Les mêmes documents seraient renvoyés : erreur de doublon.'
+    apres: '[].'
+  - l:
+    - 14
+    - 16
+    fait: Ferme le test, la boucle et la fonction.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Fonction prête.
+  predire:
+    question: On oublie « || i === n - 1 ». Combien d’événements après genererEvenements(2500) ?
+    choix:
+    - texte: 2 000
+      juste: true
+      pourquoi: Deux lots pleins. Les 500 derniers restent en mémoire et sont perdus.
+    - texte: 2 500
+      juste: false
+      pourquoi: 'Le dernier lot n’atteint jamais 1 000 : il n’est pas inséré.'
+    - texte: '0'
+      juste: false
+      pourquoi: Les deux premiers lots sont bien insérés.
+  trous:
+  - - toArray
+    - for
+    - push
+    - insertMany
+  - - limit(1000)
+    - i < n
+    - Math.random()
+    - lot.length === 1000
+    - events_hashed
+    - events_ranged
+    - lot = []
+  - - db.trips.find().limit(1000).toArray()
+    - sources[Math.floor(Math.random() * sources.length)]
+    - lot.push(creerEvenement(trip, i))
+    - if (lot.length === 1000 || i === n - 1)
+    - db.events_hashed.insertMany(lot)
+    - db.events_ranged.insertMany(lot)
+  refaire:
+    consigne: 'Écris `copierTrajets(taille)` : elle copie **tous** les trajets de `trips` dans la collection `copie`, par lots de `taille` documents au
+      plus. Indice : `slice(debut, fin)`.'
+    jeu: trips
+    depart: "function copierTrajets(taille) {\n  \n}"
+    solution: |
+      function copierTrajets(taille) {
+        const tous = db.trips.find().toArray()
+        for (let i = 0; i < tous.length; i += taille) {
+          db.copie.insertMany(tous.slice(i, i + taille))
+        }
+      }
+    verif:
+      tests:
+      - nom: 80 trajets copiés, par lots de 30
+        appel: (copierTrajets(30), db.copie.countDocuments())
+        attendu: '80'
+      - nom: Les lots ont la bonne taille
+        appel: (() => { const t = []; const c = db.copie; const f = c.insertMany.bind(c); c.insertMany = (d) => { t.push(d.length); return f(d) }; copierTrajets(30);
+          return t })()
+        attendu: '[30, 30, 20]'
+  pieges:
+  - si: insertOne\(
+    alors: 'insertOne dans la boucle : un aller-retour par document. Remplis un lot, puis insertMany.'
+  - si: i\s*<=\s*n\b
+    alors: i <= n fait un tour de trop. Écris i < n.
+- id: mongo-cardinalite
+  titre: Mesurer une shard key candidate
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP2.pdf
+    question: Q29 à Q33
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `analyserCle(champ)` pour la collection `trips`. Elle renvoie `{ champ, valeurs, part }` : le nombre de valeurs **différentes**, et
+      la **part** des trajets qui ont la valeur la plus fréquente (entre 0 et 1).'
+    jeu: trips
+    depart: "function analyserCle(champ) {\n  \n}"
+    solution: |
+      function analyserCle(champ) {
+        const groupes = db.trips.aggregate([
+          { $group: { _id: "$" + champ, nb: { $sum: 1 } } },
+          { $sort: { nb: -1 } }
+        ]).toArray()
+        return {
+          champ: champ,
+          valeurs: groupes.length,
+          part: groupes[0].nb / db.trips.countDocuments()
+        }
+      }
+    verif:
+      tests:
+      - nom: 'usertype : 2 valeurs, 75 % pour une seule'
+        appel: analyserCle("usertype")
+        attendu: '{ champ: "usertype", valeurs: 2, part: 0.75 }'
+      - nom: start station id
+        appel: analyserCle("start station id")
+        attendu: '{ champ: "start station id", valeurs: 4, part: 0.5 }'
+      - nom: bikeid
+        appel: analyserCle("bikeid")
+        attendu: '='
+    indices:
+    - Compte les trajets par valeur, du plus fréquent au moins fréquent.
+    - 'Le champ est dans une variable : la clé du groupe est "$" + champ.'
+    - valeurs = nombre de groupes. part = groupes[0].nb / nombre total de trajets.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Le même test pour chaque champ candidat.
+    sans: Du code copié quatre fois.
+    apres: Rien.
+  - l: 2
+    fait: Lance le comptage.
+    pourquoi: On garde le tableau pour s’en servir deux fois.
+    sans: Deux requêtes au lieu d’une.
+    apres: 80 trajets.
+  - l: 3
+    fait: Compte par valeur du champ.
+    pourquoi: '"$" + champ construit "$usertype".'
+    sans: '"champ" serait un simple texte : un seul groupe.'
+    apres: Un groupe par valeur.
+  - l: 4
+    fait: Met la plus fréquente en premier.
+    pourquoi: On lira groupes[0].
+    sans: groupes[0] serait une valeur quelconque.
+    apres: Groupes triés.
+  - l: 5
+    fait: Transforme en tableau.
+    pourquoi: Pour lire length et [0].
+    sans: Un curseur n’a pas de length.
+    apres: Tableau.
+  - l: 6
+    fait: Ouvre le résultat.
+    pourquoi: Un objet se lit facilement.
+    sans: Rien n’est renvoyé.
+    apres: Rien encore.
+  - l: 7
+    fait: Note le champ.
+    pourquoi: Utile pour comparer plusieurs clés.
+    sans: On ne sait plus lequel.
+    apres: champ.
+  - l: 8
+    fait: Cardinalité.
+    pourquoi: Un groupe par valeur différente.
+    sans: Pas de cardinalité.
+    apres: 2 pour usertype.
+  - l: 9
+    fait: Part de la valeur dominante.
+    pourquoi: 'Proche de 1 : un shard porterait presque tout.'
+    sans: Le déséquilibre reste caché.
+    apres: 0,75 pour usertype.
+  - l: 10
+    fait: Ferme l’objet.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Objet complet.
+  - l: 11
+    fait: Ferme la fonction.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Fonction prête.
+  predire:
+    question: Un champ a 1 million de valeurs, mais « inconnu » représente 60 % des documents. Bonne shard key ?
+    choix:
+    - texte: 'Non : 60 % des documents ont la même clé et restent ensemble'
+      juste: true
+      pourquoi: La cardinalité est bonne, mais la fréquence est mauvaise.
+    - texte: 'Oui : la cardinalité est très élevée'
+      juste: false
+      pourquoi: Elle ne suffit pas. Il faut aussi regarder la fréquence.
+    - texte: Oui, avec un hachage
+      juste: false
+      pourquoi: La même valeur donne toujours le même haché.
+  trous:
+  - - $group
+    - $sort
+    - return
+  - - '"$" + champ'
+    - '$sum: 1'
+    - 'nb: -1'
+    - groupes.length
+    - groupes[0].nb
+  - - '_id: "$" + champ, nb: { $sum: 1 }'
+    - '{ $sort: { nb: -1 } }'
+    - 'valeurs: groupes.length'
+    - 'part: groupes[0].nb / db.trips.countDocuments()'
+  refaire:
+    consigne: 'Écris `estMonotone(champ)` : elle parcourt les trajets **triés par `_id`** (ordre d’insertion) et renvoie `true` si la valeur du champ ne
+      **diminue jamais**, sinon `false`.'
+    jeu: trips
+    depart: "function estMonotone(champ) {\n  \n}"
+    solution: |
+      function estMonotone(champ) {
+        const valeurs = db.trips.find().sort({ _id: 1 }).toArray().map((t) => t[champ])
+        for (let i = 1; i < valeurs.length; i++) {
+          if (valeurs[i] < valeurs[i - 1]) return false
+        }
+        return true
+      }
+    verif:
+      tests:
+      - nom: 'bikeid : non'
+        appel: estMonotone("bikeid")
+        attendu: 'false'
+      - nom: '_id : oui'
+        appel: estMonotone("_id")
+        attendu: 'true'
+      - nom: 'Une valeur constante : oui'
+        appel: '(db.trips.updateMany({}, { $set: { v: 1 } }), estMonotone("v"))'
+        attendu: 'true'
+  pieges:
+  - si: _id:\s*"\$champ"
+    alors: '"$champ" cherche un champ nommé champ. Écris "$" + champ.'
+squelettes:
+- titre: Une fonction mongosh
+  code: |
+    function statistiques(id) {
+      return db.trips.aggregate([
+        { $match: { "start station id": id } },
+        { $group: { _id: null, nb: { $sum: 1 }, moyenne: { $avg: "$tripduration" } } }
+      ]).toArray()[0]
+    }
+    load("trips.js")
+    // ou, dans le terminal : mongosh --port 27017 --file trips.js
+- titre: $lookup puis objet
+  code: |
+    db.trips.aggregate([
+      { $lookup: { from: "stations", localField: "start station id", foreignField: "_id", as: "dep" } },
+      { $unwind: "$dep" },
+      { $project: { _id: 0, depart: "$dep.name", duree: "$tripduration" } }
+    ])
+- titre: Insertion par lots
+  code: |
+    let lot = []
+    for (let i = 0; i < n; i++) {
+      lot.push(creer(i))
+      if (lot.length === 1000 || i === n - 1) {
+        db.coll.insertMany(lot)
+        lot = []
+      }
+    }
+- titre: Monter un cluster de test
+  code: |
+    mongod --configsvr --replSet cfgRS --port 27219 --dbpath ./cfg --bind_ip localhost
+    mongod --shardsvr --replSet shard1RS --port 27217 --dbpath ./shard1 --bind_ip localhost
+    mongod --shardsvr --replSet shard2RS --port 27218 --dbpath ./shard2 --bind_ip localhost
+    # rs.initiate() sur chacun, puis :
+    mongos --configdb cfgRS/localhost:27219 --bind_ip localhost --port 27220
+- titre: Sharder une collection
+  code: |
+    // Depuis mongos
+    sh.addShard("shard1RS/localhost:27217")
+    sh.addShard("shard2RS/localhost:27218")
+    db.events.createIndex({ bikeId: "hashed" })
+    sh.shardCollection("tp2.events", { bikeId: "hashed" })   // par hachage
+    sh.shardCollection("tp2.events2", { timestamp: 1 })      // par plage
+    db.events.getShardDistribution()
+    sh.getBalancerState()

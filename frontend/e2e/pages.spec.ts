@@ -1,6 +1,6 @@
 import { expect, test } from './outils.ts'
 
-const pages = ['', 'matiere/tdm', 'td/tdm/tp1-sql', 'td/tdm/tp1-sql/Q11', 'atelier/sql-top/1', 'atelier/sql-top/3', 'atelier/sql-top/5', 'td/analyse/tp-snowflake', 'atelier/snow-merge/1', 'atelier/snow-copy/5', 'td/analyse/tp-cinedata/Q8', 'atelier/cine-silver/1', 'atelier/cine-silver/3', 'cours/analyse/video/vid-s03', 'cours/tdm/mongodb/mongo-s05', 'td/tdm/mongo-tp1/Q13', 'atelier/mongo-index/1', 'quiz/revision', 'cartes', 'erreurs', 'examen', 'notebook', 'squelettes', 'reglages']
+const pages = ['', 'matiere/tdm', 'td/tdm/tp1-sql', 'td/tdm/tp1-sql/Q11', 'atelier/sql-top/1', 'atelier/sql-top/3', 'atelier/sql-top/5', 'td/analyse/tp-snowflake', 'atelier/snow-merge/1', 'atelier/snow-copy/5', 'td/analyse/tp-cinedata/Q8', 'atelier/cine-silver/1', 'atelier/cine-silver/3', 'cours/analyse/video/vid-s03', 'cours/tdm/mongodb/mongo-s05', 'td/tdm/mongo-tp1/Q13', 'td/tdm/mongo-tp2/Q31', 'atelier/mongo-generer/1', 'atelier/mongo-index/1', 'quiz/revision', 'cartes', 'erreurs', 'examen', 'notebook', 'squelettes', 'reglages']
 
 for (const p of pages) {
   test(`#/${p} : un titre, sans débordement horizontal`, async ({ page }) => {

@@ -36,8 +36,11 @@ function films(): Doc[] {
   })
 }
 
+const stations = [[518, 'E 39 St & 2 Ave', -73.973, 40.748], [433, 'E 13 St & Avenue A', -73.981, 40.73], [293, 'Lafayette St & E 8 St', -73.991, 40.73], [402, 'Broadway & E 22 St', -73.99, 40.74]] as const
+const lieu = (s: (typeof stations)[number]) => ({ type: 'Point', coordinates: [s[2], s[3]] })
+
+/** 80 trajets inventés, avec les champs de sample_training.trips. */
 const trajets = (): Doc[] => {
-  const stations = [[518, 'E 39 St & 2 Ave'], [433, 'E 13 St & Avenue A'], [293, 'Lafayette St & E 8 St'], [402, 'Broadway & E 22 St']] as const
   const tirer = hasard(11)
   return Array.from({ length: 80 }, (_, i) => {
     const [dep, arr] = [stations[Math.min(tirer(6), 3)], stations[tirer(4)]]
@@ -46,8 +49,10 @@ const trajets = (): Doc[] => {
       bikeid: 14700 + tirer(12),
       'start station id': dep[0],
       'start station name': dep[1],
+      'start station location': lieu(dep),
       'end station id': arr[0],
       'end station name': arr[1],
+      'end station location': lieu(arr),
       'start time': new Date(Date.UTC(2016, 0, 1 + i % 5, i % 24, i % 60)),
       tripduration: 120 + tirer(1500),
       usertype: tirer(5) === 0 ? 'Customer' : 'Subscriber',
@@ -58,5 +63,7 @@ const trajets = (): Doc[] => {
 export const jeuxMongo: Record<string, () => Record<string, Doc[]>> = {
   mflix: () => ({ movies: films() }),
   trips: () => ({ trips: trajets() }),
+  /** Le même jeu, avec la collection stations déjà construite. */
+  velos: () => ({ trips: trajets(), stations: stations.map((s) => ({ _id: s[0], name: s[1], location: lieu(s) })) }),
   vide: () => ({}),
 }
