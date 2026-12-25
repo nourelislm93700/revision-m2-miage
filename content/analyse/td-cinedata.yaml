@@ -1,0 +1,542 @@
+id: tp-cinedata
+titre: TP Databricks (CinéData)
+langage: sql
+source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 1-2, question: Q1 à Q19 }
+etiquette: Correction générée
+but: Partir d'un CSV sale et construire Bronze, Silver, puis Gold. Tu dois savoir repérer les anomalies, dédoublonner avec ROW_NUMBER, convertir sans planter et calculer des indicateurs justes.
+revoir:
+  - { texte: "Architecture médaillon : Bronze, Silver, Gold", lien: "#/matiere/analyse" }
+  - { texte: "CAST arrête la requête, TRY_CAST renvoie NULL" }
+  - { texte: "ROW_NUMBER() OVER (PARTITION BY … ORDER BY …)" }
+  - { texte: "Transformation, action et shuffle dans Spark" }
+execution: "Simulation : ton SQL tourne dans SQLite, dans ton navigateur, pas dans Databricks. TRY_CAST, CAST strict et CREATE OR REPLACE TABLE sont reproduits. L'historique Delta, Unity Catalog et les dashboards ne le sont pas. Pour le vrai service, colle le même code dans une cellule SQL."
+jeux: "Données créées pour le site : 93 lignes, avec les colonnes de CineData_seances.csv et une anomalie de chaque sorte. Les résultats obtenus avec le vrai fichier du TP sont donnés en note."
+parties:
+  - titre: 1. Importer et découvrir Bronze
+    intro: Page 1 du sujet.
+    questions:
+      - num: Q1
+        enonce: Combien de lignes contient Bronze ?
+        note: "Avec CineData_seances.csv, tu dois trouver 123 lignes pour 120 identifiants différents."
+        code: { consigne: "Un seul nombre.", jeu: cinedata, solution: "SELECT COUNT(*) AS nb_lignes FROM cinedata_bronze;", verif: {} }
+      - num: Q2
+        enonce: Pourquoi garder les valeurs brutes avant de corriger les anomalies ?
+        reponse: "Pour garder une trace de ce qui a été reçu. Si une règle de nettoyage est fausse ou change, on reconstruit Silver depuis Bronze sans redemander le fichier. On peut aussi prouver d'où vient un chiffre."
+      - num: Q3
+        enonce: Quels problèmes de qualité observes-tu ?
+        reponse: "Dans CineData_seances.csv : trois identifiants en double (S005, S025, S045), une date invalide (S052), un film vide (S063), un nombre de spectateurs vide (S019), négatif (S008) ou supérieur à la capacité (S030), une capacité nulle (S074), un prix négatif (S041), et deux séances non terminées (S085 annulée, S096 en cours)."
+  - titre: 2. Exploration Spark
+    intro: Page 1 du sujet. Ces questions portent sur l'API DataFrame.
+    questions:
+      - num: Q4
+        enonce: Donne une transformation et une action Spark tirées du code du sujet.
+        reponse: "Transformation : df.groupBy('film').count(), ou df.limit(10). Elle décrit un nouveau DataFrame, rien n'est calculé. Action : df.count() ou .show(). Elle lance le calcul. Attention : count() après groupBy est une transformation, count() sur un DataFrame est une action."
+      - num: Q5
+        enonce: Pourquoi groupBy peut-il demander un shuffle ?
+        reponse: "Les lignes d'un même film sont réparties dans plusieurs partitions. Pour les compter ensemble, Spark doit les envoyer vers la même partition. Cet échange passe par le réseau et le disque : c'est l'opération coûteuse. Spark compte d'abord dans chaque partition pour envoyer moins de données."
+      - num: Q6
+        enonce: Compare un DataFrame et une table Delta.
+        reponse: "Un DataFrame est un objet de la session Spark : un schéma et un plan de calcul. Il disparaît avec la session. Une table Delta est stockée : des fichiers Parquet et un journal de transactions. Elle est durable, partagée, et garde un historique. On lit une table Delta dans un DataFrame, et on enregistre un DataFrame en table Delta."
+  - titre: 3. Qualité et Silver
+    intro: "Pages 1 et 2 du sujet. Règles : identifiant unique, date valide, film renseigné, statut TERMINEE, capacité strictement positive, spectateurs entre 0 et la capacité, prix non négatif."
+    questions:
+      - num: Q7a
+        enonce: Trouve les identifiants en double.
+        source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 1, question: Q7 }
+        morceau: cine-doublons
+        note: "Avec le vrai fichier : S005, S025 et S045, deux fois chacun."
+        code: { consigne: "Deux colonnes : id_seance et le nombre de lignes.", jeu: cinedata, solution: "SELECT id_seance, COUNT(*) AS n\nFROM cinedata_bronze\nGROUP BY id_seance\nHAVING COUNT(*) > 1;", verif: {} }
+      - num: Q7b
+        enonce: Compte les lignes de Bronze non conformes, règle par règle.
+        source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 1, question: Q7 }
+        morceau: cine-controles
+        code: { consigne: "Une ligne, cinq colonnes : dates invalides, films vides, statuts différents de TERMINEE, capacités invalides (vides, non numériques, nulles ou négatives), prix invalides (vides, non numériques ou négatifs).", jeu: cinedata, solution: "SELECT\n  SUM(CASE WHEN TRY_CAST(date_seance AS DATE) IS NULL THEN 1 ELSE 0 END) AS dates_invalides,\n  SUM(CASE WHEN film IS NULL OR TRIM(film) = '' THEN 1 ELSE 0 END) AS films_vides,\n  SUM(CASE WHEN statut <> 'TERMINEE' THEN 1 ELSE 0 END) AS non_terminees,\n  SUM(CASE WHEN COALESCE(TRY_CAST(capacite AS INT), 0) <= 0 THEN 1 ELSE 0 END) AS capacites_invalides,\n  SUM(CASE WHEN COALESCE(TRY_CAST(prix_billet AS DECIMAL(10,2)), -1) < 0 THEN 1 ELSE 0 END) AS prix_invalides\nFROM cinedata_bronze;", verif: {} }
+      - num: Q8
+        enonce: Construis la table cinedata_silver.
+        morceau: cine-silver
+        code:
+          consigne: "Table `cinedata_silver` : les huit colonnes de Bronze, dans le même ordre, converties (date en DATE, capacite et spectateurs en INT, prix_billet en DECIMAL(10,2)), sans doublon et avec toutes les règles."
+          jeu: cinedata
+          solution: "CREATE OR REPLACE TABLE cinedata_silver AS\nWITH typee AS (\n  SELECT id_seance,\n         TRY_CAST(date_seance AS DATE) AS date_seance,\n         film, salle,\n         TRY_CAST(capacite AS INT) AS capacite,\n         TRY_CAST(spectateurs AS INT) AS spectateurs,\n         TRY_CAST(prix_billet AS DECIMAL(10,2)) AS prix_billet,\n         statut,\n         ROW_NUMBER() OVER (PARTITION BY id_seance ORDER BY id_seance) AS rn\n  FROM cinedata_bronze\n)\nSELECT id_seance, date_seance, film, salle, capacite, spectateurs, prix_billet, statut\nFROM typee\nWHERE rn = 1\n  AND date_seance IS NOT NULL\n  AND film IS NOT NULL\n  AND statut = 'TERMINEE'\n  AND capacite > 0\n  AND spectateurs BETWEEN 0 AND capacite\n  AND prix_billet >= 0;"
+          controle: "SELECT id_seance, date_seance, film, salle, capacite, spectateurs, prix_billet, statut FROM cinedata_silver;"
+          verif: {}
+      - num: Q9
+        enonce: Compare le nombre de lignes de Bronze et de Silver, et explique l'écart.
+        note: "Avec le vrai fichier : 123 lignes en Bronze, 111 en Silver. Les 12 lignes exclues sont 3 doublons et 9 séances non conformes, une par anomalie de la Q3."
+        code: { consigne: "Une ligne, quatre colonnes : lignes de Bronze, identifiants différents dans Bronze, lignes de Silver, identifiants exclus.", jeu: cinedata-silver, solution: "SELECT\n  (SELECT COUNT(*) FROM cinedata_bronze) AS bronze,\n  (SELECT COUNT(DISTINCT id_seance) FROM cinedata_bronze) AS seances,\n  (SELECT COUNT(*) FROM cinedata_silver) AS silver,\n  (SELECT COUNT(DISTINCT id_seance) FROM cinedata_bronze) - (SELECT COUNT(*) FROM cinedata_silver) AS exclues;", verif: {} }
+  - titre: 4. Gold et SQL analytique
+    intro: Page 2 du sujet. Silver est construite.
+    questions:
+      - num: Q10
+        enonce: Crée cinedata_gold_films.
+        morceau: cine-gold-films
+        code:
+          consigne: "Table `cinedata_gold_films`, cinq colonnes : film, nb_seances, total_spectateurs, recette_euros, taux_occupation (total des spectateurs / total des capacités, sans arrondi ou avec au moins 2 décimales)."
+          jeu: cinedata-silver
+          solution: "CREATE OR REPLACE TABLE cinedata_gold_films AS\nSELECT film,\n       COUNT(*) AS nb_seances,\n       SUM(spectateurs) AS total_spectateurs,\n       SUM(spectateurs * prix_billet) AS recette_euros,\n       SUM(spectateurs) / SUM(capacite) AS taux_occupation\nFROM cinedata_silver\nGROUP BY film;"
+          controle: "SELECT * FROM cinedata_gold_films;"
+          verif: {}
+      - num: Q11
+        enonce: Classe les films par recette décroissante.
+        code: { consigne: "Deux colonnes : film et recette_euros. Pars de cinedata_silver, car la table Gold n'existe pas encore dans cet exercice.", jeu: cinedata-silver, solution: "SELECT film, SUM(spectateurs * prix_billet) AS recette_euros\nFROM cinedata_silver\nGROUP BY film\nORDER BY recette_euros DESC;", verif: { ordre: [1] } }
+      - num: Q12
+        enonce: Crée cinedata_gold_jours.
+        morceau: cine-gold-jours
+        code:
+          consigne: "Table `cinedata_gold_jours`, quatre colonnes : date_seance, nb_seances, frequentation, recette_euros."
+          jeu: cinedata-silver
+          solution: "CREATE OR REPLACE TABLE cinedata_gold_jours AS\nSELECT date_seance,\n       COUNT(*) AS nb_seances,\n       SUM(spectateurs) AS frequentation,\n       SUM(spectateurs * prix_billet) AS recette_euros\nFROM cinedata_silver\nGROUP BY date_seance;"
+          controle: "SELECT * FROM cinedata_gold_jours;"
+          verif: {}
+  - titre: 5. Visualisations
+    intro: Page 2 du sujet. Le dashboard se construit dans Databricks, il n'est pas simulé ici.
+    questions:
+      - num: Q13
+        enonce: Quel film génère le plus de recettes ?
+        note: "Avec le vrai fichier : Interstellar, 18 249 €. Suivent Dune 17 268, Le Voyage 15 813, Avatar 13 790 et Odyssée 13 096."
+        code: { consigne: "Une ligne, deux colonnes : film et recette_euros.", jeu: cinedata-silver, solution: "SELECT film, SUM(spectateurs * prix_billet) AS recette_euros\nFROM cinedata_silver\nGROUP BY film\nORDER BY recette_euros DESC\nLIMIT 1;", verif: { ordre: [1] } }
+      - num: Q14
+        enonce: Le film le plus fréquenté est-il forcément celui qui rapporte le plus ?
+        morceau: cine-classement
+        reponse: "Non. La recette dépend aussi du prix. Dans le vrai fichier, Le Voyage a le plus de spectateurs (1 757, à 9 €), mais Interstellar rapporte plus (1 659 spectateurs, à 11 €). Et la recette n'est pas la rentabilité : le fichier ne donne aucun coût."
+      - num: Q15
+        enonce: Donne deux limites métier de ces indicateurs.
+        reponse: "Par exemple : les coûts sont absents (location du film, personnel), donc on ne connaît pas la marge. La période est courte, deux semaines, donc on ne voit ni saison ni tendance. On peut aussi citer les lignes exclues de Silver, qui font baisser les totaux, ou les ventes annexes absentes."
+  - titre: 6. Delta Lake, gouvernance, orchestration
+    intro: Page 2 du sujet.
+    questions:
+      - num: Q16
+        enonce: Quelle différence y a-t-il entre Parquet et Delta Lake ?
+        reponse: "Parquet est un format de fichier en colonnes, compressé. Delta Lake ajoute à des fichiers Parquet un journal, _delta_log. Ce journal apporte les transactions ACID, UPDATE, DELETE et MERGE, le contrôle du schéma et l'historique des versions."
+      - num: Q17
+        enonce: À quoi servent l'historique Delta et le Time Travel ?
+        reponse: "DESCRIBE HISTORY montre qui a fait quoi, et quand. Le Time Travel relit une version passée, par exemple SELECT * FROM cinedata_silver VERSION AS OF 0. On peut auditer un chiffre, comparer deux versions ou restaurer la table après une erreur. Limite : après VACUUM, les anciennes versions peuvent ne plus être lisibles."
+      - num: Q18
+        enonce: "Dans Unity Catalog, explique catalogue, schéma, table, permissions et lineage."
+        reponse: "Le nom complet est catalogue.schéma.table. Le catalogue est le niveau le plus haut, par exemple un environnement. Le schéma regroupe des tables. La table contient les données. Les permissions s'accordent avec GRANT à chaque niveau. Le lineage montre d'où vient une table et ce qui dépend d'elle : ici, Bronze → Silver → Gold."
+      - num: Q19
+        enonce: "Dessine un workflow Lakeflow : import, contrôle qualité, Gold, dashboard. Propose un contrôle bloquant."
+        reponse: "Import CSV → Bronze → Silver → contrôle qualité → Gold films et Gold jours → actualisation du dashboard. Contrôle bloquant : si Silver contient un identifiant en double, ou si plus de 15 % des séances sont exclues, la tâche échoue et Gold n'est pas mise à jour. Le dashboard garde alors les derniers chiffres valides. Le seuil est un choix métier, à justifier."
+
+morceaux:
+  - id: cine-doublons
+    titre: Repérer les doublons
+    langage: sql
+    source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 1-2, question: Q7 }
+    etiquette: Corrigé du professeur
+    ecrire:
+      consigne: "Trouve les identifiants présents plusieurs fois dans `cinedata_bronze`. Deux colonnes : id_seance et n."
+      jeu: cinedata
+      solution: |
+        SELECT id_seance, COUNT(*) AS n
+        FROM cinedata_bronze
+        GROUP BY id_seance
+        HAVING COUNT(*) > 1;
+      verif: {}
+      indices:
+        - "Compte les lignes de chaque identifiant."
+        - "Le filtre porte sur un comptage : ce n'est pas WHERE."
+        - "GROUP BY id_seance HAVING COUNT(*) > 1"
+    lignes:
+      - { l: 1, fait: "Affiche l'identifiant et son nombre de lignes.", pourquoi: "On veut savoir lesquels se répètent, et combien de fois.", sans: "Sans COUNT, on ne verrait pas la répétition.", apres: "Deux colonnes prévues." }
+      - { l: 2, fait: "Lit la couche brute.", pourquoi: "Les doublons sont dans les données reçues.", sans: "Dans Silver, ils ont déjà disparu.", apres: "Toutes les lignes, doublons compris." }
+      - { l: 3, fait: "Forme un groupe par identifiant.", pourquoi: "Deux lignes avec le même identifiant tombent dans le même groupe.", sans: "COUNT compterait toute la table.", apres: "Un groupe par séance." }
+      - { l: 4, fait: "Garde les groupes de plus d'une ligne.", pourquoi: "Un identifiant unique n'a qu'une ligne.", sans: "On afficherait toutes les séances.", apres: "Seulement les identifiants en double." }
+    predire:
+      question: "Bronze contient S1, S2, S2, S3, S3, S3. Combien de lignes renvoie la requête ?"
+      choix:
+        - { texte: "5", juste: false, pourquoi: "C'est le nombre de lignes concernées. La requête renvoie une ligne par identifiant." }
+        - { texte: "2", juste: true, pourquoi: "S2 (n = 2) et S3 (n = 3)." }
+        - { texte: "3", juste: false, pourquoi: "S1 n'a qu'une ligne : HAVING l'écarte." }
+    trous:
+      - ["COUNT(*)", "GROUP BY"]
+      - ["GROUP BY id_seance", "HAVING"]
+      - ["SELECT id_seance, COUNT(*) AS n", "GROUP BY id_seance", "HAVING COUNT(*) > 1"]
+    refaire:
+      consigne: "Table `concerts_bronze`. Trouve les id_concert en double, avec leur nombre de lignes."
+      jeu: concerts
+      solution: |
+        SELECT id_concert, COUNT(*) AS n
+        FROM concerts_bronze
+        GROUP BY id_concert
+        HAVING COUNT(*) > 1;
+      verif: {}
+    pieges:
+      - { si: "WHERE\\s+COUNT", alors: "WHERE agit avant le regroupement : le comptage n'existe pas encore. Utilise HAVING après GROUP BY." }
+
+  - id: cine-controles
+    titre: Compter les lignes non conformes
+    langage: sql
+    source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 1, question: Q7 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Toutes les colonnes de `cinedata_bronze` sont du texte. En une seule ligne, compte : les dates invalides, les films vides et les séances dont le statut n'est pas TERMINEE."
+      jeu: cinedata
+      solution: |
+        SELECT
+          SUM(CASE WHEN TRY_CAST(date_seance AS DATE) IS NULL THEN 1 ELSE 0 END) AS dates_invalides,
+          SUM(CASE WHEN film IS NULL OR TRIM(film) = '' THEN 1 ELSE 0 END) AS films_vides,
+          SUM(CASE WHEN statut <> 'TERMINEE' THEN 1 ELSE 0 END) AS non_terminees
+        FROM cinedata_bronze;
+      verif: {}
+      indices:
+        - "CASE WHEN condition THEN 1 ELSE 0 END vaut 1 pour une ligne en erreur."
+        - "La somme de ces 1 et de ces 0 donne le nombre d'erreurs."
+        - "TRY_CAST(date_seance AS DATE) renvoie NULL quand la date est invalide."
+    lignes:
+      - { l: 1, fait: "Ouvre la liste des compteurs.", pourquoi: "On veut un tableau de contrôle sur une seule ligne.", sans: "Il faudrait une requête par règle.", apres: "Trois colonnes à venir." }
+      - { l: 2, fait: "Compte les dates que l'on ne peut pas convertir.", pourquoi: "TRY_CAST renvoie NULL au lieu d'arrêter la requête.", sans: "Avec CAST, « date_invalide » ferait échouer toute la requête.", apres: "Premier compteur." }
+      - { l: 3, fait: "Compte les films absents, ou faits d'espaces.", pourquoi: "Un champ vide du CSV peut arriver en NULL ou en texte vide.", sans: "Tester un seul des deux cas en laisserait passer.", apres: "Deuxième compteur." }
+      - { l: 4, fait: "Compte les séances annulées ou en cours.", pourquoi: "Elles n'ont pas de recette réalisée.", sans: "On ne saurait pas combien de lignes Silver va perdre.", apres: "Troisième compteur." }
+      - { l: 5, fait: "Lit Bronze.", pourquoi: "On contrôle ce qui a été reçu.", sans: "Sans FROM, aucune colonne n'est connue.", apres: "Une seule ligne de résultat : pas de GROUP BY." }
+    predire:
+      question: "Que donne SUM(CASE WHEN spectateurs < 0 THEN 1 ELSE 0 END) pour une ligne où spectateurs est NULL ?"
+      choix:
+        - { texte: "Elle compte pour 1.", juste: false, pourquoi: "NULL < 0 n'est pas vrai, il est inconnu." }
+        - { texte: "Elle compte pour 0 : l'anomalie passe inaperçue.", juste: true, pourquoi: "CASE va dans ELSE. Il faut tester IS NULL à part." }
+        - { texte: "La requête échoue.", juste: false, pourquoi: "Comparer avec NULL ne provoque pas d'erreur." }
+    trous:
+      - ["SUM", "CASE WHEN", "END"]
+      - ["TRY_CAST(date_seance AS DATE)", "film IS NULL", "statut <> 'TERMINEE'"]
+      - ["TRY_CAST(date_seance AS DATE) IS NULL", "film IS NULL OR TRIM(film) = ''", "SUM(CASE WHEN statut <> 'TERMINEE' THEN 1 ELSE 0 END)"]
+    refaire:
+      consigne: "Table `concerts_bronze`, tout en texte. En une ligne, compte : les billets non convertibles en entier (vides compris), les prix_place négatifs et les capacités égales à 0."
+      jeu: concerts
+      solution: |
+        SELECT
+          SUM(CASE WHEN TRY_CAST(billets AS INT) IS NULL THEN 1 ELSE 0 END) AS billets_invalides,
+          SUM(CASE WHEN TRY_CAST(prix_place AS DECIMAL(10,2)) < 0 THEN 1 ELSE 0 END) AS prix_negatifs,
+          SUM(CASE WHEN TRY_CAST(capacite AS INT) = 0 THEN 1 ELSE 0 END) AS capacites_nulles
+        FROM concerts_bronze;
+      verif: {}
+    pieges:
+      - { si: "=\\s*NULL", alors: "= NULL n'est jamais vrai. Écris IS NULL." }
+
+  - id: cine-dedoublonner
+    titre: Garder une ligne par identifiant
+    langage: sql
+    source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 2, question: Indication de la Q8 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Affiche id_seance, film et statut de `cinedata_bronze`, avec une seule ligne par id_seance. Utilise ROW_NUMBER."
+      jeu: cinedata
+      solution: |
+        SELECT id_seance, film, statut
+        FROM (
+          SELECT id_seance, film, statut,
+                 ROW_NUMBER() OVER (PARTITION BY id_seance ORDER BY id_seance) AS rn
+          FROM cinedata_bronze
+        ) AS numerotee
+        WHERE rn = 1;
+      verif: {}
+      indices:
+        - "Numérote d'abord les lignes de chaque identifiant : 1, 2, 3…"
+        - "PARTITION BY recommence la numérotation à chaque identifiant."
+        - "rn est calculé dans une sous-requête, puis filtré dehors avec WHERE rn = 1."
+    lignes:
+      - { l: 1, fait: "Affiche les colonnes utiles.", pourquoi: "rn a servi au tri, on ne le montre pas.", sans: "SELECT * laisserait la colonne rn.", apres: "Trois colonnes." }
+      - { l: [2, 3], fait: "Ouvre une sous-requête avec les mêmes colonnes.", pourquoi: "Le numéro doit exister avant d'être filtré.", sans: "WHERE est évalué avant les fonctions de fenêtre : rn y serait inconnu.", apres: "Les lignes de Bronze." }
+      - { l: 4, fait: "Numérote les lignes de chaque identifiant.", pourquoi: "Un doublon reçoit le numéro 2.", sans: "Rien ne distinguerait deux lignes identiques.", apres: "Une colonne rn : 1 partout, 2 pour les doublons." }
+      - { l: [5, 6], fait: "Lit Bronze et ferme la sous-requête.", pourquoi: "On lui donne un nom, obligatoire dans certaines bases.", sans: "La requête serait incomplète.", apres: "Autant de lignes que dans Bronze." }
+      - { l: 7, fait: "Garde la première ligne de chaque identifiant.", pourquoi: "Ici les doublons sont identiques : garder l'un ou l'autre revient au même.", sans: "Les doublons resteraient, et les recettes seraient comptées deux fois.", apres: "Une ligne par séance." }
+    predire:
+      question: "Une séance a deux lignes avec des nombres de spectateurs différents. Que garde ORDER BY id_seance avec rn = 1 ?"
+      choix:
+        - { texte: "La ligne la plus récente.", juste: false, pourquoi: "Aucune colonne de date de mise à jour n'est utilisée dans le tri." }
+        - { texte: "La ligne avec le plus de spectateurs.", juste: false, pourquoi: "Il faudrait ORDER BY spectateurs DESC." }
+        - { texte: "L'une des deux, sans garantie.", juste: true, pourquoi: "Dans une partition, id_seance a partout la même valeur : le tri ne départage rien. C'est acceptable seulement si les doublons sont identiques." }
+    trous:
+      - ["ROW_NUMBER()", "WHERE"]
+      - ["PARTITION BY id_seance", "ORDER BY id_seance", "rn = 1"]
+      - ["ROW_NUMBER() OVER (PARTITION BY id_seance ORDER BY id_seance) AS rn", "WHERE rn = 1"]
+    refaire:
+      consigne: "Table `concerts_bronze`. Affiche id_concert, artiste et lieu, avec une seule ligne par id_concert."
+      jeu: concerts
+      solution: |
+        SELECT id_concert, artiste, lieu
+        FROM (
+          SELECT id_concert, artiste, lieu,
+                 ROW_NUMBER() OVER (PARTITION BY id_concert ORDER BY id_concert) AS rn
+          FROM concerts_bronze
+        ) AS numerotee
+        WHERE rn = 1;
+      verif: {}
+
+  - id: cine-silver
+    titre: Construire Silver
+    langage: sql
+    source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 1-2, question: Q8 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: |
+        Crée `cinedata_silver` à partir de `cinedata_bronze` :
+        - mêmes huit colonnes, même ordre : id_seance, date_seance, film, salle, capacite, spectateurs, prix_billet, statut ;
+        - date en DATE, capacite et spectateurs en INT, prix_billet en DECIMAL(10,2) ;
+        - une ligne par id_seance ;
+        - date valide, film renseigné, statut TERMINEE, capacité > 0, spectateurs entre 0 et la capacité, prix ≥ 0.
+      jeu: cinedata
+      solution: |
+        CREATE OR REPLACE TABLE cinedata_silver AS
+        WITH typee AS (
+          SELECT id_seance,
+                 TRY_CAST(date_seance AS DATE) AS date_seance,
+                 film, salle,
+                 TRY_CAST(capacite AS INT) AS capacite,
+                 TRY_CAST(spectateurs AS INT) AS spectateurs,
+                 TRY_CAST(prix_billet AS DECIMAL(10,2)) AS prix_billet,
+                 statut,
+                 ROW_NUMBER() OVER (PARTITION BY id_seance ORDER BY id_seance) AS rn
+          FROM cinedata_bronze
+        )
+        SELECT id_seance, date_seance, film, salle, capacite, spectateurs, prix_billet, statut
+        FROM typee
+        WHERE rn = 1
+          AND date_seance IS NOT NULL
+          AND film IS NOT NULL
+          AND statut = 'TERMINEE'
+          AND capacite > 0
+          AND spectateurs BETWEEN 0 AND capacite
+          AND prix_billet >= 0;
+      controle: "SELECT id_seance, date_seance, film, salle, capacite, spectateurs, prix_billet, statut FROM cinedata_silver;"
+      verif: {}
+      indices:
+        - "Deux temps : une étape qui convertit et numérote, puis une étape qui filtre."
+        - "Convertis avec TRY_CAST : une valeur invalide devient NULL, puis le filtre l'écarte."
+        - "WITH typee AS (SELECT …, ROW_NUMBER() … AS rn FROM cinedata_bronze) SELECT … FROM typee WHERE rn = 1 AND …"
+    lignes:
+      - { l: 1, fait: "Crée la table, ou la remplace.", pourquoi: "On peut relancer le notebook sans erreur.", sans: "Le deuxième lancement échouerait : la table existe déjà.", apres: "Silver recevra le résultat du SELECT." }
+      - { l: [2, 3], fait: "Ouvre une étape nommée typee.", pourquoi: "On sépare la conversion du filtrage : c'est plus lisible.", sans: "Il faudrait répéter chaque TRY_CAST dans WHERE.", apres: "L'identifiant reste du texte." }
+      - { l: 4, fait: "Convertit la date.", pourquoi: "Une vraie date se trie et se regroupe par jour.", sans: "« date_invalide » resterait dans la colonne.", apres: "NULL si la date est invalide." }
+      - { l: 5, fait: "Garde le film et la salle.", pourquoi: "Ce sont déjà des textes.", sans: "Les tables Gold n'auraient pas le nom du film.", apres: "Quatre colonnes." }
+      - { l: [6, 8], fait: "Convertit les nombres.", pourquoi: "En texte, '9' est plus grand que '110' : les comparaisons seraient fausses.", sans: "spectateurs BETWEEN 0 AND capacite comparerait des textes.", apres: "NULL pour une valeur vide ou illisible." }
+      - { l: 9, fait: "Garde le statut.", pourquoi: "On en a besoin pour le filtre.", sans: "Impossible d'écarter les séances annulées.", apres: "Huit colonnes utiles." }
+      - { l: [10, 12], fait: "Numérote les lignes de chaque séance, puis ferme l'étape.", pourquoi: "Les doublons auront rn = 2.", sans: "Leur recette compterait deux fois.", apres: "Autant de lignes que dans Bronze, typées et numérotées." }
+      - { l: [13, 14], fait: "Choisit les huit colonnes finales.", pourquoi: "rn ne sert plus.", sans: "SELECT * enregistrerait rn dans Silver.", apres: "Le schéma de Silver est fixé." }
+      - { l: 15, fait: "Garde une ligne par séance.", pourquoi: "Règle : identifiant unique.", sans: "Trois séances seraient en double.", apres: "Plus de doublon." }
+      - { l: [16, 17], fait: "Écarte les dates invalides et les films absents.", pourquoi: "TRY_CAST a transformé les dates invalides en NULL.", sans: "Un groupe NULL apparaîtrait dans Gold.", apres: "Date et film toujours remplis." }
+      - { l: 18, fait: "Garde les séances terminées.", pourquoi: "Une séance annulée n'a pas de recette réalisée.", sans: "Les recettes seraient surestimées.", apres: "Séances réelles." }
+      - { l: [19, 21], fait: "Contrôle les nombres.", pourquoi: "Un NULL ne passe aucun de ces tests : les valeurs illisibles sont écartées aussi.", sans: "Une capacité nulle fausserait le taux d'occupation, un prix négatif la recette.", apres: "Silver respecte toutes les règles." }
+    predire:
+      question: "spectateurs vaut NULL pour une séance. Que fait la condition spectateurs BETWEEN 0 AND capacite ?"
+      choix:
+        - { texte: "Elle garde la ligne : NULL est traité comme 0.", juste: false, pourquoi: "NULL n'est pas 0. C'est une valeur inconnue." }
+        - { texte: "Elle écarte la ligne.", juste: true, pourquoi: "Le résultat est inconnu, et WHERE ne garde que ce qui est vrai." }
+        - { texte: "Elle provoque une erreur.", juste: false, pourquoi: "Comparer avec NULL est permis." }
+    trous:
+      - ["TRY_CAST", "ROW_NUMBER()", "WHERE rn = 1"]
+      - ["TRY_CAST(date_seance AS DATE)", "PARTITION BY id_seance", "date_seance IS NOT NULL", "statut = 'TERMINEE'", "BETWEEN 0 AND capacite"]
+      - ["CREATE OR REPLACE TABLE cinedata_silver AS", "TRY_CAST(spectateurs AS INT) AS spectateurs", "ROW_NUMBER() OVER (PARTITION BY id_seance ORDER BY id_seance) AS rn", "WHERE rn = 1", "capacite > 0", "spectateurs BETWEEN 0 AND capacite", "prix_billet >= 0"]
+    refaire:
+      consigne: |
+        Crée `concerts_silver` à partir de `concerts_bronze` :
+        - huit colonnes : id_concert, date_concert (DATE), artiste, lieu, capacite (INT), billets (INT), prix_place (DECIMAL(10,2)), statut ;
+        - une ligne par id_concert ;
+        - date valide, artiste renseigné, statut TERMINEE, capacité > 0, billets entre 0 et la capacité, prix ≥ 0.
+      jeu: concerts
+      solution: |
+        CREATE OR REPLACE TABLE concerts_silver AS
+        WITH typee AS (
+          SELECT id_concert,
+                 TRY_CAST(date_concert AS DATE) AS date_concert,
+                 artiste, lieu,
+                 TRY_CAST(capacite AS INT) AS capacite,
+                 TRY_CAST(billets AS INT) AS billets,
+                 TRY_CAST(prix_place AS DECIMAL(10,2)) AS prix_place,
+                 statut,
+                 ROW_NUMBER() OVER (PARTITION BY id_concert ORDER BY id_concert) AS rn
+          FROM concerts_bronze
+        )
+        SELECT id_concert, date_concert, artiste, lieu, capacite, billets, prix_place, statut
+        FROM typee
+        WHERE rn = 1
+          AND date_concert IS NOT NULL
+          AND artiste IS NOT NULL
+          AND statut = 'TERMINEE'
+          AND capacite > 0
+          AND billets BETWEEN 0 AND capacite
+          AND prix_place >= 0;
+      controle: "SELECT id_concert, date_concert, artiste, lieu, capacite, billets, prix_place, statut FROM concerts_silver;"
+      verif: {}
+    pieges:
+      - { si: "(^|[^_])CAST\\s*\\(\\s*date_seance", alors: "CAST s'arrête sur « date_invalide ». TRY_CAST renvoie NULL, que tu filtres ensuite." }
+
+  - id: cine-gold-films
+    titre: Gold par film et taux pondéré
+    langage: sql
+    source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 2, question: Q10 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Crée `cinedata_gold_films` à partir de `cinedata_silver` : film, nb_seances, total_spectateurs, recette_euros (spectateurs × prix) et taux_occupation pondéré (total des spectateurs / total des capacités)."
+      jeu: cinedata-silver
+      solution: |
+        CREATE OR REPLACE TABLE cinedata_gold_films AS
+        SELECT film,
+               COUNT(*) AS nb_seances,
+               SUM(spectateurs) AS total_spectateurs,
+               SUM(spectateurs * prix_billet) AS recette_euros,
+               SUM(spectateurs) / SUM(capacite) AS taux_occupation
+        FROM cinedata_silver
+        GROUP BY film;
+      controle: "SELECT * FROM cinedata_gold_films;"
+      verif: {}
+      indices:
+        - "Une ligne par film : GROUP BY film."
+        - "La recette se calcule séance par séance, à l'intérieur de SUM."
+        - "Le taux pondéré divise deux sommes. Ce n'est pas une moyenne de taux."
+    lignes:
+      - { l: 1, fait: "Crée la table Gold.", pourquoi: "Le dashboard lira une petite table déjà calculée.", sans: "Chaque graphique recalculerait tout depuis Silver.", apres: "Gold recevra une ligne par film." }
+      - { l: [2, 3], fait: "Affiche le film et compte ses séances.", pourquoi: "Silver a une ligne par séance.", sans: "On ne saurait pas sur combien de séances porte la recette.", apres: "Deux colonnes." }
+      - { l: 4, fait: "Additionne les spectateurs.", pourquoi: "C'est la fréquentation totale du film.", sans: "Pas de réponse à la Q14.", apres: "Trois colonnes." }
+      - { l: 5, fait: "Additionne les recettes de chaque séance.", pourquoi: "Le prix pourrait changer d'une séance à l'autre.", sans: "SUM(spectateurs) * prix_billet serait refusé : prix_billet n'est pas dans GROUP BY.", apres: "Quatre colonnes." }
+      - { l: 6, fait: "Divise le total des spectateurs par le total des places.", pourquoi: "Une grande salle doit compter plus qu'une petite.", sans: "Une moyenne simple des taux donnerait le même poids à toutes les salles.", apres: "Un taux entre 0 et 1." }
+      - { l: [7, 8], fait: "Lit Silver et regroupe par film.", pourquoi: "Silver est déjà propre : aucune règle à répéter.", sans: "Depuis Bronze, les doublons et les annulations fausseraient tout.", apres: "Une ligne par film." }
+    predire:
+      question: "Un film a deux séances : 80 spectateurs sur 80 places, et 15 sur 150. Que vaut le taux d'occupation pondéré ?"
+      choix:
+        - { texte: "55 %", juste: false, pourquoi: "C'est la moyenne simple de 100 % et 10 %." }
+        - { texte: "Environ 41 %", juste: true, pourquoi: "95 spectateurs sur 230 places." }
+        - { texte: "95 %", juste: false, pourquoi: "95 est le nombre de spectateurs, pas un taux." }
+    trous:
+      - ["COUNT(*)", "SUM", "GROUP BY"]
+      - ["spectateurs * prix_billet", "SUM(capacite)", "GROUP BY film"]
+      - ["CREATE OR REPLACE TABLE cinedata_gold_films AS", "SUM(spectateurs * prix_billet) AS recette_euros", "SUM(spectateurs) / SUM(capacite) AS taux_occupation", "GROUP BY film"]
+    refaire:
+      consigne: "Crée `concerts_gold_lieux` à partir de `concerts_silver` : lieu, nombre de concerts, total des billets, recette (billets × prix_place) et taux de remplissage pondéré."
+      jeu: concerts-silver
+      solution: |
+        CREATE OR REPLACE TABLE concerts_gold_lieux AS
+        SELECT lieu,
+               COUNT(*) AS nb_concerts,
+               SUM(billets) AS total_billets,
+               SUM(billets * prix_place) AS recette,
+               SUM(billets) / SUM(capacite) AS taux
+        FROM concerts_silver
+        GROUP BY lieu;
+      controle: "SELECT * FROM concerts_gold_lieux;"
+      verif: {}
+    pieges:
+      - { si: "AVG\\s*\\(\\s*spectateurs\\s*/\\s*capacite", alors: "Tu fais la moyenne des taux. Le taux pondéré est SUM(spectateurs) / SUM(capacite)." }
+
+  - id: cine-gold-jours
+    titre: Gold par jour
+    langage: sql
+    source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 2, question: Q12 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Crée `cinedata_gold_jours` à partir de `cinedata_silver` : date_seance, nb_seances, frequentation, recette_euros."
+      jeu: cinedata-silver
+      solution: |
+        CREATE OR REPLACE TABLE cinedata_gold_jours AS
+        SELECT date_seance,
+               COUNT(*) AS nb_seances,
+               SUM(spectateurs) AS frequentation,
+               SUM(spectateurs * prix_billet) AS recette_euros
+        FROM cinedata_silver
+        GROUP BY date_seance;
+      controle: "SELECT * FROM cinedata_gold_jours;"
+      verif: {}
+      indices:
+        - "C'est la même forme que Gold par film, avec un autre axe."
+        - "La fréquentation est le total des spectateurs du jour."
+        - "Regroupe par date_seance."
+    lignes:
+      - { l: 1, fait: "Crée la deuxième table Gold.", pourquoi: "Un usage, une table : ici, la courbe par date.", sans: "Le graphique 2 du sujet n'aurait pas de source.", apres: "Gold recevra une ligne par jour." }
+      - { l: [2, 3], fait: "Affiche le jour et compte les séances.", pourquoi: "Un jour avec peu de séances explique une recette basse.", sans: "On interpréterait mal un creux.", apres: "Deux colonnes." }
+      - { l: [4, 5], fait: "Additionne les spectateurs et les recettes.", pourquoi: "Ce sont les deux mesures demandées.", sans: "La table ne répondrait pas à la question.", apres: "Quatre colonnes." }
+      - { l: [6, 7], fait: "Lit Silver et regroupe par jour.", pourquoi: "La date est propre et du bon type.", sans: "Avec Bronze, un groupe « date_invalide » apparaîtrait.", apres: "Une ligne par jour." }
+    predire:
+      question: "Aucune séance n'a lieu le 6 octobre. Que contient la table pour ce jour ?"
+      choix:
+        - { texte: "Une ligne avec 0 partout.", juste: false, pourquoi: "GROUP BY ne crée pas de groupe pour des données absentes." }
+        - { texte: "Aucune ligne.", juste: true, pourquoi: "Sur une courbe, ce jour manquera : il faut un calendrier pour afficher 0." }
+        - { texte: "Une ligne avec NULL.", juste: false, pourquoi: "Il faudrait partir d'un calendrier avec LEFT JOIN." }
+    trous:
+      - ["COUNT(*)", "GROUP BY"]
+      - ["SUM(spectateurs)", "SUM(spectateurs * prix_billet)", "GROUP BY date_seance"]
+      - ["CREATE OR REPLACE TABLE cinedata_gold_jours AS", "SUM(spectateurs) AS frequentation", "SUM(spectateurs * prix_billet) AS recette_euros", "GROUP BY date_seance"]
+    refaire:
+      consigne: "Crée `concerts_gold_jours` à partir de `concerts_silver` : date_concert, nombre de concerts, total des billets, recette."
+      jeu: concerts-silver
+      solution: |
+        CREATE OR REPLACE TABLE concerts_gold_jours AS
+        SELECT date_concert,
+               COUNT(*) AS nb_concerts,
+               SUM(billets) AS total_billets,
+               SUM(billets * prix_place) AS recette
+        FROM concerts_silver
+        GROUP BY date_concert;
+      controle: "SELECT * FROM concerts_gold_jours;"
+      verif: {}
+
+  - id: cine-classement
+    titre: Comparer deux classements
+    langage: sql
+    source: { fichier: TP_Databricks_CineData_CSV.pdf, page: 2, question: Q13 et Q14 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Depuis `cinedata_silver`, affiche pour chaque film : film, rang_recette et rang_spectateurs (1 = le plus élevé). Utilise RANK."
+      jeu: cinedata-silver
+      solution: |
+        SELECT film,
+               RANK() OVER (ORDER BY SUM(spectateurs * prix_billet) DESC) AS rang_recette,
+               RANK() OVER (ORDER BY SUM(spectateurs) DESC) AS rang_spectateurs
+        FROM cinedata_silver
+        GROUP BY film
+        ORDER BY rang_recette;
+      verif: { ordre: [1] }
+      indices:
+        - "Regroupe d'abord par film, puis classe les groupes."
+        - "Une fonction de fenêtre peut trier sur une agrégation : ORDER BY SUM(…) DESC."
+        - "Deux classements, donc deux RANK() OVER (ORDER BY … DESC)."
+    lignes:
+      - { l: 1, fait: "Affiche le film.", pourquoi: "Une ligne par film.", sans: "Les rangs n'auraient pas de nom.", apres: "Première colonne." }
+      - { l: 2, fait: "Classe les films selon la recette.", pourquoi: "La fenêtre s'applique après GROUP BY : elle voit une ligne par film.", sans: "Il faudrait trier et compter à la main.", apres: "1 pour le film qui rapporte le plus." }
+      - { l: 3, fait: "Classe les mêmes films selon les spectateurs.", pourquoi: "On compare les deux classements côte à côte.", sans: "On ne pourrait pas répondre à la Q14.", apres: "Deux rangs par film." }
+      - { l: [4, 5], fait: "Lit Silver et regroupe par film.", pourquoi: "Les sommes portent sur toutes les séances du film.", sans: "RANK classerait des séances.", apres: "Une ligne par film." }
+      - { l: 6, fait: "Trie par rang de recette.", pourquoi: "On lit le classement de haut en bas.", sans: "L'ordre ne serait pas garanti.", apres: "Si les deux rangs diffèrent, le prix a changé le classement." }
+    predire:
+      question: "Film A : 100 spectateurs à 8 €. Film B : 90 spectateurs à 11 €. Quels sont les rangs de A (recette, spectateurs) ?"
+      choix:
+        - { texte: "(1, 1)", juste: false, pourquoi: "A rapporte 800 €, B 990 €." }
+        - { texte: "(2, 1)", juste: true, pourquoi: "A attire plus de monde, mais B rapporte plus." }
+        - { texte: "(1, 2)", juste: false, pourquoi: "C'est l'inverse." }
+    trous:
+      - ["RANK()", "GROUP BY"]
+      - ["ORDER BY SUM(spectateurs * prix_billet) DESC", "ORDER BY SUM(spectateurs) DESC"]
+      - ["RANK() OVER (ORDER BY SUM(spectateurs * prix_billet) DESC) AS rang_recette", "RANK() OVER (ORDER BY SUM(spectateurs) DESC) AS rang_spectateurs", "GROUP BY film"]
+    refaire:
+      consigne: "Depuis `concerts_silver`, affiche pour chaque artiste : artiste, son rang selon la recette et son rang selon le nombre de billets. Trie par rang de recette."
+      jeu: concerts-silver
+      solution: |
+        SELECT artiste,
+               RANK() OVER (ORDER BY SUM(billets * prix_place) DESC) AS rang_recette,
+               RANK() OVER (ORDER BY SUM(billets) DESC) AS rang_billets
+        FROM concerts_silver
+        GROUP BY artiste
+        ORDER BY rang_recette;
+      verif: { ordre: [1] }
+
+squelettes:
+  - titre: Bronze vers Silver
+    code: |
+      CREATE OR REPLACE TABLE silver AS
+      WITH typee AS (
+        SELECT id, TRY_CAST(d AS DATE) AS d,
+               TRY_CAST(n AS INT) AS n,
+               ROW_NUMBER() OVER (PARTITION BY id ORDER BY id) AS rn
+        FROM bronze
+      )
+      SELECT id, d, n FROM typee
+      WHERE rn = 1 AND d IS NOT NULL AND n >= 0;
+  - titre: Silver vers Gold
+    code: |
+      CREATE OR REPLACE TABLE gold AS
+      SELECT axe, COUNT(*) AS nb,
+             SUM(quantite * prix) AS recette,
+             SUM(vendu) / SUM(capacite) AS taux
+      FROM silver
+      GROUP BY axe;
+  - titre: Contrôle qualité
+    code: |
+      SELECT SUM(CASE WHEN regle_non_respectee THEN 1 ELSE 0 END) AS erreurs
+      FROM bronze;
