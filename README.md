@@ -20,7 +20,7 @@ Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`
 
 | Matière | Examen | Cours | TD et ateliers de code | Quiz |
 | --- | --- | --- | --- | --- |
-| Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks, dataviz, analyse vidéo | À venir | 5 |
+| Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks, dataviz, analyse vidéo | TP Snowflake (34 questions, 8 ateliers), TP CinéData (20 questions, 7 ateliers) | 5 |
 | TDM | 05/01, matin | Spark RDD | TP1 SQL (21 questions, 7 ateliers), TP Spark RDD (88 questions, 8 ateliers) | 5, dont les 20 questions de Révision |
 | Deep Learning | 05/01, après-midi | À venir | À venir | À venir |
 | SSI, LLM, CTAQ | 18/01 et 22/01 | Après le 05/01 | Après le 05/01 | Après le 05/01 |
@@ -35,6 +35,7 @@ Comprendre, prédire, ordonner, compléter, écrire, refaire. Un code est « acq
 
 - **SQL** : exécuté par SQLite dans le navigateur. Les écarts avec PostgreSQL et MySQL sont signalés.
 - **Spark** : simulé. Un mini-moteur écrit en Python reproduit l'API RDD, les partitions, la paresse et les shuffles. Ce n'est pas Spark, et le site le dit.
+- **Snowflake et Databricks** : simulés. `STREAM`, `TASK`, `MERGE`, `COPY INTO`, `TRY_CAST` et `DYNAMIC TABLE` sont traduits vers SQLite.
 - **Données** : créées pour le site, avec les colonnes des TP.
 
 ## Organisation
