@@ -1,0 +1,234 @@
+id: kafka
+titre: 'Apache Kafka : transporter des flux'
+source:
+  fichier: TDM_cm6.pdf
+resume: 'Le journal d’événements : partitions, clés, offsets, groupes, garanties de livraison et réplication.'
+sections:
+- id: kaf-s01
+  titre: Pourquoi Kafka ?
+  pages: p. 5 à 7, 11
+  texte: |
+    Un **événement** est un fait passé et daté : « la commande 1001 a eu lieu ». On ne l’efface pas.
+
+    | Batch | Flux |
+    |---|---|
+    | on attend, puis on calcule | on réagit à chaque événement |
+    | données finies | données sans fin |
+    | minutes, heures | secondes ou moins |
+
+    **Le problème des liaisons.** 4 applications et 3 destinations : 4 × 3 = **12** liaisons directes. Avec Kafka au milieu : 4 + 3 = **7**.
+
+    Le producteur ne sait pas qui lira. On peut ajouter un lecteur sans rien changer chez lui : c’est le **découplage**.
+
+    > **Piège.** Kafka **transporte** et **garde**. Il ne calcule pas, et on ne l’interroge pas comme une base.
+  verifier:
+    question: Qu’apporte le découplage ?
+    reponse: Producteurs et consommateurs ne se connaissent pas. On peut en ajouter, en arrêter ou en changer un sans toucher aux autres.
+- id: kaf-s02
+  titre: Un journal, pas une file
+  pages: p. 8 à 10, 16
+  texte: |
+    | File classique (RabbitMQ) | Journal Kafka |
+    |---|---|
+    | le message **disparaît** une fois lu | le message **reste** |
+    | un seul lecteur | plusieurs groupes indépendants |
+    | pas de retour en arrière | on peut **relire** |
+
+    **Combien de temps ?** La **rétention** : 7 jours par défaut. Elle dépend du temps ou de la taille, **jamais** de la lecture.
+
+    | Politique | Garde |
+    |---|---|
+    | delete (par défaut) | tout, pendant la durée fixée |
+    | compact | la **dernière** valeur de chaque clé |
+
+    > **Piège.** « Le message a été lu, donc il est supprimé » est faux.
+  verifier:
+    question: À quoi sert la compaction ?
+    reponse: 'À garder un état : par exemple la dernière adresse de chaque client, sans tout l’historique.'
+- id: kaf-s03
+  titre: Topic, partition, offset
+  pages: p. 12 à 13
+  texte: |
+    | Mot | Sens |
+    |---|---|
+    | **Topic** | un flux nommé, comme `commandes` |
+    | **Partition** | un morceau du topic : un journal **ordonné** |
+    | **Offset** | la position d’un message **dans sa partition** |
+    | **Broker** | un serveur Kafka |
+    | **Cluster** | plusieurs brokers |
+
+    On ajoute toujours **à la fin** d’une partition. On ne modifie jamais un message.
+
+    Les partitions permettent le **parallélisme** : trois partitions, trois lecteurs à la fois.
+
+    **KRaft** : Kafka gère lui-même ses métadonnées. ZooKeeper n’est plus utilisé dans Kafka 4.
+
+    > **Piège.** L’offset 5 existe dans **chaque** partition. Pour désigner un message, il faut topic, partition **et** offset.
+  verifier:
+    question: Deux messages ont l’offset 12. Est-ce possible ?
+    reponse: Oui, s’ils sont dans deux partitions différentes.
+- id: kaf-s04
+  titre: La clé et l’ordre
+  pages: p. 14 à 15
+  texte: |
+    **Règle à retenir** : l’ordre est garanti **dans une partition**, jamais entre deux.
+
+    `partition = hachage(clé) mod nombre de partitions`
+
+    Même clé, même partition, donc ordre gardé.
+
+    **Exemple.** Un client passe une commande puis l’annule. Sans clé, les deux messages peuvent aller dans deux partitions, et l’annulation être lue en premier. Avec `client_id` comme clé, l’ordre est sûr.
+
+    | | Avec clé | Sans clé |
+    |---|---|---|
+    | Répartition | selon le hachage | équilibrée, par lots |
+    | Ordre | par clé | aucun |
+    | Risque | une clé trop fréquente | |
+
+    > **Piège.** Ajouter des partitions change le modulo : une clé peut changer de place, et l’ordre être cassé.
+  verifier:
+    question: Quelle clé choisir pour suivre l’état d’un colis ?
+    reponse: 'L’identifiant du colis : tous ses événements restent dans l’ordre.'
+- id: kaf-s05
+  titre: Le producteur
+  pages: p. 17 à 21
+  texte: |
+    `produce()` n’envoie pas tout de suite. Le message va dans un **tampon**, puis part par **lots**. `flush()` attend que tout soit parti.
+
+    | acks | Qui confirme ? | Risque |
+    |---|---|---|
+    | 0 | personne | perte sans le savoir |
+    | 1 | le leader | perte s’il tombe avant la copie |
+    | **all** | toutes les copies à jour | le plus sûr, choix par défaut |
+
+    **Producteur idempotent** (activé par défaut) : si une confirmation se perd, il renvoie. Le broker reconnaît le numéro de séquence et ignore le doublon.
+
+    **Format** : Kafka ne voit que des **octets**. JSON est lisible ; Avro et Protobuf sont plus petits et imposent un schéma.
+
+    > **Piège.** Le producteur idempotent évite les doublons de **renvoi**. Il n’évite pas ceux d’un consommateur qui relit.
+  verifier:
+    question: Pourquoi appeler flush() à la fin ?
+    reponse: 'Sinon le programme peut se terminer avec des messages encore dans le tampon : ils sont perdus.'
+- id: kaf-s06
+  titre: 'Le consommateur : commit et garanties'
+  pages: p. 22 à 23, 26 à 27, 31
+  texte: |
+    Le consommateur **tire** les messages avec `poll()`, à son rythme. Il note sa position avec `commit`.
+
+    | Ordre | Panne au milieu | Garantie |
+    |---|---|---|
+    | commit **puis** traitement | message **perdu** | au plus une fois |
+    | traitement **puis** commit | message **relu** | au moins une fois |
+
+    **Le bon réflexe** : traiter, commiter **après**, et rendre le traitement **idempotent**. Par exemple, une clé primaire sur `commande_id`.
+
+    `auto.offset.reset` sert **seulement** si le groupe n’a pas encore d’offset :
+    - `earliest` : depuis le début
+    - `latest` : seulement les nouveaux
+
+    **Exactement une fois** : possible à l’intérieur de Kafka, avec des transactions. Un e-mail ou une base externe n’est pas couvert.
+
+    > **Piège.** L’offset commité est le **prochain** à lire. Après avoir traité le message 5, on commite 6.
+  verifier:
+    question: Le commit automatique est-il sûr ?
+    reponse: 'Non : il se fait à intervalles réguliers, sans lien avec le traitement. Il peut perdre ou doubler des messages.'
+- id: kaf-s07
+  titre: Groupes, rééquilibrage et lag
+  pages: p. 23 à 25, 34
+  texte: |
+    **Dans un groupe** : chaque partition a **un seul** lecteur. Ils se partagent le travail.
+    **Entre deux groupes** : chacun reçoit **tout**.
+
+    | 3 partitions | Résultat |
+    |---|---|
+    | 1 consommateur | il lit les 3 |
+    | 3 consommateurs | 1 chacun |
+    | 4 consommateurs | le quatrième **attend** |
+
+    **Rééquilibrage** : quand un membre arrive, part ou tombe, les partitions sont redistribuées. Une panne est vue quand les heartbeats s’arrêtent (`session.timeout.ms`).
+
+    **Lag** = fin du journal − offset commité. S’il grandit, on lit trop lentement.
+
+    **Exemple.** Fins 1250, 1180, 1900 et positions 1200, 1180, 1215 : lags **50**, **0** et **685**. La partition 2 a un problème.
+
+    > **Piège.** Plus de consommateurs que de partitions ne sert à rien.
+  verifier:
+    question: Le lag d’une seule partition monte. Que soupçonner ?
+    reponse: 'Une clé trop fréquente, ou un consommateur lent. Ajouter des consommateurs n’aide pas : cette partition n’a qu’un lecteur.'
+- id: kaf-s08
+  titre: Réplication et pannes
+  pages: p. 28 à 30
+  texte: |
+    Chaque partition a plusieurs copies : un **leader**, qui reçoit les lectures et les écritures, et des **followers**, qui copient.
+
+    **ISR** : les copies **à jour**. Seule une copie de l’ISR peut devenir leader sans perte.
+
+    **La recette de durabilité**
+
+    | Réglage | Valeur |
+    |---|---|
+    | Facteur de réplication | 3 |
+    | `min.insync.replicas` | 2 |
+    | `acks` | all |
+
+    | Brokers en panne sur 3 | Écriture | Lecture |
+    |---|---|---|
+    | 1 | oui, un nouveau leader est élu | oui |
+    | 2 | **refusée** : 1 copie à jour sur 2 demandées | les données déjà confirmées |
+
+    Kafka choisit ici la **cohérence** plutôt que la disponibilité.
+
+    > **Piège.** `acks=all` avec **une** copie ne protège de rien : « toutes les copies à jour » en fait une seule.
+  verifier:
+    question: Pourquoi min.insync.replicas = 2 et pas 3 ?
+    reponse: Avec 3, la panne d’un seul broker bloquerait toutes les écritures. 2 garde une copie de sécurité et accepte une panne.
+- id: kaf-s09
+  titre: Kafka avec les autres outils
+  pages: p. 36 à 40
+  texte: |
+    | Outil | Rôle |
+    |---|---|
+    | **Kafka Connect** | relier une base ou un fichier, sans code |
+    | **Kafka Streams** | petits calculs, dans une application Java |
+    | **Spark Structured Streaming** | calcul par petits lots |
+    | **Flink** | calcul événement par événement |
+
+    | | Kafka | HDFS ou S3 | MongoDB |
+    |---|---|---|---|
+    | Sert à | transporter un flux | garder tout l’historique | servir une application |
+    | Accès | par offset | lecture de fichiers | par clé et filtres |
+    | Durée | jours, semaines | années | tant que c’est utile |
+
+    **Le fil rouge du cours** : caisses et site → Kafka → Spark ou Flink pour le direct, MongoDB pour l’application, HDFS pour l’archive. Chaque destination a **son groupe**.
+
+    > **Piège.** Dans Spark, la colonne `value` arrive en **octets** : il faut `cast("string")`, puis `from_json`.
+  verifier:
+    question: Pourquoi un groupe différent par destination ?
+    reponse: Chacune reçoit tous les messages, avance à son rythme, et peut s’arrêter sans gêner les autres.
+- id: kaf-s10
+  titre: Dimensionner et éviter les pièges
+  pages: p. 35, 41 à 43
+  texte: |
+    **Exercice du cours.** 20 000 messages/s de 1 Ko, un consommateur traite 5 000/s, 7 jours, 3 copies.
+
+    | Question | Calcul | Réponse |
+    |---|---|---|
+    | Débit | 20 000 × 1 Ko | **20 Mo/s** |
+    | Partitions | 20 000 ÷ 5 000 | **4** au moins, 8 à 12 avec marge |
+    | Disque | 20 Mo × 86 400 × 7 × 3 | environ **36 To** |
+
+    **Les pièges classiques**
+
+    | Erreur | Conséquence |
+    |---|---|
+    | commit avant le traitement | messages perdus |
+    | `acks=0` ou `1` | messages perdus |
+    | une seule copie en production | tout perdu si le broker tombe |
+    | erreur ignorée dans `on_delivery` | perte silencieuse |
+    | traitement trop long entre deux `poll()` | exclu du groupe |
+    | message de plusieurs Mo | refusé : range le fichier ailleurs et envoie son **adresse** |
+
+    > **Piège.** N’oublie pas de multiplier le disque par le nombre de **copies**.
+  verifier:
+    question: Un message contient une photo de 5 Mo. Que faire ?
+    reponse: Mettre la photo dans un stockage objet, et envoyer seulement son adresse dans Kafka. La limite est d’environ 1 Mo par défaut.
