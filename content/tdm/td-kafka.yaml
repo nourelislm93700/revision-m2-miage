@@ -20,8 +20,8 @@ revoir:
 - texte: Réplication
   lien: '#/cours/tdm/kafka/kaf-s08'
 execution: 'Simulation : pas de serveur Kafka. Producer et Consumer sont imités en mémoire, avec les noms de confluent-kafka, les partitions, les offsets
-  et les commits. Ton code marche tel quel dans le TP. Pour les groupes, les rééquilibrages et les pannes de broker, lance le TP avec Docker. SQLite est
-  réel.'
+  et les commits. Ton code sert presque tel quel dans le TP. Une différence : un vrai consommateur reçoit souvent None au démarrage. Dans le TP, écris donc
+  continue, et non break. Pour les groupes, les rééquilibrages et les pannes de broker, lance le TP avec Docker. SQLite est réel.'
 jeux: 'Les commandes sont exactement celles du TP : le générateur donne toujours la même commande pour un même numéro. Les chiffres des réponses sont donc
   ceux que tu dois voir. Aucun corrigé du professeur n’a été trouvé : les corrections sont générées.'
 parties:
@@ -797,7 +797,7 @@ morceaux:
     apres: Vrai à la fin.
   - l: 16
     fait: Sort de la boucle.
-    pourquoi: Demandé ici. En vrai, on écrit continue.
+    pourquoi: 'Demandé ici. Avec un vrai Kafka, écris continue : None arrive souvent au démarrage.'
     sans: Boucle sans fin.
     apres: Fin de lecture.
   - l: 17
