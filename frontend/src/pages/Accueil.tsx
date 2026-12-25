@@ -23,7 +23,7 @@ export function Accueil() {
   const { etat } = useMagasin()
   const le = jour()
   const enPhase1 = le <= finPhase1
-  const actives = matieres.filter((m) => joursAvant(m.examen) >= 0 && phase1.includes(m.id) === enPhase1).map((m) => m.id)
+  const actives = matieres.filter((m) => m.examen && joursAvant(m.examen) >= 0 && phase1.includes(m.id) === enPhase1).map((m) => m.id)
   const dans = <T,>(xs: T[], id: (x: T) => string) => xs.filter((x) => (actives as string[]).includes(id(x)))
 
   const dues = dans(cartesDues(etat), (c) => c.matiere)
@@ -67,14 +67,14 @@ export function Accueil() {
         <section className="departs" aria-label="Examens à venir">
           <h2>Prochains examens</h2>
           <ul>
-            {matieres.filter((m) => joursAvant(m.examen) >= 0).map((m) => {
-              const j = joursAvant(m.examen)
+            {matieres.filter((m) => !m.examen || joursAvant(m.examen) >= 0).map((m) => {
+              const j = m.examen ? joursAvant(m.examen) : null
               const pret = tousMorceaux.some((x) => x.td.matiere === m.id) || toutesSections.some((x) => x.cours.matiere === m.id) || toutesQuestions.some((x) => x.matiere === m.id)
               return (
                 <li key={m.id} data-matiere={m.id}>
                   <span className="sigle">{m.sigle}</span>
-                  <span>{pret ? <a href={`#/matiere/${m.id}`} style={{ color: 'inherit' }}>{m.nom}</a> : m.nom}<small>{enClair(m.examen)}, {m.moment}{!pret && `. Contenu prévu en ${m.version}`}</small></span>
-                  <b>{j === 0 ? 'Jour J' : `${j} j`}</b>
+                  <span>{pret ? <a href={`#/matiere/${m.id}`} style={{ color: 'inherit' }}>{m.nom}</a> : m.nom}<small>{m.examen ? `${enClair(m.examen)}, ${m.moment}` : 'Date à confirmer'}{!pret && `. Contenu prévu en ${m.version}`}</small></span>
+                  <b>{j === null ? '' : j === 0 ? 'Jour J' : `${j} j`}</b>
                 </li>
               )
             })}

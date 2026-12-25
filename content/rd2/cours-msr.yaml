@@ -1,0 +1,189 @@
+id: msr
+titre: Étude empirique et projet GitSkills
+source:
+  fichier: Rapport_MSR_2027 (Google Docs)
+resume: 'Mener une étude sur des dépôts logiciels : poser des questions, choisir métriques et tests avant l’analyse, filtrer, mesurer une taille d’effet,
+  puis discuter les menaces à la validité. L’exemple est ton projet de groupe sur GitSkills.'
+sections:
+- id: rd2-s01
+  titre: Le projet et ce qui est noté
+  pages: RD-noureddine-projet-msr2027.pdf, p. 1-2
+  texte: 'Le **Mining Challenge** de la conférence MSR publie des données de dépôts logiciels et demande un article de 4 pages. Ton groupe travaille sur
+    **GitSkills**, piste 5, la maintenance : les skills sont-ils modifiés après leur création, ou deviennent-ils obsolètes ?
+
+
+    | Critère | Points |
+
+    | --- | --- |
+
+    | Questions de recherche | 3 |
+
+    | Étude empirique : planifier, exécuter, analyser | 8 |
+
+    | Menaces à la validité | 2 |
+
+    | Article | 4 |
+
+    | Soutenance : 3 minutes, une diapositive, sans notes | 3 |
+
+
+    **Règle à ne pas oublier.** L’IA est autorisée pour l’analyse et l’orthographe, interdite pour générer le rapport, et à déclarer dans le README. Chaque
+    membre doit savoir expliquer **chaque choix et chaque chiffre**.
+
+    '
+  verifier:
+    question: Quel critère vaut le plus de points ?
+    reponse: 'L’étude empirique, 8 points sur 20 : métriques, données et tests choisis à l’avance, nettoyage justifié, tailles d’effet.'
+- id: rd2-s02
+  titre: Planifier avant de regarder les données
+  pages: RD-noureddine-projet-msr2027.pdf, p. 1
+  texte: 'Pour chaque question de recherche, on fixe **avant** l’analyse : la métrique, les données gardées ou écartées, et le test statistique. Sinon,
+    on risque de choisir le test qui donne le résultat espéré.
+
+
+    - **H0** : pas de différence. C’est l’hypothèse que l’on cherche à rejeter.
+
+    - **H1** : il y a une différence.
+
+    - **Seuil de 5 %** : on rejette H0 si p < 0,05.
+
+
+    **Exemple, RQ3.** H0 : la part de skills jamais modifiés est la même pour les skills dupliqués et uniques. Métrique : fossile, c’est-à-dire un seul
+    commit. Test : khi².
+
+    '
+  verifier:
+    question: p = 0,265. Que peut-on dire de H0 ?
+    reponse: 'On ne la rejette pas. Cela ne prouve pas qu’elle est vraie : on n’a pas montré de différence.'
+- id: rd2-s03
+  titre: p-value et taille d’effet
+  pages: Rapport, RQ2 et RQ3
+  texte: 'Avec 458 000 fichiers, presque toute différence devient **significative**. La p-value dit si une différence existe. La **taille d’effet** dit
+    si elle compte.
+
+
+    | Test | Quand l’utiliser | Taille d’effet |
+
+    | --- | --- | --- |
+
+    | Khi² | deux variables qualitatives | V de Cramér |
+
+    | Binomial | une proportion contre une valeur | h de Cohen |
+
+    | Mann-Whitney | deux groupes, valeurs asymétriques | delta de Cliff |
+
+    | Spearman | deux variables ordonnées | rho |
+
+
+    **L’exemple de ton projet.** RQ2 : khi² = 559,55 et p ≈ 10⁻¹²³, mais V = **0,035**. L’effet est négligeable. RQ3 : V = **0,171**, effet faible à modéré.
+
+    '
+  verifier:
+    question: Pourquoi p ≈ 10⁻¹²³ ne suffit-il pas pour conclure à un effet important ?
+    reponse: L’échantillon est énorme. Le V de Cramér de 0,035 montre que le lien est presque nul.
+- id: rd2-s04
+  titre: 'RQ1 : les skills deviennent-ils obsolètes ?'
+  pages: Rapport, RQ1
+  texte: '**Question.** À quelle fréquence un skill devient-il obsolète alors que son dépôt reste actif ?
+
+
+    **Méthode.** Un skill est potentiellement obsolète si le dernier commit du dépôt arrive longtemps après celui du skill. Deux seuils varient : activité
+    du dépôt (30, 60, 90 jours) et retard du skill (90, 180 jours). C’est une **analyse de sensibilité**.
+
+
+    **Résultat.** À 90 jours, plus de la moitié des skills éligibles sont potentiellement obsolètes (h de Cohen entre 0,36 et 0,46). À 180 jours, la conclusion
+    **ne tient plus**.
+
+
+    **À dire à l’oral.** Le résultat dépend surtout de la définition de l’obsolescence, bien plus que de celle de l’activité du dépôt.
+
+    '
+  verifier:
+    question: Pourquoi tester plusieurs seuils ?
+    reponse: Ils sont choisis par nous. Si la conclusion change avec le seuil, elle n’est pas robuste, et il faut le dire.
+- id: rd2-s05
+  titre: 'RQ2 : humains ou agents ?'
+  pages: Rapport, RQ2
+  texte: '**Question.** Qui maintient les skills dans le temps ?
+
+
+    **Résultats.** Sur 154 239 skills maintenus, la dernière modification vient d’un agent ou d’un bot dans **50,18 %** des cas. C’est presque la parité.
+    Environ trois quarts restent dans la même catégorie d’acteur : 71,20 % pour les agents, 74,47 % pour les humains.
+
+
+    **Durée.** Médiane de 3 commits sur environ 12 jours, sans différence significative entre humains et agents.
+
+
+    **Prudence.** Un agent utilisé en local sans signature est compté comme humain. Les 50,18 % sont donc une **borne inférieure**.
+
+    '
+  verifier:
+    question: Pourquoi 50,18 % est-il une borne inférieure ?
+    reponse: 'Les commits d’agents sans signature sont attribués par défaut à des humains : la vraie part des agents peut être plus élevée.'
+- id: rd2-s06
+  titre: 'RQ3 : copier, c’est abandonner ?'
+  pages: Rapport, RQ3, et RQ3_Etude_Dataset_Complet_GitSkills-rapport_détaillé.pdf
+  texte: '**Définitions.** Dupliqué : le même contenu (`file_sha`) à 2 emplacements ou plus. Fossile : un seul commit.
+
+
+    **Ampleur.** 21 % des contenus distincts sont dupliqués, mais ils font 61 % des fichiers.
+
+
+    **Résultat.** **79,8 %** de fossiles chez les dupliqués, contre **61,5 %** chez les uniques. Khi² = 13 396,07, V = 0,171. Le taux monte jusqu’à 96,6
+    % au-delà de 20 copies.
+
+
+    **Contrôle de l’âge.** Les dupliqués ne sont pas plus récents (104 jours contre 94 en médiane), et l’écart reste de 18 à 20 points dans chaque tranche
+    d’âge.
+
+
+    **Limite de langage.** L’étude montre une **association**, pas une cause.
+
+    '
+  verifier:
+    question: Pourquoi comparer par tranche d’âge ?
+    reponse: Un skill récent a eu moins de temps pour être modifié. Si les dupliqués étaient plus récents, l’écart pourrait venir de l’âge et non de la
+      copie.
+- id: rd2-s07
+  titre: Les menaces à la validité
+  pages: RD-noureddine-td-msr2025.pdf, exercice 2 ; Rapport, sections 4
+  texte: '| Type | Question à se poser | Exemple dans ton projet |
+
+    | --- | --- | --- |
+
+    | **Construit** | Mesure-t-on la bonne chose ? | Non modifié ne veut pas dire obsolète |
+
+    | **Interne** | Une autre cause explique-t-elle l’écart ? | L’âge des skills, contrôlé par tranches |
+
+    | **Externe** | Peut-on généraliser ? | Historique disponible pour 12,1 % des fichiers |
+
+    | **Conclusion** | Les statistiques sont-elles bien lues ? | Grand échantillon : regarder la taille d’effet |
+
+
+    Pour chaque menace, on dit aussi **ce qu’on a fait** pour la limiter : le barème le demande.
+
+    '
+  verifier:
+    question: L’original d’un skill copié est classé « dupliqué ». Quel type de menace est-ce ?
+    reponse: 'Une menace de construit : la mesure ne sépare pas l’original de ses copies. Elle tend à réduire l’écart mesuré.'
+- id: rd2-s08
+  titre: Lire et reproduire un article
+  pages: RD-noureddine-td-msr2025.pdf, p. 1-2
+  texte: 'Le TD demande de lire un article du Mining Challenge 2025, puis de reproduire un de ses résultats.
+
+
+    1. **Comprendre** : questions de recherche, métriques, version des données, section éthique.
+
+    2. **Juger** : menaces discutées, menace oubliée, package archivé avec un DOI, README et licence.
+
+    3. **Reproduire** : noter ses valeurs à côté de celles de l’article, expliquer les écarts.
+
+    4. **Verdict** : reproduit, partiellement reproduit ou non reproduit.
+
+
+    **Piège.** Un dépôt GitHub seul peut changer ou disparaître. Un DOI (Zenodo, Figshare) pointe vers une version archivée.
+
+    '
+  verifier:
+    question: Pourquoi un DOI est-il préférable à un simple lien GitHub ?
+    reponse: Il désigne une version archivée et fixe. Un dépôt GitHub peut être modifié ou supprimé.
