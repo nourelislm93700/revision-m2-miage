@@ -1,0 +1,25 @@
+# Supports de cours : jamais dans le dépôt
+cours/
+*.pdf
+*.zip
+*.bundle
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Construction et dépendances
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# Données et médias volumineux
+*.archive
+*.mp4
+data/brut/
+
+.DS_Store
+*.log
