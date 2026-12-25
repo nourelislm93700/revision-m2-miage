@@ -97,11 +97,7 @@ questions:
 - id: archi-q05
   type: associer
   titre: Les outils du lac historique
-  enonce: 'Lis cette requête, puis associe chaque outil à son rôle.'
-  code: |
-    SELECT magasin, SUM(montant) AS ca
-    FROM ventes
-    GROUP BY magasin;
+  enonce: Associe chaque outil à son rôle.
   options:
   - HDFS
   - Hive
@@ -112,7 +108,7 @@ questions:
   paires:
   - gauche: Système de fichiers distribué qui stocke les données
     droite: HDFS
-  - gauche: Requêtage de type SQL sur HDFS, comme la requête ci-dessus
+  - gauche: Requêtage de type SQL sur HDFS
     droite: Hive
   - gauche: Système de gestion de messages distribué, développé par LinkedIn
     droite: Kafka
@@ -158,7 +154,7 @@ questions:
     pourquoi: C'est le retraitement complet. Le traitement incrémental sert justement à l'éviter.
   - texte: 32 To lus, car tu relis l'historique plus le nouveau jour.
     juste: false
-    pourquoi: 30 jours et 2 To par jour donnent 60 To d'historique, pas 30 To. Et l'incrémental ne relit pas l'historique.
+    pourquoi: Tu additionnes 30 jours et 2 To, deux unités différentes. L'historique fait 30 fois 2 To, soit 60 To, et l'incrémental ne le relit pas, il ne lit que les 2 To du nouveau jour.
   - texte: 0 To lu, le résultat est accessible pendant le traitement.
     juste: false
     pourquoi: En batch, le résultat n'est accessible qu'à la fin. Les nouvelles données doivent bien être lues.
@@ -372,7 +368,13 @@ cartes:
     page: 38
 - id: archi-c15
   recto: Quel est le principe de Kappa ?
-  verso: Une seule couche de traitement sur un log immutable et rejouable comme Kafka. Le batch devient un rejeu du log depuis le début.
+  verso: Une seule couche de traitement sur un log immuable et rejouable comme Kafka. Le batch devient un rejeu du log depuis le début.
   source:
     fichier: Architectures_BigData_2026.pdf
     page: 20
+- id: archi-c16
+  recto: Quelles sont les trois générations de plateformes, et que prend le Lakehouse à chacune ?
+  verso: Première génération, ETL puis entrepôt. Deux étages, lac puis entrepôt. Lakehouse, couche de métadonnées, cache et index sur le lac. Il prend au lac le format ouvert et tous les types de données, et à l'entrepôt la fiabilité ACID et la gouvernance fine.
+  source:
+    fichier: intro-DataLake.pdf
+    page: "41 et 43"
