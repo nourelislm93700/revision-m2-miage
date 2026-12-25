@@ -1,0 +1,225 @@
+id: spark-rdd
+titre: Spark et les RDD
+source: { fichier: TDM_cm4.pdf }
+resume: Comment Spark exécute un traitement distribué en mémoire, du code aux tâches.
+sections:
+  - id: pourquoi
+    titre: Pourquoi Spark ?
+    pages: 5 à 14
+    texte: |
+      MapReduce passe par HDFS entre deux jobs. Chaque écriture est sérialisée, écrite sur disque et répliquée 3 fois (p. 6). C'est lent pour trois usages : les algorithmes **itératifs**, l'exploration **interactive** et les traitements à **plusieurs étapes** (p. 7).
+
+      **L'idée de Spark** : garder les résultats intermédiaires en mémoire, et ne passer par le disque que si c'est nécessaire.
+
+      Mais une mémoire peut se perdre. Répliquer chaque donnée coûterait trop cher. Spark mémorise donc **comment** chaque donnée a été calculée, et la recalcule en cas de perte : c'est le **lignage** (p. 8).
+
+      | | MapReduce | Spark |
+      |---|---|---|
+      | Enchaînement | Map puis Reduce | un graphe d'opérations |
+      | Intermédiaires | dans HDFS | en mémoire, disque si besoin |
+      | Pannes | réplication et relance | lignage et relance |
+      | Interactif | non | oui |
+
+      > **Piège.** Spark remplace MapReduce, pas Hadoop. Il n'a pas de stockage propre et s'appuie souvent sur HDFS et YARN (p. 12 et 14).
+    verifier:
+      question: "Un algorithme fait 10 itérations sur les mêmes données. Pourquoi Spark est-il plus rapide que MapReduce ?"
+      reponse: "Avec MapReduce, chaque itération relit et réécrit HDFS (10 fois). Spark lit les données une seule fois, puis les garde en mémoire entre les itérations."
+  - id: architecture
+    titre: Driver, executors, cluster
+    pages: 15 à 29
+    texte: |
+      Une application Spark = **un driver** et **des executors**, avec des ressources données par un **gestionnaire de cluster** (p. 16 à 21).
+
+      1. Le driver demande des ressources au gestionnaire (YARN, Kubernetes ou Standalone).
+      2. Le gestionnaire lance des executors sur les workers.
+      3. Les executors se signalent au driver, qui leur envoie **directement** les tâches.
+
+      | Composant | Rôle |
+      |---|---|
+      | Driver | exécute le programme, construit le graphe, découpe en stages et en tâches |
+      | Executor | exécute les tâches, une par cœur, et garde les données en cache |
+      | Gestionnaire | alloue mémoire et cœurs |
+
+      Le driver ne lit pas les données et ne les transforme pas (p. 22). Il reçoit seulement ce qu'une action lui renvoie.
+
+      **Client ou cluster ?** En mode *client*, le driver tourne sur ta machine : pratique dans un notebook. En mode *cluster*, il tourne sur un nœud : adapté à la production (p. 25).
+
+      **Calcul type** (p. 26) : 4 executors × 2 cœurs = jusqu'à 8 tâches en parallèle.
+
+      > **Piège.** Le worker est la machine. L'executor est le processus qui tourne dessus.
+    verifier:
+      question: "Avec `--num-executors 6 --executor-cores 4`, combien de tâches tournent en même temps, au maximum ?"
+      reponse: "6 × 4 = **24 tâches** : une tâche par cœur."
+  - id: rdd
+    titre: RDD et partitions
+    pages: 30 à 35
+    texte: |
+      **RDD** : Resilient Distributed Dataset. Une collection d'éléments, découpée en **partitions**, **immuable**, capable de se reconstruire (p. 31).
+
+      Un RDD ne contient pas forcément des données : c'est surtout une **description** (partitions, fonction de calcul, dépendances vers ses parents).
+
+      ```python
+      nums = sc.parallelize([1, 2, 3, 4, 5, 6], 3)   # 3 partitions
+      nums.getNumPartitions()                        # 3
+      nums.glom().collect()                          # [[1, 2], [3, 4], [5, 6]]
+      lignes = sc.textFile("hdfs:///data/ventes.csv")  # 1 élément = 1 ligne
+      ```
+
+      La partition est l'unité de parallélisme : **une tâche traite une partition** (p. 33).
+
+      | Origine | Nombre de partitions (p. 35) |
+      |---|---|
+      | `textFile` sur HDFS | une par bloc de 128 Mo, au moins 2 |
+      | fichier gzip | 1 seule, le format n'est pas découpable |
+      | `parallelize(liste, n)` | n |
+      | `map`, `filter`… | celui du parent |
+      | après un shuffle | `numPartitions`, sinon celui du parent |
+
+      > **Piège.** `parallelize` envoie les données depuis le driver. Réserve-le aux petits volumes.
+    verifier:
+      question: "Un fichier de 1 Go est stocké dans HDFS en blocs de 128 Mo. Combien de partitions donne `textFile` ? Et si ce fichier est compressé en gzip ?"
+      reponse: "1 024 / 128 = **8 partitions**. En gzip : **1 seule**, donc une seule tâche pour tout lire."
+  - id: transformations
+    titre: Transformations et actions
+    pages: 36 à 55
+    schema: wordcount
+    texte: |
+      | Transformations | Actions |
+      |---|---|
+      | renvoient un **nouveau RDD** | renvoient une **valeur** au driver, ou écrivent |
+      | paresseuses | déclenchent le calcul |
+      | `map`, `filter`, `flatMap`, `reduceByKey`, `join`, `distinct` | `collect`, `count`, `take`, `reduce`, `saveAsTextFile` |
+
+      **Pour les reconnaître** : si le résultat est un RDD, c'est une transformation. Sinon, c'est une action (p. 36).
+
+      - `map` : 1 entrée donne 1 sortie.
+      - `filter` : 1 entrée donne 0 ou 1 sortie.
+      - `flatMap` : 1 entrée donne 0, 1 ou plusieurs sorties, mises à plat.
+
+      ```python
+      phrases = sc.parallelize(["a b", "c"])
+      phrases.map(lambda p: p.split())      # [['a', 'b'], ['c']]
+      phrases.flatMap(lambda p: p.split())  # ['a', 'b', 'c']
+      ```
+
+      **Paires (clé, valeur)** (p. 40 et 41) : `reduceByKey` agrège par clé, `mapValues` ne change que la valeur, `join` donne `(clé, (gauche, droite))`.
+
+      > **Pièges.** `reduce` est une action et renvoie une valeur. `reduceByKey` est une transformation et renvoie un RDD (p. 44). `cache()` n'est ni l'un ni l'autre (p. 53).
+    verifier:
+      question: "`rdd.distinct()` et `rdd.count()` : transformation ou action ? Que renvoie chacune ?"
+      reponse: "`distinct()` est une transformation : elle renvoie un RDD. `count()` est une action : elle renvoie un entier."
+  - id: paresse
+    titre: Évaluation paresseuse
+    pages: 56 à 68
+    texte: |
+      Une transformation n'exécute rien. Elle ajoute un nœud au graphe (**DAG**), même sur 1 To (p. 57). Le calcul commence à l'**action**.
+
+      **Pourquoi attendre ?** Spark voit toute la chaîne (p. 62) :
+
+      - il enchaîne `flatMap` puis `map` en une seule passe : c'est le **pipelining** (p. 63) ;
+      - `take(5)` s'arrête dès qu'il a 5 éléments ;
+      - il garde la recette de chaque RDD, utile en cas de panne.
+
+      **Deux contreparties** : une erreur n'apparaît qu'à l'action, et chaque action **recalcule toute la chaîne**, sauf avec un cache.
+
+      ```python
+      lignes = sc.textFile("hdfs:///logs/app.log")
+      erreurs = lignes.filter(lambda l: "ERROR" in l)
+      n = erreurs.count()                              # job 1
+      premiers = erreurs.take(3)                       # job 2 : relit le fichier
+      ```
+
+      **Les fonctions voyagent.** Chaque tâche reçoit une **copie** de la fonction et de ses variables (p. 67). Une modification faite sur un executor ne revient jamais au driver :
+
+      ```python
+      compteur = 0
+      def compter(x):
+          global compteur
+          compteur += 1
+      sc.parallelize(range(100)).foreach(compter)
+      print(compteur)   # 0
+      ```
+
+      > **Piège.** `collect()` ramène tout dans la mémoire du driver. Préfère `take(10)`, `count()` ou une agrégation (p. 68).
+    verifier:
+      question: "`textFile` reçoit le chemin d'un fichier qui n'existe pas. À quel moment l'erreur apparaît-elle ?"
+      reponse: "À la **première action**. `textFile` note seulement ce qu'il faudra lire (p. 55)."
+  - id: shuffle
+    titre: Shuffle, stages et tâches
+    pages: 69 à 87
+    schema: dag
+    texte: |
+      | Dépendance étroite | Dépendance large |
+      |---|---|
+      | une partition enfant dépend d'**une** partition parente | elle dépend de **toutes** |
+      | même tâche, pas de réseau | **shuffle** |
+      | `map`, `filter`, `flatMap`, `mapValues`, `union`, `coalesce` | `reduceByKey`, `groupByKey`, `join`, `distinct`, `sortBy`, `repartition` |
+
+      **Pour deviner** (p. 71) : si le résultat d'un élément dépend d'éléments d'autres partitions (même clé, doublons, ordre global), il faut un shuffle.
+
+      Le **shuffle** redistribue les éléments pour réunir les valeurs d'une même clé : `partition = hash(clé) mod nombre de partitions` (p. 74). C'est l'opération la plus coûteuse : disque, réseau et sérialisation.
+
+      - **Job** : le calcul déclenché par une action.
+      - **Stage** : une étape entre deux shuffles.
+      - **Tâche** : un stage appliqué à une partition.
+
+      **Exemple à refaire** (p. 79) : Word Count sur 1 Go (8 blocs) avec `reduceByKey(add, 4)`. Stage 1 : 8 tâches. Stage 2 : 4 tâches. Total : **1 job, 2 stages, 12 tâches**.
+
+      **`reduceByKey` plutôt que `groupByKey`** (p. 82) : `reduceByKey` agrège localement avant le shuffle, comme le Combiner. `groupByKey` envoie toutes les paires.
+
+      > **Piège.** Une moyenne de moyennes est fausse. On fait circuler `(somme, nombre)` et on divise à la fin (p. 83).
+    verifier:
+      question: "Un dossier de 40 blocs subit filter, map, `reduceByKey(f, 10)`, filter, puis `collect()`. Combien de jobs, de stages et de tâches ?"
+      reponse: "**1 job, 2 stages, 50 tâches** (40 + 10). Le dernier filter est étroit : il reste dans le stage 2 (p. 87)."
+  - id: pannes
+    titre: Pannes et cache
+    pages: 88 à 99
+    texte: |
+      Les RDD ne sont **pas répliqués**. Chacun connaît son lignage. Si un executor tombe, Spark recalcule **seulement les partitions perdues** (p. 89 à 91). Cela marche parce que les RDD sont immuables et les transformations déterministes.
+
+      | | Réplication (HDFS) | Lignage (RDD) |
+      |---|---|---|
+      | On garde | 3 copies | la suite des opérations |
+      | Coût normal | élevé | presque nul |
+      | Coût d'une panne | faible | recalcul des partitions perdues |
+
+      À savoir (p. 93) : une tâche en échec est relancée, jusqu'à 4 tentatives. Si le **driver** tombe, l'application est perdue. `checkpoint()` coupe un lignage trop long.
+
+      **Le cache** évite de tout recalculer quand un RDD sert à **plusieurs actions** :
+
+      ```python
+      erreurs = sc.textFile("logs.txt").filter(lambda l: "ERROR" in l)
+      erreurs.cache()       # ne calcule rien
+      erreurs.count()       # calcule ET met en cache
+      erreurs.take(10)      # lit la mémoire
+      erreurs.unpersist()   # libère la mémoire
+      ```
+
+      | Niveau | Ce qui ne tient pas en mémoire |
+      |---|---|
+      | `MEMORY_ONLY` (défaut des RDD) | sera recalculé |
+      | `MEMORY_AND_DISK` | va sur le disque local |
+
+      > **Piège.** `cache()` est paresseux. Et tout mettre en cache prend la mémoire dont le calcul a besoin (p. 96).
+    verifier:
+      question: "Un RDD coûteux sert à un seul `saveAsTextFile`. Faut-il le mettre en cache ?"
+      reponse: "Non. Le cache sert quand un RDD est utilisé par **plusieurs** actions ou itérations."
+  - id: limites
+    titre: Limites des RDD et erreurs fréquentes
+    pages: 100 à 109
+    texte: |
+      Pour Spark, `filter(lambda v: v[1] == "Paris")` est une **fonction opaque** (p. 101). Il ne sait pas quelle colonne tu lis. Il ne peut donc ni réordonner, ni filtrer dès la lecture. Les DataFrames (cours 5) ajoutent un schéma pour corriger cela.
+
+      | Erreur (p. 103) | À la place |
+      |---|---|
+      | `collect()` sur un gros RDD | `take`, `count`, ou écrire le résultat |
+      | `groupByKey` pour une somme | `reduceByKey` |
+      | plusieurs actions sur un RDD coûteux | `cache()`, puis `unpersist()` |
+      | modifier une variable du driver dans une lambda | renvoyer une valeur par une action |
+      | utiliser un RDD dans un `map` | une jointure |
+      | lire un gros gzip | un format découpable, ou `repartition` |
+
+      **De MapReduce à Spark** (p. 105) : bloc devient partition, Combiner devient agrégation locale de `reduceByKey`, ApplicationMaster devient driver, HDFS entre deux jobs devient cache.
+    verifier:
+      question: "Exercice du cours (p. 107) : `ventes.csv` fait 2 Go en blocs de 128 Mo. On calcule le chiffre d'affaires par magasin. Combien de tâches dans le premier stage, et combien de stages ?"
+      reponse: "2 048 / 128 = **16 tâches**, et **2 stages** coupés par le shuffle de `reduceByKey`."
