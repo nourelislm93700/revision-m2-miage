@@ -1,0 +1,363 @@
+id: alloy-01-quiz
+titre: "Quiz Alloy 1 : spécifier, signatures, champs et portée"
+source:
+  fichier: slides_03-alloy-01-intro.pdf
+questions:
+  - id: alloy01-q01
+    type: unique
+    titre: Ce que l'IA ne devine pas
+    enonce: "Quelle chose l'IA ne devinera-t-elle pas à ta place ?"
+    choix:
+      - texte: Le code des tests du programme.
+        juste: false
+        pourquoi: Elle écrivait déjà le code et les tests.
+      - texte: Ce qui doit être vrai.
+        juste: true
+        pourquoi: Vérifier suppose une propriété à vérifier.
+      - texte: La preuve de certains résultats.
+        juste: false
+        pourquoi: Elle s'attaque déjà à la vérification.
+      - texte: Les bugs dans un SDK d'agents.
+        juste: false
+        pourquoi: Des bugs y ont été trouvés avec Lean.
+    aRetenir: Le besoin du métier, c'est toi qui le traduis, et le résultat, c'est toi qui le vérifies.
+    source:
+      fichier: slides_03-alloy-00-pourquoi-specifier.pdf
+      page: 2
+  - id: alloy01-q02
+    type: multiple
+    titre: Usages d'un modèle formel
+    enonce: À quoi te sert un modèle formel dans le cours ?
+    choix:
+      - texte: Spécifier, écrire le contrat attendu.
+        juste: true
+        pourquoi: C'est le premier usage cité du modèle.
+      - texte: Valider, vérifier que c'est bien ce que tu veux.
+        juste: true
+        pourquoi: Avec des exemples et des scénarios.
+      - texte: Vérifier que les propriétés découlent du modèle.
+        juste: true
+        pourquoi: C'est l'usage de vérification du cours.
+      - texte: Exécuter le code sur des cas bien choisis.
+        juste: false
+        pourquoi: Ça, c'est le test, pas le modèle formel.
+    aRetenir: Spécifier, valider, vérifier, dériver des tests voire du code.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 4
+  - id: alloy01-q03
+    type: unique
+    titre: Déclaratif, QUOI ou COMMENT
+    enonce: "Alloy étant déclaratif, que décris-tu dans ton modèle ?"
+    choix:
+      - texte: Comment construire chaque instance.
+        juste: false
+        pourquoi: Le COMMENT, c'est justement ce que tu ne décris pas.
+      - texte: Ce qui est valide, le QUOI.
+        juste: true
+        pourquoi: Tu décris ce qui est valide, pas sa construction.
+      - texte: L'ordre d'exécution des commandes.
+        juste: false
+        pourquoi: Tu écris des déclarations et des contraintes.
+      - texte: Le solveur à utiliser pour analyser.
+        juste: false
+        pourquoi: L'analyse automatique est le travail de l'outil.
+    aRetenir: Déclaratif, tu décris ce qui est valide, le QUOI, pas comment le construire.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 6
+  - id: alloy01-q04
+    type: ordre
+    titre: La boucle de travail
+    enonce: Remets les étapes de la boucle Alloy et TLA+ dans l'ordre du cours.
+    etapes:
+      - Spécifier
+      - Vérifier
+      - Analyser l'instance ou le contre-exemple
+    aRetenir: Tu spécifies, tu vérifies, tu analyses l'instance ou le contre-exemple, puis tu recommences.
+    source:
+      fichier: slides_03-alloy-00-pourquoi-specifier.pdf
+      page: 3
+  - id: alloy01-q05
+    type: unique
+    titre: Lire un modèle avec in
+    enonce: "Entraînement créé. Dans ce modèle, quelle instance l'outil peut-il te montrer ?"
+    code: |-
+      sig Object {}
+      sig Dir in Object {}
+      sig File in Object {}
+      run example {}
+    choix:
+      - texte: Un objet à la fois dossier et fichier.
+        juste: true
+        pourquoi: Dir et File sont des sous-ensembles quelconques.
+      - texte: Un objet hors de Object, dans Dir seul.
+        juste: false
+        pourquoi: Dir est un sous-ensemble de Object, pas l'inverse.
+      - texte: Deux objets toujours séparés, un par signature.
+        juste: false
+        pourquoi: Rien n'impose des sous-ensembles disjoints ici.
+      - texte: Aucune instance, le modèle est contradictoire.
+        juste: false
+        pourquoi: Le modèle est satisfiable, run trouve des instances.
+    aRetenir: Avec in, les sous-ensembles sont quelconques et peuvent se recouper.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 13
+  - id: alloy01-q06
+    type: unique
+    titre: Compter les atomes de Root
+    enonce: "Entraînement créé. Dans ce modèle, combien d'atomes Root contient-il ?"
+    code: |-
+      abstract sig Object {}
+      sig Dir extends Object {}
+      sig File extends Object {}
+      one sig Root extends Dir {}
+      run example {}
+    choix:
+      - texte: Zéro, Root peut rester vide.
+        juste: false
+        pourquoi: one impose au moins un atome, pas zéro.
+      - texte: Exactement un atome.
+        juste: true
+        pourquoi: one sig T signifie |T| = 1, exactement un.
+      - texte: Au plus un, donc zéro ou un.
+        juste: false
+        pourquoi: Au plus un, c'est lone, pas one.
+      - texte: Trois au plus, portée par défaut.
+        juste: false
+        pourquoi: La multiplicité one fixe déjà le nombre à un.
+    aRetenir: one sig T, exactement un atome. Pas de constantes en Alloy, une signature d'un atome.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 16
+  - id: alloy01-q07
+    type: associer
+    titre: Multiplicités de signature
+    enonce: Associe chaque multiplicité de signature à son nombre d'atomes.
+    options:
+      - some sig T
+      - lone sig T
+      - one sig T
+      - abstract sig T
+    paires:
+      - gauche: Au moins un atome, |T| ≥ 1
+        droite: some sig T
+      - gauche: Au plus un atome, |T| ≤ 1
+        droite: lone sig T
+      - gauche: Exactement un atome, |T| = 1
+        droite: one sig T
+      - gauche: Les extensions partitionnent T
+        droite: abstract sig T
+    aRetenir: some au moins un, lone au plus un, one exactement un, abstract partitionné par ses extensions.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 16
+  - id: alloy01-q08
+    type: unique
+    titre: Lire une portée
+    enonce: "Entraînement créé. Avec cette commande, combien d'atomes Name a-t-il ?"
+    code: |-
+      run example {} for 4 but 2 Entry, exactly 3 Name
+    choix:
+      - texte: Quatre au plus, comme Object.
+        juste: false
+        pourquoi: Name a sa propre portée, pas la globale.
+      - texte: Deux au plus, comme Entry.
+        juste: false
+        pourquoi: Le 2 concerne Entry, pas Name.
+      - texte: Exactement trois atomes.
+        juste: true
+        pourquoi: exactly 3 Name impose exactement 3 atomes.
+      - texte: Trois au plus, zéro possible.
+        juste: false
+        pourquoi: exactly impose le nombre, pas un maximum.
+    aRetenir: exactly n T impose exactement n atomes, but n T borne T à n au plus.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 18
+  - id: alloy01-q09
+    type: unique
+    titre: Arité et tuples d'un champ
+    enonce: "Entraînement créé. L'instance contient les couples (Dir, Entry0) et (Root, Entry2). Quelle est l'arité de entries ?"
+    code: |-
+      sig Dir extends Object {
+        entries : set Entry
+      }
+    choix:
+      - texte: Arité 1, comme une signature.
+        juste: false
+        pourquoi: Les signatures sont unaires, pas ce champ.
+      - texte: Arité 2, relation binaire.
+        juste: true
+        pourquoi: Chaque tuple est un couple, donc arité 2.
+      - texte: Arité 3, un tuple par atome cité.
+        juste: false
+        pourquoi: L'arité est la taille d'un tuple, pas leur nombre.
+      - texte: Arité 0, car set autorise le vide.
+        juste: false
+        pourquoi: set parle du nombre d'entrées, pas de l'arité.
+    aRetenir: L'arité est la taille des tuples. Un champ est binaire, une signature est unaire.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 21
+  - id: alloy01-q10
+    type: multiple
+    titre: Multiplicités de champ
+    enonce: Quelles affirmations sur les multiplicités de champ sont vraies ?
+    choix:
+      - texte: "f : set T autorise un nombre quelconque, ns ≥ 0."
+        juste: true
+        pourquoi: Y compris aucune valeur, comme un dossier vide.
+      - texte: "f : some T impose au moins un couple, ns ≥ 1."
+        juste: true
+        pourquoi: some veut dire au moins un, pour chaque atome source.
+      - texte: "f : lone T impose au plus un couple, ns ≤ 1."
+        juste: true
+        pourquoi: lone veut dire au plus un, zéro reste possible.
+      - texte: "f : one T est le défaut, inutile de l'écrire."
+        juste: false
+        pourquoi: C'est le défaut, mais tu l'écris toujours.
+    aRetenir: set quelconque, some au moins un, lone au plus un, one exactement un et toujours écrit.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 22
+  - id: alloy01-q11
+    type: unique
+    titre: Lire les champs d'Entry
+    enonce: "Entraînement créé. Que garantit ce modèle pour chaque entrée ?"
+    code: |-
+      sig Entry {
+        object : one Object,
+        name   : one Name
+      }
+      run example {} for 4
+    choix:
+      - texte: Un objet au plus et un nom au plus.
+        juste: false
+        pourquoi: Au plus un, ce serait lone, pas one.
+      - texte: Un objet exactement et un nom exactement.
+        juste: true
+        pourquoi: one impose exactement un couple par entrée.
+      - texte: Des objets quelconques et des noms quelconques.
+        juste: false
+        pourquoi: Quelconque, ce serait set, pas one.
+      - texte: Un objet au moins et un nom au moins.
+        juste: false
+        pourquoi: Au moins un, ce serait some, pas one.
+    aRetenir: Une entrée associe exactement un objet et exactement un nom.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 22
+  - id: alloy01-q12
+    type: multiple
+    titre: Instances absurdes encore permises
+    enonce: Quelles absurdités le modèle laisse-t-il encore passer ?
+    choix:
+      - texte: Des entrées partagées entre dossiers.
+        juste: true
+        pourquoi: Rien ne rattache encore une entrée à un seul dossier.
+      - texte: Dans un dossier, des entrées de même nom.
+        juste: true
+        pourquoi: Aucune contrainte d'unicité des noms n'existe encore.
+      - texte: Des fichiers orphelins, sans aucune entrée.
+        juste: true
+        pourquoi: Les déclarations seules ne l'interdisent pas.
+      - texte: Une entrée avec deux objets différents.
+        juste: false
+        pourquoi: "object : one Object interdit deux objets par entrée."
+    aRetenir: Les déclarations seules laissent passer des instances absurdes, il faut contraindre le modèle.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 24
+cartes:
+  - id: alloy01-c01
+    recto: Pourquoi spécifier malgré l'IA ?
+    verso: Elle ne devinera ni ce qui doit être vrai, ni si sa spécification est la bonne.
+    source:
+      fichier: slides_03-alloy-00-pourquoi-specifier.pdf
+      page: 2
+  - id: alloy01-c02
+    recto: Alloy contre TLA+, en une phrase ?
+    verso: Alloy, données et séquentiel, run et check. TLA+, concurrence entre pairs, model checking ou preuve.
+    source:
+      fichier: slides_03-alloy-00-pourquoi-specifier.pdf
+      page: 3
+  - id: alloy01-c03
+    recto: Définition d'un modèle formel ?
+    verso: Description d'un système dans un langage à syntaxe et sémantique précises, sans ambiguïté, analysable.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 4
+  - id: alloy01-c04
+    recto: Les quatre usages d'un modèle ?
+    verso: Spécifier le contrat, valider le besoin, vérifier les propriétés, dériver tests voire code.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 4
+  - id: alloy01-c05
+    recto: Test, vérification de modèle, preuve ?
+    verso: Test non exhaustif, modèle exploré jusqu'à une taille, preuve garantie pour toute taille mais coûteuse.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 5
+  - id: alloy01-c06
+    recto: run contre check ?
+    verso: run cherche une instance satisfiable, check cherche un contre-exemple à la validité.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 6
+  - id: alloy01-c07
+    recto: Portée finie, sound mais incomplète ?
+    verso: Analyse correcte et complète dans la portée choisie, incomplète en général au-delà.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 6
+  - id: alloy01-c08
+    recto: Démarche du cours et fil rouge ?
+    verso: Apprendre par l'erreur sur un système de fichiers, dossiers, fichiers, entrées nommées.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 7
+  - id: alloy01-c09
+    recto: Signature et instance, définitions ?
+    verso: Une signature est un ensemble d'atomes. Une instance donne une valeur à chaque signature et champ.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 11
+  - id: alloy01-c10
+    recto: in contre extends ?
+    verso: in, sous-ensembles quelconques qui peuvent se recouper. extends, sous-ensembles disjoints.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 15
+  - id: alloy01-c11
+    recto: Les atomes ont-ils une signification ?
+    verso: Non, juste des noms. Même instance à renommage près, doublons éliminés par symmetry breaking.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 14
+  - id: alloy01-c12
+    recto: abstract et one sig Root ?
+    verso: abstract partitionne par les extensions. one sig Root, un seul atome, pas de constantes en Alloy.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 16
+  - id: alloy01-c13
+    recto: Portée par défaut et for, but, exactly ?
+    verso: "3 atomes au plus par signature de haut niveau. for remplace, but particularise, exactly impose."
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 18
+  - id: alloy01-c14
+    recto: Tout est relation, arités ?
+    verso: Un champ est binaire, arité 2. Une signature est unaire, arité 1. L'arité est la taille des tuples.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 21
+  - id: alloy01-c15
+    recto: Bilan et suite du cours 1 ?
+    verso: Signatures et champs seuls laissent des instances absurdes. Suite, facts et logique relationnelle.
+    source:
+      fichier: slides_03-alloy-01-intro.pdf
+      page: 26
