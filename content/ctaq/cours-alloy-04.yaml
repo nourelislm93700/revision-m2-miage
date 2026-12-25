@@ -1,0 +1,700 @@
+id: alloy-04
+titre: "Alloy 4 : modéliser un comportement"
+source:
+  fichier: slides_03-alloy-04-comportement.pdf
+resume: >-
+  Passer d'un état figé à un système qui évolue : état en var, état initial, actions avec garde,
+  effet et frame conditions, bégaiement, simulation par traces, logique temporelle futur et passé,
+  puis vérification de propriétés de sûreté et de vivacité avec équité, dans des bornes explicites.
+sections:
+  - id: alloy04-s01
+    titre: De la structure au comportement, le partage de fichiers
+    pages: '4-6'
+    texte: |-
+      Jusqu'ici, une instance est un état figé, par exemple un système de fichiers à un instant
+      donné. Un système réel évolue : tu veux décrire ses états et la façon dont il passe de l'un à
+      l'autre. Les trois activités restent les mêmes que pour la structure. Tu spécifies les états
+      et les actions. Tu valides par simulation : tu explores des traces, plus des instances figées,
+      et tu te demandes si les comportements attendus sont possibles. Tu vérifies : les propriétés
+      attendues tiennent-elles dans tous les comportements ?
+
+      Ici, les actions s'enchaînent une à une, en séquentiel. La concurrence, ce sera avec TLA+.
+      Tu gardes le même langage et le même outil : Alloy 6 ajoute le mot-clé `var` et des opérateurs
+      de logique temporelle.
+
+      L'exemple fil rouge est une application de partage de fichiers. Un utilisateur téléverse des
+      fichiers. Un fichier partagé est associé à un jeton unique, à usage unique : qui détient un
+      jeton peut télécharger le fichier associé. Un fichier supprimé va à la corbeille, et tant
+      qu'il y est, on peut le restaurer. La corbeille est vidée à la demande ou au bout d'un certain
+      temps, et ses fichiers ne sont alors plus disponibles. Les six actions du modèle sont
+      `upload` avec un fichier, `delete` avec un fichier, `restore` avec un fichier, `empty` sans
+      paramètre, `share` avec un fichier et un jeton, et `download` avec un jeton.
+
+      Le vocabulaire est celui d'un système de transitions. Des états : une abstraction des états
+      concrets possibles du système, chacun en regroupe plusieurs, ceux qu'on ne distingue pas. Des
+      états initiaux : ceux où une exécution peut commencer, il peut y en avoir plusieurs, car une
+      spécification abstraite peut laisser le départ en partie libre. Des transitions : le passage
+      d'un état au suivant, par une action. Un comportement : un chemin depuis un état initial.
+
+      **Exemple.** Avec un seul fichier f et sans jeton, un état du système se résume à celui de f,
+      et il y a un seul état initial : rien n'est téléversé.
+
+      **Piège.** Alloy n'a pas de syntaxe pour les états initiaux ni pour les transitions : le
+      système est une formule de logique temporelle qui dit quelles exécutions sont valides. C'est
+      l'idée de TLA.
+    verifier:
+      question: Quelles sont les trois activités, et que devient l'instance ?
+      reponse: >-
+        Spécifier les états et les actions, valider par simulation en explorant des traces, vérifier
+        les propriétés dans tous les comportements. L'instance n'est plus un état figé, c'est une
+        trace.
+  - id: alloy04-s02
+    titre: L'état en var, une instance est une trace, l'état initial
+    pages: '13-16'
+    texte: |-
+      Par défaut, signatures et champs sont immuables. Avec `var`, leur valeur peut changer d'un
+      état à l'autre. Dans le modèle, `File` et `Token` sont les atomes disponibles, les mêmes tout
+      au long de l'exécution, donc pas de `var`. Le champ `shared` associe des jetons à chaque
+      fichier, ils changent avec `share` et `download`, donc `var`. Les signatures `uploaded` et
+      `trashed`, fichiers téléversés et fichiers à la corbeille, changent aussi, donc `var sig`.
+      La partie immuable est la configuration, la partie `var` est l'état.
+
+      ```alloy
+      sig Token {}
+      sig File {
+        var shared : set Token
+      }
+      var sig uploaded in File {}
+      var sig trashed in uploaded {}
+      ```
+
+      Une instance est maintenant une trace : une suite infinie d'états, avec une valeur pour chaque
+      signature et chaque champ `var`. Le cours donne trois traces que la spécification doit
+      permettre, par exemple téléverser f0, le supprimer, téléverser f1, le supprimer. Et des traces
+      à exclure, en rouge : un état initial avec un fichier déjà téléversé, deux actions à la fois,
+      un fichier qui disparaît sans passer par la corbeille. En orange, à discuter : téléverser un
+      fichier qui est à la corbeille, vider la corbeille en partie, par exemple les plus anciens.
+
+      L'état initial s'écrit avec un `fact`. Il n'y a pas de mot-clé « initial » en Alloy : `init`
+      n'est qu'un nom de `fact`. Une formule sans opérateur temporel est évaluée dans le premier
+      état de la trace, donc ce `fact` contraint l'état initial, et seulement lui. Comme `trashed`
+      est inclus dans `uploaded`, il est vide lui aussi au départ.
+
+      ```alloy
+      fact init {
+        // Au départ, aucun fichier téléversé ni partagé
+        no uploaded
+        no shared
+      }
+      ```
+
+      **Exemple.** Au départ, aucun fichier téléversé ni partagé : `no uploaded` et `no shared`.
+
+      **Piège.** Un `fact` sans opérateur temporel ne dit rien des états suivants. Pour dire « dans
+      tous les états », il faut `always`.
+    verifier:
+      question: Que met-tu en var, et que contraint un fact sans opérateur temporel ?
+      reponse: >-
+        En var, ce qui change d'un état à l'autre, ici shared, uploaded et trashed ; File et Token
+        restent la configuration immuable. Un fact sans opérateur temporel ne contraint que le
+        premier état de la trace.
+  - id: alloy04-s03
+    titre: Une action, garde effet frame conditions, et une garde sur le passé
+    pages: '17-22'
+    texte: |-
+      Tu écris un `pred` par action. `x'` , le prime, est la valeur de x dans l'état suivant. La
+      garde dit quand l'action est possible, l'effet dit ce qu'elle change, et les frame conditions
+      disent ce qu'elle laisse inchangé. Le `pred` est vrai dans un état si l'action peut y avoir
+      lieu et si l'état suivant en est un résultat.
+
+      ```alloy
+      pred empty {
+        no trashed'
+        uploaded' = uploaded - trashed
+        shared'    = shared
+      }
+
+      pred upload [f : File] {
+        f not in uploaded
+        uploaded' = uploaded + f
+        trashed' = trashed
+        shared'   = shared
+      }
+      ```
+
+      Pour `empty`, il n'y a aucune garde. Pour `upload`, la garde est `f not in uploaded`, l'effet
+      est `uploaded' = uploaded + f`, et les frame conditions gardent `trashed` et `shared`
+      inchangés. Ce qui n'est pas contraint peut changer librement : une frame condition oubliée
+      laisse l'action modifier n'importe quoi. L'exercice du cours le montre : si tu retires
+      `shared' = shared` de `upload`, des jetons apparaissent ou disparaissent pendant l'upload, ce
+      que l'application ne doit pas faire. En Alloy, ne rien dire, c'est tout permettre. Les frame
+      conditions s'écrivent, une par élément `var` non modifié.
+
+      Pour écrire un effet, tu combines union, différence et produit. `f` est un singleton :
+      `trashed + f` ajoute f, `trashed - f` le retire. `f->Token` désigne tous les couples (f, t),
+      donc `shared - f->Token` détache f de tous ses jetons.
+
+      ```alloy
+      pred delete [f : File] {
+        f in uploaded - trashed
+        trashed' = trashed + f
+        shared'   = shared - f->Token
+        uploaded' = uploaded
+      }
+
+      pred restore [f : File] {
+        f in trashed
+        trashed' = trashed - f
+        uploaded' = uploaded
+        shared'   = shared
+      }
+      ```
+
+      Une garde peut aussi regarder le passé. `historically` est vrai dans tous les états passés,
+      l'état courant compris. Dans `share`, le jeton n'a jamais servi : c'est une garde qui regarde
+      l'histoire. Dans un programme, il faudrait un journal des jetons utilisés, ici tu le dis de
+      façon déclarative. Le jeton est à usage unique : `download` le retire de `shared`.
+
+      ```alloy
+      pred share [f : File, t : Token] {
+        f in uploaded - trashed
+        historically t not in File.shared
+        shared'   = shared + f->t
+        uploaded' = uploaded
+        trashed'  = trashed
+      }
+
+      pred download [t : Token] {
+        some shared.t
+        shared'   = shared - File->t
+        uploaded' = uploaded
+        trashed'  = trashed
+      }
+      ```
+
+      **Exemple.** `delete` met f à la corbeille et le détache de tous ses jetons en une seule
+      différence, `shared - f->Token`.
+
+      **Piège.** Oublier une frame condition ne bloque rien, au contraire : l'élément `var` non
+      contraint change librement pendant l'action.
+    verifier:
+      question: Garde, effet, frame conditions, que dit chacun, et que se passe-t-il si tu en oublies une ?
+      reponse: >-
+        La garde dit quand l'action est possible, l'effet ce qu'elle change, les frame conditions ce
+        qu'elle laisse inchangé. Une frame condition oubliée laisse l'élément var changer librement :
+        ne rien dire, c'est tout permettre.
+  - id: alloy04-s04
+    titre: Les transitions et le bégaiement
+    pages: '20, 23-24'
+    texte: |-
+      Le `fact transitions` dit qu'à chaque pas, l'une des actions a lieu. `always` veut dire dans
+      tous les états de la trace, et `some` choisit les paramètres, c'est le non-déterminisme. Les
+      parenthèses sont obligatoires : `always` est unaire et lie plus fort que `or`.
+
+      ```alloy
+      fact transitions {
+        always (
+          (some f : File | upload[f] or delete[f] or restore[f]) or
+          (some f : File, t : Token | share[f, t]) or
+          (some t : Token | download[t]) or
+          empty
+        )
+      }
+      ```
+
+      C'est ce qui exclut les traces à exclure. Un état initial avec un fichier déjà téléversé est
+      exclu par le `fact init`. Deux actions à la fois sont exclues par une action par pas, avec ses
+      frame conditions. Un fichier qui disparaît sans passer par la corbeille est exclu par l'effet
+      de `empty`, `uploaded - trashed`. Téléverser un fichier qui est à la corbeille est refusé par
+      la garde de `upload`, `f not in uploaded`. Vider la corbeille en partie est exclu par l'effet
+      de `empty`, `no trashed'` : il faut tout vider.
+
+      Reste le bégaiement, stuttering en anglais. Une trace où l'utilisateur fait autre chose, donc
+      rien ne change dans l'application, est exclue par le modèle ci-dessus, puisque chaque pas doit
+      être l'une des six actions. Pourtant c'est un pas de bégaiement : le monde évolue, pas notre
+      partie du monde. Une trace est infinie : sans bégaiement, seules restent celles où `empty` ou
+      `restore` ramènent à un état déjà vu, sinon, une fois les jetons épuisés et les fichiers à la
+      corbeille, plus aucune action n'est possible. Plus tard, le bégaiement sert aussi à composer
+      avec d'autres systèmes sans les forcer à avancer au même pas.
+
+      Un pas de bégaiement ne change rien, uniquement des frame conditions, et tu l'ajoutes comme
+      une possibilité de plus dans `transitions`.
+
+      ```alloy
+      pred stutter {
+        uploaded' = uploaded
+        trashed' = trashed
+        shared'   = shared
+      }
+
+      fact transitions {
+        // Le système évolue selon les actions
+        // définies, ou il bégaie
+        always (
+          (some f : File | upload[f] or
+             delete[f] or restore[f]) or
+          (some f : File, t : Token |
+             share[f, t]) or
+          (some t : Token | download[t]) or
+          empty or
+          stutter
+        )
+      }
+      ```
+
+      **Exemple.** Avec le bégaiement autorisé, le système peut rester immobile : un contrôle qui
+      passait avant trouve maintenant un contre-exemple où rien ne se passe.
+
+      **Piège.** Sans bégaiement, une exécution qui s'arrête n'a pas de trace infinie. Bonne
+      pratique du cours : toujours autoriser le bégaiement.
+    verifier:
+      question: Pourquoi autoriser le bégaiement, alors qu'il ne fait rien ?
+      reponse: >-
+        Parce qu'une trace est infinie et que l'utilisateur peut faire autre chose sans que
+        l'application change. Sans bégaiement, une fois les jetons épuisés et les fichiers à la
+        corbeille, plus aucune action n'est possible.
+  - id: alloy04-s05
+    titre: Valider par simulation, scénarios et événements
+    pages: '26-41'
+    texte: |-
+      Dans l'outil d'analyse, en haut, tu vois la trace entière : un préfixe fini, puis une boucle
+      vers un état déjà vu, un lasso. Toutes les traces renvoyées ont cette forme. En bas, une
+      transition : l'état courant et le suivant, et les flèches te font passer à la transition
+      précédente ou suivante.
+
+      Pour explorer les traces, quatre boutons. `New Config` donne une trace qui diffère par la
+      configuration, la partie immuable, ici le nombre de fichiers ou de jetons. `New Trace` diffère
+      par l'exécution, à configuration égale. `New Init` diffère par l'état initial, ici un seul
+      possible par configuration, donc rien à proposer. `New Fork` diffère par la transition
+      courante : même début jusqu'à l'état de gauche, autre état suivant, autre action ou autre
+      résultat d'une action non déterministe. `New Fork` est l'outil principal : tu avances et tu
+      bifurques là où tu veux. Il sert aussi à vérifier que rien d'inattendu n'est possible : quand
+      il n'y a plus d'autre transition, l'outil le dit. La configuration ne change pas pendant une
+      trace : `upload` ne crée pas de fichier, il téléverse un fichier qui existe déjà. Avec un seul
+      jeton, aucun upload n'est possible. Avec un seul fichier, tu retrouves le graphe du début.
+      Avec un seul jeton et aucun fichier, aucune transition ne change l'état : `empty` sur une
+      corbeille vide, ou le bégaiement.
+
+      Chercher une trace à la main ne dit pas si elle existe, et tu ne vois que des états, pas les
+      actions. Pour le premier problème, tu écris un scénario avec l'opérateur `;` . `p ; q` vaut
+      `p and after q`, q dans l'état suivant, et c'est l'opérateur le moins prioritaire. La
+      configuration est fixée comme pour les instances de test, avec `some` et `disj`. Sans
+      `always stutter` à la fin, seul le début est fixé : la suite de la trace reste à explorer.
+
+      ```alloy
+      pred two_tokens [f : File, t0, t1 : Token] {
+        File = f
+        Token = t0 + t1
+      }
+
+      run scenario_two_shared_event {
+         some f : File, disj t0, t1 : Token {
+            two_tokens[f, t0, t1]
+
+            upload[f]; share[f, t0]; share[f, t1]; download[t0]; delete[f]; empty; always stutter
+         }
+      } for 1 File, 2 Token
+      ```
+
+      Pour le second problème, nommer les actions : l'outil ne montre pas ce qui s'est passé, il ne
+      sait pas quels `pred` sont des actions. L'idiome est un atome par action, avec un `enum`, et
+      une fonction par action. Le type dit la forme d'un appel : `upload[f]` donne (Upload, f), de
+      type `Event -> File`, et `share[f, t]` donne (Share, f, t), de type
+      `Event -> File -> Token`. Ici `->` est le produit cartésien, pas le type fonction des langages
+      fonctionnels. Chaque fonction en `_happens` est recalculée dans chaque état, comme une
+      variable : elle ne contient l'action que dans l'état où elle a lieu. L'événement est noté dans
+      l'état de départ, c'est là que le `pred` de l'action est vrai.
+
+      ```alloy
+      enum Event {
+        Empty, Upload, Delete, Restore,
+        Share, Download, Stutter
+      }
+      fun empty_happens : set Event {
+        { e : Empty | empty }
+      }
+      fun stutter_happens : set Event {
+        { e : Stutter | stutter }
+      }
+      fun upload_happens : Event -> File {
+        { e : Upload, f : File | upload[f] }
+      }
+      fun share_happens :
+          Event -> File -> Token {
+        { e : Share, f : File, t : Token |
+          share[f, t] }
+      }
+      ```
+
+      La fonction `events` rassemble les événements de l'état courant : les projections `.File`,
+      `.Token` et `.Token.File` retirent les paramètres, il reste le nom, d'où le nom en premier
+      dans chaque tuple. Le `fact transitions` se réécrit alors `always some events`, avec le même
+      sens qu'avant, et le visualiseur peut afficher l'événement et ses paramètres. Valider, c'est
+      vérifier que les comportements attendus sont possibles et que les comportements inattendus ne
+      le sont pas.
+
+      **Exemple.** Depuis un état où le fichier est à la corbeille, `New Fork` propose `empty` puis
+      `restore`, puis plus rien. Ni `share`, qui exige un fichier hors corbeille, ni `download`, qui
+      exige un jeton partagé : `delete` les a tous retirés.
+
+      **Piège.** Sur une corbeille vide, `empty` ne change rien, comme le bégaiement : les deux
+      événements peuvent apparaître ensemble.
+    verifier:
+      question: Que font New Fork et l'opérateur point-virgule, et où est noté un événement ?
+      reponse: >-
+        New Fork garde le même début et propose un autre état suivant. p ; q vaut p and after q, il
+        enchaîne les actions d'un scénario. Un événement est noté dans l'état de départ, là où le
+        pred de l'action est vrai.
+  - id: alloy04-s06
+    titre: La logique temporelle, connecteurs du futur et du passé
+    pages: '43-55'
+    texte: |-
+      Ce que tu veux vérifier sur l'application : un fichier partagé est toujours téléversé et hors
+      de la corbeille, un jeton sert à un téléchargement puis plus jamais, restaurer un fichier
+      juste après l'avoir supprimé remet tout comme avant, un fichier mis à la corbeille et non
+      restauré finit par disparaître, sous une hypothèse d'équité que tu verras plus loin. En langue
+      naturelle, le sens est flou, « finit par » ne dit pas quand, et rien n'est vérifiable
+      automatiquement. Une logique temporelle donne un sens précis et une vérification automatique,
+      le model checking, avec `check`. L'autre approche, tout automate, compare deux comportements
+      en entier par équivalence ou raffinement. Comparer des comportements entiers ou vérifier des
+      propriétés une à une, les deux approches ont un sens.
+
+      Les connecteurs du futur, évalués dans un état d'une trace. `after P` : P dans l'état suivant.
+      `eventually P` : P dans un état à venir. `always P` : P dans tous les états à venir.
+      `P until Q` : Q à venir, P jusque-là. `P releases Q` : Q jusqu'à P inclus, ou pour toujours.
+      « À venir » inclut l'état courant. Sur la trace du cours, qui enchaîne deux uploads, deux
+      shares, un delete, un download, un empty puis le bégaiement, `after some uploaded` est vraie
+      dans l'état 0 car l'état 1 a un fichier téléversé. `eventually some trashed` est vraie car
+      l'état 5 a un fichier à la corbeille. Pour `until`, les uploads en 0 et 1 tiennent jusqu'au
+      share en 2. Pour `releases`, la corbeille est vide de 0 à 4, jusqu'au delete en 4 inclus,
+      après il n'y a plus d'obligation, et en 5 la corbeille n'est plus vide, c'est permis.
+
+      ```alloy
+      after some uploaded
+      eventually some trashed
+      always (some f : File | upload[f]
+        implies after some uploaded)
+      (some f : File | upload[f]) until
+        (some f : File, t : Token | share[f, t])
+      (some f : File | delete[f]) releases no trashed
+      ```
+
+      Les connecteurs du passé, évalués dans l'état 3 de la même trace. `before P` : P dans l'état
+      précédent. `once P` : P dans un état passé. `historically P` : P dans tous les états passés.
+      `P since Q` : Q passé, P depuis. `P triggered Q` : Q depuis P inclus, ou depuis toujours.
+      « Passé » inclut l'état courant. Dans l'état 3, `some shared and before no shared` est vraie
+      car des jetons sont partagés en 3 et aucun dans l'état précédent. `once no uploaded` est vraie
+      car aucun fichier n'est téléversé dans l'état 0, qui est passé. Un jeton qui n'a servi dans
+      aucun des états 0 à 3 rend `historically` vraie pour ce jeton.
+
+      ```alloy
+      some shared and before no shared
+      once no uploaded
+      some t : Token |
+        historically t not in File.shared
+      File = uploaded since
+        some f : File | upload[f]
+      (some f : File | upload[f])
+        triggered after some uploaded
+      ```
+
+      **Exemple.** `always (upload implique after some uploaded)` est vraie sur la trace : un upload
+      en 0 et en 1, un fichier téléversé juste après, pas forcément le même f, et ailleurs
+      l'antécédent est faux, donc l'implication est vraie.
+
+      **Piège.** « À venir » et « passé » incluent tous les deux l'état courant. `eventually P` peut
+      donc être vraie tout de suite, sans attendre.
+    verifier:
+      question: Sens de always, eventually, until, et que veut dire à venir ?
+      reponse: >-
+        always P, P dans tous les états à venir. eventually P, P dans un état à venir. P until Q, Q
+        à venir et P jusque-là. À venir inclut l'état courant, comme passé inclut l'état courant.
+  - id: alloy04-s07
+    titre: Sémantique, valide, prime et after, traces infinies et lassos
+    pages: '56-60'
+    texte: |-
+      La sémantique se dit avec une notation : τ, i |= φ veut dire que φ est vraie dans l'état i de
+      la trace τ, et |= se lit « satisfait ». Pour le futur : `after P` en i, c'est P en i + 1.
+      `eventually P`, c'est P en un j supérieur ou égal à i. `always P`, c'est P en tout j supérieur
+      ou égal à i. `P until Q`, c'est Q en un j supérieur ou égal à i et P sur tout l'intervalle de
+      i inclus à j exclu. `P releases Q`, c'est P en un j et Q de i à j inclus, ou Q pour toujours.
+      Pour le passé : `before P` demande i strictement positif et P en i moins 1. `once P`, c'est P
+      en un j inférieur ou égal à i. `historically P`, c'est P en tout j inférieur ou égal à i.
+      `P since Q`, c'est Q en un j et P ensuite jusqu'à i. `P triggered Q`, c'est P en un j et Q de j
+      à i inclus, ou Q depuis toujours. Une expression a une valeur par état. Les négations se
+      retournent : `not always P` équivaut à `eventually not P`, et `not eventually P` équivaut à
+      `always not P`.
+
+      Une trace τ satisfait φ si τ, 0 |= φ. Une propriété est valide pour un modèle M si et
+      seulement si toutes les traces de M la satisfont. Tout s'évalue dans l'état 0 : les `fact`,
+      les `run`, les `check`. Dans l'état 0, `once P` et `historically P` valent P, et `before P`
+      est faux. Le passé n'est donc utile que sous un opérateur du futur, comme le `historically` de
+      `share`, sous le `always` de `transitions`.
+
+      Valide veut dire vraie sur toutes les traces. Pour la propriété `always no trashed.shared`,
+      aucun fichier de la corbeille n'est partagé, `check` demande si elle est vraie dans l'état 0
+      de toutes les traces. Si `delete` détache le fichier de ses jetons, toutes les traces passent
+      et la propriété est valide, dans la portée. Si `delete` garde les jetons avec une frame
+      condition à la place de l'effet, une trace qui téléverse, partage puis supprime laisse un
+      fichier à la corbeille encore partagé : une trace fausse suffit, la propriété n'est pas
+      valide, et `check` montre le contre-exemple.
+
+      `after` s'applique à une formule, le prime à une expression : `after no trashed` équivaut à
+      `no trashed'`, et `after after uploaded = f` équivaut à `uploaded'' = f`. Le prime mélange
+      deux états dans une même formule, comme `uploaded' = uploaded + f`. Avec `after` seul, tu ne
+      peux pas relier la valeur courante à la suivante : un `let` ne convient pas, car il remplace
+      la variable par l'expression, évaluée dans l'état suivant. L'opérateur `;` enchaîne :
+      `p ; q ; r` vaut `p and after (q and after r)`, une suite d'états sans parenthèses imbriquées.
+      Attention, `;` a la priorité la plus faible, même devant `implies` : sous un quantificateur,
+      écris des accolades ou des parenthèses, sinon la suite sort du quantificateur.
+
+      Pourquoi des traces infinies ? Sur une trace finie, que vaut `after P` dans le dernier état ?
+      Vrai ou faux, le même choix vaudrait pour `after not P`, et `not after P` et `after not P` ne
+      seraient plus équivalents. Alloy ne considère donc que des traces infinies : une exécution qui
+      s'arrête doit bégayer indéfiniment, c'est pourquoi le bégaiement est recommandé. Une trace
+      infinie ne se représente pas toujours en entier, mais s'il existe une trace qui satisfait une
+      formule de logique temporelle linéaire, il en existe une en forme de lasso, un préfixe puis
+      une boucle. L'outil ne cherche donc que des lassos : un préfixe fini avec une boucle arrière
+      représente une trace infinie.
+
+      La logique d'Alloy 6 combine logique relationnelle et logique temporelle linéaire avec passé.
+      Temps linéaire : une formule parle d'une trace à la fois, elle se vérifie sur des traces
+      quantifiées par « pour tout ». Raisonner sur les exécutions possibles depuis un état demande
+      un temps arborescent, qui se vérifie sur l'arbre des exécutions. En Alloy, « il existe une
+      trace où » se demande avec un `run`. Le système est une formule, état initial et `always` une
+      action ou le bégaiement, une propriété est une formule de la même logique : vérifier, c'est
+      montrer que le système l'implique, et `check` cherche une trace du système où la propriété est
+      fausse, un contre-exemple. C'est l'idée de TLA : un algorithme et ses propriétés dans une
+      seule logique, la correction est une implication.
+
+      **Exemple.** `after no trashed` et `no trashed'` disent la même chose, mais seul le prime te
+      laisse écrire `uploaded' = uploaded + f` en reliant les deux états.
+
+      **Piège.** Tout s'évalue dans l'état 0. Dans l'état 0, `before P` est toujours faux, et un
+      `always` oublié change tout le sens d'une propriété.
+    verifier:
+      question: Quand une propriété est-elle valide, et pourquoi les traces sont-elles infinies ?
+      reponse: >-
+        Quand toutes les traces du modèle la satisfont dans l'état 0, une seule trace fausse suffit
+        à la réfuter. Infinies, sinon after P dans le dernier état casserait l'équivalence entre
+        not after P et after not P. On les représente en lassos, préfixe puis boucle.
+  - id: alloy04-s08
+    titre: Invariant, contre-exemple qui est une trace, jetons à usage unique
+    pages: '62-66'
+    texte: |-
+      Un invariant est une formule sans opérateur temporel, vraie dans tous les états de toutes les
+      traces. Ici, un fichier partagé est téléversé et n'est pas à la corbeille. La démarche est la
+      même que pour la structure : `assert`, `check`, `expect`. Le `check` ne trouve aucun
+      contre-exemple, dans la portée 3 par défaut et 10 états au plus.
+
+      ```alloy
+      assert shared_are_accessible {
+        always shared.Token in uploaded - trashed
+      }
+      check shared_are_accessible
+      ```
+
+      Un contre-exemple est maintenant une trace. La propriété « restaurer juste après supprimer
+      remet tout comme avant » échoue : `delete` retire les jetons, `restore` ne les rend pas. Le
+      contre-exemple est le plus court, cinq états, car l'outil essaie les longueurs dans l'ordre.
+      Le double prime, `''`, est la valeur deux états plus loin.
+
+      ```alloy
+      assert restore_undoes_delete {
+        all f : File | always (
+          delete[f] and after restore[f] implies
+          uploaded'' = uploaded and trashed'' = trashed and shared'' = shared
+        )
+      }
+      ```
+
+      Deux corrections possibles de `delete` : garder les jetons avec `shared' = shared`, ou
+      interdire de supprimer un fichier partagé avec la garde `no f.shared`. La première répare
+      `restore_undoes_delete` mais casse `shared_are_accessible`, car un fichier à la corbeille
+      reste partagé. La seconde passe les deux : avec la garde, l'effet sur `shared` ne retire plus
+      rien. Corriger pour une propriété peut en casser une autre : tu relances toutes les
+      vérifications, comme des tests de non-régression.
+
+      Pour les jetons à usage unique, deux `always` imbriqués : après un téléchargement avec t, plus
+      aucun téléchargement avec t, dans aucun état suivant. Sans `after`, tu exigerais `download[t]`
+      et `not download[t]` dans le même état. Une autre écriture utilise un observateur,
+      `downloaded[t]`, les fichiers téléchargés avec t jusqu'ici, calculés sur le passé avec `once`,
+      sans rien ajouter à l'état. La propriété devient « au plus un fichier par jeton ». Le `check`
+      ne trouve aucun contre-exemple pour les deux écritures.
+
+      ```alloy
+      assert one_download_per_token {
+        all t : Token | always (
+          download[t] implies
+          after always not download[t]
+        )
+      }
+      check one_download_per_token
+      fun downloaded [t : Token] : set File {
+        { f : File | once (download[t] and t in f.shared) }
+      }
+      assert one_download_per_token_fun {
+        all t : Token | always lone downloaded[t]
+      }
+      check one_download_per_token_fun
+      ```
+
+      **Exemple.** Le contre-exemple de `restore_undoes_delete` téléverse, partage, supprime,
+      restaure : le jeton est perdu, l'état final diffère de l'état d'avant la suppression.
+
+      **Piège.** Sans `after` devant le second `always`, la propriété des jetons devient impossible
+      à satisfaire dans l'état même du téléchargement.
+    verifier:
+      question: Qu'est-ce qu'un invariant, et pourquoi le contre-exemple trouvé est-il le plus court ?
+      reponse: >-
+        Une formule sans opérateur temporel, vraie dans tous les états de toutes les traces, écrite
+        sous always. L'outil essaie les longueurs de trace dans l'ordre, donc le premier
+        contre-exemple est le plus court.
+  - id: alloy04-s09
+    titre: Sûreté et vivacité, équité faible et forte
+    pages: '67-91'
+    texte: |-
+      La sûreté dit que rien de mauvais n'arrive. Une violation se voit sur un préfixe fini, ce qui
+      suit n'y change rien, elle est déjà perdue. Elle peut donc être surveillée : un moniteur
+      détecte la violation. La vivacité dit que quelque chose de bon finit par arriver. Sur un
+      préfixe fini, rien n'est perdu, le bon peut encore venir. Une violation ne se voit que sur la
+      trace infinie entière, le lasso, et elle ne peut pas être surveillée. Par forme, pour P sans
+      opérateur temporel : `always P` est une propriété de sûreté, `eventually P`,
+      `eventually always P` et `always eventually P` sont des propriétés de vivacité. Les assertions
+      vues jusqu'ici dans cette section sont des propriétés de sûreté.
+
+      Le contre-exemple de `restore_undoes_delete` a une boucle, mais elle ne sert pas à constater
+      la violation : dès le cinquième état, c'est faux, le préfixe fini de cinq états suffit, la
+      suite n'y change rien. C'est une propriété de sûreté qui échoue. À l'inverse, « un fichier
+      supprimé et jamais restauré finit par disparaître » échoue en vivacité : après la suppression,
+      le système bégaie pour toujours, la corbeille n'est jamais vidée. Arrêté à n'importe quel
+      état, rien n'est perdu, un `empty` peut encore venir. Seule la trace infinie montre que la
+      corbeille n'est jamais vidée. Bégayer est une bonne pratique, mais ne jamais progresser est
+      irréaliste : il est utile de faire des hypothèses sur l'environnement.
+
+      ```alloy
+      pred non_restored_files_will_disappear {
+        all f : File | always (
+          delete[f] and after always not restore[f] implies
+          eventually f not in uploaded
+        )
+      }
+      check non_restored_files_will_disappear { non_restored_files_will_disappear }
+      ```
+
+      L'équité est une hypothèse sur l'environnement. Pas de minuterie à modéliser : tu supposes
+      que la corbeille est vidée de temps en temps. Tu écris l'hypothèse en `pred` plutôt qu'en
+      `fact` : elle ne pèse que sur le `check` qui en a besoin, en `fact` elle ralentirait toutes
+      les analyses, même de sûreté. Par convention du cours, le suffixe dit sous quelle hypothèse la
+      propriété est vérifiée. Ici tu vérifies la propriété, pas l'équité, et il n'y a aucun
+      contre-exemple.
+
+      ```alloy
+      pred uf_empty {
+        // La corbeille est vidée régulièrement
+        always eventually empty
+      }
+      check non_restored_files_will_disappear_uf_empty {
+        uf_empty implies
+        non_restored_files_will_disappear
+      }
+      ```
+
+      Trois équités pour une action A, où `enabled[A]` est une notation pour « A est possible », pas
+      un opérateur d'Alloy, ici la garde de A. L'équité inconditionnelle, `uf_A` :
+      `always eventually A`, A a lieu infiniment souvent, même si A est parfois impossible. L'équité
+      forte, `sf_A` : si A est possible infiniment souvent, alors A a lieu infiniment souvent.
+      L'équité faible, `wf_A` : si A est possible en permanence à partir d'un moment, alors A a lieu
+      infiniment souvent.
+
+      Une équité plus forte élimine plus de traces. Sur les exemples du cours avec A égal à `empty` :
+      la corbeille vidée régulièrement passe les trois équités. L'utilisateur qui ne fait rien, ou
+      qui supprime par erreur puis restaure aussitôt, échoue en inconditionnelle mais passe en forte
+      et en faible. L'utilisateur qui hésite sans fin entre supprimer et restaurer, même après un
+      premier vidage, échoue en inconditionnelle et en forte, passe en faible. Le fichier oublié
+      dans la corbeille jamais vidée échoue aux trois.
+
+      Des équités différentes expriment des réalités différentes et donnent des résultats différents.
+      Une équité qui supprime des comportements réalistes peut faire disparaître une erreur : sous
+      l'équité inconditionnelle sur `empty`, une propriété fausse dans la réalité, « on téléverse
+      sans fin », passe, car l'hypothèse interdit même de ne jamais téléverser. Tu choisis donc
+      l'équité la plus faible qui suffit : l'inconditionnelle implique la forte, qui implique la
+      faible. Pour la disparition des fichiers non restaurés, la faible suffit : un fichier jamais
+      restauré garde la corbeille non vide, `empty` est donc possible en permanence, et l'équité
+      faible oblige alors `empty` à avoir lieu.
+
+      **Exemple.** Le bégaiement éternel après un `delete` réfute la vivacité, mais aucun préfixe
+      fini ne la réfute : un `empty` pourrait toujours encore venir.
+
+      **Piège.** Une hypothèse trop forte peut cacher l'erreur au lieu de la révéler. Valide-la par
+      des `run`, et prends l'équité la plus faible qui suffit.
+    verifier:
+      question: Sûreté contre vivacité, et équité faible contre forte ?
+      reponse: >-
+        Sûreté, rien de mauvais n'arrive, violation visible sur un préfixe fini, surveillable.
+        Vivacité, quelque chose de bon finit par arriver, violation visible seulement sur la trace
+        infinie. Équité faible, A possible en permanence à partir d'un moment oblige A infiniment
+        souvent. Forte, A possible infiniment souvent suffit à obliger A infiniment souvent.
+  - id: alloy04-s10
+    titre: Portée et steps, coût de l'analyse, model finding et model checking bornés, bilan
+    pages: '92-98'
+    texte: |-
+      L'analyse est toujours bornée, par deux bornes : le nombre d'atomes, la portée, et la longueur
+      du préfixe avant la boucle, les steps, 10 par défaut. Les longueurs sont essayées dans
+      l'ordre, le contre-exemple trouvé est le plus court. Avec `1.. steps`, la longueur n'est pas
+      bornée, avec le solveur electrod.nuxmv, Electrod et le model checker nuXmv installé à part. La
+      trace s'affiche avec sa boucle, mais `New Config`, `New Trace` et `New Fork` sont
+      indisponibles, le solveur n'est pas incrémental : tu reviens à SAT4J pour explorer. Même
+      alors, la portée reste bornée : l'outil dit toujours « may be valid ».
+
+      ```alloy
+      check shared_are_accessible  // portée 3, 10 états au plus
+      check shared_are_accessible for 4 but 20 steps // portée 4, 20 états au plus
+      check shared_are_accessible for 4 but 1.. steps // portée 4, toute longueur
+      ```
+
+      Combien coûte l'analyse ? Le cours mesure deux propriétés vraies, un invariant de sûreté et
+      une vivacité sous équité, en portées 3 et 4, à 10 états, 20 états, et toute longueur. Doubler
+      la borne de longueur multiplie le temps par 12 à 31 avec SAT4J. Sans borne de longueur, nuXmv
+      est le plus rapide sur l'invariant, le plus lent sur la vivacité en portée 4. Le coût dépend
+      de la propriété et du moteur, pas seulement des bornes. Le cours donne aussi les menaces à la
+      validité : le temps total ne mesure pas que le solveur, SAT4J et nuXmv ne répondent pas à la
+      même question, la machine n'était pas dédiée, et un petit modèle, deux propriétés vraies, deux
+      portées, une machine, rien ne se généralise au-delà. Une seule exécution par case, ni
+      répétition ni statistique : des écarts de quelques secondes ne disent rien.
+
+      Pour la structure, tu bornes la taille de l'univers puis tu cherches une instance avec un
+      solveur SAT : c'est le model finding borné. Pour le comportement, tu bornes aussi la longueur
+      des traces : c'est le model checking borné, bounded model checking. Tu cherches un
+      contre-exemple de longueur au plus k avec SAT, en augmentant k, le premier trouvé est le plus
+      court, et un préfixe fini ne représente une trace infinie que s'il boucle. « Pas de
+      contre-exemple jusqu'à k » n'est pas une preuve. L'idée commune : borner, puis SAT. Alloy 6
+      fait les deux, bornes sur les atomes et sur les états, et avec nuXmv sans borne sur les
+      états. Avec nuXmv, « pas de contre-exemple » est une preuve, mais pour cette portée seulement.
+
+      Le bilan. Un système est une formule : état en `var`, état initial, actions avec garde, effet
+      et frame conditions, `always` une action ou le bégaiement. Une logique temporelle, futur et
+      passé, pour écrire les propriétés. Des traces infinies, des lassos, à explorer avec
+      `New Fork`, des scénarios avec `;` et des événements. Les forces : une seule logique pour le
+      système et ses propriétés, un contre-exemple est une trace et la plus courte, sûreté et
+      vivacité vérifiées automatiquement, sans borne de longueur avec nuXmv. Les points d'attention :
+      l'analyse est bornée, « pas de contre-exemple » n'est pas une preuve, tout s'évalue dans
+      l'état 0 et un `always` oublié change tout, une hypothèse, `fact` ou équité, peut éliminer les
+      traces qui montrent l'erreur, donc tu la valides par des `run` et tu choisis l'équité la plus
+      faible qui suffit, et le coût dépend de la propriété et du moteur, pas seulement des bornes.
+      Ensuite, au TD, tu modélises et vérifies le comportement d'un autre système, et avec TLA+ tu
+      retrouves la même idée pour des systèmes concurrents et répartis. Écrire le comportement
+      attendu comme un contrat précis, le simuler, puis le vérifier, avant d'écrire le code.
+
+      **Exemple.** En portée 4, l'invariant passe de 5 secondes à 10 états à 157 secondes à 20
+      états avec SAT4J, mais 2 secondes sans borne de longueur avec nuXmv.
+
+      **Piège.** Même sans borne de longueur, la portée reste bornée : « pas de contre-exemple »
+      avec nuXmv est une preuve pour cette portée seulement.
+    verifier:
+      question: Les deux bornes, et model finding borné contre model checking borné ?
+      reponse: >-
+        La portée, le nombre d'atomes, et les steps, la longueur du préfixe avant la boucle, 10 par
+        défaut. Model finding borné, borner l'univers et chercher une instance par SAT. Model
+        checking borné, borner aussi la longueur des traces et chercher un contre-exemple de
+        longueur au plus k, ce qui n'est pas une preuve.
