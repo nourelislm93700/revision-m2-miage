@@ -1,0 +1,347 @@
+id: cm3
+titre: Big Data, Hadoop, HDFS, MapReduce et YARN
+source:
+  fichier: TDM_cm3.pdf
+questions:
+- id: cm3-q01
+  type: unique
+  titre: Lire 10 To, seul puis à cent
+  enonce: Un fichier de 10 To est lu à 150 Mo/s. Combien de temps sur une seule machine, et environ combien avec 100 machines qui lisent en parallèle au même débit ?
+  choix:
+  - texte: Environ 18,5 heures seul, environ 11 minutes à 100 machines.
+    juste: true
+    pourquoi: 10 000 000 Mo divisés par 150 Mo/s donnent environ 66 667 s, soit 18,5 h. Divisé par 100, cela donne environ 667 s, soit 11 min.
+  - texte: Environ 18,5 minutes seul, environ 11 secondes à 100 machines.
+    juste: false
+    pourquoi: Tu as perdu un facteur 60. Le calcul donne 66 667 secondes, pas 66 667 millisecondes.
+  - texte: Environ 2 heures seul, et le même temps à 100 machines car le réseau limite tout.
+    juste: false
+    pourquoi: Le cours suppose des lectures en parallèle sur les machines qui détiennent les blocs. Le temps est divisé par le nombre de machines.
+  - texte: Environ 18,5 heures dans les deux cas, car le fichier doit être rassemblé avant lecture.
+    juste: false
+    pourquoi: Tout l'intérêt du découpage en blocs est de lire en parallèle, sans rassembler le fichier.
+  aRetenir: Une seule machine devient limitante en stockage, mémoire, calcul et entrées-sorties. Découper et paralléliser divise le temps de lecture.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 25
+- id: cm3-q02
+  type: multiple
+  titre: Partitionnement et réplication
+  enonce: Quelles affirmations distinguent correctement les deux mécanismes ?
+  choix:
+  - texte: Le partitionnement découpe les données et les répartit sur plusieurs nœuds, ce qui distribue la charge et augmente la capacité globale.
+    juste: true
+    pourquoi: Côté MongoDB, c'est le sharding. Chaque nœud ne détient qu'une partie des données.
+  - texte: La réplication duplique les données pour améliorer la disponibilité et tolérer certaines pannes.
+    juste: true
+    pourquoi: Côté MongoDB, ce sont les replica sets. Plusieurs copies existent sur des nœuds différents.
+  - texte: La réplication augmente la capacité de stockage utile, car chaque copie ajoute de la place.
+    juste: false
+    pourquoi: Les copies occupent de la place sans ajouter de données utiles. 500 Mo répliqués trois fois occupent environ 1,5 Go.
+  - texte: Le partitionnement suffit à tolérer la panne d'un nœud.
+    juste: false
+    pourquoi: Sans copies, la partie des données du nœud en panne est perdue ou inaccessible. Il faut les deux mécanismes.
+  aRetenir: Partitionner pour répartir et passer à l'échelle, répliquer pour survivre aux pannes. Les deux sont complémentaires.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 10
+- id: cm3-q03
+  type: associer
+  titre: Batch, streaming, débit, latence
+  enonce: Associe chaque situation au modèle ou à la notion qui lui correspond.
+  options:
+  - Batch
+  - Streaming
+  - Débit
+  - Latence
+  paires:
+  - gauche: Bilan mensuel des ventes, résultat produit à la fin sur un lot borné
+    droite: Batch
+  - gauche: Détection de fraude, événements traités à leur arrivée, résultats actualisés en continu
+    droite: Streaming
+  - gauche: Quantité de données traitées par unité de temps
+    droite: Débit
+  - gauche: Délai nécessaire pour obtenir un résultat
+    droite: Latence
+  aRetenir: Le batch privilégie souvent le débit, le streaming cherche à réduire la latence.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 13
+- id: cm3-q04
+  type: associer
+  titre: Qui fait quoi dans Hadoop
+  enonce: Associe chaque rôle à son composant.
+  options:
+  - HDFS
+  - YARN
+  - MapReduce
+  - NameNode
+  - NodeManager
+  paires:
+  - gauche: Stockage distribué, fichiers découpés en blocs répartis et répliqués
+    droite: HDFS
+  - gauche: Gestion des ressources et ordonnancement des applications sur le cluster
+    droite: YARN
+  - gauche: Modèle de calcul distribué d'origine, Map puis Shuffle puis Reduce
+    droite: MapReduce
+  - gauche: Maître du stockage, il connaît les métadonnées et l'emplacement des blocs
+    droite: NameNode
+  - gauche: Sur chaque nœud, il lance les tâches de calcul, sur la même machine que le DataNode
+    droite: NodeManager
+  aRetenir: DataNode et NodeManager tournent sur les mêmes machines. Les tâches peuvent donc s'exécuter là où sont les données.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 21
+- id: cm3-q05
+  type: unique
+  titre: Découper un fichier en blocs
+  enonce: Un fichier ventes.csv de 500 Mo est stocké dans HDFS avec des blocs de 128 Mo. Combien de blocs, et quelle est la taille du dernier ?
+  choix:
+  - texte: 4 blocs, trois de 128 Mo et un dernier de 116 Mo.
+    juste: true
+    pourquoi: 128 fois 3 font 384, il reste 116 Mo. Tous les blocs ont la même taille sauf le dernier, qui n'occupe que la taille réelle de ses données.
+  - texte: 4 blocs de 128 Mo, le dernier est complété par du vide jusqu'à 128 Mo.
+    juste: false
+    pourquoi: Le dernier bloc n'occupe que la taille réelle de ses données, ici 116 Mo.
+  - texte: 5 blocs, car 500 divisé par 128 dépasse 3.
+    juste: false
+    pourquoi: 500 divisé par 128 donne 3,9, donc 4 blocs. Le quatrième contient le reste.
+  - texte: 500 blocs de 1 Mo, car HDFS découpe en blocs de 1 Mo.
+    juste: false
+    pourquoi: La taille de bloc par défaut est 128 Mo, 64 Mo dans Hadoop 1. De gros blocs limitent les métadonnées et favorisent les lectures séquentielles.
+  aRetenir: Un fichier HDFS est une séquence de gros blocs. Pour 1 To en blocs de 128 Mo, cela fait 8 192 blocs, contre plus de 268 millions en blocs de 4 Ko.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 27
+- id: cm3-q06
+  type: ordre
+  titre: Lire un fichier dans HDFS
+  enonce: Remets dans l'ordre les étapes d'une lecture HDFS.
+  etapes:
+  - Le client demande au NameNode où sont les blocs
+  - Le NameNode répond avec l'emplacement de chaque bloc, par exemple B1 sur DN1, B2 sur DN2
+  - Le client lit les blocs directement auprès des DataNodes
+  - Le client reconstitue le fichier, B1 plus B2 plus B3 plus B4
+  aRetenir: Le NameNode fournit la localisation, les DataNodes fournissent les données. Le contenu des fichiers ne transite jamais par le NameNode.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 36
+- id: cm3-q07
+  type: multiple
+  titre: Exercice HDFS, 1 Go répliqué trois fois
+  enonce: Un fichier de 1 Go est stocké dans HDFS, blocs de 128 Mo, facteur de réplication 3. Quelles affirmations sont vraies ?
+  choix:
+  - texte: Le fichier compte 8 blocs et 24 copies de blocs sont stockées en tout.
+    juste: true
+    pourquoi: 1 024 divisé par 128 donne 8 blocs. Huit blocs fois trois copies donnent 24 copies.
+  - texte: Le fichier occupe environ 3 Go de disque.
+    juste: true
+    pourquoi: Chaque bloc existe en trois copies, donc environ trois fois la taille utile.
+  - texte: Trois DataNodes peuvent tomber en panne en même temps sans perte, à coup sûr.
+    juste: false
+    pourquoi: Si les trois copies d'un même bloc sont sur les trois nœuds en panne, le bloc est perdu. La réponse du cours est deux DataNodes, si les copies sont sur des nœuds distincts.
+  - texte: Le fichier occupe 1 Go de disque, la réplication est virtuelle.
+    juste: false
+    pourquoi: Les copies sont de vrais fichiers locaux sur les DataNodes. La tolérance aux pannes se paie en disque.
+  aRetenir: Blocs fois facteur de réplication donne le nombre de copies et l'espace disque. Un fichier n'est perdu que si toutes les copies d'un bloc disparaissent en même temps.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 57
+- id: cm3-q08
+  type: multiple
+  titre: Petits fichiers et usages de HDFS
+  enonce: Quelles affirmations sur HDFS sont vraies ?
+  choix:
+  - texte: Le NameNode garde en mémoire un objet par fichier, répertoire et bloc, environ 150 octets chacun. Cent millions d'objets font environ 15 Go de RAM.
+    juste: true
+    pourquoi: C'est le problème des petits fichiers. La mémoire du NameNode devient le facteur limitant, et chaque petit fichier produit aussi une tâche de calcul de plus.
+  - texte: HDFS est adapté aux gros fichiers, aux lectures et écritures séquentielles et aux traitements batch.
+    juste: true
+    pourquoi: Écriture une fois, lectures nombreuses. C'est le modèle pour lequel HDFS est conçu.
+  - texte: On peut modifier une ligne au milieu d'un fichier HDFS, comme dans une base de données.
+    juste: false
+    pourquoi: Pas de mise à jour en place. On écrit une fois, on peut ajouter à la fin avec append, sans modifier le contenu existant.
+  - texte: Un million de petits fichiers est idéal, car chaque fichier donne une tâche et donc plus de parallélisme.
+    juste: false
+    pourquoi: Mille fichiers de 1 Mo font déjà 2 000 objets dans le NameNode, contre 9 pour un seul fichier de 1 Go en 8 blocs. Il faut regrouper les petits fichiers.
+  aRetenir: Gros fichiers et lectures séquentielles pour HDFS. Regroupe les petits fichiers avant de les stocker.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 54
+- id: cm3-q09
+  type: unique
+  titre: Word Count en Python, mapper et reducer
+  enonce: Le mapper reçoit la ligne bonjour monde bonjour sur stdin. Que doit-il émettre, et sous quelle forme le reducer reçoit-il ses entrées ?
+  code: |
+    for line in sys.stdin:
+        for word in line.strip().split():
+            print(word + "\t1")
+  choix:
+  - texte: Trois paires, bonjour tabulation 1, monde tabulation 1, bonjour tabulation 1. Le reducer reçoit une paire par ligne, triée par clé.
+    juste: true
+    pourquoi: Le script écrit ses paires clé tabulation valeur sur stdout. La JVM s'occupe de la lecture des splits, du tri et du Shuffle. Le reducer détecte lui-même le changement de clé.
+  - texte: Une seule paire, bonjour tabulation 2, car le mapper compte déjà les doublons de sa ligne.
+    juste: false
+    pourquoi: Ce mapper émet une paire par mot, sans compter. Le comptage local serait le travail d'un Combiner.
+  - texte: Les mots séparés par des espaces, et le reducer reçoit toutes les valeurs d'une clé en une seule liste Python.
+    juste: false
+    pourquoi: Le format est clé, tabulation, valeur, une paire par ligne. En Hadoop Streaming, le reducer lit des lignes triées, pas une liste toute faite.
+  - texte: Rien, car un script Python ne peut pas tourner dans Hadoop, écrit en Java.
+    juste: false
+    pourquoi: Hadoop Streaming exécute des programmes d'autres langages. Le script lit stdin et écrit stdout, la JVM fait le reste.
+  aRetenir: Pour tester sans cluster, le pipeline Unix cat, mapper, sort, reducer simule MapReduce. sort joue le rôle du Shuffle and sort.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 90
+- id: cm3-q10
+  type: unique
+  titre: Le Partitioner en calcul
+  enonce: 'Règle par défaut, partition = H(clé) mod R, avec R = 2 reducers. Hachages fictifs du cours, bonjour 4, monde 7, hadoop 11. Où va chaque clé ?'
+  choix:
+  - texte: bonjour au Reducer 0, monde et hadoop au Reducer 1.
+    juste: true
+    pourquoi: 4 mod 2 vaut 0, 7 mod 2 vaut 1, 11 mod 2 vaut 1. Toutes les valeurs d'une même clé vont au même Reducer, sans coordination entre mappers.
+  - texte: bonjour et hadoop au Reducer 0, monde au Reducer 1.
+    juste: false
+    pourquoi: 11 mod 2 vaut 1, pas 0. hadoop va donc avec monde.
+  - texte: Chaque mapper choisit le reducer le moins chargé au moment d'émettre.
+    juste: false
+    pourquoi: La règle est déterministe, H(clé) mod R. C'est ce qui garantit qu'une clé arrive entière au même endroit.
+  - texte: Les trois clés sont réparties à tour de rôle entre les deux reducers.
+    juste: false
+    pourquoi: Il n'y a pas de tour de rôle. Seul le hachage de la clé décide, ce qui peut créer un déséquilibre si une clé est très fréquente.
+  aRetenir: Le Partitioner choisit le reducer de chaque clé par hachage. Une clé très fréquente déséquilibre le job, qui dure aussi longtemps que son reducer le plus chargé.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 76
+- id: cm3-q11
+  type: unique
+  titre: Moyenne par produit avec Combiner
+  enonce: Ventes, A 10, B 20, A 15, B 5, A 7. Tu veux le montant moyen par produit, avec un Combiner. Que doivent émettre le Map et le Combiner ?
+  choix:
+  - texte: Le Map émet des couples somme et nombre, par exemple A vers (10, 1). Combiner et Reducer additionnent sommes et nombres, A donne (32, 3), puis le Reducer divise, environ 10,67. B donne (25, 2), donc 12,5.
+    juste: true
+    pourquoi: La moyenne de moyennes ne donne pas la moyenne globale. En faisant circuler le couple somme et nombre, l'addition reste associative et commutative.
+  - texte: Le Map émet les montants, le Combiner calcule des moyennes locales, le Reducer fait la moyenne des moyennes.
+    juste: false
+    pourquoi: C'est l'erreur classique du cours. Moyenne de moyenne de 1 et 2, puis 3, donne 2,25 au lieu de 2.
+  - texte: Aucun Combiner n'est possible pour une moyenne, il faut tout envoyer au Reducer.
+    juste: false
+    pourquoi: Un Combiner est possible, à condition de changer le format qui circule, couple somme et nombre au lieu de la moyenne.
+  - texte: Le Map émet A vers 32 et B vers 25 directement, car il voit toutes les ventes.
+    juste: false
+    pourquoi: Chaque mapper ne voit que son bloc. Aucun ne connaît le total global, c'est le Shuffle puis le Reduce qui regroupent.
+  aRetenir: Combiner seulement si l'opération est associative et commutative, somme, comptage, minimum, maximum. Pour une moyenne, fais circuler somme et nombre, divise à la fin.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 94
+- id: cm3-q12
+  type: associer
+  titre: Les limites de MapReduce et leurs réponses
+  enonce: Associe chaque limite de MapReduce à l'idée de réponse du cours.
+  options:
+  - Spark, garder les données en mémoire et planifier un graphe DAG
+  - Spark, réutiliser un jeu de données en mémoire et le recalculer par lignage
+  - Flink, traiter chaque événement dès son arrivée, avec état et checkpoints
+  paires:
+  - gauche: Le disque entre chaque étape, résultats intermédiaires écrits dans HDFS et répliqués trois fois
+    droite: Spark, garder les données en mémoire et planifier un graphe DAG
+  - gauche: Les algorithmes itératifs comme PageRank ou k-means relisent tout à chaque tour
+    droite: Spark, réutiliser un jeu de données en mémoire et le recalculer par lignage
+  - gauche: La latence, aucun résultat avant la fin du job, inadapté au temps réel
+    droite: Flink, traiter chaque événement dès son arrivée, avec état et checkpoints
+  aRetenir: MapReduce privilégie le débit sur de gros volumes plutôt que la faible latence. Spark et Flink réutilisent ses idées, partitionner, répliquer, rapprocher le calcul des données, relancer en cas de panne.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 120
+cartes:
+- id: cm3-c01
+  recto: Les 3 V historiques du Big Data ?
+  verso: Volume, quantité à stocker et traiter. Vélocité, vitesse de génération, d'arrivée et de traitement. Variété, diversité des sources, formats et structures.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 5
+- id: cm3-c02
+  recto: Stockage distribué ou traitement distribué, quelle différence ?
+  verso: Répartir les données ne répartit pas automatiquement les calculs. La localité des données consiste à déplacer le calcul vers les données plutôt que transférer de grandes quantités de données vers le calcul.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 12
+- id: cm3-c03
+  recto: Pourquoi la bande passante compte-t-elle dans un cluster Hadoop ?
+  verso: Un rack regroupe des serveurs reliés par un switch, les racks sont reliés par un switch de cluster. La bande passante est plus grande dans un rack qu'entre racks.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 20
+- id: cm3-c04
+  recto: Que connaît le NameNode, et où garde-t-il ces informations ?
+  verso: L'arborescence, la liste des blocs de chaque fichier, les DataNodes qui les détiennent et le facteur de réplication. Ces métadonnées sont en mémoire RAM, aussi persistées sur disque. Il ne stocke pas le contenu des fichiers.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 30
+- id: cm3-c05
+  recto: Politique classique de placement des trois copies d'un bloc ?
+  verso: Première copie sur le nœud de l'écrivain, deuxième sur un nœud d'un autre rack, troisième sur le même rack que la deuxième mais un autre nœud. Compromis entre tolérance à une panne de rack et coût réseau.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 39
+- id: cm3-c06
+  recto: Écriture en pipeline dans HDFS, qui envoie quoi à qui ?
+  verso: Le client n'envoie le bloc qu'une fois, au premier DataNode. Les données circulent par petits paquets de DataNode en DataNode, chacun confirme, le bloc est validé quand toute la chaîne a répondu.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 46
+- id: cm3-c07
+  recto: Secondary NameNode ou haute disponibilité ?
+  verso: Le Secondary NameNode fusionne périodiquement le journal avec l'image du système de fichiers, ce n'est pas un secours. La haute disponibilité a un NameNode actif et un standby synchronisé, avec bascule automatique. C'est elle qui est utilisée en production.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 51
+- id: cm3-c08
+  recto: Les signatures de Map et Reduce ?
+  verso: map de (k1, v1) vers une liste de (k2, v2), appelée sur chaque paire d'entrée. reduce de (k2, liste de v2) vers une liste de (k3, v3), appelée une fois par clé avec toutes ses valeurs.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 62
+- id: cm3-c09
+  recto: Où va la sortie d'un mapper ?
+  verso: Sur le disque local du nœud, pas dans HDFS. Ce sont des données temporaires. Un mapper traite un input split, enregistrement par enregistrement, sans communiquer avec les autres mappers.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 70
+- id: cm3-c10
+  recto: Un job sans phase Reduce, quand et quel gain ?
+  verso: Quand aucun regroupement n'est nécessaire, filtrer des lignes ou transformer des enregistrements. Avec zéro reducer, la sortie des mappers va directement dans HDFS, sans Shuffle, donc beaucoup moins coûteux.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 83
+- id: cm3-c11
+  recto: Reduce-side join ou map-side join ?
+  verso: Reduce-side, les deux tables sont étiquetées puis regroupées par clé de jointure, toutes les lignes traversent le réseau, fonctionne toujours mais c'est la plus chère. Map-side, la petite table est copiée en mémoire sur chaque mapper, pas de Shuffle, mais elle doit tenir en mémoire.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 88
+- id: cm3-c12
+  recto: Les quatre notions de YARN ?
+  verso: ResourceManager, un par cluster, alloue mémoire et CPU. NodeManager, un par machine, lance et surveille les conteneurs. ApplicationMaster, un par application, pilote son exécution. Conteneur, un lot de ressources sur un nœud où s'exécute une tâche.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 98
+- id: cm3-c13
+  recto: FIFO, Capacity, Fair, quelles politiques d'ordonnancement YARN ?
+  verso: FIFO, premier arrivé premier servi, un gros job bloque les petits. Capacity, files avec une part garantie des ressources. Fair, ressources partagées équitablement entre applications. La politique est choisie par l'administrateur du cluster.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 104
+- id: cm3-c14
+  recto: Que se passe-t-il quand une tâche, un nœud ou l'ApplicationMaster tombe ?
+  verso: La tâche est relancée, quatre tentatives par défaut, si possible sur un autre nœud. Si un nœud tombe, les tâches sont replanifiées et les Map terminés refaits si leur sortie locale est encore nécessaire. L'ApplicationMaster est relancé par YARN, deux tentatives par défaut.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 108
+- id: cm3-c15
+  recto: Qu'est-ce qu'un straggler et l'exécution spéculative ?
+  verso: Un straggler est une tâche très lente qui retarde la fin du job. L'exécution spéculative démarre une copie de cette tâche sur un autre nœud, la première copie qui termine gagne et l'autre est arrêtée.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 112
