@@ -1,0 +1,128 @@
+id: dl-10
+titre: Analyse des sentiments, du texte brut à la polarité
+source:
+  fichier: Chapitre10_Analyse_des_sentiments.pdf
+resume: >-
+  Tu pars d'un texte brut, tu le nettoies, tu le transformes en nombres avec Bag of Words puis
+  TF-IDF, et tu le classes selon sa polarité : positive, neutre ou négative. Tu compares trois
+  familles, lexique, machine learning et deep learning, et tu évalues avec la matrice de confusion
+  et le macro-F1, en gardant en tête les limites : négation, ironie, vocabulaire du domaine.
+sections:
+- id: dl10-s01
+  titre: Polarité, subjectivité, émotion, intensité et granularité
+  pages: Cours p. 4-8
+  texte: |-
+    L'analyse de sentiment détermine l'attitude exprimée dans un texte envers une cible : un produit, un service, une personne. Le cas le plus courant, et celui de ce cours, est de classer le texte selon sa polarité en 3 classes : positive, neutre ou négative. Entrée : un texte. Sortie : une étiquette, parfois un score. Ne confonds pas la polarité avec la subjectivité (fait ou opinion : « Virement en 3 jours » est un fait, « Délai inadmissible » une opinion), avec l'émotion (joie, colère, peur, tristesse) ni avec l'intensité, la force de l'opinion (« Bien » = 0,4 ; « Génial » = 0,9). La roue de Plutchik distingue 8 émotions de base, chacune à 3 niveaux d'intensité : joie, confiance, peur, surprise, tristesse, dégoût, colère, anticipation. Quatre niveaux de granularité : le document entier reçoit une étiquette ; chaque phrase est classée séparément, utile pour les textes longs ; une opinion par entité cible (« Banque A est rapide, banque B est lente ») ; une opinion par aspect, c'est-à-dire par caractéristique. En fintech, cela sert aux avis clients et à l'e-réputation, au triage des tickets de support, aux actualités et réseaux sociaux, à la conformité et au risque.
+
+    **Exemple.** « L'app est super mais les frais sont cachés » : au niveau document, l'avis est mitigé ; au niveau aspect, app : positif et frais : négatif. Détecter la colère ou la peur aide aussi à décider qui contacter en premier.
+
+    **Piège.** Le sentiment est une variable de plus pour décider, jamais la décision seule. Et une étiquette unique sur tout le document écrase les opinions opposées sur les aspects.
+  verifier:
+    question: Quelle différence entre polarité, subjectivité et intensité ?
+    reponse: >-
+      La polarité dit positif, neutre ou négatif. La subjectivité dit fait ou opinion.
+      L'intensité dit la force de l'opinion, par exemple un score ou des étoiles.
+- id: dl10-s02
+  titre: Le texte brut et le pipeline de prétraitement
+  pages: Cours p. 9-11
+  texte: |-
+    Jusqu'ici, tu travaillais sur des tableaux de nombres. Avec du texte, avis clients, tickets, tweets, actualités financières, la question devient : comment transformer des phrases en nombres pour qu'un algorithme puisse les classer ? Pour l'ordinateur, le texte brut est une suite de caractères, pas du sens. Il contient des majuscules et de la ponctuation à nettoyer, des émojis à garder ou traduire en mot, des fautes et de l'argot à normaliser (« pa », « lol »), des liens, mentions et nombres à masquer ou supprimer, des langues mélangées à détecter, et des mots très fréquents, les mots vides. Le pipeline combine le nettoyage des données (identifier et retirer le bruit, normaliser les caractères, masquer les données sensibles) et le traitement linguistique (tokeniser, étiqueter la grammaire, lemmatiser, repérer les entités nommées). Le prétraitement pas à pas suit cinq étapes : 1 nettoyer, 2 tokeniser, 3 retirer les mots vides, 4 lemmatiser, 5 vectoriser, c'est-à-dire compter les mots.
+
+    **Exemple.** « Appli NULLE!!! j'ai pas pu virer 200€ » devient, après nettoyage, « appli nulle j'ai pas pu virer », puis les tokens appli, nulle, j'ai, pas, pu, virer, puis après mots vides et lemmatisation : appli, nul, pas, pouvoir, virer, chacun compté 1 fois à la vectorisation.
+
+    **Piège.** Chaque étape est facultative : tu la gardes seulement si elle améliore le résultat en validation croisée. Et à l'étape des mots vides, tu gardes « pas », sinon tu perds la négation.
+  verifier:
+    question: Quelles sont les cinq étapes du prétraitement, dans l'ordre ?
+    reponse: Nettoyer, tokeniser, retirer les mots vides, lemmatiser, vectoriser.
+- id: dl10-s03
+  titre: Tokens, mots vides, racine ou lemme, et le code minimal
+  pages: Cours p. 12-14
+  texte: |-
+    Tokeniser, c'est découper le texte en unités, les tokens, le plus souvent des mots. Les mots vides (stop words) sont très fréquents et portent peu de sens : le, la, de, et, est, un. Tu les retires pour garder les mots utiles. Pour regrouper les formes d'un mot, deux options. La racinisation (stemming) coupe les fins de mots avec des règles : très rapide, mais grossière, et le résultat n'est pas toujours un vrai mot (payé, paiements donnent « pai… », approximatif). La lemmatisation cherche le mot dans un dictionnaire : plus lente, plus propre, et le résultat est un vrai mot, le lemme (payé devient payer, paiements devient paiement). Le code minimal du cours enchaîne : minuscules, suppression des liens et mentions, suppression des nombres, suppression de la ponctuation en gardant l'apostrophe, puis découpage en tokens avec split().
+
+    **Exemple.** nettoyer("Appli NULLE!!! j'ai pas pu virer 200€") renvoie ['appli', 'nulle', "j'ai", 'pas', 'pu', 'virer'] : le nombre et la ponctuation ont disparu, l'apostrophe de « j'ai » est gardée.
+
+    **Piège.** La négation : « Le service est bon » et « Le service n'est pas bon » ne diffèrent que par « pas ». Si « pas » est retiré comme mot vide, les deux avis deviennent identiques. Vérifie toujours la liste de mots vides et garde « pas », « ne », « jamais ». Autre piège : le stemmer de Porter est conçu pour l'anglais ; sur du français, utilise un stemmer ou un lemmatiseur français, comme Snowball français ou spaCy.
+  verifier:
+    question: Racinisation ou lemmatisation, quelle différence de résultat ?
+    reponse: >-
+      La racinisation coupe les fins de mots et donne une racine, pas toujours un vrai mot.
+      La lemmatisation donne un vrai mot du dictionnaire, le lemme, de façon plus propre mais plus lente.
+- id: dl10-s04
+  titre: Bag of Words et TF-IDF, transformer le texte en nombres
+  pages: Cours p. 15-17
+  texte: |-
+    Bag of Words compte les mots : une ligne par document, une colonne par mot, et la cellule contient le nombre d'occurrences. TF-IDF donne du poids aux mots qui comptent : c'est le produit de TF, la fréquence du mot dans ce texte, et d'IDF, la rareté du mot dans tous les textes. Un mot présent partout informe peu, son IDF est faible et son poids réduit. Le poids TF-IDF est fort pour un mot fréquent dans ce texte et rare ailleurs. Un poids de 0 signifie que le mot est absent du texte.
+
+    **Exemple.** Dans « La faillite de la banque a provoqué une chute des cours » et « La banque annonce une croissance stable », le mot « banque », présent dans les deux phrases, pèse moins que les mots propres à chaque phrase comme « faillite », « chute », « croissance » ou « stable », rares et précis, donc à IDF élevé.
+
+    **Piège.** Bag of Words perd l'ordre des mots. Sur un vrai corpus, tu obtiens des milliers de colonnes, presque toutes à zéro. Et TF-IDF ne comprend toujours pas le sens : il pondère des comptes, rien de plus.
+  verifier:
+    question: Pourquoi « banque » pèse-t-il moins que « faillite » en TF-IDF ?
+    reponse: >-
+      « Banque » est présent dans presque tous les textes, donc son IDF est faible et son poids réduit.
+      « Faillite » est rare et précis, donc son IDF est élevé et son poids fort.
+- id: dl10-s05
+  titre: N-grammes et plongements de mots
+  pages: Cours p. 18-19
+  texte: |-
+    Un bigramme, ce sont deux mots consécutifs : « pas mal », « frais cachés », « service client ». Ajouter les bigrammes garde un peu d'ordre : « Le service n'est pas bon » contient le bigramme « pas bon », qui distingue cet avis de « Le service est bon ». Dans scikit-learn, TfidfVectorizer(ngram_range=(1, 2)) garde les mots seuls et les bigrammes. Les plongements de mots (Word2Vec, 2013) vont plus loin : chaque mot devient un vecteur, et des mots utilisés dans des contextes proches ont des vecteurs proches. « Excellent » et « super » sont alors voisins, même s'ils n'ont jamais été vus ensemble dans le jeu d'entraînement.
+
+    **Exemple.** Avec les seuls mots, « pas » et « bon » sont deux colonnes séparées. Avec le bigramme « pas bon », le modèle voit directement la négation collée à l'adjectif.
+
+    **Piège.** Le compromis des n-grammes : plus de contexte, mais un vocabulaire qui explose. Et les plongements demandent de gros corpus : en pratique, tu utilises des vecteurs pré-entraînés.
+  verifier:
+    question: Que signifie ngram_range=(1, 2) dans TfidfVectorizer ?
+    reponse: Tu gardes les mots seuls et les bigrammes, deux mots consécutifs.
+- id: dl10-s06
+  titre: Approche 1, le lexique
+  pages: Cours p. 20-21
+  texte: |-
+    Trois familles de méthodes, du moins de données et plus transparent vers plus de données, plus précis, mais boîte noire : le lexique, un dictionnaire de mots avec scores et des règles (VADER, TextBlob) ; le machine learning, un classifieur appris sur des exemples étiquetés (TF-IDF plus régression logistique ou SVM) ; le deep learning, un modèle de langage pré-entraîné qui lit la phrase entière (BERT, CamemBERT). Avec un lexique, le score du texte est la somme des scores des mots.
+
+    **Exemple.** « Cette appli est excellente mais le support est décevant » : excellente vaut +2, décevant vaut -2, la somme fait 0, donc neutre. Les forces du lexique : aucune donnée d'entraînement, rapide, explicable.
+
+    **Piège.** « Pas mal » : mal vaut -1, le score donne négatif alors que l'avis est positif, sauf si la négation est gérée. Les limites du lexique sont la négation, l'ironie et le vocabulaire du domaine, et il est souvent conçu pour l'anglais.
+  verifier:
+    question: Tu n'as aucun texte étiqueté. Quelle approche peux-tu utiliser tout de suite ?
+    reponse: Le lexique, ou un modèle pré-entraîné. Le lexique ne demande aucune donnée d'entraînement.
+- id: dl10-s07
+  titre: Approche 2, machine learning avec TF-IDF et régression logistique
+  pages: Cours p. 22-23
+  texte: |-
+    La chaîne machine learning part de textes étiquetés, puis nettoyage, TF-IDF, régression logistique, et sort la polarité. Tu l'écris comme un Pipeline scikit-learn : une étape tfidf avec TfidfVectorizer(ngram_range=(1, 2)), une étape clf avec LogisticRegression(max_iter=1000), puis modele.fit(X_train, y_train) et modele.predict sur de nouveaux textes. L'avantage : le modèle s'adapte au vocabulaire du domaine, par exemple la fintech. Il reste interprétable : les mots à fort coefficient sont ceux qui poussent le plus vers une classe. Sur le jeu élargi du TP, 255 avis pédagogiques, inadmissible, trop, disaster, réponse, nul poussent vers négatif ; average, mais, nothing, acceptable, fine, rien vers neutre ; recommande, vraiment, merci, adore, top, clair vers positif.
+
+    **Exemple.** modele.predict(["Frais cachés, très déçu"]) applique au nouveau texte le même nettoyage, le même TF-IDF et le même classifieur appris sur le train.
+
+    **Piège.** Le Pipeline sert à ce que tout soit appris sur le train seulement : pas de fuite de données. Si tu ajustes le TF-IDF sur tout le jeu avant de séparer train et test, le vocabulaire du test fuit dans l'entraînement et ton évaluation devient optimiste.
+  verifier:
+    question: Pourquoi mettre TF-IDF et régression logistique dans un Pipeline ?
+    reponse: >-
+      Pour que tout soit appris sur le train seulement, sans fuite de données :
+      le vocabulaire et les poids IDF ne voient jamais le test.
+- id: dl10-s08
+  titre: Approche 3, transformers, comparaison et choix
+  pages: Cours p. 24-27
+  texte: |-
+    Avec le deep learning, le contexte compte : BERT, et CamemBERT en français, lit toute la phrase, le sens d'un mot dépend de ses voisins. Le modèle est pré-entraîné sur d'énormes corpus, puis ajusté sur tes textes, c'est le fine-tuning. Le prix à payer : boîte noire et besoin de calcul, un GPU. La comparaison des trois approches : données requises, aucune pour le lexique, quelques centaines à milliers de textes étiquetés pour le machine learning, beaucoup de textes ou un modèle pré-entraîné pour le deep learning ; complexité faible, moyenne, élevée ; précision limitée, bonne, excellente ; explicabilité totale, bonne grâce aux coefficients, faible ; calcul minimal, un CPU suffit, GPU conseillé. Pour choisir : aucun texte étiqueté, lexique ou modèle pré-entraîné ; quelques centaines à milliers d'exemples, TF-IDF plus régression logistique, le point de départ ; beaucoup de données, ironie, nuances, transformers. La boîte à outils Python : pandas pour charger et manipuler les textes, scikit-learn pour TF-IDF, modèles, validation croisée et métriques, NLTK pour tokenisation, mots vides, racinisation et VADER, spaCy pour lemmes, grammaire et entités nommées, français inclus, VADER et TextBlob comme lexiques surtout pour l'anglais, transformers pour BERT et CamemBERT.
+
+    **Exemple.** Tu as 300 avis étiquetés en français : tu commences par TF-IDF plus régression logistique sur CPU, tu regardes les coefficients pour expliquer, et tu ne passes à CamemBERT que si l'ironie et les nuances te bloquent.
+
+    **Piège.** Commence simple, puis complexifie seulement si nécessaire. Pour le français, privilégie un modèle entraîné sur tes données ou un modèle multilingue : un lexique anglais comme VADER ne connaît pas tes mots.
+  verifier:
+    question: Quelle approche pour beaucoup de données avec ironie et nuances ?
+    reponse: Les transformers, par exemple CamemBERT, qui lisent la phrase entière et son contexte.
+- id: dl10-s09
+  titre: Évaluer, petits jeux de données, limites et cas d'usage
+  pages: Cours p. 28-33
+  texte: |-
+    Tu évalues avec la matrice de confusion à 3 classes : la diagonale compte les avis bien classés, la ligne dit ce qui est réel et donne le rappel, la colonne dit ce qui est prédit et donne la précision. Tu résumes avec précision, rappel et F1 par classe, puis la moyenne macro-F1, où les 3 classes comptent autant. Sur le jeu élargi du TP, 255 avis, en validation croisée à 5 plis : exactitude 0,87 et macro-F1 0,87, et les confusions se font surtout entre négatif et positif. Avec peu de données, attention aux conclusions : sur un test de 10 phrases, un avis de plus ou de moins change le score de 10 points, donc tu utilises la validation croisée. Avec 38 avis, l'exactitude est d'environ 0,5, à peine au-dessus de la classe majoritaire à 0,42 : le modèle n'apprend presque rien ; elle monte avec le nombre d'avis jusqu'à environ 0,89 à 255 avis. Si les classes sont inégales, regarde le macro-F1, pas seulement l'exactitude. Les limites à connaître : la négation (« Pas mal du tout » est positif mais contient « mal »), l'ironie (« Bravo, 3 jours pour un virement instantané » est négatif), le vocabulaire du domaine (« Alerte de fraude efficace » : « fraude » est ici un point positif), les langues mélangées, les biais, et le RGPD, anonymiser avant traitement. Le notebook de démonstration reprend les étapes une à une et le TP applique la chaîne complète sur des avis fintech en français et en anglais, avec une évaluation robuste.
+
+    **Exemple.** Trier les tickets de support : « Carte bloquée, fraude possible, répondez vite ! » donne négatif avec les mots de risque fraude et bloquée, priorité haute ; « L'app est lente depuis la mise à jour » donne négatif sans mot de risque, priorité normale ; « Merci pour la réponse rapide ! » donne positif, priorité basse.
+
+    **Piège.** Le modèle aide l'humain à trier, il ne le remplace pas. Relis toujours les erreurs du modèle : elles montrent ce qui manque aux données.
+  verifier:
+    question: Pourquoi regarder le macro-F1 plutôt que la seule exactitude ?
+    reponse: >-
+      Parce que les classes peuvent être inégales. Le macro-F1 moyenne le F1 des 3 classes,
+      donc chaque classe compte autant, même la plus rare.

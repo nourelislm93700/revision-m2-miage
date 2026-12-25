@@ -1,0 +1,163 @@
+id: dl-07
+titre: Réduction de dimension, malédiction de la dimension, extraction et sélection de variables
+source:
+  fichier: Chapitre7_Reduction_de_dimension.pdf
+resume: >-
+  Tu pars de la malédiction de la dimension : plus de variables ne veut pas dire un meilleur
+  modèle. Tu distingues ensuite la sélection, qui garde des variables d'origine, de l'extraction,
+  qui en construit de nouvelles avec PCA, LDA ou t-SNE. Tu compares filtre, wrapper et méthode
+  embarquée, puis tu mets la réduction dans un Pipeline appris sur le jeu d'apprentissage seul.
+sections:
+- id: dl07-s01
+  titre: La malédiction de la dimension et ses conséquences
+  pages: Cours p. 4-5
+  texte: |-
+    Découpe chaque variable en k = 3 intervalles. Pour qu'aucune case de l'espace ne reste vide, il faut un nombre d'exemples qui croît comme k puissance d, où d est le nombre de variables. Tu obtiens 3 cases pour d = 1, 9 pour d = 2, 27 pour d = 3 et 59 049 pour d = 10. À taille d'échantillon fixée, les données se raréfient : le modèle apprend sur des régions presque vides et risque le sur-apprentissage.
+
+    Trop de variables pose quatre problèmes. Le sur-apprentissage, quand il y a plus de paramètres que l'échantillon ne peut en estimer. Des distances peu informatives, car toutes les distances se ressemblent, ce qui fait souffrir KNN et le clustering. Des variables redondantes ou bruitées, avec colinéarité et bruit, qui rendent les modèles linéaires instables. Enfin le coût et la lisibilité : calculs plus longs, visualisation impossible au-delà de 3 dimensions.
+
+    **Exemple.** Avec 1 000 points tirés au hasard dans l'hypercube [0, 1] puissance d, l'écart relatif entre le point le plus proche et le plus éloigné passe de 2,1 pour d = 10 à 0,11 pour d = 1000. En grande dimension, proche et loin finissent par se ressembler.
+
+    **Piège.** Ajouter des variables n'améliore pas automatiquement ton modèle. Si l'échantillon ne grandit pas avec elles, chaque région de l'espace contient de moins en moins d'exemples, et tes distances perdent leur sens.
+  verifier:
+    question: Tu découpes chaque variable en 3 intervalles. Combien de cases obtiens-tu avec 10 variables, et quel risque cela crée-t-il à échantillon fixé ?
+    reponse: >-
+      3 puissance 10, soit 59 049 cases. Les données se raréfient dans des régions presque
+      vides, donc le modèle risque le sur-apprentissage.
+- id: dl07-s02
+  titre: Sélection ou extraction, passer de N variables à K très inférieur à N
+  pages: Cours p. 6
+  texte: |-
+    Réduire la dimension, c'est passer de N variables à K variables, avec K très inférieur à N. Tu as deux familles. La sélection de variables garde un sous-ensemble des variables d'origine et jette les autres : par exemple tu conserves x2 et x5, telles quelles. Son avantage est que le sens des variables est préservé. Exemples du cours : SelectKBest, RFE, Lasso.
+
+    L'extraction de variables construit de nouvelles variables par une fonction f des variables d'origine : z1 et z2 valent f(x1, ..., x6), avec f linéaire ou non. Son avantage est de garder peu de variables avec peu d'information perdue. Exemples du cours : PCA, LDA, t-SNE.
+
+    **Exemple.** Avec 6 variables d'origine, la sélection peut te laisser x2 et x5 inchangées, que tu sais nommer et expliquer. L'extraction te donne z1 et z2, des combinaisons des 6 variables, plus compactes mais moins lisibles directement.
+
+    **Piège.** La réduction se fait après le nettoyage et la normalisation, avant l'entraînement, et en apprenant tout sur le jeu d'apprentissage seul. Si tu apprends la réduction sur toutes les données, tu laisses le test influencer ton modèle.
+  verifier:
+    question: Quelle est la différence entre sélection et extraction de variables ?
+    reponse: >-
+      La sélection garde un sous-ensemble des variables d'origine, telles quelles, donc leur
+      sens est préservé. L'extraction construit de nouvelles variables par une fonction des
+      variables d'origine, avec peu d'information perdue.
+- id: dl07-s03
+  titre: PCA, garder la direction qui varie le plus
+  pages: Cours p. 8-9
+  texte: |-
+    La PCA, analyse en composantes principales, projette x de R puissance N dans R puissance K par z = T x, où T est une matrice K fois N et K très inférieur à N. Les combinaisons linéaires sont simples à calculer. L'idée est de trouver de nouveaux axes, orthogonaux, classés par la variance des données qu'ils capturent : le premier axe est la première composante, PC1. Autre lecture équivalente : choisir le sous-espace qui minimise l'erreur de reconstruction, donc perdre le moins d'information possible. C'est une méthode non supervisée et linéaire : la cible y n'est jamais utilisée.
+
+    En pratique, tu suis cinq étapes. Un, centrer et réduire les variables avec StandardScaler, sinon les variables à grande échelle dominent. Deux, calculer la matrice de covariance Sigma des variables. Trois, trouver ses vecteurs propres u_k, qui sont les axes, et ses valeurs propres lambda_k, qui sont la variance sur chaque axe. Quatre, trier les axes par lambda_k décroissant et garder les K premiers. Cinq, projeter chaque observation : z_k vaut u_k transposé fois (x moins mu). La variance expliquée par la composante k vaut lambda_k divisé par la somme de toutes les valeurs propres. En pratique, scikit-learn calcule la PCA par décomposition en valeurs singulières, la SVD.
+
+    **Exemple.** Sur les données simulées du cours, PC1 capte 93 % de la variance et PC2 seulement 7 %. Garder PC1 seul conserve donc l'essentiel de la variation des données.
+
+    **Piège.** Les composantes sont des mélanges de variables, donc difficiles à interpréter. Et si tu oublies de centrer et réduire, une variable à grande échelle domine les axes pour une simple raison d'unité, pas parce qu'elle informe plus.
+  verifier:
+    question: La PCA utilise-t-elle la cible y, et que représentent ses valeurs propres ?
+    reponse: >-
+      Non, la PCA est non supervisée, y n'est jamais utilisée. Les valeurs propres lambda_k
+      donnent la variance des données sur chaque axe, et la part de variance expliquée par la
+      composante k vaut lambda_k divisé par la somme des valeurs propres.
+- id: dl07-s04
+  titre: Combien de composantes garder, et la PCA en code
+  pages: Cours p. 10-11
+  texte: |-
+    Tu as trois façons de choisir K, le nombre de composantes. Le seuil de variance cumulée : garder assez de composantes pour retenir, par exemple, 90 à 95 % de la variance. La courbe d'éboulis, ou scree plot : chercher le coude où l'apport des composantes suivantes devient faible. La validation : traiter K comme un hyperparamètre et choisir celui qui donne la meilleure performance du modèle en validation.
+
+    En code, tu standardises d'abord, puis tu ajustes la PCA. Le paramètre n_components accepte un entier, qui fixe le nombre exact de composantes, ou un réel entre 0 et 1, qui fixe la part de variance à conserver, par exemple 0.90 pour 90 %. L'attribut explained_variance_ratio_ donne la part de variance de chaque composante, et sa somme cumulée te dit ce que tu retiens au total. L'attribut components_ contient les axes, de forme (K, N). Avec whiten = True, chaque composante est ramenée à une variance de 1.
+
+    **Exemple.** Sur le jeu Wine, avec 13 variables standardisées, 8 composantes suffisent pour dépasser 90 % de la variance. Tu passes donc de 13 variables à 8 en gardant plus de 90 % de la variation.
+
+    **Piège.** Le fit se fait sur le jeu d'apprentissage, puis transform sur le test. Si tu ajustes la PCA sur toutes les données avant de séparer train et test, les axes ont déjà vu le test : c'est une fuite de données.
+  verifier:
+    question: Que signifie PCA(n_components=0.90), et comment vérifies-tu la variance retenue ?
+    reponse: >-
+      Tu demandes de conserver 90 % de la variance, scikit-learn choisit le nombre de
+      composantes nécessaire. Tu le vérifies avec explained_variance_ratio_.cumsum(), la somme
+      cumulée des parts de variance de chaque composante.
+- id: dl07-s05
+  titre: LDA, séparer les classes plutôt qu'étaler les points
+  pages: Cours p. 12-14
+  texte: |-
+    La LDA, analyse discriminante linéaire, projette les données pour maximiser la séparation entre classes : grande distance entre les moyennes des classes, faible dispersion dans chaque classe. Contrairement à la PCA, elle est supervisée : elle utilise la cible y. Elle donne au plus C moins 1 composantes pour C classes, soit K inférieur ou égal au minimum de C moins 1 et N. Ses hypothèses sont des classes proches de gaussiennes, de même covariance.
+
+    Retiens le contraste du cours : la PCA cherche la variance maximale, la LDA cherche la séparabilité maximale. En code, le fit prend X et y, contrairement à la PCA, et tu appliques ensuite transform sur le test sans refaire le fit.
+
+    **Exemple.** Sur des données 2D simulées, la projection sur l'axe PCA laisse les classes mélangées, avec une AUC d'environ 0,53, alors que l'axe LDA les sépare, avec une AUC d'environ 0,998. Sur Iris, 4 variables réduites à 2, la PCA donne PC1 plus PC2 égale 95,9 % de la variance, 73 % plus 22,9 %, avec setosa isolée et les deux autres espèces qui se touchent. La LDA utilise les espèces pour séparer les trois classes, et LD1 porte l'essentiel de la séparation. Avec 3 classes, tu obtiens au plus 2 composantes.
+
+    **Piège.** Une composante qui capte beaucoup de variance ne sépare pas forcément les classes, puisque la PCA ignore y. Et tu ne peux pas demander plus de C moins 1 composantes à la LDA, même si tu as beaucoup de variables.
+  verifier:
+    question: Tu as 4 classes et 20 variables. Combien de composantes LDA peux-tu obtenir au maximum, et pourquoi ?
+    reponse: >-
+      Trois composantes, car K est inférieur ou égal au minimum de C moins 1 et N, soit le
+      minimum de 3 et 20. La LDA est supervisée, elle utilise y pour maximiser la séparation
+      entre classes.
+- id: dl07-s06
+  titre: t-SNE, visualiser les voisinages
+  pages: Cours p. 15
+  texte: |-
+    t-SNE est une extraction non supervisée et non linéaire. Elle préserve la structure locale, c'est-à-dire qui est voisin de qui, et sert à visualiser les données en 2D. En code, tu standardises, puis tu appelles fit_transform avec une graine aléatoire fixée, par exemple TSNE(2, random_state=42).
+
+    Trois limites à retenir. C'est de la visualisation seulement : il n'y a pas de transform() pour de nouvelles données, donc elle est inutilisable pour entraîner un modèle. La lecture doit rester prudente : les tailles des groupes et les distances entre groupes n'ont pas de sens. Enfin elle est sensible aux réglages, perplexité et graine aléatoire, et coûteuse sur de grands jeux.
+
+    **Exemple.** Dans le cours, 1 797 chiffres décrits par 64 variables sont projetés en 2 dimensions. Tu vois les voisinages entre chiffres, ce qui aide à repérer des groupes locaux.
+
+    **Piège.** Ne conclus pas qu'un groupe est plus grand ou plus éloigné qu'un autre sur un graphique t-SNE : seules les proximités locales sont préservées. Et n'essaie pas d'enchaîner t-SNE puis un classifieur, car de nouvelles données ne peuvent pas être projetées.
+  verifier:
+    question: Pourquoi ne peux-tu pas entraîner un modèle après t-SNE ?
+    reponse: >-
+      Parce que t-SNE n'a pas de transform() pour de nouvelles données. Elle sert à visualiser
+      les voisinages, pas à préparer des variables pour un modèle.
+- id: dl07-s07
+  titre: Sélection de variables, filtre, wrapper et embarquée
+  pages: Cours p. 17-18
+  texte: |-
+    Tu as trois approches de sélection. Le filtre mesure, par un score statistique, le lien de chaque variable avec la cible, indépendamment du modèle. Il est très rapide, mais il évalue chaque variable seule et ignore les interactions. Exemple : SelectKBest. Le wrapper entraîne un modèle, retire la variable la moins utile, et recommence. Il est lent, car il demande plusieurs entraînements, il est coûteux et il risque de s'adapter au jeu d'apprentissage. Exemple : RFE. La méthode embarquée fait la sélection pendant l'entraînement du modèle, par exemple avec une pénalité L1. Elle ne demande qu'un seul entraînement, mais elle dépend du modèle choisi. Exemple : Lasso.
+
+    En code, SelectKBest prend une fonction de score et k, le nombre de variables à garder. La fonction score_func vaut f_classif en classification, f_regression en régression, ou mutual_info_classif pour les liens non linéaires. L'attribut get_support() te donne le masque des variables retenues. RFE prend un modèle, par exemple une régression logistique, et n_features_to_select. Il retire récursivement la variable la moins importante selon les coefficients du modèle, et ranking_ vaut 1 pour les variables retenues.
+
+    **Exemple.** SelectKBest(f_classif, k=2) garde les 2 variables au meilleur score de lien avec la cible, et get_support() te dit lesquelles. RFE avec n_features_to_select=2 entraîne le modèle, retire la moins utile, recommence, jusqu'à n'en garder que 2, marquées 1 dans ranking_.
+
+    **Piège.** Un filtre peut écarter deux variables faibles seules mais utiles ensemble, car il ignore les interactions. À l'inverse, un wrapper peut trop s'adapter au jeu d'apprentissage à force d'entraînements répétés sur les mêmes données.
+  verifier:
+    question: Quelle approche de sélection ignore les interactions entre variables, et laquelle risque de s'adapter au jeu d'apprentissage ?
+    reponse: >-
+      Le filtre, comme SelectKBest, évalue chaque variable seule et ignore les interactions.
+      Le wrapper, comme RFE, enchaîne les entraînements et risque de s'adapter au jeu
+      d'apprentissage, en plus d'être lent.
+- id: dl07-s08
+  titre: Lasso, comparer les méthodes et choisir selon ton objectif
+  pages: Cours p. 19-21
+  texte: |-
+    Le Lasso est une sélection embarquée : pendant l'entraînement, sa pénalité L1 met des coefficients à zéro, et les variables gardées sont celles dont le coefficient est différent de zéro. Le rôle de alpha est direct : plus alpha est grand, plus il y a de coefficients nuls, donc plus de biais et moins de variance. Autre méthode embarquée citée : l'importance des variables d'un arbre de décision, feature_importances_.
+
+    Le cours compare ensuite les six méthodes. PCA, extraction linéaire non supervisée, rapide et capte la variance, mais composantes peu interprétables. LDA, extraction linéaire supervisée, maximise la séparation des classes, mais hypothèses gaussiennes et K inférieur ou égal à C moins 1. t-SNE, extraction non linéaire non supervisée, excellent pour visualiser, mais coûteux et pas pour entraîner. SelectKBest, sélection filtre supervisée, simple, rapide et interprétable, mais ignore les interactions. RFE, sélection wrapper supervisée, tient compte du modèle, mais lent et risque de sur-ajustement. Lasso, sélection embarquée supervisée, sélection pendant l'entraînement, mais suppose un modèle linéaire.
+
+    Pour choisir, pars de ton objectif. Visualiser en 2D ou 3D : PCA pour une vue rapide et globale, t-SNE pour révéler des groupes locaux, en visualisation seulement. Améliorer un classifieur : LDA, qui utilise les classes, ou une sélection par SelectKBest ou RFE ; la PCA peut aider mais ne garantit pas de mieux séparer les classes. Régression avec variables corrélées : PCA pour réduire la colinéarité, Lasso pour éliminer des variables. Garder des variables interprétables : la sélection plutôt que l'extraction, car les variables gardées gardent leur sens.
+
+    **Exemple.** Sur le jeu Diabetes, 10 variables standardisées, le Lasso avec alpha = 5 annule 5 coefficients : age, s1, s2, s4 et s6. Il te reste donc 5 variables, que tu peux encore nommer.
+
+    **Piège.** Il n'existe pas de méthode universelle. Tu compares plusieurs options par validation croisée sur la performance du modèle final, au lieu de choisir une méthode par habitude.
+  verifier:
+    question: Tu dois garder des variables interprétables pour expliquer ton modèle. Sélection ou extraction, et pourquoi ?
+    reponse: >-
+      La sélection, par filtre, RFE ou Lasso. Les variables gardées sont celles d'origine et
+      gardent leur sens, alors que l'extraction crée des composantes mélangées, peu
+      interprétables.
+- id: dl07-s09
+  titre: Pipeline sans fuite de données et effet sur un modèle
+  pages: Cours p. 23-25
+  texte: |-
+    Tout ce qui s'apprend sur les données va dans le pipeline. À éviter : standardiser et ajuster la PCA sur toutes les données, puis seulement séparer train et test. Dans ce cas, la moyenne, les axes et la variance sont calculés avec le test : le scaler et la PCA ont vu les données de test, c'est une fuite de données. La bonne pratique est de séparer d'abord, puis de mettre StandardScaler, PCA et le classifieur dans un Pipeline, d'ajuster sur le train et de scorer sur le test. Tout est appris sur le train, le test est seulement transformé. En validation croisée, le pipeline refait l'apprentissage de la PCA à chaque pli. C'est le même principe que pour SMOTE.
+
+    Le nombre de composantes K est un hyperparamètre : tu le choisis par validation, dans le pipeline, pas sur le test. Réduire assez garde l'essentiel de la performance, réduire trop coûte cher.
+
+    **Exemple.** Sur le jeu digits, 64 variables, avec un pipeline StandardScaler puis PCA puis KNN avec k = 5 et un test de 30 % des données, 20 composantes suffisent pour une accuracy de 96,7 %, contre 97,0 % avec les 64 variables d'origine. Avec 3 composantes seulement, l'accuracy tombe à 71 %.
+
+    **Piège.** Ne choisis pas K en regardant le score sur le test, et n'ajuste jamais le scaler ou la PCA avant la séparation train et test. Dans les deux cas, ton évaluation est optimiste et ne reflète plus des données vraiment nouvelles.
+  verifier:
+    question: Dans ton code, tu ajustes StandardScaler et PCA sur X entier, puis tu sépares train et test. Quel est le problème, et comment corriges-tu ?
+    reponse: >-
+      C'est une fuite de données : la moyenne, les axes et la variance sont calculés avec le
+      test. Tu sépares d'abord, puis tu mets scaler, PCA et classifieur dans un Pipeline
+      ajusté sur le train seul, le test étant seulement transformé.

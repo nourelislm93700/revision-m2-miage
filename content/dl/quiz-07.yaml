@@ -1,0 +1,409 @@
+id: quiz-dl-07
+titre: Réduction de dimension, malédiction de la dimension, extraction et sélection de variables
+source:
+  fichier: Chapitre7_Reduction_de_dimension.pdf
+questions:
+- id: dl07-q01
+  type: unique
+  titre: Compter les cases de l'espace
+  enonce: >-
+    Tu découpes chaque variable en k = 3 intervalles. Avec d = 4 variables, combien de cases
+    l'espace contient-il ?
+  code: |
+    k = 3
+    d = 4
+    cases = k ** d
+    print(cases)
+  choix:
+  - texte: 12 cases.
+    juste: false
+    pourquoi: Tu as multiplié k par d. Le nombre de cases croît comme k puissance d, pas comme k fois d.
+  - texte: 81 cases.
+    juste: true
+    pourquoi: 3 puissance 4 vaut 81. Avec d = 10, tu arriverais déjà à 59 049 cases.
+  - texte: 64 cases.
+    juste: false
+    pourquoi: 64 vaut 4 puissance 3, tu as inversé la base et l'exposant. C'est k puissance d, soit 3 puissance 4.
+  - texte: 27 cases.
+    juste: false
+    pourquoi: 27 correspond à d = 3. Chaque variable ajoutée multiplie le nombre de cases par 3.
+  aRetenir: Le nombre de cases croît comme k puissance d. À échantillon fixé, les données se raréfient, c'est la malédiction de la dimension.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 4
+- id: dl07-q02
+  type: multiple
+  titre: Trop de variables, quels problèmes
+  enonce: Quelles affirmations sur les conséquences d'un trop grand nombre de variables sont vraies ?
+  choix:
+  - texte: Le modèle risque le sur-apprentissage, avec plus de paramètres que l'échantillon ne peut en estimer.
+    juste: true
+    pourquoi: Les données se raréfient dans des régions presque vides, le modèle apprend sur très peu d'exemples par région.
+  - texte: Toutes les distances se ressemblent, ce qui fait souffrir KNN et le clustering.
+    juste: true
+    pourquoi: Avec 1 000 points dans [0, 1] puissance d, l'écart relatif entre le plus proche et le plus éloigné passe de 2,1 pour d = 10 à 0,11 pour d = 1000.
+  - texte: Les variables redondantes ou bruitées rendent les modèles linéaires plus stables.
+    juste: false
+    pourquoi: C'est l'inverse, colinéarité et bruit créent de l'instabilité dans les modèles linéaires.
+  - texte: Les calculs sont plus longs et la visualisation devient impossible au-delà de 3 dimensions.
+    juste: true
+    pourquoi: C'est le problème de coût et de lisibilité cité dans le cours.
+  aRetenir: Sur-apprentissage, distances peu informatives, redondance et bruit, coût et lisibilité. Plus de variables ne veut pas dire un meilleur modèle.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 5
+- id: dl07-q03
+  type: associer
+  titre: Sélection ou extraction
+  enonce: Associe chaque description à sa famille de réduction.
+  options:
+  - Sélection de variables
+  - Extraction de variables
+  paires:
+  - gauche: Tu gardes x2 et x5 telles quelles et tu jettes les autres variables
+    droite: Sélection de variables
+  - gauche: Tu construis z1 et z2 par une fonction f de x1 à x6, linéaire ou non
+    droite: Extraction de variables
+  - gauche: SelectKBest, RFE et Lasso
+    droite: Sélection de variables
+  - gauche: PCA, LDA et t-SNE
+    droite: Extraction de variables
+  aRetenir: La sélection garde des variables d'origine, donc leur sens. L'extraction en crée de nouvelles, avec peu d'information perdue.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 6
+- id: dl07-q04
+  type: ordre
+  titre: Les étapes de la PCA
+  enonce: Remets les étapes de la PCA dans l'ordre.
+  etapes:
+  - Centrer et réduire les variables avec StandardScaler
+  - Calculer la matrice de covariance Sigma des variables
+  - Trouver les vecteurs propres, les axes, et les valeurs propres, la variance sur chaque axe
+  - Trier les axes par valeur propre décroissante et garder les K premiers
+  - Projeter chaque observation sur les axes gardés
+  aRetenir: Sans centrer et réduire, les variables à grande échelle dominent. Les valeurs propres classent les axes par variance capturée.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 9
+- id: dl07-q05
+  type: unique
+  titre: Calculer la variance expliquée
+  enonce: >-
+    Ta PCA donne trois valeurs propres, 6, 3 et 1. Quelle part de variance expliquent PC1 seule,
+    puis PC1 et PC2 ensemble ?
+  code: |
+    valeurs_propres = [6, 3, 1]
+    total = sum(valeurs_propres)
+    print(valeurs_propres[0] / total)
+    print((valeurs_propres[0] + valeurs_propres[1]) / total)
+  choix:
+  - texte: PC1 explique 60 % de la variance, PC1 et PC2 ensemble 90 %.
+    juste: true
+    pourquoi: La variance expliquée par la composante k vaut lambda_k divisé par la somme des valeurs propres, soit 6 sur 10, puis 9 sur 10.
+  - texte: PC1 explique 6 % de la variance, PC1 et PC2 ensemble 9 %.
+    juste: false
+    pourquoi: Tu as lu les valeurs propres comme des pourcentages. Il faut les diviser par leur somme, qui vaut 10.
+  - texte: PC1 explique 60 % de la variance, PC1 et PC2 ensemble 30 %.
+    juste: false
+    pourquoi: 30 % est la part de PC2 seule, 3 sur 10. En cumulé, tu additionnes les parts, 60 % plus 30 % égale 90 %.
+  - texte: PC1 explique 90 % de la variance, PC1 et PC2 ensemble 60 %.
+    juste: false
+    pourquoi: Tu as inversé les deux résultats. La part cumulée ne peut pas être plus petite que la part de PC1 seule.
+  aRetenir: Variance expliquée égale lambda_k sur la somme des lambda. Tu gardes assez de composantes pour retenir par exemple 90 à 95 % de la variance.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 9
+- id: dl07-q06
+  type: unique
+  titre: Lire un code PCA
+  enonce: Que fait ce code, et que contient pca.components_ ?
+  code: |
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.decomposition import PCA
+
+    X_std = StandardScaler().fit_transform(X)
+    pca = PCA(n_components=0.90)
+    X_pca = pca.fit_transform(X_std)
+    print(X_pca.shape)
+    print(pca.explained_variance_ratio_.cumsum())
+    print(pca.components_)
+  choix:
+  - texte: Il garde exactement 90 composantes, et components_ contient les données projetées.
+    juste: false
+    pourquoi: Un réel entre 0 et 1 fixe la part de variance à conserver, pas un nombre de composantes. Les données projetées sont dans X_pca, de forme (n, K).
+  - texte: Il garde assez de composantes pour conserver 90 % de la variance, et components_ contient les axes, de forme (K, N).
+    juste: true
+    pourquoi: n_components = 0.90 vise 90 % de variance. explained_variance_ratio_.cumsum() vérifie la part cumulée, components_ donne les axes.
+  - texte: Il garde 90 % des variables d'origine, celles au plus fort lien avec la cible.
+    juste: false
+    pourquoi: La PCA est une extraction non supervisée, elle crée des composantes mélangées et n'utilise jamais la cible y.
+  - texte: Il ramène chaque composante à une variance de 1, et components_ contient les variances.
+    juste: false
+    pourquoi: Ramener chaque composante à une variance de 1, c'est whiten = True, absent ici. Les parts de variance sont dans explained_variance_ratio_.
+  aRetenir: n_components entier égale nombre exact de composantes, réel entre 0 et 1 égale part de variance à conserver.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 11
+- id: dl07-q07
+  type: unique
+  titre: LDA, combien de composantes
+  enonce: >-
+    Ton problème a 4 classes et 20 variables. Tu veux appliquer une LDA. Combien de composantes
+    peux-tu obtenir au maximum, et que prend le fit ?
+  code: |
+    from sklearn.discriminant_analysis import LinearDiscriminantAnalysis as LDA
+
+    lda = LDA(n_components=2)
+    X_lda = lda.fit_transform(X, y)
+    X_new = lda.transform(X_test)
+  choix:
+  - texte: 20 composantes, et le fit prend X seul, comme la PCA.
+    juste: false
+    pourquoi: La LDA est supervisée, son fit prend X et y. Et le nombre de composantes est limité par les classes, pas par les variables ici.
+  - texte: 4 composantes, une par classe, et le fit prend X et y.
+    juste: false
+    pourquoi: La limite est C moins 1, pas C. Avec 4 classes, tu obtiens au plus 3 composantes.
+  - texte: 3 composantes, car K est inférieur ou égal au minimum de C moins 1 et N, et le fit prend X et y.
+    juste: true
+    pourquoi: Minimum de 3 et 20 égale 3. Sur Iris, 3 classes donnent au plus 2 composantes. Le test est ensuite seulement transformé, sans refaire le fit.
+  - texte: 2 composantes, car le code fixe n_components=2, et le fit prend X et y.
+    juste: false
+    pourquoi: Le code demande 2 composantes, mais le maximum possible est 3. Ne confonds pas le réglage choisi et la limite de la méthode.
+  aRetenir: LDA supervisée, elle maximise la séparation entre classes, avec K inférieur ou égal au minimum de C moins 1 et N.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 14
+- id: dl07-q08
+  type: multiple
+  titre: t-SNE, ce que tu peux en conclure
+  enonce: Tu projettes tes données avec ce code et tu obtiens un graphique en 2D. Quelles affirmations sont vraies ?
+  code: |
+    from sklearn.manifold import TSNE
+
+    tsne = TSNE(2, random_state=42)
+    X_2d = tsne.fit_transform(X_std)
+  choix:
+  - texte: t-SNE préserve la structure locale, qui est voisin de qui.
+    juste: true
+    pourquoi: C'est une extraction non supervisée et non linéaire, pensée pour visualiser les voisinages.
+  - texte: Tu peux appliquer transform() à de nouvelles données, puis entraîner un classifieur.
+    juste: false
+    pourquoi: Il n'y a pas de transform() pour de nouvelles données. t-SNE sert à la visualisation seulement, pas à entraîner un modèle.
+  - texte: Les tailles des groupes et les distances entre groupes sur le graphique ont un sens précis.
+    juste: false
+    pourquoi: Lecture prudente, tailles et distances entre groupes n'ont pas de sens. Seules les proximités locales sont préservées.
+  - texte: Le résultat est sensible à la perplexité et à la graine aléatoire, et le calcul est coûteux sur de grands jeux.
+    juste: true
+    pourquoi: Ce sont les limites citées dans le cours, d'où le random_state fixé dans le code.
+  aRetenir: t-SNE égale visualisation des voisinages. Pas de transform, pas d'entraînement, pas de lecture des distances entre groupes.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 15
+- id: dl07-q09
+  type: associer
+  titre: Filtre, wrapper, embarquée
+  enonce: Associe chaque description à son approche de sélection.
+  options:
+  - Filtre
+  - Wrapper
+  - Embarquée
+  paires:
+  - gauche: Un score statistique mesure le lien de chaque variable avec la cible, indépendamment du modèle, comme SelectKBest
+    droite: Filtre
+  - gauche: On entraîne un modèle, on retire la variable la moins utile, et on recommence, comme RFE
+    droite: Wrapper
+  - gauche: La sélection se fait pendant l'entraînement du modèle, par exemple avec une pénalité L1, comme Lasso
+    droite: Embarquée
+  aRetenir: Filtre très rapide mais ignore les interactions, wrapper lent et risque de s'adapter au train, embarquée en un seul entraînement mais dépend du modèle.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 17
+- id: dl07-q10
+  type: unique
+  titre: SelectKBest et RFE en code
+  enonce: Que te disent sel.get_support() et rfe.ranking_ dans ce code ?
+  code: |
+    from sklearn.feature_selection import SelectKBest, f_classif, RFE
+    from sklearn.linear_model import LogisticRegression
+
+    sel = SelectKBest(f_classif, k=2)
+    X_sel = sel.fit_transform(X, y)
+    print(sel.get_support())
+
+    model = LogisticRegression(max_iter=1000)
+    rfe = RFE(model, n_features_to_select=2)
+    X_sel = rfe.fit_transform(X, y)
+    print(rfe.ranking_)
+  choix:
+  - texte: get_support() donne le masque des 2 variables retenues par le filtre, et ranking_ vaut 1 pour les 2 variables retenues par RFE.
+    juste: true
+    pourquoi: SelectKBest garde les k variables au meilleur score, ici f_classif en classification. RFE retire récursivement la variable la moins importante selon les coefficients du modèle, jusqu'à en garder 2.
+  - texte: get_support() donne les scores des variables, et ranking_ vaut 1 pour les variables éliminées par RFE.
+    juste: false
+    pourquoi: get_support() est un masque de sélection, pas les scores. Et dans ranking_, 1 signifie retenue.
+  - texte: Les deux gardent les mêmes 2 variables, car ils mesurent le même lien avec la cible.
+    juste: false
+    pourquoi: Le filtre évalue chaque variable seule, indépendamment du modèle. RFE tient compte du modèle entraîné. Rien ne garantit le même choix.
+  - texte: get_support() donne le masque des variables retenues, et ranking_ donne les coefficients de la régression logistique.
+    juste: false
+    pourquoi: RFE utilise les coefficients pour décider quelle variable retirer, mais ranking_ donne le rang de sélection, avec 1 pour les retenues.
+  aRetenir: SelectKBest, score_func vaut f_classif en classification, f_regression en régression, mutual_info_classif pour les liens non linéaires.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 18
+- id: dl07-q11
+  type: unique
+  titre: Lasso et le rôle de alpha
+  enonce: >-
+    Sur le jeu Diabetes, 10 variables standardisées, ce code annule 5 coefficients. Tu augmentes
+    ensuite alpha. Que se passe-t-il ?
+  code: |
+    from sklearn.linear_model import Lasso
+
+    lasso = Lasso(alpha=5)
+    lasso.fit(X_std, y)
+    gardees = X.columns[lasso.coef_ != 0]
+  choix:
+  - texte: Plus de coefficients sont mis à zéro, donc tu gardes moins de variables, avec plus de biais et moins de variance.
+    juste: true
+    pourquoi: Plus alpha est grand, plus il y a de coefficients nuls. Les variables gardées sont celles dont le coefficient est différent de zéro.
+  - texte: Moins de coefficients sont mis à zéro, car la pénalité devient plus faible.
+    juste: false
+    pourquoi: C'est l'inverse, augmenter alpha renforce la pénalité L1 et annule davantage de coefficients.
+  - texte: Les coefficients ne changent pas, alpha ne règle que la vitesse d'entraînement.
+    juste: false
+    pourquoi: Alpha règle la force de la sélection embarquée. Avec alpha = 5, les coefficients de age, s1, s2, s4 et s6 sont déjà annulés.
+  - texte: Les variables gardées deviennent des composantes mélangées, comme avec la PCA.
+    juste: false
+    pourquoi: Le Lasso est une sélection, il garde des variables d'origine. Les composantes mélangées viennent de l'extraction.
+  aRetenir: Lasso égale sélection embarquée par pénalité L1. Plus alpha est grand, plus de coefficients nuls, plus de biais, moins de variance.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 19
+- id: dl07-q12
+  type: unique
+  titre: Fuite de données dans la réduction
+  enonce: Quel est le problème de la première version, et que fait la seconde ?
+  code: |
+    # Version 1
+    X_std = StandardScaler().fit_transform(X)
+    X_red = PCA(0.95).fit_transform(X_std)
+    Xtr, Xte, ytr, yte = train_test_split(X_red, y)
+
+    # Version 2
+    Xtr, Xte, ytr, yte = train_test_split(X, y)
+    pipe = Pipeline([
+        ("scale", StandardScaler()),
+        ("pca", PCA(n_components=0.95)),
+        ("clf", LogisticRegression())])
+    pipe.fit(Xtr, ytr)
+    pipe.score(Xte, yte)
+  choix:
+  - texte: La version 1 est correcte, car la PCA est non supervisée et ne peut pas fuiter.
+    juste: false
+    pourquoi: Même non supervisée, la PCA apprend moyenne, axes et variance sur les données. Si elle voit le test, c'est une fuite de données.
+  - texte: Dans la version 1, le scaler et la PCA ont vu les données de test. Dans la version 2, tout est appris sur le train et le test est seulement transformé.
+    juste: true
+    pourquoi: En validation croisée, le pipeline refait l'apprentissage de la PCA à chaque pli. Même principe que pour SMOTE, tout ce qui s'apprend sur les données va dans le pipeline.
+  - texte: La version 2 est plus lente, donc son score est forcément plus faible et moins fiable.
+    juste: false
+    pourquoi: La version 2 donne une évaluation honnête. Un score plus faible qu'en version 1 signale justement que la version 1 était optimiste.
+  - texte: Le seul problème de la version 1 est l'ordre des étapes, scaler avant PCA.
+    juste: false
+    pourquoi: Centrer et réduire avant la PCA est la bonne étape. Le problème est d'ajuster sur X entier avant la séparation train et test.
+  aRetenir: Toujours dans un Pipeline, appris sur le train seul. Et K, le nombre de composantes, se choisit par validation, pas sur le test.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 23
+cartes:
+- id: dl07-c01
+  recto: C'est quoi, la malédiction de la dimension ?
+  verso: En découpant chaque variable en k intervalles, le nombre de cases croît comme k puissance d. À échantillon fixé, les données se raréfient et le modèle risque le sur-apprentissage.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 4
+- id: dl07-c02
+  recto: Quels sont les quatre problèmes de trop de variables ?
+  verso: Sur-apprentissage, distances peu informatives, variables redondantes ou bruitées avec instabilité des modèles linéaires, coût et lisibilité.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 5
+- id: dl07-c03
+  recto: Sélection ou extraction de variables ?
+  verso: La sélection garde un sous-ensemble des variables d'origine, leur sens est préservé. L'extraction construit de nouvelles variables par une fonction des variables d'origine, avec peu d'information perdue.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 6
+- id: dl07-c04
+  recto: Que cherche la PCA, et utilise-t-elle la cible y ?
+  verso: Des axes orthogonaux classés par la variance capturée, ou le sous-espace qui minimise l'erreur de reconstruction. Elle est non supervisée et linéaire, y n'est jamais utilisée.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 8
+- id: dl07-c05
+  recto: Quelles sont les cinq étapes de la PCA ?
+  verso: Centrer et réduire, matrice de covariance, vecteurs propres et valeurs propres, trier par valeur propre décroissante et garder les K premiers, projeter chaque observation.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 9
+- id: dl07-c06
+  recto: Comment calcules-tu la variance expliquée par une composante ?
+  verso: Lambda_k divisé par la somme de toutes les valeurs propres. Tu gardes assez de composantes pour retenir par exemple 90 à 95 % de la variance.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 9
+- id: dl07-c07
+  recto: Comment choisis-tu K, le nombre de composantes ?
+  verso: Seuil de variance cumulée, courbe d'éboulis et son coude, ou validation en traitant K comme un hyperparamètre. Sur Wine, 13 variables, 8 composantes dépassent 90 % de la variance.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 10
+- id: dl07-c08
+  recto: PCA(n_components=0.90) ou PCA(n_components=2), quelle différence ?
+  verso: Un réel entre 0 et 1 fixe la part de variance à conserver, ici 90 %. Un entier fixe le nombre exact de composantes, ici 2.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 11
+- id: dl07-c09
+  recto: PCA ou LDA, quel objectif pour chacune ?
+  verso: PCA, variance maximale, non supervisée. LDA, séparabilité maximale entre classes, supervisée, avec au plus C moins 1 composantes pour C classes.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 12
+- id: dl07-c10
+  recto: Que donnent PCA et LDA sur Iris, 4 variables réduites à 2 ?
+  verso: PCA, PC1 plus PC2 égale 95,9 % de la variance, setosa isolée et les deux autres espèces qui se touchent. LDA utilise les espèces, LD1 porte l'essentiel de la séparation.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 13
+- id: dl07-c11
+  recto: Pourquoi t-SNE ne sert-elle qu'à visualiser ?
+  verso: Elle préserve les voisinages locaux, mais elle n'a pas de transform() pour de nouvelles données. Tailles et distances entre groupes n'ont pas de sens, et elle est sensible à la perplexité et à la graine.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 15
+- id: dl07-c12
+  recto: Filtre, wrapper, embarquée, quelles limites ?
+  verso: Filtre très rapide mais ignore les interactions. Wrapper lent, coûteux, risque de s'adapter au train. Embarquée en un seul entraînement, mais dépend du modèle choisi.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 17
+- id: dl07-c13
+  recto: SelectKBest et RFE, que lis-tu dans le résultat ?
+  verso: get_support() donne le masque des variables retenues par le filtre. ranking_ vaut 1 pour les variables retenues par RFE, qui retire récursivement la moins importante selon les coefficients du modèle.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 18
+- id: dl07-c14
+  recto: Dans un Lasso, que fait alpha quand il augmente ?
+  verso: Plus de coefficients sont mis à zéro, donc moins de variables gardées, avec plus de biais et moins de variance. Sur Diabetes avec alpha = 5, 5 coefficients sur 10 sont annulés.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 19
+- id: dl07-c15
+  recto: Comment évites-tu la fuite de données en réduisant la dimension ?
+  verso: Tu sépares train et test d'abord, puis tu mets scaler, réduction et modèle dans un Pipeline appris sur le train seul. K se choisit par validation, pas sur le test.
+  source:
+    fichier: Chapitre7_Reduction_de_dimension.pdf
+    page: 23

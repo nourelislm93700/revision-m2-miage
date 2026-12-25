@@ -1,0 +1,183 @@
+id: dl-08
+titre: Apprentissage d'ensemble, voting, bagging, forêts aléatoires et boosting
+source:
+  fichier: Chapitre8_Apprentissage_densemble.pdf
+resume: >-
+  Tu combines plusieurs modèles pour faire mieux qu'un modèle seul. Le voting mélange des
+  algorithmes différents. Le bagging et les forêts aléatoires réduisent surtout la variance.
+  Le boosting entraîne des modèles en séquence pour réduire surtout le biais. Tu compares
+  toujours à un modèle simple et tu règles les hyperparamètres par validation croisée.
+sections:
+- id: dl08-s01
+  titre: Biais, variance et principe de l'ensemble
+  pages: p. 4-6
+  texte: |-
+    Le biais est l'erreur systématique, l'écart entre la prédiction moyenne du modèle et la vraie valeur. Un modèle trop simple a un biais élevé et sous-apprend, par exemple une régression linéaire. La variance est la sensibilité aux données d'apprentissage. Un modèle trop flexible a une variance élevée et sur-apprend, par exemple un arbre de décision profond.
+
+    L'apprentissage d'ensemble suit trois étapes. Tu construis plusieurs modèles H1, H2, ..., Ht, entraînés sur des données ou avec des algorithmes différents. Tu combines leurs prédictions, par vote majoritaire en classification et par moyenne en régression. Tu décides avec l'hypothèse finale H*, souvent meilleure que chaque modèle seul. La condition est d'avoir des modèles variés et aussi indépendants que possible.
+
+    Un weak learner fait à peine mieux que le hasard. Combinés, des weak learners peuvent donner un strong learner. Le cours donne le calcul binomial avec des classifieurs à 60 % d'exactitude qui se trompent indépendamment. Un vote de 11 modèles donne 75 %. Un vote de 101 modèles donne 98 %.
+
+    **Exemple.** Tu entraînes le même algorithme sur des échantillons différents, comme en bagging, en forêt aléatoire et en boosting. Ou tu entraînes des algorithmes différents sur le même échantillon, comme dans les classifieurs par vote.
+
+    **Piège.** En pratique, les modèles sont corrélés. Le gain est donc plus faible que dans le calcul avec des erreurs indépendantes. D'où l'importance de la diversité entre les modèles.
+  verifier:
+    question: Bagging ou boosting, lequel vise surtout la variance, et lequel vise surtout le biais ?
+    reponse: >-
+      Le bagging réduit surtout la variance. Le boosting réduit surtout le biais.
+- id: dl08-s02
+  titre: Classifieurs par vote, vote dur et vote souple
+  pages: p. 8-9
+  texte: |-
+    Les classifieurs par vote combinent des algorithmes différents entraînés sur le même échantillon. Dans scikit-learn, tu utilises VotingClassifier avec une liste d'estimateurs, par exemple une régression logistique, un SVM et un KNN, puis tu appelles fit sur le jeu d'apprentissage.
+
+    En vote dur, voting='hard', chaque classifieur vote pour une classe et la majorité l'emporte. Chaque classifieur compte pour une voix, quelle que soit sa confiance. En vote souple, voting='soft', tu fais la moyenne des probabilités prédites, puis tu prends la plus grande. Un classifieur très sûr pèse alors plus. Il faut predict_proba, donc par exemple SVC(probability=True) pour un SVM. Tu peux aussi pondérer les classifieurs avec weights, par exemple weights=[2, 1, 1].
+
+    **Exemple.** La régression logistique donne P(classe 1) = 0,90 et vote 1. Le SVM donne 0,40 et vote 0. Le KNN donne 0,45 et vote 0. En vote dur, 1 voix contre 2, la prédiction est la classe 0. En vote souple, la moyenne vaut (0,90 + 0,40 + 0,45) / 3 = 0,58, la prédiction est la classe 1. Mêmes classifieurs, mêmes données, la règle de combinaison change la décision.
+
+    **Piège.** Un ensemble n'améliore pas toujours. Sur le jeu breast cancer, la régression logistique seule, à 97,9 %, fait aussi bien que le vote.
+  verifier:
+    question: Vote dur ou vote souple, lequel tient compte de la confiance de chaque classifieur ?
+    reponse: >-
+      Le vote souple. Tu moyennes les probabilités prédites, donc un classifieur très sûr
+      pèse plus qu'un classifieur hésitant. Le vote dur ne compte que les voix.
+- id: dl08-s03
+  titre: Bagging, pasting et observations out-of-bag
+  pages: p. 10-11
+  texte: |-
+    Le bagging, pour bootstrap aggregating, entraîne le même algorithme sur des échantillons différents. Tu tires avec remise n observations parmi n, et tu répètes ce tirage pour chaque modèle. Un échantillon bootstrap contient environ 63 % d'observations distinctes. Le pasting suit le même principe, mais avec un tirage sans remise.
+
+    L'algorithme du bagging suit quatre étapes. Tu pars d'un jeu D de taille n et d'un nombre B de modèles. Tu tires B échantillons bootstrap Di de taille n, avec remise. Tu entraînes l'algorithme de base sur chaque Di, ce qui donne B modèles. Tu prédis avec les B modèles, puis tu agrèges par vote en classification ou par moyenne en régression.
+
+    Dans scikit-learn, BaggingClassifier prend l'estimateur de base, par exemple DecisionTreeClassifier(), puis n_estimators pour le nombre de modèles, max_samples pour la taille de chaque échantillon, bootstrap=True pour le tirage avec remise et n_jobs=-1 pour utiliser tous les cœurs.
+
+    Les observations jamais tirées, environ 37 %, sont dites out-of-bag. Elles servent à évaluer le modèle, avec le paramètre oob_score=True.
+
+    **Exemple.** Chaque modèle se trompe un peu différemment. En moyenne, les erreurs s'annulent en partie. C'est pour cela que le bagging réduit la variance.
+
+    **Piège.** Bagging et pasting se ressemblent, mais le tirage change tout. Avec remise, c'est le bagging, et il reste des observations out-of-bag. Sans remise, c'est le pasting.
+  verifier:
+    question: Dans un échantillon bootstrap, quelle part des observations est distincte, et quelle part reste out-of-bag ?
+    reponse: >-
+      Environ 63 % d'observations distinctes sont tirées. Environ 37 % ne sont jamais
+      tirées, ce sont les observations out-of-bag, utilisables pour évaluer le modèle.
+- id: dl08-s04
+  titre: Forêts aléatoires, des arbres décorrélés
+  pages: p. 12-14
+  texte: |-
+    Un arbre de décision a une forte variance, il est très sensible aux données d'apprentissage. La forêt aléatoire, Random Forest, est un bagging d'arbres décorrélés. Elle combine deux ingrédients. Le bagging entraîne chaque arbre sur un échantillon bootstrap différent. La sélection d'attributs tire p variables au hasard à chaque nœud, et le split est choisi parmi ces p variables, avec p plus petit que N, souvent p proche de la racine carrée de N.
+
+    L'algorithme suit quatre étapes. Tu tires B échantillons bootstrap de D. Tu entraînes un arbre sur chacun, avec tirage de p variables à chaque nœud. Tu prédis avec les B arbres. Tu agrèges par vote en classification ou par moyenne en régression.
+
+    Dans scikit-learn, RandomForestClassifier(n_estimators=500, random_state=0) crée une forêt de 500 arbres. Sur Iris, le cours obtient une exactitude de 0,978 en test. L'attribut feature_importances_ donne l'importance des variables. Sur Iris, la longueur du pétale compte pour 40 %, la largeur du pétale pour 46 % et les sépales pour seulement 13 %.
+
+    Sur deux lunes bruitées, 300 points avec 2/3 en apprentissage, un arbre seul donne une frontière très découpée et 85,9 % en test. La moyenne de 200 arbres en bagging lisse la frontière et donne 89,9 %. La forêt aléatoire donne aussi 89,9 %, avec des arbres décorrélés.
+
+    **Exemple.** Sur breast cancer, l'exactitude de la forêt se stabilise vers 96 % dès 50 à 100 arbres, contre 92,6 % pour un arbre seul.
+
+    **Piège.** Une forêt n'est pas toujours meilleure. Sur breast cancer, son exactitude se stabilise vers 96 % dès 50 à 100 arbres.
+  verifier:
+    question: Quels sont les deux ingrédients qui décorrèlent les arbres d'une forêt aléatoire ?
+    reponse: >-
+      Le bagging, chaque arbre voit un échantillon bootstrap différent, et la sélection
+      d'attributs, le split de chaque nœud est choisi parmi p variables tirées au hasard.
+- id: dl08-s05
+  titre: Boosting et AdaBoost, corriger en séquence
+  pages: p. 16-18
+  texte: |-
+    Le boosting entraîne des modèles l'un après l'autre, en séquence. Chaque modèle corrige les erreurs du précédent. Le poids des observations mal classées augmente, pour que le modèle suivant les corrige. La décision finale est un vote pondéré, un modèle qui classe mieux a plus de poids.
+
+    AdaBoost suit cinq étapes. Tu pars de poids égaux 1/n pour toutes les observations. Pour b de 1 à B, tu entraînes le modèle Mb sur l'échantillon pondéré. Tu calcules son erreur pondérée. Tu augmentes les poids des observations mal classées. La prédiction finale est un vote pondéré selon la qualité des modèles.
+
+    **Exemple.** Avec des souches, des arbres de profondeur 1, sur 100 points, la taille d'un point est proportionnelle à son poids. Au tour 1, les poids sont égaux et la souche se trompe sur 20 % des points. Aux tours suivants, les points mal classés grossissent et la souche suivante doit les corriger. Avec 50 souches, la frontière est en escalier et l'exactitude en apprentissage atteint 100 %, contre 80 % pour une souche seule.
+
+    **Piège.** Ne confonds pas bagging et boosting. En bagging, les modèles sont indépendants et entraînés en parallèle, contre la variance. En boosting, les modèles sont dépendants et entraînés en séquence, contre le biais. AdaBoost et gradient boosting sont du boosting.
+  verifier:
+    question: Dans AdaBoost, que se passe-t-il pour une observation mal classée par un modèle ?
+    reponse: >-
+      Son poids augmente. Le modèle suivant, entraîné sur l'échantillon pondéré, doit
+      davantage la corriger.
+- id: dl08-s06
+  titre: Gradient boosting, apprendre les résidus
+  pages: p. 19-20
+  texte: |-
+    En gradient boosting, chaque arbre apprend les résidus, c'est-à-dire la valeur réelle moins la prédiction actuelle. AdaBoost, lui, repondère les observations. La mise à jour s'écrit Fm(x) = Fm-1(x) + η · hm(x), où η est le learning_rate, le poids de chaque nouveau modèle.
+
+    Dans scikit-learn, AdaBoostClassifier prend souvent DecisionTreeClassifier(max_depth=1), avec par exemple n_estimators=200 et learning_rate=0,5. GradientBoostingClassifier prend par exemple n_estimators=200, learning_rate=0,1 et max_depth=3. Dans les deux cas, tu appelles ensuite fit sur le jeu d'apprentissage.
+
+    Le learning_rate règle la vitesse d'apprentissage. Plus il est petit, plus il faut d'estimateurs, mais moins on sur-apprend. Plus il est grand, plus chaque nouveau modèle pèse fort.
+
+    **Exemple.** Sur une sinusoïde bruitée de 80 points en régression, la prédiction de l'ensemble se rapproche de la courbe après 1, puis 5, puis 50 arbres. Chaque arbre corrige les résidus laissés par les précédents.
+
+    **Piège.** À 50 arbres, l'erreur d'apprentissage est presque nulle, 0,01, et le modèle suit le bruit. Le boosting peut sur-apprendre si tu ajoutes trop d'estimateurs ou si les données sont bruitées.
+  verifier:
+    question: Quelle est la différence entre AdaBoost et gradient boosting ?
+    reponse: >-
+      AdaBoost réajuste les poids des observations à chaque étape. Le gradient boosting
+      fait apprendre à chaque arbre les erreurs résiduelles du modèle courant.
+- id: dl08-s07
+  titre: Comparer les méthodes d'ensemble
+  pages: p. 22
+  texte: |-
+    Tu compares les méthodes sur quatre critères, les modèles, les données, la combinaison et la parallélisation.
+
+    | Méthode | Modèles | Données | Combinaison | Parallélisable |
+    |---|---|---|---|---|
+    | Voting | Algorithmes différents | Même échantillon | Vote ou moyenne de probabilités | Oui |
+    | Bagging | Même algorithme | Bootstrap, avec remise | Vote ou moyenne | Oui |
+    | Random Forest | Arbres décorrélés | Bootstrap et variables tirées | Vote ou moyenne | Oui |
+    | AdaBoost | Même algorithme, en séquence | Observations repondérées | Vote pondéré | Non |
+    | Gradient Boosting | Arbres, en séquence | Erreurs résiduelles | Somme pondérée | Non |
+
+    **Exemple.** Tu veux entraîner tes modèles en parallèle pour aller vite. Tu choisis le voting, le bagging ou la forêt aléatoire. AdaBoost et gradient boosting sont séquentiels, chaque modèle dépend du précédent, donc ils ne se parallélisent pas.
+
+    **Piège.** Bagging et forêts réduisent surtout la variance. Le boosting réduit surtout le biais, mais il est sensible au bruit. Tu ne choisis donc pas une méthode au hasard, tu regardes le problème que tu dois corriger.
+  verifier:
+    question: Quelles méthodes d'ensemble sont parallélisables, et lesquelles ne le sont pas ?
+    reponse: >-
+      Voting, bagging et Random Forest sont parallélisables, leurs modèles sont
+      indépendants. AdaBoost et gradient boosting ne le sont pas, leurs modèles sont
+      entraînés en séquence.
+- id: dl08-s08
+  titre: Hyperparamètres, ce qu'ils règlent
+  pages: p. 23
+  texte: |-
+    Chaque hyperparamètre règle un aspect précis de l'ensemble, et son effet quand tu l'augmentes n'est pas toujours positif.
+
+    - n_estimators, pour bagging, forêt et boosting, règle le nombre de modèles combinés. En bagging et en forêt, la variance baisse puis atteint un plateau. En boosting, le biais baisse, mais le risque de sur-apprentissage augmente.
+    - max_samples, pour le bagging, règle la taille de chaque échantillon bootstrap. Plus grand, les modèles sont plus précis, mais plus semblables entre eux.
+    - max_features, pour la forêt aléatoire, règle les variables tirées à chaque nœud. Plus grand, les arbres sont plus précis, mais plus corrélés, donc le vote gagne moins.
+    - max_depth, pour les arbres, la forêt et le gradient boosting, règle la profondeur maximale de chaque arbre. Plus grand, le biais baisse et la variance augmente. En boosting, les arbres restent peu profonds, de 1 à 3.
+    - learning_rate, pour AdaBoost et gradient boosting, règle le poids de chaque nouveau modèle. Plus petit, l'apprentissage est plus lent, il faut plus d'estimateurs, mais la généralisation est meilleure.
+    - voting et weights, pour le voting, règlent la règle de vote et le poids des classifieurs. Le vote souple tient compte des probabilités, weights favorise les meilleurs classifieurs.
+    - oob_score, pour le bagging et la forêt, évalue sur les observations hors échantillon. Avec True, tu obtiens une estimation de l'erreur sans jeu de validation.
+
+    **Exemple.** Tu hésites entre 50 et 500 arbres pour ta forêt. Tu testes les deux valeurs par validation croisée et tu gardes celle qui généralise le mieux, au lieu de décider à l'œil.
+
+    **Piège.** Tu choisis ces valeurs par validation croisée, avec GridSearchCV ou RandomizedSearchCV, jamais sur le jeu de test. Régler sur le test fausse ton estimation de performance.
+  verifier:
+    question: Tu diminues le learning_rate en gradient boosting. Que dois-tu faire aussi, et pourquoi ?
+    reponse: >-
+      Tu augmentes le nombre d'estimateurs. Un learning_rate plus petit rend
+      l'apprentissage plus lent, chaque arbre pèse moins, mais la généralisation est
+      meilleure.
+- id: dl08-s09
+  titre: Régression, résultats et bonnes pratiques
+  pages: p. 24-27
+  texte: |-
+    Les mêmes idées servent en régression, avec BaggingRegressor, RandomForestRegressor et GradientBoostingRegressor. La combinaison se fait par moyenne, la prédiction finale est la moyenne des prédictions des modèles.
+
+    Sur le jeu diabetes, en R² moyen avec validation croisée 5 plis, un arbre seul donne -0,14. Le bagging donne 0,42, la forêt aléatoire 0,43 et le gradient boosting 0,42. Les ensembles corrigent fortement l'arbre seul. Mais la régression linéaire reste meilleure, à 0,49, car la relation est presque linéaire.
+
+    En classification sur breast cancer, en exactitude moyenne avec validation croisée 5 plis, l'arbre seul donne 92,6 %. Le bagging donne 95,8 %, la forêt aléatoire 96,7 %, AdaBoost 97,5 % et le gradient boosting 96,5 %. Les ensembles battent l'arbre seul. Mais la régression logistique standardisée atteint déjà 97,9 %, comme le vote de la régression logistique, du SVM et du KNN. Un modèle simple suffit parfois.
+
+    Pour bien utiliser un ensemble, tu règles les hyperparamètres par validation croisée, jamais sur le test. Tu surveilles le sur-apprentissage du boosting. Tu acceptes un coût, plus de temps de calcul et de mémoire, et un modèle moins interprétable, même si feature_importances_ aide un peu. Tu évites la fuite de données en mettant les prétraitements et l'ensemble dans un Pipeline, pour que tout s'apprenne sur le train.
+
+    **Exemple.** Avant de lancer une forêt de 500 arbres, tu entraînes d'abord une régression logistique standardisée. Si elle atteint déjà 97,9 % et que ton ensemble ne fait pas mieux, tu gardes le modèle simple.
+
+    **Piège.** Un ensemble n'est pas toujours meilleur. Tu le justifies par une comparaison honnête avec un modèle de référence simple, et tu valides les hyperparamètres au lieu de les deviner.
+  verifier:
+    question: Quel réflexe dois-tu avoir avant de conclure qu'un ensemble est le meilleur modèle ?
+    reponse: >-
+      Tu le compares à un modèle de référence simple, par exemple une régression
+      logistique standardisée, avec la même validation croisée.

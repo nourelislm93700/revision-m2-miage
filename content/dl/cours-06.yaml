@@ -1,0 +1,225 @@
+id: dl-06
+titre: 'Chapitre 6 : données déséquilibrées (balancing)'
+source:
+  fichier: Chapitre6_Balancing.pdf
+resume: >-
+  Tu pars du constat : en classification binaire, la classe positive est souvent rare mais
+  critique. Tu vois pourquoi l'accuracy trompe, puis les deux grandes familles de solutions.
+  Côté données, le sous et sur-échantillonnage, la sélection intelligente et SMOTE avec ses
+  variantes. Côté algorithme, le cost-sensitive learning et class_weight. Tu termines par
+  l'évaluation adaptée et le piège du data leakage lors du resampling.
+sections:
+- id: dl06-s01
+  titre: Le constat et le piège de l'accuracy
+  pages: '3-4'
+  texte: |-
+    Dans beaucoup de problèmes de classification binaire, le rapport entre la classe positive et la classe négative, l'unbalance ratio, est très élevé. Les cas positifs sont rares, mais ce sont souvent les plus critiques à détecter. Le cours définit l'unbalance ratio comme N(majoritaire) / N(minoritaire). Exemples cités : le diagnostic médical avec des maladies rares, de l'ordre de 5 à 10 % des cas, la détection de fraude avec moins de 1 % de transactions frauduleuses, la détection d'intrusion où les attaques sont rares dans le trafic réseau, et le churn où peu de clients résilient réellement. Un exemple chiffré oppose des classes « healthy » à 65 % et « diabetes » à 35 %.
+
+    Avec des données déséquilibrées, un modèle « paresseux » qui prédit toujours la classe majoritaire obtient une accuracy trompeusement élevée. Le déséquilibre se traite à la fois au niveau des données et au niveau de l'algorithme.
+
+    **Exemple.** Sur 1 000 patients, 990 sains et 10 malades, un modèle « toujours sain » obtient une accuracy de 990 / 1000, soit 99 %, mais il détecte 0 malade, donc un rappel de 0 %. Un modèle utile peut afficher une accuracy de 95 %, moins impressionnante, avec un rappel de 90 %, soit 9 malades détectés sur 10.
+
+    **Piège.** Ne jamais évaluer un modèle sur données déséquilibrées avec la seule accuracy. Tu préfères la précision, le rappel, le F1-score, le ROC-AUC, le PR-AUC ou la balanced accuracy.
+  verifier:
+    question: Ton modèle affiche 99 % d'accuracy sur 990 sains et 10 malades. Pourquoi dois-tu te méfier ?
+    reponse: >-
+      Parce qu'un modèle qui prédit toujours « sain » obtient exactement ce score sans
+      détecter aucun malade, avec un rappel de 0 %. Tu regardes le rappel, la précision,
+      le F1 ou le PR-AUC, pas la seule accuracy.
+- id: dl06-s02
+  titre: Panorama des solutions et échantillonnage aléatoire
+  pages: '5-7'
+  texte: |-
+    Le panorama du cours distingue l'approche data-level, qui modifie les données par sur ou sous-échantillonnage, y compris les méthodes synthétiques de type SMOTE, et l'approche algorithmique, qui adapte l'apprentissage sans modifier les données, notamment le cost-sensitive learning qui adapte la fonction de coût. Le bilan ajoute la combinaison du rééquilibrage avec des ensembles de modèles.
+
+    Au niveau données, deux gestes aléatoires de base :
+
+    | Méthode | Principe | Avantage | Risque |
+    | --- | --- | --- | --- |
+    | Under-sampling | Supprime aléatoirement des exemples de la classe majoritaire jusqu'à équilibrer | Rapide, réduit la taille du dataset | Perte d'information potentielle |
+    | Over-sampling | Duplique aléatoirement des exemples de la classe minoritaire | Ne perd aucune information | Sur-apprentissage, car les mêmes points sont dupliqués |
+
+    En pratique, avec imbalanced-learn, tu utilises RandomUnderSampler et RandomOverSampler, chacun avec fit_resample sur le jeu d'entraînement.
+
+    **Exemple.** Tu importes RandomUnderSampler depuis imblearn.under_sampling et RandomOverSampler depuis imblearn.over_sampling, tu crées l'objet avec un random_state, puis tu appelles fit_resample(x_train, y_train) pour obtenir les données rééquilibrées.
+
+    **Piège.** Le resampling s'applique toujours après le split train/test, et uniquement sur le jeu d'entraînement. Sinon, tu fausses ton évaluation, comme le montre la fin du chapitre sur le data leakage.
+  verifier:
+    question: Quelle est la différence de risque entre under-sampling et over-sampling aléatoires ?
+    reponse: >-
+      L'under-sampling peut perdre de l'information en supprimant des exemples majoritaires.
+      L'over-sampling ne perd rien mais risque le sur-apprentissage, car il duplique les
+      mêmes points minoritaires.
+- id: dl06-s03
+  titre: Sélectionner intelligemment, Tomek Links, ENN et NearMiss
+  pages: '8'
+  texte: |-
+    Au-delà de l'aléatoire, le cours présente trois méthodes de sélection plus intelligentes pour nettoyer ou réduire la classe majoritaire :
+
+    - **Tomek Links** : identifie les paires d'exemples de classes opposées qui sont plus proches voisins l'un de l'autre, et supprime l'exemple majoritaire. Cela nettoie la frontière de décision.
+    - **Edited Nearest Neighbours (ENN)** : supprime un exemple si la majorité de ses k plus proches voisins appartiennent à une autre classe. Cela élimine le bruit et les exemples ambigus.
+    - **NearMiss** : sélectionne les exemples majoritaires les plus proches des exemples minoritaires, avec plusieurs variantes selon la distance considérée, pour un under-sampling plus informatif.
+
+    **Exemple.** Si un exemple majoritaire est collé à un exemple minoritaire et forme avec lui une paire de plus proches voisins de classes opposées, Tomek Links supprime cet exemple majoritaire pour dégager la frontière.
+
+    **Piège.** Ne confonds pas les trois : Tomek Links vise les paires frontalières, ENN vise le bruit selon le voisinage, NearMiss choisit quels majoritaires garder selon leur proximité avec les minoritaires.
+  verifier:
+    question: Tu veux éliminer les exemples ambigus entourés surtout par l'autre classe. Quelle méthode vises-tu ?
+    reponse: >-
+      ENN, Edited Nearest Neighbours : un exemple est supprimé si la majorité de ses k plus
+      proches voisins appartiennent à une autre classe.
+- id: dl06-s04
+  titre: SMOTE, générer des points synthétiques et ses limites
+  pages: '9-11'
+  texte: |-
+    SMOTE, Synthetic Minority Oversampling Technique, ne duplique pas les exemples existants. Il génère de nouveaux points synthétiques le long du segment qui relie un exemple minoritaire à l'un de ses k plus proches voisins minoritaires.
+
+    La formalisation du cours tient en quatre étapes :
+
+    1. Choisir un exemple minoritaire x_i.
+    2. Trouver ses k plus proches voisins minoritaires.
+    3. Choisir aléatoirement un voisin x_zi.
+    4. Générer un point sur le segment [x_i, x_zi] avec lambda tiré aléatoirement.
+
+    La formule de génération est x_new = x_i + lambda (x_zi - x_i), avec lambda dans [0, 1].
+
+    **Exemple.** Si x_i vaut 2 et x_zi vaut 6 sur une dimension, avec lambda égal à 0,25, tu obtiens x_new = 2 + 0,25 fois (6 - 2), soit 3. Le nouveau point est sur le segment, plus proche de x_i que de x_zi.
+
+    **Piège.** SMOTE peut introduire du bruit si des points synthétiques sont créés à partir de points minoritaires isolés ou de valeurs aberrantes situées dans la région majoritaire : les nouveaux points « pont » traversent alors la frontière de décision.
+  verifier:
+    question: En quoi SMOTE diffère-t-il de l'over-sampling aléatoire ?
+    reponse: >-
+      L'over-sampling aléatoire duplique des exemples minoritaires existants. SMOTE crée de
+      nouveaux points synthétiques par interpolation entre un exemple minoritaire et un de
+      ses voisins minoritaires, selon x_new = x_i + lambda (x_zi - x_i).
+- id: dl06-s05
+  titre: Borderline-SMOTE, ADASYN et les variantes à choisir
+  pages: '12-15'
+  texte: |-
+    Borderline-SMOTE ne génère de nouveaux points qu'à partir des exemples minoritaires situés près de la frontière de décision, les plus utiles pour améliorer la séparation entre classes. L'exemple du cours compare les données d'origine, l'oversampling par SMOTE classique et celui par Borderline-SMOTE, où les points synthétiques se concentrent près de la frontière.
+
+    Le tableau de synthèse du cours aide à choisir :
+
+    | Méthode | Principe | Avantage clé |
+    | --- | --- | --- |
+    | SMOTE | Interpolation entre un point minoritaire et un voisin minoritaire aléatoire | Simple, efficace dans la majorité des cas |
+    | Borderline-SMOTE | Interpolation limitée aux points minoritaires proches de la frontière | Réduit le bruit, cible les zones utiles |
+    | ADASYN | Comme SMOTE, mais génère plus de points là où la classe minoritaire est la plus difficile à apprendre, avec une forte densité de voisins majoritaires | S'adapte à la difficulté locale |
+    | SMOTE-Tomek / SMOTE-ENN | Combine le sur-échantillonnage SMOTE et un nettoyage des points ambigus par Tomek Links ou ENN | Frontière de décision plus nette |
+
+    Toutes ces méthodes sont disponibles dans la librairie imbalanced-learn. En code, tu importes SMOTE et BorderlineSMOTE depuis imblearn.over_sampling, puis tu appelles fit_resample sur le train.
+
+    **Exemple.** Avec BorderlineSMOTE(random_state=1), ton fit_resample(x_train, y_train) concentre les points synthétiques près de la frontière plutôt que partout dans la classe minoritaire.
+
+    **Piège.** SMOTE et Borderline-SMOTE peuvent être lourds à l'exécution sur de gros volumes de données ou en grande dimension. Tu surveilles le coût de calcul avant de les lancer sur tout ton dataset.
+  verifier:
+    question: Tu veux générer davantage de points là où la classe minoritaire est entourée de majoritaires et difficile à apprendre. Quelle variante ?
+    reponse: >-
+      ADASYN : comme SMOTE, mais il génère plus de points là où la classe minoritaire est
+      la plus difficile à apprendre, donc là où la densité de voisins majoritaires est forte.
+- id: dl06-s06
+  titre: Cost-sensitive learning et matrice de coûts
+  pages: '16-17'
+  texte: |-
+    L'approche algorithmique change de logique : minimiser le coût des erreurs plutôt que leur nombre. L'apprentissage sensible au coût, cost-sensitive learning, vise à minimiser le coût total des erreurs de classification, en tenant compte du fait qu'un faux positif et un faux négatif n'ont pas toujours la même gravité, contrairement à la classification standard qui les traite à égalité. Il attribue une pénalité plus élevée aux erreurs jugées les plus critiques, sans nécessairement modifier les données.
+
+    L'idée centrale repose sur une matrice de coûts qui définit la pénalité de chaque type d'erreur, en classification binaire :
+
+    | Prédit \\ Réel | Positif (P) | Négatif (N) |
+    | --- | --- | --- |
+    | Positif (P') | C_TP, généralement 0 | C_FP |
+    | Négatif (N') | C_FN | C_TN, généralement 0 |
+
+    C_TP et C_TN sont généralement égaux à 0, car ce sont des prédictions correctes, sans coût. C_FP est le coût de classifier à tort un exemple négatif comme positif. C_FN est le coût de classifier à tort un exemple positif comme négatif.
+
+    **Exemple.** En diagnostic médical, un faux négatif, ne pas détecter une maladie réelle, est souvent beaucoup plus critique : le patient n'est pas traité à temps. Un faux positif, diagnostiquer à tort un patient sain, coûte des examens complémentaires mais reste généralement moins grave. Tu mets donc un C_FN élevé.
+
+    **Piège.** Le cost-sensitive learning ne rééquilibre pas les données. Il pénalise différemment les erreurs dans l'apprentissage. Ne le confonds pas avec SMOTE ou l'over-sampling.
+  verifier:
+    question: Dans la matrice de coûts, que représentent C_FP et C_FN, et pourquoi C_TP et C_TN valent-ils généralement 0 ?
+    reponse: >-
+      C_FP est le coût d'un faux positif, C_FN celui d'un faux négatif. C_TP et C_TN
+      correspondent à des prédictions correctes, donc sans coût.
+- id: dl06-s07
+  titre: class_weight avec scikit-learn
+  pages: '18-19'
+  texte: |-
+    Scikit-learn met en œuvre l'apprentissage sensible au coût via le paramètre class_weight, disponible dans de nombreux classificateurs. Il attribue un poids plus fort aux échantillons de la classe minoritaire, ce qui augmente la pénalité associée à leur mauvaise classification.
+
+    Tu as deux façons de le régler :
+
+    - class_weight='balanced' : scikit-learn calcule automatiquement les poids de chaque classe de manière inversement proportionnelle à leur fréquence. Les classes les moins représentées reçoivent un poids plus élevé.
+    - class_weight={0: w0, 1: w1} : un dictionnaire permet un contrôle plus fin, utile quand tu connais les coûts relatifs réels des différentes erreurs.
+
+    **Exemple.** Tu entraînes un RandomForestClassifier avec class_weight='balanced' et un random_state, puis fit sur X_train, y_train, sans ré-échantillonner manuellement les données. Pour un contrôle fin, le cours montre un SVC à noyau linéaire avec le dictionnaire {0: 1, 1: 10}, soit un poids de 10 pour la classe minoritaire 1 et de 1 pour la majoritaire 0.
+
+    **Piège.** Avec class_weight, tu ne modifies pas ton dataset : aucun point n'est ajouté ni supprimé. C'est la pénalité des erreurs qui change pendant l'entraînement.
+  verifier:
+    question: Quand préfères-tu un dictionnaire de poids plutôt que class_weight='balanced' ?
+    reponse: >-
+      Quand tu connais les coûts relatifs réels des erreurs et que tu veux un contrôle plus
+      fin que le calcul automatique inversement proportionnel aux fréquences.
+- id: dl06-s08
+  titre: La librairie imbalanced-learn et ses ensembles
+  pages: '20'
+  texte: |-
+    La librairie imbalanced-learn rassemble les outils du chapitre. Elle propose toutes les méthodes de sampling vues, Random, SMOTE, Borderline, ADASYN, Tomek, ENN, des Pipeline compatibles imblearn pour éviter le data leakage, et des méta-estimateurs d'ensemble dédiés au déséquilibre.
+
+    Deux ensembles sont cités :
+
+    - **BalancedRandomForestClassifier** : chaque arbre de la forêt est entraîné sur un échantillon équilibré, par bootstrap et under-sampling.
+    - **EasyEnsemble / RUSBoost** : combine le boosting et l'under-sampling répété pour construire plusieurs sous-ensembles équilibrés.
+
+    **Exemple.** Au lieu de rééquilibrer toi-même avant une forêt aléatoire, tu peux utiliser BalancedRandomForestClassifier, où chaque arbre voit déjà un échantillon équilibré.
+
+    **Piège.** Ces ensembles combinent rééquilibrage et agrégation de modèles. Ce n'est ni du simple resampling, ni du simple class_weight : le rééquilibrage est intégré à l'entraînement de chaque modèle de base.
+  verifier:
+    question: Que propose imbalanced-learn au-delà des méthodes de sampling ?
+    reponse: >-
+      Des Pipeline compatibles imblearn pour éviter le data leakage, et des méta-estimateurs
+      d'ensemble dédiés au déséquilibre, comme BalancedRandomForestClassifier, EasyEnsemble
+      et RUSBoost.
+- id: dl06-s09
+  titre: Bien évaluer, précision, rappel, PR-AUC et MCC
+  pages: '21-22'
+  texte: |-
+    Pour évaluer un modèle sur données déséquilibrées, le cours compare les métriques selon ce qu'elles mesurent et quand les privilégier :
+
+    | Métrique | Ce qu'elle mesure | Quand la privilégier |
+    | --- | --- | --- |
+    | Précision | Parmi les positifs prédits, la part de vrais positifs | Coût élevé des faux positifs |
+    | Rappel (recall) | Parmi les positifs réels, la part détectée | Coût élevé des faux négatifs, par exemple en médical |
+    | F1-score | Moyenne harmonique de la précision et du rappel | Bon compromis quand les deux comptent |
+    | Balanced accuracy | Moyenne du rappel par classe | Alternative directe et simple à l'accuracy |
+    | ROC-AUC | Capacité à séparer les classes, tous seuils confondus | Comparer des modèles indépendamment du seuil |
+    | PR-AUC | Aire sous la courbe précision-rappel | Déséquilibre fort, plus informatif que le ROC-AUC |
+    | MCC | Corrélation entre prédictions et réalité, de -1 à 1 | Vue synthétique et robuste, même très déséquilibré |
+
+    **Exemple.** Le cours reprend les 1 000 patients, 990 sains et 10 malades, avec un modèle qui détecte 7 malades sur 10 au prix de 50 faux positifs. La matrice de confusion donne TP = 7, FP = 50, FN = 3 et TN = 940. Côté ROC, le FPR vaut FP / (FP + TN), soit 50 / 990, environ 0,051 : très bas, car les 50 faux positifs se noient dans les 990 sains. Côté précision, TP / (TP + FP) vaut 7 / 57, environ 0,123 : seulement 12 % des alertes sont de vrais malades.
+
+    **Piège.** Le même résultat donne un FPR quasi nul, donc un ROC-AUC qui reste élevé et optimiste quand la classe majoritaire est énorme, mais une précision faible, donc un PR-AUC qui chute et révèle mieux la vraie difficulté à détecter les cas rares.
+  verifier:
+    question: Pourquoi le PR-AUC est-il plus informatif que le ROC-AUC en fort déséquilibre ?
+    reponse: >-
+      Parce que les faux positifs se noient dans l'énorme classe majoritaire côté FPR, ce
+      qui garde le ROC-AUC optimiste, alors que la précision les rapporte aux alertes et
+      chute, ce que le PR-AUC révèle.
+- id: dl06-s10
+  titre: Data leakage, Pipeline et bilan du chapitre
+  pages: '23-24'
+  texte: |-
+    Le piège classique est le data leakage lors du resampling. À éviter : appliquer SMOTE ou l'over-sampling sur l'ensemble des données avant le split train/test. Des copies ou des variantes d'un même exemple minoritaire se retrouvent alors à la fois dans le train et dans le test. Le score de validation est artificiellement gonflé, car le modèle a déjà vu des points très proches du test.
+
+    La bonne pratique est d'utiliser un Pipeline de imblearn.pipeline, qui enchaîne SMOTE puis le modèle. SMOTE n'est alors appliqué que sur le train, et recalculé à chaque pli en validation croisée.
+
+    Le bilan du chapitre tient en six points : ne jamais se fier à la seule accuracy ; côté données, under et over-sampling, SMOTE et ses variantes Borderline et ADASYN ; côté algorithme, le cost-sensitive learning via une matrice de coûts ou class_weight ; combiner rééquilibrage et ensembles ; toujours resampler après le split, dans un Pipeline, pour éviter le data leakage ; évaluer avec précision, rappel, F1, balanced accuracy, ROC-AUC, PR-AUC ou MCC.
+
+    **Exemple.** Tu construis un Pipeline avec une étape ('smote', SMOTE(random_state=1)) puis une étape ('model', RandomForestClassifier()), et tu appelles pipeline.fit(X_train, y_train). Le resampling reste dans le train.
+
+    **Piège.** Un bon score obtenu après un SMOTE appliqué avant le split ne prouve rien : il est gonflé par la fuite entre train et test. Tu refais l'évaluation avec le resampling dans le Pipeline.
+  verifier:
+    question: Pourquoi un SMOTE appliqué avant le split gonfle-t-il ton score de validation ?
+    reponse: >-
+      Parce que des copies ou variantes d'un même exemple minoritaire se retrouvent dans le
+      train et dans le test. Le modèle a déjà vu des points très proches du test, c'est du
+      data leakage.

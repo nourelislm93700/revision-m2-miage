@@ -1,0 +1,176 @@
+id: dl-11
+titre: Réseaux récurrents, RNN et LSTM
+source:
+  fichier: Chapitre11_Reseaux_recurrents.pdf
+resume: >-
+  Tu pars du sac de mots, qui perd l'ordre des mots. Tu revois le neurone et
+  l'apprentissage d'un réseau. Tu lis ensuite une séquence avec un RNN et son
+  état caché, tu prépares le texte avec des indices et un embedding, puis tu
+  corriges la mémoire courte avec LSTM et GRU. Tu termines par Keras, le choix
+  face à TF-IDF et l'ouverture vers les transformers.
+sections:
+- id: dl11-s01
+  titre: Séquences et limite du sac de mots
+  pages: p. 2, 4-5
+  texte: |-
+    Une séquence est une suite d'éléments dont l'ordre porte de l'information : le mélanger change le sens. Le cours cite le texte, les séries temporelles, les opérations bancaires et l'audio. Le sac de mots et TF-IDF perdent cet ordre : ils comptent les mots sans retenir leur place. Les n-grammes gardent l'ordre sur 2 ou 3 mots voisins seulement. L'objectif du chapitre est donc un modèle qui lit toute la phrase, mot après mot, et en garde une mémoire.
+
+    **Exemple.** « le service est bon, pas mauvais » est positif et « le service est mauvais, pas bon » est négatif. Les deux phrases ont les mêmes mots et les mêmes comptes : le sac de mots donne le même vecteur pour des sens opposés.
+
+    **Piège.** Deux phrases avec le même sac de mots ne disent pas la même chose. Si tu ignores l'ordre, « pas bon » et « bon pas » se ressemblent, et la négation peut t'échapper.
+  verifier:
+    question: Pourquoi le sac de mots échoue-t-il sur « bon, pas mauvais » contre « mauvais, pas bon » ?
+    reponse: >-
+      Les deux phrases contiennent les mêmes mots avec les mêmes comptes, donc le même
+      vecteur, alors que leurs sens sont opposés. L'ordre, ignoré par le sac de mots,
+      porte ici l'information.
+- id: dl11-s02
+  titre: Le neurone artificiel et les activations
+  pages: p. 6-8
+  texte: |-
+    Un neurone calcule une somme pondérée suivie d'une fonction d'activation : sortie = f(w1·x1 + w2·x2 + w3·x3 + b). Les poids w et le biais b sont appris. Un poids positif pousse vers une réponse, un poids négatif pousse vers l'autre, et le biais règle le seuil. La régression logistique est un neurone unique avec une sigmoïde.
+
+    | Activation | Sortie | Usage dans le cours |
+    |---|---|---|
+    | Sigmoïde | entre 0 et 1, une probabilité | couche finale d'une classification binaire |
+    | Tanh | entre -1 et 1, centrée sur 0 | cellules RNN |
+    | ReLU | 0 si négatif, sinon la valeur | couches cachées, la plus courante |
+
+    **Exemple.** Accord de crédit : revenu 0,8 avec le poids +2 donne 1,6, dettes 0,3 avec le poids -3 donne -0,9, ancienneté 0,5 avec le poids +1 donne 0,5. La somme vaut 1,2, le biais -0,5 la ramène à 0,7, et sigmoïde(0,7) vaut environ 0,67, soit 67 % de chances d'accord.
+
+    **Piège.** Ne confonds pas les activations. La sigmoïde donne une probabilité entre 0 et 1 pour la sortie binaire, tanh est centrée sur 0 pour les cellules RNN, et ReLU, simple et rapide, sert surtout dans les couches cachées.
+  verifier:
+    question: Que calcule un neurone, et quels paramètres sont appris ?
+    reponse: >-
+      Une somme pondérée des entrées plus un biais, passée dans une fonction
+      d'activation. Les poids et le biais sont appris.
+- id: dl11-s03
+  titre: Apprentissage, perte, gradient et réseau classique
+  pages: p. 9-14
+  texte: |-
+    Apprendre, c'est ajuster les poids pour réduire l'erreur, pas à pas, par descente de gradient. Tu répètes quatre étapes : prédire, mesurer l'erreur avec la fonction de perte, corriger par le gradient, puis recommencer sur tout le jeu pendant plusieurs époques. Pour un avis positif, la perte vaut -log(p) : sûr et juste, p = 0,9, la perte est faible, environ 0,11 ; sûr et faux, p = 0,1, elle monte à environ 2,30. En Keras, tu utilises binary_crossentropy pour deux classes. Le pas de la descente s'appelle le taux d'apprentissage : trop petit, l'apprentissage est très lent ; trop grand, tu sautes par-dessus le minimum. La rétropropagation remonte l'erreur de la sortie vers l'entrée, chaque poids reçoit sa part de responsabilité, son gradient. Un lot est un groupe d'exemples traités avant une mise à jour des poids, une itération est une mise à jour, une époque est un passage complet sur les données d'entraînement.
+
+    En Keras, un réseau tabulaire empile des couches Dense, où chaque neurone est relié à toutes les sorties de la couche précédente, puis tu compiles avec une perte et un optimiseur, Adam étant une descente de gradient améliorée, et tu appelles fit. La logique reste celle de scikit-learn, avec un équivalent proche, MLPClassifier.
+
+    **Exemple.** Avec 25 000 avis et 20 % réservés à la validation, il reste 20 000 avis d'entraînement. Avec des lots de 128, cela fait environ 157 mises à jour par époque, et environ 785 corrections des poids en 5 époques.
+
+    **Piège.** Un réseau classique ne suffit pas pour les séquences : son entrée est de taille fixe, une phrase de 5 mots et une de 50 mots ne rentrent pas dans la même entrée ; les positions sont indépendantes, « bon » en 2e position et « bon » en 7e position sont traités comme deux choses différentes ; et il n'a aucune mémoire de ce qui précède. Il te faut un réseau qui lit un élément à la fois avec les mêmes poids, en gardant une mémoire.
+  verifier:
+    question: Tu as 20 000 avis d'entraînement, des lots de 128 et 5 époques. Combien de corrections des poids, environ ?
+    reponse: >-
+      20 000 divisé par 128 donne environ 157 mises à jour par époque, soit environ
+      785 corrections en 5 époques.
+- id: dl11-s04
+  titre: Le RNN, une cellule avec un état caché
+  pages: p. 15-20
+  texte: |-
+    À chaque pas, la cellule RNN combine le mot courant x_t et ce qu'elle a retenu, l'état caché h_{t-1}, pour produire un nouvel état : h_t = f(x_t, h_{t-1}). L'état caché est le résumé de tout ce qui a été lu jusqu'ici. Les mêmes poids servent à chaque pas : la cellule est réutilisée, dépliée dans le temps, et la prédiction se fait à la fin. Le RNN apprend trois jeux de poids : W_x, entrée vers état, combine le mot courant ; W_h, état vers état, transporte la mémoire ; W_y, état vers sortie, produit la prédiction. Ces poids sont partagés à tous les pas, donc une phrase de 200 mots n'a pas 200 fois plus de paramètres.
+
+    Tu peux utiliser un RNN de trois façons : many-to-one, une séquence vers une sortie, pour classer un avis ; one-to-many, une entrée vers une séquence, pour légender une image ; many-to-many, séquence vers séquence, pour étiqueter les mots ou traduire. Pour le sentiment d'un avis, tu es en many-to-one et tu utilises la dernière sortie.
+
+    **Exemple.** Cellule simple h_t = tanh(1,0 · x_t + 0,5 · h_{t-1}), avec h_0 = 0 et les entrées 1, -1, 1 : tu obtiens h_1 = 0,76, h_2 = -0,55, puis h_3 = 0,62. Le même calcul est refait à chaque pas, et h_3 dépend aussi des premières entrées, via la mémoire. Sur « le service n'est pas bon », la mémoire reste neutre, puis « pas » fait retenir une négation, et « bon » combiné à cette négation fait basculer l'état vers le négatif. Le cours précise que ce schéma est illustratif, avec des valeurs inventées pour l'intuition, pas un résultat mesuré.
+
+    **Piège.** Le RNN n'a pas une cellule différente par mot. C'est un seul bloc répété, avec les mêmes poids : un SimpleRNN de 32 unités avec une entrée de taille 32 compte 32×32 + 32×32 + 32 = 2 080 paramètres, quelle que soit la longueur de la phrase.
+  verifier:
+    question: Que contient l'état caché h_t, et pourquoi le nombre de paramètres ne grandit-il pas avec la phrase ?
+    reponse: >-
+      h_t résume tout ce qui a été lu jusqu'ici, en combinant le mot courant et l'état
+      précédent. Les poids sont partagés à chaque pas, la même cellule est réutilisée,
+      donc allonger la phrase n'ajoute pas de paramètres.
+- id: dl11-s05
+  titre: Préparer le texte, indices, padding et embedding
+  pages: p. 21-24
+  texte: |-
+    Tu prépares le texte en quatre étapes : découper en mots, construire le vocabulaire qui associe un indice à chaque mot, remplacer les mots par leurs indices, puis appliquer le padding pour fixer une longueur commune en complétant par des zéros, ou en coupant. Les codes réservés sont 0 pour le remplissage, 1 pour le début et 2 pour le mot inconnu, hors vocabulaire. Tu gardes les 10 000 mots les plus fréquents, les autres deviennent « inconnu ».
+
+    Pour représenter un mot, le one-hot donne un vecteur très long, 10 000 valeurs presque toutes à zéro, qui ne dit rien sur le sens : « bon » est aussi éloigné d'« excellent » que de « mauvais ». L'embedding donne un vecteur court, 32 valeurs, appris pendant l'entraînement : « bon » et « excellent » deviennent proches, « mauvais » est loin. La chaîne complète est : texte, indices, embedding, RNN ou LSTM qui lit dans l'ordre, puis couche Dense qui donne la probabilité d'un avis positif.
+
+    **Exemple.** « ce film n'est pas bon » devient les indices [12, 7, 9, 41, 27] avec le vocabulaire fictif du cours, puis le padding à 8 donne [0, 0, 0, 12, 7, 9, 41, 27]. Dans le réseau, un lot de 128 avis de 200 mots entre en (128, 200), l'embedding donne (128, 200, 32), le LSTM rend (128, 32), un résumé par avis, et Dense rend (128, 1), une probabilité par avis.
+
+    **Piège.** Lis une forme comme (lot, temps, valeurs) : combien d'avis traités ensemble, combien de mots, combien de nombres par mot. Une erreur de forme est l'erreur la plus fréquente en Keras, et model.summary() te permet de la repérer. Ne confonds pas non plus l'indice d'un mot, un simple numéro, avec son embedding, le vecteur appris.
+  verifier:
+    question: Ton entrée vaut (128, 200) et ton embedding a une dimension de 32. Quelle forme sort de l'embedding, et que signifie chaque nombre ?
+    reponse: >-
+      (128, 200, 32) : 128 avis traités ensemble, 200 mots par avis, 32 valeurs par mot.
+- id: dl11-s06
+  titre: Mémoire courte et disparition du gradient
+  pages: p. 25-26
+  texte: |-
+    Le RNN simple a une mémoire courte : l'influence d'un mot sur la sortie diminue quand il s'éloigne de la fin. C'est la disparition du gradient. À chaque pas, le signal d'apprentissage est multiplié par un facteur inférieur à 1, par exemple 0,8 par pas : il s'éteint. Conséquence, le RNN simple oublie le début des longues phrases. La solution du cours : des cellules à mémoire contrôlée, LSTM et GRU.
+
+    **Exemple.** « Terrible au début, ce film m'a ennuyé pendant une heure, les dialogues sont plats, la musique est répétitive… mais la dernière demi-heure est sublime. » Avec un RNN simple, il reste surtout « sublime » et les mots proches, le début s'est estompé. Avec un LSTM, les portes peuvent garder un « avis mitigé » en mémoire et pondérer le début et la fin.
+
+    **Piège.** Le problème n'est pas seulement que le RNN lit mot à mot. Même s'il a vu le début, le signal qui permet d'apprendre à le retenir s'éteint au fil des pas, donc le début des longues phrases finit oublié.
+  verifier:
+    question: Pourquoi le RNN simple oublie-t-il le début des longues phrases ?
+    reponse: >-
+      À chaque pas, le signal d'apprentissage est multiplié par un facteur inférieur à
+      1, par exemple 0,8 : c'est la disparition du gradient, et l'influence des mots
+      anciens sur la sortie s'éteint.
+- id: dl11-s07
+  titre: LSTM, ses trois portes, GRU et bidirectionnel
+  pages: p. 27-29
+  texte: |-
+    Le LSTM ajoute une mémoire longue, l'état de la cellule, qui traverse la séquence presque intacte. Trois portes la contrôlent : la porte d'oubli décide que garder de la mémoire, la porte d'entrée décide que ajouter à la mémoire, la porte de sortie décide que montrer en sortie, ce qui sert pour la prédiction. Les portes sont de petits neurones appris : le modèle apprend lui-même ce qui mérite d'être retenu. Dans l'exemple pédagogique du cours, les portes réelles sont des nombres entre 0 et 1.
+
+    Le GRU est une version simplifiée du LSTM : 2 portes, moins de paramètres, souvent presque aussi bon et plus rapide à entraîner. Le RNN bidirectionnel lit la phrase dans les deux sens et combine les deux lectures, utile quand le sens d'un mot dépend aussi de ce qui suit. LSTM et GRU sont les cellules récurrentes les plus utilisées en pratique.
+
+    **Exemple.** Sur « le service n'est pas bon, mais … excellent », le schéma illustratif du cours montre la mémoire qui note le sujet « service », retient la négation à « n'est pas », devient négative à « bon », note un contraste à « mais », puis oublie l'ancien avis et ajoute « excellent » : la mémoire finit positive.
+
+    **Piège.** Les portes ne sont pas des règles que tu écris à la main, du type « si tu vois pas, retiens ». Ce sont de petits neurones appris pendant l'entraînement, et leurs valeurs sont des nombres entre 0 et 1, pas des décisions tout ou rien imposées.
+  verifier:
+    question: Quelles sont les trois portes du LSTM, et à quelle question répond chacune ?
+    reponse: >-
+      La porte d'oubli : que garder de la mémoire ? La porte d'entrée : que ajouter à la
+      mémoire ? La porte de sortie : que montrer en sortie pour la prédiction ?
+- id: dl11-s08
+  titre: Classifieur d'avis en Keras et model.summary()
+  pages: p. 30-31
+  texte: |-
+    Tu construis un classifieur d'avis en quelques lignes : une couche Embedding qui transforme les mots en vecteurs appris, une couche LSTM(32), cellule à 32 unités qui renvoie le résumé de la séquence, puis Dense(1, activation="sigmoid") qui donne la probabilité d'un avis positif. Tu compiles avec la perte binary_crossentropy, l'optimiseur adam et la métrique accuracy, puis tu appelles fit avec validation_split=0.2. La logique reste celle de scikit-learn : compile, fit, evaluate, predict.
+
+    Dans model.summary(), None désigne la taille du lot, pas fixée à l'avance. L'embedding sort en (None, 200, 32) avec 320 000 paramètres, le LSTM(32) sort en (None, 32) avec 8 320 paramètres, Dense(1) sort en (None, 1) avec 33 paramètres, soit 328 353 au total. Le LSTM vaut 4 fois un RNN : 4 jeux de poids, 3 portes et la mémoire, donc 4 × 2 080 = 8 320 paramètres.
+
+    **Exemple.** L'embedding concentre la majorité des paramètres : 10 000 mots fois 32 valeurs donne 320 000, très loin devant les 8 320 du LSTM et les 33 de la couche Dense finale.
+
+    **Piège.** Vérifie dans le résumé que chaque forme correspond à la suivante, de (None, 200, 32) à (None, 32) puis (None, 1). Et ne cherche pas la majorité des paramètres dans le LSTM : elle est dans l'embedding.
+  verifier:
+    question: D'où viennent les 8 320 paramètres du LSTM(32), et où se trouve la majorité des 328 353 paramètres du modèle ?
+    reponse: >-
+      Le LSTM a 4 jeux de poids, 3 portes et la mémoire, soit 4 × 2 080 = 8 320. La
+      majorité est dans l'embedding : 10 000 × 32 = 320 000 paramètres.
+- id: dl11-s09
+  titre: Réglages, surapprentissage et choix face à TF-IDF
+  pages: p. 32-35
+  texte: |-
+    Les principaux réglages sont : la taille du vocabulaire, 10 000 mots gardés, les autres devenant « inconnu » ; la longueur maximale, 200 mots, séquences coupées ou complétées par des zéros ; la dimension de l'embedding, 32 ; les unités de la cellule, 32, qui donnent la capacité de la mémoire ; le dropout, 0,2 à 0,5, qui éteint des neurones au hasard contre le surapprentissage ; et les époques, 3 à 10 passages sur les données. Tu règles ces valeurs avec un jeu de validation, jamais avec le jeu de test.
+
+    Le signe du surapprentissage : l'erreur d'entraînement baisse encore pendant que celle de validation remonte. Les remèdes sont le dropout, moins d'unités, l'arrêt précoce, early stopping, et plus de données. Tu arrêtes l'entraînement quand la validation cesse de s'améliorer. Le graphique du cours est un schéma illustratif, avec des courbes inventées pour l'intuition.
+
+    Face à TF-IDF et régression logistique, le RNN ou LSTM prend en compte l'ordre des mots, mais demande des milliers à des dizaines de milliers de données contre quelques centaines, un entraînement en minutes contre des secondes, reste une boîte noire contre des coefficients lisibles, et demande de nombreux réglages. En précision, TF-IDF est un très bon point de départ et le RNN n'est pas toujours meilleur. Tu démarres simple, puis tu complexifies seulement si le gain est démontré : peu de données et besoin d'explications, TF-IDF ; ordre qui compte, négation, ironie, phrases longues, et assez de données, RNN, LSTM ou GRU ; précision maximale sur des textes subtils, modèle pré-entraîné, transformers.
+
+    **Exemple.** Tu dois classer quelques centaines d'avis et expliquer tes coefficients : TF-IDF et régression logistique suffisent. Tu as des dizaines de milliers d'avis où la négation change le sens : tu testes un LSTM, en le comparant à la référence simple.
+
+    **Piège.** Ne règle jamais tes hyperparamètres sur le jeu de test, et ne choisis pas le modèle le plus complexe sans comparaison. Toujours comparer à la référence simple avant de choisir le modèle le plus complexe.
+  verifier:
+    question: Ton erreur d'entraînement baisse, celle de validation remonte. Que se passe-t-il, et quels remèdes cites-tu ?
+    reponse: >-
+      C'est le surapprentissage. Remèdes : dropout, moins d'unités, arrêt précoce quand la
+      validation cesse de s'améliorer, et plus de données.
+- id: dl11-s10
+  titre: Vers les transformers et les autres séquences
+  pages: p. 36-39
+  texte: |-
+    Le RNN lit un mot après l'autre, une lecture séquentielle difficile à accélérer. Même avec un LSTM, un mot très ancien reste difficile à relier, ce sont les longues dépendances. L'attention change la règle : chaque mot regarde directement tous les autres, c'est le principe des transformers. Les modèles de langage actuels, BERT et GPT, reposent sur les transformers : c'est la suite naturelle de ce chapitre.
+
+    Les mêmes idées servent pour d'autres séquences : les séries temporelles, prévoir la valeur suivante d'un prix ou d'une consommation ; l'audio, reconnaissance de la parole et transcription ; les capteurs, surveillance de machines et santé connectée ; les opérations bancaires, repérer un comportement frauduleux dans l'enchaînement des transactions, ce qui prolonge la détection d'anomalies. Dès que l'ordre compte, un modèle séquentiel est un candidat. Le bilan du chapitre tient en six points : une séquence a un ordre que TF-IDF ignore, un neurone est une somme pondérée plus une activation et un réseau apprend par le gradient, un RNN lit un élément à la fois avec un état caché et la même cellule réutilisée, le RNN simple oublie les débuts par disparition du gradient, LSTM et GRU laissent des portes décider quoi oublier, garder et montrer, et tu compares toujours à TF-IDF en surveillant le surapprentissage avant d'ouvrir vers les transformers. La pratique annoncée est un TD de réseaux récurrents sur IMDB : référence TF-IDF et régression logistique, puis SimpleRNN et LSTM avec Keras, et comparaison honnête des trois modèles.
+
+    **Exemple.** Pour des opérations bancaires, ce n'est pas une transaction isolée qui signale une fraude, c'est leur enchaînement : un modèle séquentiel lit la suite dans l'ordre, comme il lit les mots d'un avis.
+
+    **Piège.** Le LSTM ne règle pas tout : la lecture reste séquentielle, donc difficile à accélérer, et les très longues dépendances restent difficiles à relier. C'est exactement ce que l'attention des transformers vient traiter.
+  verifier:
+    question: Quelles deux limites du RNN ou du LSTM mènent aux transformers, et quel est le principe de l'attention ?
+    reponse: >-
+      La lecture séquentielle, mot après mot, difficile à accélérer, et les longues
+      dépendances difficiles à relier. Avec l'attention, chaque mot regarde directement
+      tous les autres.

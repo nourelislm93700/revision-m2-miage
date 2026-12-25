@@ -1,0 +1,379 @@
+id: quiz-dl-11
+titre: Réseaux récurrents, RNN et LSTM
+source:
+  fichier: Chapitre11_Reseaux_recurrents.pdf
+questions:
+- id: dl11-q01
+  type: unique
+  titre: Même sac de mots, sens opposés
+  enonce: >-
+    Tu représentes « le service est bon, pas mauvais » et « le service est mauvais,
+    pas bon » par un sac de mots. Qu'obtiens-tu ?
+  choix:
+  - texte: Deux vecteurs différents, car l'ordre des mots est conservé.
+    juste: false
+    pourquoi: Le sac de mots compte les mots sans retenir leur place, l'ordre est perdu.
+  - texte: Le même vecteur, car les mots et leurs comptes sont identiques.
+    juste: true
+    pourquoi: Mêmes mots, mêmes comptes, donc même vecteur, pour des sens opposés.
+  - texte: Deux vecteurs opposés, car la négation inverse les comptes.
+    juste: false
+    pourquoi: « pas » est compté comme les autres mots, rien n'inverse les comptes.
+  - texte: Un vecteur nul, car « bon » et « mauvais » s'annulent.
+    juste: false
+    pourquoi: Les comptes s'additionnent dans le vecteur, ils ne s'annulent pas.
+  aRetenir: Le sac de mots et TF-IDF perdent l'ordre. Les n-grammes ne le gardent que sur 2 ou 3 mots voisins.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 5
+- id: dl11-q02
+  type: unique
+  titre: Un neurone à la main
+  enonce: Tu calcules la sortie de ce neurone avec une sigmoïde. Quelle probabilité obtiens-tu, environ ?
+  code: |
+    # revenu x1 = 0,5, poids w1 = +2
+    # dettes x2 = 0,2, poids w2 = -3
+    # anciennete x3 = 0,4, poids w3 = +1
+    # biais b = -0,5
+    somme = 2 * 0.5 - 3 * 0.2 + 1 * 0.4 - 0.5
+    # sortie = sigmoide(somme)
+  choix:
+  - texte: Environ 0,30, car la somme pondérée vaut 0,3.
+    juste: false
+    pourquoi: 0,3 est la valeur avant activation. La sigmoïde la transforme en probabilité.
+  - texte: Environ 0,57, car sigmoïde(0,3) vaut environ 0,57.
+    juste: true
+    pourquoi: La somme vaut 1,0 - 0,6 + 0,4 - 0,5 = 0,3, et sigmoïde(0,3) vaut environ 0,57.
+  - texte: Environ 0,80, car le biais ne compte pas dans le calcul.
+    juste: false
+    pourquoi: Le biais règle le seuil et fait partie de la somme, ici il retire 0,5.
+  - texte: Environ 0,43, car les dettes dominent le calcul.
+    juste: false
+    pourquoi: Le terme des dettes vaut -0,6, mais le revenu apporte +1,0, la somme reste positive.
+  aRetenir: Un neurone calcule une somme pondérée plus un biais, puis une activation. Les poids et le biais sont appris.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 7
+- id: dl11-q03
+  type: associer
+  titre: Sigmoïde, tanh, ReLU
+  enonce: Associe chaque activation à son usage dans le cours.
+  options:
+  - Sigmoïde
+  - Tanh
+  - ReLU
+  paires:
+  - gauche: Sortie entre 0 et 1, une probabilité, pour la couche finale binaire
+    droite: Sigmoïde
+  - gauche: Sortie entre -1 et 1, centrée sur 0, utilisée dans les cellules RNN
+    droite: Tanh
+  - gauche: 0 si négatif, sinon la valeur, la plus courante dans les couches cachées
+    droite: ReLU
+  aRetenir: Sigmoïde pour la probabilité finale, tanh dans les cellules RNN, ReLU dans les couches cachées.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 8
+- id: dl11-q04
+  type: unique
+  titre: Perte d'un avis positif
+  enonce: >-
+    Un avis est réellement positif, étiquette 1. Ton modèle prédit p = 0,9.
+    Que vaut la perte -log(p), environ ?
+  code: |
+    import math
+    p = 0.9
+    perte = -math.log(p)
+  choix:
+  - texte: Environ 0,11, une perte faible, car le modèle est sûr et juste.
+    juste: true
+    pourquoi: -log(0,9) vaut environ 0,11. Sûr et juste donne une perte faible.
+  - texte: Environ 2,30, une perte élevée.
+    juste: false
+    pourquoi: 2,30 correspond à p = 0,1, sûr et faux, pas à p = 0,9.
+  - texte: Environ 0,69.
+    juste: false
+    pourquoi: 0,69 correspond à p = 0,5, quand le modèle hésite.
+  - texte: Exactement 0, car la prédiction est correcte.
+    juste: false
+    pourquoi: La perte ne vaut 0 que si p vaut 1. Avec p = 0,9, il reste environ 0,11.
+  aRetenir: La perte compare la probabilité prédite à la vérité. En Keras, binary_crossentropy pour deux classes.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 10
+- id: dl11-q05
+  type: unique
+  titre: Lots, itérations et époques
+  enonce: >-
+    Tu entraînes sur 16 000 avis, avec des lots de 128, pendant 4 époques.
+    Combien de mises à jour des poids fais-tu au total ?
+  code: |
+    avis_entrainement = 16000
+    taille_lot = 128
+    epoques = 4
+    mises_a_jour = avis_entrainement // taille_lot * epoques
+  choix:
+  - texte: 125 mises à jour.
+    juste: false
+    pourquoi: 125 est le nombre de mises à jour par époque, 16 000 divisé par 128. Il reste à multiplier par 4 époques.
+  - texte: 500 mises à jour.
+    juste: true
+    pourquoi: 16 000 divisé par 128 donne 125 lots par époque, fois 4 époques, soit 500 mises à jour.
+  - texte: 64 000 mises à jour.
+    juste: false
+    pourquoi: Tu as multiplié les avis par les époques sans diviser par la taille du lot.
+  - texte: 4 mises à jour, une par époque.
+    juste: false
+    pourquoi: Une époque contient autant de mises à jour que de lots, ici 125, pas une seule.
+  aRetenir: Un lot est traité avant une mise à jour, une itération est une mise à jour, une époque est un passage complet sur les données.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 12
+- id: dl11-q06
+  type: unique
+  titre: Poids partagés du RNN
+  enonce: >-
+    Ton SimpleRNN a 32 unités et une entrée de taille 32. Tu passes d'une phrase de
+    20 mots à une phrase de 200 mots. Que devient le nombre de paramètres ?
+  choix:
+  - texte: Il est multiplié par 10, car chaque mot a sa propre cellule.
+    juste: false
+    pourquoi: C'est la même cellule réutilisée à chaque pas, pas une cellule par mot.
+  - texte: Il reste 2 080, car les poids sont partagés à tous les pas.
+    juste: true
+    pourquoi: 32×32 + 32×32 + 32 = 2 080, et ces poids sont les mêmes à chaque pas de temps.
+  - texte: Il passe à 20 800, car l'état caché grandit avec la phrase.
+    juste: false
+    pourquoi: L'état caché garde la même taille, 32 valeurs. Seul le nombre de pas change.
+  - texte: Il diminue, car les mots répétés partagent leurs poids.
+    juste: false
+    pourquoi: Le partage concerne les pas de temps, pas les mots répétés, et le total ne bouge pas.
+  aRetenir: W_x combine le mot courant, W_h transporte la mémoire, W_y produit la prédiction, avec les mêmes poids à chaque pas.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 17
+- id: dl11-q07
+  type: unique
+  titre: Deux pas d'un RNN à la main
+  enonce: Tu appliques cette cellule simple à deux entrées. Que vaut h2, environ ?
+  code: |
+    import math
+    # h_t = tanh(1.0 * x_t + 0.5 * h_{t-1}), avec h0 = 0
+    h1 = math.tanh(1.0 * 1 + 0.5 * 0)
+    h2 = math.tanh(1.0 * 1 + 0.5 * h1)
+  choix:
+  - texte: Environ 0,76, comme h1.
+    juste: false
+    pourquoi: h1 vaut tanh(1), environ 0,76. Au deuxième pas, la mémoire h1 s'ajoute à l'entrée.
+  - texte: Environ 0,88, car tanh(1 + 0,5 × 0,76) vaut environ 0,88.
+    juste: true
+    pourquoi: h2 = tanh(1,38), environ 0,88. Le résultat dépend de l'entrée courante et de la mémoire.
+  - texte: Environ 1,38, la valeur avant tanh.
+    juste: false
+    pourquoi: 1,38 est la somme avant activation. Tanh ramène la sortie entre -1 et 1.
+  - texte: Environ 0,38, car seule la mémoire compte au deuxième pas.
+    juste: false
+    pourquoi: La cellule combine le mot courant et la mémoire, elle n'oublie pas l'entrée x2 = 1.
+  aRetenir: À chaque pas, le même calcul est refait. L'état caché résume tout ce qui a été lu jusqu'ici.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 16
+- id: dl11-q08
+  type: ordre
+  titre: Du texte à la prédiction
+  enonce: Remets la chaîne de traitement d'un avis dans l'ordre.
+  etapes:
+  - Texte de l'avis, par exemple « pas bon »
+  - Découpage en mots et indices du vocabulaire, avec padding
+  - Embedding, chaque indice devient un vecteur appris
+  - RNN ou LSTM, qui lit les vecteurs dans l'ordre
+  - Couche Dense avec sigmoïde, probabilité d'un avis positif
+  aRetenir: Texte, indices, embedding, RNN ou LSTM, puis Dense. Le padding complète ou coupe pour fixer une longueur.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 23
+- id: dl11-q09
+  type: multiple
+  titre: One-hot ou embedding
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Le one-hot d'un mot compte 10 000 valeurs, presque que des zéros.
+    juste: true
+    pourquoi: Avec un vocabulaire de 10 000 mots, le vecteur one-hot a 10 000 valeurs.
+  - texte: En one-hot, « bon » est aussi éloigné d'« excellent » que de « mauvais ».
+    juste: true
+    pourquoi: Le one-hot ne dit rien sur le sens, toutes les distances se ressemblent.
+  - texte: L'embedding est appris pendant l'entraînement et rend « bon » et « excellent » proches.
+    juste: true
+    pourquoi: Le vecteur court, 32 valeurs dans le cours, est appris, les mots proches en sens deviennent proches.
+  - texte: L'embedding est fixé avant l'entraînement, comme le vocabulaire.
+    juste: false
+    pourquoi: Le vocabulaire donne les indices, mais les vecteurs de l'embedding sont appris pendant l'entraînement.
+  aRetenir: One-hot, long et sans sens. Embedding, court et appris, les mots proches en sens deviennent proches.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 22
+- id: dl11-q10
+  type: unique
+  titre: Lire model.summary()
+  enonce: Tu construis ce classifieur d'avis. Où se trouve la majorité des paramètres, et combien y en a-t-il au total ?
+  code: |
+    from tensorflow import keras
+    from keras import layers
+
+    modele = keras.Sequential([
+        layers.Embedding(input_dim=10000, output_dim=32),
+        layers.LSTM(32),
+        layers.Dense(1, activation="sigmoid")
+    ])
+    modele.compile(loss="binary_crossentropy", optimizer="adam",
+                   metrics=["accuracy"])
+    modele.fit(X_train, y_train, epochs=3, validation_split=0.2)
+  choix:
+  - texte: Dans le LSTM, avec 328 353 paramètres au total.
+    juste: false
+    pourquoi: Le LSTM compte 8 320 paramètres, 4 jeux de poids. La majorité est ailleurs.
+  - texte: Dans l'embedding, 320 000 paramètres sur 328 353 au total.
+    juste: true
+    pourquoi: 10 000 × 32 = 320 000 pour l'embedding, plus 8 320 pour le LSTM et 33 pour Dense, soit 328 353.
+  - texte: Dans la couche Dense, car elle produit la probabilité finale.
+    juste: false
+    pourquoi: Dense(1) ne compte que 33 paramètres, 32 poids et un biais.
+  - texte: Les paramètres sont répartis également entre les trois couches.
+    juste: false
+    pourquoi: L'embedding écrase les autres couches, 320 000 contre 8 320 et 33.
+  aRetenir: Le LSTM vaut 4 fois un RNN, 4 × 2 080 = 8 320, mais l'embedding concentre la majorité des paramètres.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 31
+- id: dl11-q11
+  type: associer
+  titre: Les trois portes du LSTM
+  enonce: Associe chaque question à sa porte.
+  options:
+  - Porte d'oubli
+  - Porte d'entrée
+  - Porte de sortie
+  - Porte de mémoire courte
+  paires:
+  - gauche: Que garder de la mémoire ?
+    droite: Porte d'oubli
+  - gauche: Que ajouter à la mémoire ?
+    droite: Porte d'entrée
+  - gauche: Que montrer en sortie, pour la prédiction ?
+    droite: Porte de sortie
+  aRetenir: Les portes sont de petits neurones appris, des nombres entre 0 et 1. La mémoire longue traverse la séquence presque intacte.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 27
+- id: dl11-q12
+  type: multiple
+  titre: Choisir entre TF-IDF et RNN
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Avec quelques centaines d'avis et un besoin d'explications, TF-IDF et régression logistique sont le bon départ.
+    juste: true
+    pourquoi: Quelques centaines de données suffisent à TF-IDF, et ses coefficients sont lisibles.
+  - texte: Dès que l'ordre compte, tu prends un LSTM, même avec très peu de données.
+    juste: false
+    pourquoi: Le cours pose deux conditions ensemble, l'ordre compte et assez de données. Avec peu de données, TF-IDF reste le choix.
+  - texte: Si l'ordre compte, négation ou ironie, et que tu as assez de données, un RNN, LSTM ou GRU se justifie.
+    juste: true
+    pourquoi: Ces modèles lisent dans l'ordre, mais demandent des milliers à des dizaines de milliers de données.
+  - texte: Pour une précision maximale sur des textes subtils, le cours pointe vers un modèle pré-entraîné, transformers.
+    juste: true
+    pourquoi: C'est le troisième cas de l'arbre de choix du cours, après TF-IDF et les RNN, LSTM ou GRU.
+  aRetenir: Démarre simple, puis complexifie seulement si le gain est démontré.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 35
+cartes:
+- id: dl11-c01
+  recto: Qu'est-ce qu'une séquence, et donne deux exemples hors texte ?
+  verso: Une suite d'éléments dont l'ordre porte de l'information, le mélanger change le sens. Par exemple les séries temporelles et les opérations bancaires, ou l'audio.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 4
+- id: dl11-c02
+  recto: La régression logistique, c'est quel réseau ?
+  verso: Un neurone unique avec une sigmoïde, qui calcule une somme pondérée plus un biais puis une probabilité.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 6
+- id: dl11-c03
+  recto: Taux d'apprentissage trop petit ou trop grand ?
+  verso: Trop petit, apprentissage très lent. Trop grand, tu sautes par-dessus le minimum. Bien choisi, descente régulière vers l'erreur minimale.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 11
+- id: dl11-c04
+  recto: Que fait la rétropropagation ?
+  verso: Elle remonte l'erreur de la sortie vers l'entrée pour corriger chaque poids, chacun reçoit sa part de responsabilité, son gradient.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 12
+- id: dl11-c05
+  recto: Pourquoi un réseau classique ne suffit-il pas pour une phrase ?
+  verso: Entrée de taille fixe, positions indépendantes, et aucune mémoire de ce qui précède. Il faut lire un élément à la fois avec les mêmes poids en gardant une mémoire.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 14
+- id: dl11-c06
+  recto: Many-to-one, one-to-many, many-to-many, un exemple de chaque ?
+  verso: Many-to-one, classer un avis. One-to-many, légender une image. Many-to-many, étiqueter les mots ou traduire. Pour le sentiment, many-to-one, dernière sortie.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 20
+- id: dl11-c07
+  recto: Que valent les codes réservés 0, 1 et 2 dans les indices ?
+  verso: 0 pour le remplissage du padding, 1 pour le début, 2 pour le mot inconnu hors vocabulaire. Tu gardes les 10 000 mots les plus fréquents.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 21
+- id: dl11-c08
+  recto: Comment lis-tu la forme (128, 200, 32) ?
+  verso: Lot, temps, valeurs, 128 avis traités ensemble, 200 mots par avis, 32 nombres par mot après l'embedding.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 24
+- id: dl11-c09
+  recto: Qu'est-ce que la disparition du gradient ?
+  verso: À chaque pas, le signal d'apprentissage est multiplié par un facteur inférieur à 1, par exemple 0,8, il s'éteint. Le RNN simple oublie le début des longues phrases.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 25
+- id: dl11-c10
+  recto: GRU ou LSTM, quelle différence ?
+  verso: Le GRU est une version simplifiée du LSTM, 2 portes au lieu de 3, moins de paramètres, souvent presque aussi bon et plus rapide à entraîner.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 29
+- id: dl11-c11
+  recto: À quoi sert un RNN bidirectionnel ?
+  verso: Il lit la phrase dans les deux sens et combine les deux lectures, utile quand le sens d'un mot dépend aussi de ce qui suit.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 29
+- id: dl11-c12
+  recto: Que signifie None dans model.summary() ?
+  verso: La taille du lot, pas fixée à l'avance. Par exemple (None, 200, 32) après l'embedding, puis (None, 32) après le LSTM et (None, 1) après Dense.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 31
+- id: dl11-c13
+  recto: Quels sont les ordres de grandeur des réglages du classifieur ?
+  verso: Vocabulaire 10 000, longueur maximale 200 mots, embedding 32, unités de la cellule 32, dropout 0,2 à 0,5, époques 3 à 10, réglés sur la validation, jamais sur le test.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 32
+- id: dl11-c14
+  recto: Signe du surapprentissage et remèdes ?
+  verso: L'erreur d'entraînement baisse encore, celle de validation remonte. Remèdes, dropout, moins d'unités, arrêt précoce, plus de données.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 33
+- id: dl11-c15
+  recto: Quel est le principe de l'attention des transformers ?
+  verso: Chaque mot regarde directement tous les autres, au lieu de lire un mot après l'autre. C'est le principe des transformers, base de BERT et GPT.
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    page: 36
