@@ -1,0 +1,29 @@
+# Versions
+
+## v0.5.0, 25 décembre 2026
+
+Première version pour réviser. Deep Learning est complet, Analyse et TDM sont bien avancés.
+
+**Contenu**
+
+| Matière | Cours | Quiz | TD | Ateliers de code |
+| --- | --- | --- | --- | --- |
+| Analyse de données | 6 | 6 | Snowflake, CinéData, TP noté de R | 20 |
+| TDM | Spark RDD, MongoDB | 6 | SQL, Spark RDD, MongoDB TP1 et TP2 | 27 |
+| Deep Learning | 11 | 11 | TP1 à TP6, TD7, TD8, TP sentiment | 44 |
+| Recherche et développement 2 | 1 | 1 | Statistiques du projet | 4 |
+| SSI | 3 | 3 | À venir | À venir |
+
+**Fonctions**
+
+- Atelier à six niveaux : comprendre, prédire, ordonner, compléter, écrire, refaire.
+- Code exécuté et corrigé dans le navigateur : Python, scikit-learn, SQL, R. MongoDB et Spark sont simulés, et le site le dit.
+- Messages d'erreur précis, indices, mode papier, cartes, carnet d'erreurs, examen blanc.
+- Progression sauvegardée dans le navigateur, et sur le disque avec Docker.
+
+**Ce qui manque encore**
+
+- Analyse : TP Dataviz, lac de données et SmartTraffic. Leurs cours et quiz sont déjà là.
+- TDM : TP Hadoop, Spark DataFrames, Kafka et Flink, et les cours associés. Leurs quiz sont déjà là.
+- Deep Learning : ateliers RNN et LSTM avec Keras.
+- SSI, LLM et CTAQ : prévus après le 5 janvier.
