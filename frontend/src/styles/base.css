@@ -45,6 +45,11 @@
 [data-matiere='ctaq'] { --ligne: #9478d6; --action: #6245ad; }
 [data-matiere='tdm'] { --ligne: #e2552b; --action: #bd3d18; }
 [data-theme='sombre'] [data-matiere='tdm'] { --action: #ff9d7d; }
+[data-theme='sombre'] [data-matiere='analyse'] { --action: #7cc0ee; }
+[data-theme='sombre'] [data-matiere='dl'] { --action: #f0c94a; }
+[data-theme='sombre'] [data-matiere='ssi'] { --action: #eb9fd0; }
+[data-theme='sombre'] [data-matiere='llm'] { --action: #7fd6a5; }
+[data-theme='sombre'] [data-matiere='ctaq'] { --action: #bda8f2; }
 
 *, *::before, *::after { box-sizing: border-box; }
 body, h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre, fieldset, blockquote { margin: 0; padding: 0; }
