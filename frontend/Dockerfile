@@ -30,7 +30,7 @@ FROM deps AS build
 COPY . .
 ARG VITE_API=1
 ENV VITE_API=$VITE_API
-RUN npm run build
+RUN --mount=type=cache,target=/app/node_modules/.cache/paquets-python npm run build
 
 # Production : Nginx sert le site et transmet /api/ au backend.
 FROM nginx:1.27-alpine AS prod

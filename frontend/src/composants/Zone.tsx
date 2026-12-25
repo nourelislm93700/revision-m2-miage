@@ -15,7 +15,7 @@ export function useVerification(langage: Langage, ex: Exercice, fini: (juste: bo
   const [enCours, setEnCours] = useState(false)
   useEffect(() => {
     setResultat(null)
-    if (langage === 'python') prechaufferPython()
+    if (langage === 'python') prechaufferPython(ex.jeu)
   }, [langage, ex])
 
   const lancer = async (code: string) => {
@@ -37,7 +37,7 @@ export function useVerification(langage: Langage, ex: Exercice, fini: (juste: bo
 }
 
 export function VueResultat({ resultat, enCours, langage }: { resultat: Resultat | null; enCours: boolean; langage: Langage }) {
-  if (enCours) return <p role="status">{langage === 'python' ? 'Exécution… Le premier lancement charge Python, cela prend quelques secondes.' : 'Exécution…'}</p>
+  if (enCours) return <p role="status">{langage === 'python' ? 'Exécution… Le premier lancement charge Python, cela prend quelques secondes (jusqu’à une minute avec scikit-learn).' : 'Exécution…'}</p>
   if (!resultat) return null
   if ('panne' in resultat) return <p className="verdict" role="alert">{resultat.panne}</p>
   return 'sql' in resultat ? <VerdictSql r={resultat.sql} /> : <VerdictPython r={resultat.python} />

@@ -1,14 +1,18 @@
 import banc from './banc.py?raw'
+import donneesMl from './donnees_ml.py?raw'
 import donnees from './donnees.py?raw'
 import minispark from './minispark.py?raw'
 
 interface Py {
   FS: { writeFile: (chemin: string, texte: string) => void }
   runPython: (code: string) => unknown
+  loadPackage: (urls: string[]) => Promise<unknown>
+  unpackArchive: (octets: ArrayBuffer, format: string) => void
   globals: { set: (nom: string, valeur: unknown) => void }
 }
 
 let moteur: Promise<Py> | undefined
+let bibliotheques: Promise<void> | undefined
 
 async function charger(base: string): Promise<Py> {
   const url = `${base}moteurs/pyodide/`
@@ -19,21 +23,38 @@ async function charger(base: string): Promise<Py> {
   return py
 }
 
+/** numpy, pandas et scikit-learn : 26 Mo, chargés seulement pour les TD qui en ont besoin. */
+async function chargerMl(py: Py, base: string) {
+  const url = `${base}moteurs/pyodide/`
+  const lire = async (adresse: string) => {
+    const r = await fetch(adresse)
+    if (!r.ok) throw new Error('Les bibliothèques Python sont introuvables. Vérifie ta connexion, puis relance « docker compose up --build ».')
+    return r
+  }
+  const liste: { url: string; pur: boolean }[] = await (await lire(`${url}paquets.json`)).json()
+  await py.loadPackage(liste.filter((p) => !p.pur).map((p) => new URL(p.url, url).href))
+  for (const p of liste.filter((x) => x.pur)) py.unpackArchive(await (await lire(new URL(p.url, url).href)).arrayBuffer(), 'wheel')
+  py.FS.writeFile('donnees_ml.py', donneesMl)
+  py.runPython('import donnees_ml')
+}
+
 self.onmessage = async ({ data }) => {
-  const { id, base, action, code, solution, tests } = data
+  const { id, base, action, code, solution, tests, jeu = 'spark' } = data
   try {
     moteur ??= charger(base)
     const py = await moteur
+    if (jeu === 'ml') await (bibliotheques ??= chargerMl(py, base))
     self.postMessage({ id, pret: true })
     if (action === 'prechauffer') return self.postMessage({ id, valeur: null })
     if (action === 'reinitialiser') {
       py.runPython('banc.carnet_reinitialiser()')
       return self.postMessage({ id, valeur: null })
     }
-    py.globals.set('_demande', JSON.stringify({ code, solution, tests }))
-    const appel = action === 'cellule' ? 'banc.carnet_executer(_d["code"])' : 'banc.verifier(_d["code"], _d["solution"], _d["tests"])'
+    py.globals.set('_demande', JSON.stringify({ code, solution, tests, jeu }))
+    const appel = action === 'cellule' ? 'banc.carnet_executer(_d["code"])' : 'banc.verifier(_d["code"], _d["solution"], _d["tests"], _d["jeu"])'
     self.postMessage({ id, valeur: JSON.parse(py.runPython(`_d = json.loads(_demande); ${appel}`) as string) })
   } catch (e) {
+    bibliotheques = undefined
     self.postMessage({ id, panne: (e as Error).message })
   }
 }

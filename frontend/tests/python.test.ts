@@ -1,4 +1,5 @@
 import { globSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { loadPyodide, type PyodideAPI } from 'pyodide'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
@@ -10,11 +11,17 @@ beforeAll(async () => {
   py = await loadPyodide()
   for (const n of ['minispark', 'donnees', 'banc']) py.FS.writeFile(`${n}.py`, readFileSync(`src/moteurs/${n}.py`, 'utf8'))
   py.runPython('import sys; sys.path.insert(0, "."); import donnees, banc, json')
-}, 60_000)
+  // Les mêmes paquets que ceux servis au navigateur.
+  const dossier = resolve('public/moteurs/pyodide')
+  const paquets: { url: string; pur: boolean }[] = JSON.parse(readFileSync(`${dossier}/paquets.json`, 'utf8'))
+  await py.loadPackage(paquets.filter((p) => !p.pur).map((p) => resolve(dossier, p.url)), { messageCallback: () => {} })
+  for (const p of paquets.filter((x) => x.pur)) py.unpackArchive(new Uint8Array(readFileSync(resolve(dossier, p.url))), 'wheel')
+  py.FS.writeFile('donnees_ml.py', readFileSync('src/moteurs/donnees_ml.py', 'utf8'))
+}, 120_000)
 
-function verifier(code: string, ex: Pick<Exercice, 'solution' | 'verif'>): ResultatPython {
-  py.globals.set('_demande', JSON.stringify({ code, solution: ex.solution, tests: ex.verif.tests ?? [] }))
-  return JSON.parse(py.runPython('_d = json.loads(_demande); banc.verifier(_d["code"], _d["solution"], _d["tests"])'))
+function verifier(code: string, ex: Pick<Exercice, 'solution' | 'verif'> & { jeu?: string }): ResultatPython {
+  py.globals.set('_demande', JSON.stringify({ code, solution: ex.solution, tests: ex.verif.tests ?? [], jeu: ex.jeu ?? 'spark' }))
+  return JSON.parse(py.runPython('_d = json.loads(_demande); banc.verifier(_d["code"], _d["solution"], _d["tests"], _d["jeu"])'))
 }
 
 const tds = globSync('../content/**/td-*.yaml').map((f) => validerFichier(f, parse(readFileSync(f, 'utf8'))) as Td).filter((t) => t.langage === 'python')
@@ -100,5 +107,21 @@ describe('explications', () => {
   it('accepte une autre solution correcte', () => {
     const r = verifier('def compter_mots(lignes):\n    from operator import add\n    return lignes.flatMap(lambda l: [(m, 1) for m in mots(l)]).groupByKey().mapValues(sum)', ex('Ex. 1, compter'))
     expect(r.tests.every((t) => t.juste)).toBe(true)
+  })
+})
+
+describe('scikit-learn dans le navigateur', () => {
+  const lancer = (code: string, appel: string, attendu: string) => verifier(code, { jeu: 'ml', solution: '', verif: { tests: [{ nom: 't', appel, attendu }] } })
+  it('entraîne un vrai modèle et compare des tableaux numpy ou pandas', () => {
+    const r = lancer("from sklearn.linear_model import LinearRegression\nd = charger('logements')\nm = LinearRegression().fit(d[['surface']], d['prix'])", '[m.coef_.shape, d.head(2)]', "[(1,), {'surface': [30, 40], 'prix': [145, 170]}]")
+    expect(r.erreur).toBeNull()
+    expect(r.tests[0].juste).toBe(true)
+  })
+  it('explique les erreurs fréquentes', () => {
+    const conseil = (c: string) => lancer(c, '1', '1').erreur?.conseil
+    expect(conseil("from sklearn.linear_model import LinearRegression\nd = charger('logements')\nLinearRegression().fit(d['surface'], d['prix'])")).toContain('deux crochets')
+    expect(conseil("from sklearn.linear_model import LinearRegression\nLinearRegression().predict([[1]])")).toContain('fit avant predict')
+    expect(conseil('LinearRegression()')).toContain('import')
+    expect(conseil('import matplotlib.pyplot as plt')).toContain('notebook')
   })
 })

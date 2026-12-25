@@ -13,8 +13,10 @@
     "prebuild": "npm run moteurs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "pretest": "npm run moteurs",
     "test": "vitest run",
     "e2e": "playwright test",
+    "preverifier": "npm run moteurs",
     "verifier": "tsc --noEmit && vitest run",
     "predev:serveur": "npm run moteurs",
     "dev:serveur": "vite"

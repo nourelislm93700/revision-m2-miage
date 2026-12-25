@@ -95,8 +95,8 @@ export const verifierSql = (code: string, ex: Exercice) =>
   moteurs.sql.demander<ResultatSql>({ code, ex: { jeu: ex.jeu, solution: ex.solution, verif: ex.verif, controle: ex.controle } })
 export const executerSql = (code: string, jeu: string) => moteurs.sql.demander<ResultatSql>({ code, jeu })
 export const verifierPython = (code: string, ex: Exercice) =>
-  moteurs.python.demander<ResultatPython>({ action: 'verifier', code, solution: ex.solution, tests: ex.verif.tests ?? [] })
-export const prechaufferPython = () => void moteurs.python.demander({ action: 'prechauffer' }).catch(() => {})
+  moteurs.python.demander<ResultatPython>({ action: 'verifier', jeu: ex.jeu, code, solution: ex.solution, tests: ex.verif.tests ?? [] })
+export const prechaufferPython = (jeu: string) => void moteurs.python.demander({ action: 'prechauffer', jeu }).catch(() => {})
 export const arreter = (l: Langage) => moteurs[l].arreter()
 
 export const executerCellule = (code: string) => carnet.demander<ResultatCellule>({ action: 'cellule', code })

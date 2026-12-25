@@ -3,6 +3,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { preparerPaquets } from './paquets-python.mjs'
 
 const { resolve } = createRequire(import.meta.url)
 
@@ -15,3 +16,5 @@ for (const [source, cible, fichiers] of copies) {
   mkdirSync(`public/moteurs/${cible}`, { recursive: true })
   for (const f of fichiers) copyFileSync(join(source, f), `public/moteurs/${cible}/${f}`)
 }
+
+await preparerPaquets('public/moteurs/pyodide')
