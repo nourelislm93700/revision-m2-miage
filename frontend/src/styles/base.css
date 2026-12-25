@@ -231,3 +231,39 @@ details summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
   .verdict { animation: apparait 0.18s ease-out; }
   @keyframes apparait { from { opacity: 0; } }
 }
+
+
+/* Navigation secondaire : les outils restent accessibles sans saturer la barre. */
+.nav-outils { position: relative; flex: none; }
+.nav-outils summary {
+  cursor: pointer;
+  list-style: none;
+  color: inherit;
+  padding: 0.35rem 0 0.2rem;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+.nav-outils summary::-webkit-details-marker { display: none; }
+.nav-outils summary::after { content: '⌄'; margin-left: 0.45rem; font-size: 0.9em; }
+.nav-outils[open] summary,
+.nav-outils summary:hover,
+.nav-outils summary[aria-current] { border-color: #e2552b; }
+.nav-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.55rem);
+  right: 0;
+  display: grid;
+  min-width: 12rem;
+  padding: 0.45rem;
+  background: var(--barre);
+  border: 1px solid #ffffff50;
+  box-shadow: 0 0.5rem 1.4rem #0003;
+}
+.nav-menu a { display: block; padding: 0.55rem 0.75rem; border: 0; }
+.nav-menu a:hover,
+.nav-menu a[aria-current] { background: #ffffff18; border: 0; }
+@media (max-width: 860px) {
+  .nav-outils { position: static; }
+  .nav-menu { top: auto; right: 1rem; left: 1rem; }
+}
