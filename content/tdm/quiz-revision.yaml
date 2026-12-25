@@ -1,0 +1,591 @@
+id: revision
+titre: Les 20 questions de révision
+source:
+  fichier: Révision TDM (document)
+questions:
+- id: rev-q01
+  type: unique
+  titre: Un reducer beaucoup plus lent
+  enonce: Un job MapReduce compte les commandes par ville avec 10 reducers. Un reducer travaille 3 heures, les 9
+    autres finissent en quelques minutes. 40 % des commandes concernent Paris. Quelle est la cause la plus probable,
+    et un remède ?
+  choix:
+  - texte: YARN est en ordonnancement FIFO ; il faut passer à Fair.
+    juste: false
+    pourquoi: FIFO et Fair partagent les ressources entre plusieurs jobs, pas à l'intérieur d'un job.
+  - texte: La réplication HDFS est trop faible ; il faut la passer à 5.
+    juste: false
+    pourquoi: La réplication protège des pannes. Elle ne change pas la charge d'un reducer.
+  - texte: Le Partitioner envoie toutes les lignes de Paris au même reducer ; on peut saler la clé, écrire un Partitioner
+      ou ajouter un Combiner.
+    juste: true
+    pourquoi: 'Le reducer est choisi par hash(clé) % nombre de reducers : une même clé va toujours au même endroit.'
+  - texte: Il y a trop de mappers ; il faut en réduire le nombre.
+    juste: false
+    pourquoi: Le nombre de mappers ne change pas la répartition des clés entre reducers.
+  aRetenir: 'C''est un déséquilibre des données (data skew). Ajouter des reducers ne suffit pas : une même clé va
+    toujours vers un seul reducer.'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 1
+- id: rev-q02
+  type: associer
+  titre: Architecture d’une application Spark
+  enonce: Associe chaque rôle à son composant.
+  options:
+  - Driver
+  - Cluster Manager
+  - Executor
+  - DataNode
+  - Reducer
+  paires:
+  - gauche: Exécute le programme et planifie les stages
+    droite: Driver
+  - gauche: Alloue les ressources
+    droite: Cluster Manager
+  - gauche: Exécute les tâches sur chaque worker
+    droite: Executor
+  aRetenir: Le worker est la machine, l'executor est le processus qui tourne dessus. DataNode appartient à HDFS,
+    Reducer à MapReduce.
+  source:
+    fichier: Révision TDM (document)
+    question: Question 2
+- id: rev-q03
+  type: multiple
+  titre: MongoDB et Hadoop
+  enonce: Quelles affirmations comparant MongoDB et Hadoop (HDFS et MapReduce) sont vraies ?
+  choix:
+  - texte: MongoDB retrouve un document isolé en quelques millisecondes grâce aux index ; HDFS lit de gros fichiers
+      en entier.
+    juste: true
+    pourquoi: MongoDB vise les accès ciblés, HDFS la lecture séquentielle.
+  - texte: HDFS permet de modifier une ligne au milieu d'un fichier, MongoDB seulement d'ajouter des documents.
+    juste: false
+    pourquoi: 'C''est l''inverse : HDFS suit « write once, read many », avec ajout en fin de fichier.'
+  - texte: MongoDB répartit les données selon une shard key ; HDFS découpe en blocs répliqués, sans clé.
+    juste: true
+    pourquoi: HDFS découpe selon la taille, MongoDB selon la valeur de la clé.
+  - texte: MongoDB impose un même schéma strict à tous les documents.
+    juste: false
+    pourquoi: Le schéma est flexible. JSON Schema ajoute des règles, mais reste optionnel.
+  - texte: Les deux passent à l'échelle en ajoutant des machines et tolèrent la panne d'un nœud par réplication.
+    juste: true
+    pourquoi: Replica set d'un côté, blocs répliqués de l'autre.
+  aRetenir: MongoDB pour les accès ciblés, Hadoop pour le traitement par lots.
+  source:
+    fichier: Révision TDM (document)
+    question: Question 3
+- id: rev-q04
+  type: ordre
+  titre: Les étapes d’un job MapReduce
+  enonce: Remets les étapes dans l'ordre.
+  etapes:
+  - 'Map : chaque mapper lit un bloc et émet des paires (clé, valeur)'
+  - 'Combiner (optionnel) : agrégation locale'
+  - 'Shuffle et tri : les paires partent vers les reducers, par clé'
+  - 'Reduce : agrégation des valeurs d''une même clé'
+  - Écriture du résultat dans HDFS
+  aRetenir: 'Le Combiner réduit le volume envoyé sur le réseau : il passe donc avant le Shuffle.'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 4
+- id: rev-q05
+  type: associer
+  titre: Problèmes et remèdes sur Hadoop
+  enonce: Associe chaque problème au remède le plus adapté.
+  options:
+  - Saler la clé ou écrire un Partitioner
+  - Passer à Spark
+  - Ajouter un Combiner
+  - Augmenter la réplication à 5
+  - Regrouper en gros fichiers (Parquet, SequenceFile)
+  paires:
+  - gauche: Le shuffle transfère énormément de paires
+    droite: Ajouter un Combiner
+  - gauche: Un reducer est très lent à cause d'une clé fréquente
+    droite: Saler la clé ou écrire un Partitioner
+  - gauche: Des millions de petits fichiers saturent le NameNode
+    droite: Regrouper en gros fichiers (Parquet, SequenceFile)
+  - gauche: Un algorithme itératif relit HDFS à chaque tour
+    droite: Passer à Spark
+  aRetenir: La réplication améliore la tolérance aux pannes, mais ne résout aucun de ces problèmes.
+  source:
+    fichier: Révision TDM (document)
+    question: Question 5
+- id: rev-q06
+  type: associer
+  titre: Théorème CAP
+  enonce: Une partition réseau coupe les nœuds. Que choisit chaque système ?
+  options:
+  - Cohérence (CP)
+  - Disponibilité (AP)
+  paires:
+  - gauche: Vente d'un billet unique
+    droite: Cohérence (CP)
+  - gauche: Panier d'un site marchand
+    droite: Disponibilité (AP)
+  - gauche: Virements bancaires
+    droite: Cohérence (CP)
+  - gauche: Fil d'actualité
+    droite: Disponibilité (AP)
+  aRetenir: 'Demande-toi ce qui est le plus grave : une réponse fausse ou pas de réponse. On ne choisit pas 2 propriétés
+    sur 3 : pendant la partition, on choisit entre C et A.'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 6
+- id: rev-q07
+  type: associer
+  titre: Cluster MongoDB shardé
+  enonce: Associe chaque rôle à son composant.
+  options:
+  - mongos
+  - Config servers
+  - Shard (replica set)
+  - NameNode
+  - Driver
+  paires:
+  - gauche: Route les requêtes de l'application
+    droite: mongos
+  - gauche: Garde la carte des chunks
+    droite: Config servers
+  - gauche: Stocke les données
+    droite: Shard (replica set)
+  aRetenir: Avec la shard key dans la requête, mongos cible en général un seul shard. Sans elle, il interroge tous
+    les shards (scatter-gather).
+  source:
+    fichier: Révision TDM (document)
+    question: Question 7
+- id: rev-q08
+  type: associer
+  titre: Les 10 mots les plus fréquents
+  enonce: Choisis l'opération de chaque trou.
+  code: |
+    lignes = sc.textFile("hdfs:///livre.txt")
+    mots = lignes.__1__(lambda l: l.split(" "))
+    paires = mots.__2__(lambda m: (m, 1))
+    compte = paires.__3__(lambda a, b: a + b)
+    premiers = compte.__4__(lambda kv: -kv[1]).__5__(10)
+  options:
+  - count
+  - take
+  - groupByKey
+  - reduceByKey
+  - collect
+  - sortBy
+  - flatMap
+  - map
+  paires:
+  - gauche: Trou 1
+    droite: flatMap
+  - gauche: Trou 2
+    droite: map
+  - gauche: Trou 3
+    droite: reduceByKey
+  - gauche: Trou 4
+    droite: sortBy
+  - gauche: Trou 5
+    droite: take
+  aRetenir: flatMap met les mots à plat, reduceByKey agrège avant le shuffle, le signe moins trie en décroissant,
+    take(10) ne ramène que 10 éléments au driver.
+  source:
+    fichier: Révision TDM (document)
+    question: Question 8
+- id: rev-q09
+  type: unique
+  titre: Variable modifiée dans un foreach
+  enonce: Ce programme affiche-t-il la somme des nombres de 1 à 100 ?
+  code: |
+    total = 0
+    def ajouter(x):
+        global total
+        total += x
+
+    sc.parallelize(range(1, 101), 4).foreach(ajouter)
+    print(total)
+  choix:
+  - texte: Oui, il affiche 5050.
+    juste: false
+    pourquoi: Les additions ont lieu sur les copies des executors, pas dans le driver.
+  - texte: Non, il affiche 0.
+    juste: true
+    pourquoi: Chaque executor modifie sa copie de total. Elle ne revient jamais au driver.
+  - texte: Non, il n'affiche rien car foreach est paresseux.
+    juste: false
+    pourquoi: 'foreach est une action : le calcul a bien lieu.'
+  aRetenir: 'Pour obtenir la somme : sum(), reduce() ou un accumulateur (sc.accumulator).'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 9
+- id: rev-q10
+  type: multiple
+  titre: Référencer ou intégrer
+  enonce: Dans quels cas vaut-il mieux référencer (collection séparée et $lookup) plutôt qu'intégrer ?
+  choix:
+  - texte: Les commentaires d'un film, sans limite de nombre et interrogés seuls.
+    juste: true
+    pourquoi: Nombre non borné et accès séparé.
+  - texte: Trois mots-clés d'un article, toujours affichés avec lui.
+    juste: false
+    pourquoi: 'Petit nombre fixe, lu avec l''article : on intègre.'
+  - texte: Un auteur lié à des milliers de livres et dont le profil change souvent.
+    juste: true
+    pourquoi: 'Donnée partagée et modifiée souvent : une seule copie à mettre à jour.'
+  - texte: Un historique de commandes qui grossit sans cesse.
+    juste: true
+    pourquoi: Tableau non borné.
+  - texte: L'adresse de livraison unique d'un client.
+    juste: false
+    pourquoi: Elle appartient à un seul document et se lit avec lui.
+  aRetenir: Un document est limité à 16 Mo. Un tableau qui grossit sans fin est un signal pour référencer.
+  source:
+    fichier: Révision TDM (document)
+    question: Question 10
+- id: rev-q11
+  type: multiple
+  titre: Lecture d’un fichier Parquet
+  enonce: Un Parquet de ventes (50 colonnes) est lu avec select("magasin", "montant") et filter(montant > 900).
+    Quelles affirmations sont vraies ?
+  choix:
+  - texte: Parquet stocke les données ligne par ligne.
+    juste: false
+    pourquoi: Parquet est un format en colonnes.
+  - texte: Des row groups peuvent être sautés grâce aux statistiques min/max.
+    juste: true
+    pourquoi: 'C''est le predicate pushdown : si le maximum est 750, aucun montant ne dépasse 900.'
+  - texte: Le schéma est stocké dans le fichier.
+    juste: true
+    pourquoi: Il se trouve dans le pied du fichier (footer).
+  - texte: Parquet s'ouvre dans un simple éditeur de texte.
+    juste: false
+    pourquoi: C'est un format binaire.
+  - texte: Seules les colonnes demandées sont lues.
+    juste: true
+    pourquoi: 'C''est le column pruning : 2 colonnes sur 50.'
+  aRetenir: Les statistiques min/max aident surtout si les données sont triées ou regroupées sur la colonne filtrée.
+  source:
+    fichier: Révision TDM (document)
+    question: Question 11
+- id: rev-q12
+  type: ordre
+  titre: De l’action à l’exécution
+  enonce: Remets dans l'ordre ce qui se passe quand on appelle une action sur un RDD.
+  etapes:
+  - Une action (count, collect…) est appelée
+  - Spark construit le DAG à partir du lignage
+  - Le DAG est découpé en stages, à chaque shuffle
+  - Chaque stage est découpé en tâches, une par partition
+  - Le driver envoie les tâches aux executors
+  aRetenir: 'Exemple : textFile, flatMap, map, reduceByKey puis collect donnent 1 job et 2 stages.'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 12
+- id: rev-q13
+  type: multiple
+  titre: Lire un plan d’exécution
+  enonce: Quelles affirmations sont vraies ?
+  code: |
+    ventes = spark.read.parquet("ventes.parquet")   # 50 colonnes
+    res = (ventes.filter(F.col("montant") > 900)
+                 .groupBy("magasin")
+                 .agg(F.sum("montant").alias("ca")))
+    res.explain()
+  choix:
+  - texte: Le groupBy provoque un Exchange, donc un shuffle.
+    juste: true
+    pourquoi: Les lignes d'un même magasin doivent se retrouver ensemble.
+  - texte: Le filtre sur montant peut être poussé jusqu'à la lecture (PushedFilters).
+    juste: true
+    pourquoi: Parquet permet ce filtrage dès la lecture.
+  - texte: Spark doit lire les 50 colonnes.
+    juste: false
+    pourquoi: Catalyst voit que seules magasin et montant servent.
+  - texte: groupBy est une action.
+    juste: false
+    pourquoi: groupBy suivi de agg reste paresseux.
+  - texte: explain() affiche le plan sans exécuter la requête.
+    juste: true
+    pourquoi: Il n'y a ni show, ni collect, ni écriture.
+  aRetenir: count() est une action sur un DataFrame, mais groupBy("magasin").count() est une transformation.
+  source:
+    fichier: Révision TDM (document)
+    question: Question 13
+- id: rev-q14
+  type: associer
+  titre: Les composants de Hadoop
+  enonce: Associe chaque rôle à son composant.
+  options:
+  - NameNode
+  - DataNode
+  - ResourceManager (YARN)
+  - Client HDFS
+  paires:
+  - gauche: Garde en mémoire l'arborescence et l'emplacement des blocs
+    droite: NameNode
+  - gauche: Stocke les blocs et signale qu'il est vivant
+    droite: DataNode
+  - gauche: Demande les emplacements, puis lit les blocs
+    droite: Client HDFS
+  - gauche: Alloue les ressources aux applications
+    droite: ResourceManager (YARN)
+  aRetenir: 'Les données ne passent jamais par le NameNode : il donne seulement les emplacements.'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 14
+- id: rev-q15
+  type: unique
+  titre: Shard key croissante
+  enonce: On sharde orders par plages sur createdAt, une date qui ne fait qu'augmenter. Quel est le risque principal,
+    et le remède ?
+  choix:
+  - texte: 'createdAt ne peut pas être indexé : il faut supprimer l''index.'
+    juste: false
+    pourquoi: La shard key doit au contraire être indexée.
+  - texte: 'La cardinalité est trop faible : il faut ajouter des shards.'
+    juste: false
+    pourquoi: Une date a une cardinalité très élevée.
+  - texte: 'Toutes les écritures visent le dernier chunk, donc un seul shard : un sharding haché les répartit mieux.'
+    juste: true
+    pourquoi: Chaque nouvelle date est plus grande que les autres.
+  - texte: 'Chaque écriture déclenche un scatter-gather : il faut couper le balancer.'
+    juste: false
+    pourquoi: Le scatter-gather concerne les lectures sans shard key.
+  aRetenir: 'Le hachage répartit les écritures mais pénalise les requêtes par intervalle. Une clé composée comme
+    { customerId: 1, createdAt: 1 } est une autre solution.'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 15
+- id: rev-q16
+  type: unique
+  titre: Grande table et petite table
+  enonce: ventes (des milliards de lignes) est jointe à produits (5 000 lignes). La Spark UI montre un énorme shuffle.
+    Quelle amélioration choisir ?
+  choix:
+  - texte: Appeler repartition(1) sur ventes.
+    juste: false
+    pourquoi: 'Tout irait dans une partition : plus de parallélisme.'
+  - texte: Convertir ventes en RDD.
+    juste: false
+    pourquoi: On perdrait Catalyst et Tungsten.
+  - texte: Remplacer la jointure par un crossJoin filtré.
+    juste: false
+    pourquoi: Cela crée toutes les combinaisons de lignes.
+  - texte: Diffuser (broadcast) produits à tous les executors.
+    juste: true
+    pourquoi: La grande table n'est plus redistribuée.
+  aRetenir: Le plan passe de SortMergeJoin à BroadcastHashJoin. Spark diffuse seul une table estimée à moins de
+    10 Mo. On diffuse toujours la petite table.
+  source:
+    fichier: Révision TDM (document)
+    question: Question 16
+- id: rev-q17
+  type: associer
+  titre: Transformations et actions
+  enonce: Donne le type et le résultat de chaque opération.
+  options:
+  - Transformation, un RDD
+  - Transformation, un RDD de paires
+  - Action, un entier
+  - Action, une liste Python
+  - Action, une valeur
+  - Action, rien (écrit des fichiers)
+  paires:
+  - gauche: rdd.filter(f)
+    droite: Transformation, un RDD
+  - gauche: rdd.count()
+    droite: Action, un entier
+  - gauche: rdd.take(5)
+    droite: Action, une liste Python
+  - gauche: paires.reduceByKey(f)
+    droite: Transformation, un RDD de paires
+  - gauche: rdd.reduce(f)
+    droite: Action, une valeur
+  - gauche: rdd.saveAsTextFile(p)
+    droite: Action, rien (écrit des fichiers)
+  aRetenir: 'reduce donne une seule valeur : action. reduceByKey donne un résultat par clé dans un RDD : transformation.
+    cache() n''est ni l''un ni l''autre.'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 17
+- id: rev-q18
+  type: multiple
+  titre: Même code pour Combiner et Reducer
+  enonce: Pour quelles opérations le même code peut-il servir au Combiner et au Reducer ?
+  choix:
+  - texte: La somme des montants par produit.
+    juste: true
+    pourquoi: 30 + 60 = 90, comme en une seule fois.
+  - texte: La moyenne, en faisant la moyenne des moyennes.
+    juste: false
+    pourquoi: 'Avec 10 et 20 puis 60 : (15 + 60) / 2 = 37,5 au lieu de 30.'
+  - texte: Le montant maximum par produit.
+    juste: true
+    pourquoi: max(20, 60) = 60, comme en une seule fois.
+  - texte: La médiane des montants.
+    juste: false
+    pourquoi: Médiane(15, 60) = 37,5 au lieu de 20.
+  - texte: Le nombre de commandes par produit.
+    juste: true
+    pourquoi: 2 + 1 = 3, si le Reducer additionne les 1 au lieu de compter les valeurs.
+  aRetenir: L'opération doit être associative et commutative. Pour une moyenne, on transmet (somme, nombre) et on
+    divise à la fin.
+  source:
+    fichier: Révision TDM (document)
+    question: Question 18
+- id: rev-q19
+  type: unique
+  titre: Où l’erreur apparaît-elle ?
+  enonce: Le fichier /logs/app.log n'existe pas. À quelle ligne l'erreur apparaît-elle pour la première fois ?
+  code: |
+    lignes = sc.textFile("hdfs:///logs/app.log")
+    erreurs = lignes.filter(lambda l: "ERROR" in l)
+    n = erreurs.count()
+    premiers = erreurs.map(lambda l: l.split("\t")[2]).take(3)
+  choix:
+  - texte: 'Ligne 4 : take ramène des données au driver.'
+    juste: false
+    pourquoi: count(), à la ligne 3, est déjà une action.
+  - texte: 'Ligne 2 : filter parcourt les lignes.'
+    juste: false
+    pourquoi: filter est une transformation paresseuse.
+  - texte: 'Ligne 1 : textFile lit le fichier.'
+    juste: false
+    pourquoi: textFile décrit seulement la lecture.
+  - texte: 'Ligne 3 : count() est la première action.'
+    juste: true
+    pourquoi: Les lignes 1 et 2 ne font que décrire le calcul.
+  aRetenir: 'Avec un DataFrame, spark.read.parquet sur un chemin inexistant échoue dès cette ligne : Spark vérifie
+    le chemin et lit le schéma.'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 19
+- id: rev-q20
+  type: ordre
+  titre: Pipeline d’agrégation MongoDB
+  enonce: On veut les 3 clients qui ont le plus dépensé, parmi les commandes payées. Remets les étapes dans l'ordre.
+  etapes:
+  - '$match : garder les commandes PAYEE'
+  - '$group : regrouper par client et sommer les montants'
+  - '$sort : trier les totaux en ordre décroissant'
+  - '$limit : garder les 3 premiers'
+  aRetenir: 'Après $group, le champ statut n''existe plus : il faut filtrer avant. Un $match placé après $group
+    joue le rôle de HAVING.'
+  source:
+    fichier: Révision TDM (document)
+    question: Question 20
+cartes:
+- id: rev-c01
+  recto: 'Kafka : où l''ordre des messages est-il garanti ?'
+  verso: Seulement à l'intérieur d'une partition, pas sur tout le topic.
+  source:
+    fichier: Révision TDM (document)
+    question: Partie 3
+- id: rev-c02
+  recto: 'Kafka : lire un message le supprime-t-il ?'
+  verso: Non. Il reste pendant la durée de rétention.
+  source:
+    fichier: Révision TDM (document)
+    question: Partie 3
+- id: rev-c03
+  recto: 'Kafka : à quoi sert la clé d''un message ?'
+  verso: Les messages de même clé vont dans la même partition, donc restent dans l'ordre.
+  source:
+    fichier: Révision TDM (document)
+    question: Partie 3
+- id: rev-c04
+  recto: 'Kafka : qu''est-ce qu''un offset ?'
+  verso: Le numéro d'un message dans sa partition.
+  source:
+    fichier: Révision TDM (document)
+    question: Partie 3
+- id: cm4-c01
+  recto: Qu'est-ce qu'un RDD ?
+  verso: Une collection d'éléments immuable, découpée en partitions réparties sur le cluster, capable de se reconstruire
+    en cas de panne.
+  source:
+    fichier: TDM_cm4.pdf
+    page: 31
+- id: cm4-c02
+  recto: Comment reconnaître une transformation ?
+  verso: Son résultat est un RDD. Sinon, c'est une action.
+  source:
+    fichier: TDM_cm4.pdf
+    page: 36
+- id: cm4-c03
+  recto: map ou flatMap ?
+  verso: 'map : 1 entrée donne 1 sortie. flatMap : 1 entrée donne 0, 1 ou plusieurs sorties, mises à plat.'
+  source:
+    fichier: TDM_cm4.pdf
+    page: 37
+- id: cm4-c04
+  recto: Dépendance étroite ou large ?
+  verso: 'Étroite : une partition enfant dépend d''une partition parente. Large : elle dépend de toutes, donc shuffle.'
+  source:
+    fichier: TDM_cm4.pdf
+    page: 70
+- id: cm4-c05
+  recto: Cite 4 opérations qui provoquent un shuffle.
+  verso: reduceByKey, groupByKey, join, distinct (aussi sortBy, repartition, intersection).
+  source:
+    fichier: TDM_cm4.pdf
+    page: 71
+- id: cm4-c06
+  recto: Job, stage, tâche ?
+  verso: 'Job : calcul déclenché par une action. Stage : étape entre deux shuffles. Tâche : un stage appliqué à
+    une partition.'
+  source:
+    fichier: TDM_cm4.pdf
+    page: 78
+- id: cm4-c07
+  recto: Pourquoi reduceByKey plutôt que groupByKey pour une somme ?
+  verso: reduceByKey agrège localement avant le shuffle, comme un Combiner. groupByKey envoie toutes les valeurs.
+  source:
+    fichier: TDM_cm4.pdf
+    page: 82
+- id: cm4-c08
+  recto: Comment calculer une moyenne par clé ?
+  verso: mapValues vers (v, 1), reduceByKey pour additionner les couples, puis diviser à la fin.
+  source:
+    fichier: TDM_cm4.pdf
+    page: 83
+- id: cm4-c09
+  recto: Comment Spark survit-il à la perte d'une partition ?
+  verso: Il la recalcule grâce au lignage. Les RDD ne sont pas répliqués.
+  source:
+    fichier: TDM_cm4.pdf
+    page: 89
+- id: cm4-c10
+  recto: cache() calcule-t-il quelque chose ?
+  verso: Non. La mise en mémoire se fait pendant la première action qui calcule le RDD.
+  source:
+    fichier: TDM_cm4.pdf
+    page: 94
+- id: cm4-c11
+  recto: Combien de partitions pour textFile sur HDFS ?
+  verso: Une par bloc de 128 Mo, au moins 2 par défaut. Un fichier gzip en donne 1 seule.
+  source:
+    fichier: TDM_cm4.pdf
+    page: 35
+- id: cm4-c12
+  recto: Que fait glom() ?
+  verso: 'Il regroupe chaque partition en liste : on voit le découpage.'
+  source:
+    fichier: TDM_cm4.pdf
+    page: 34
+- id: cm4-c13
+  recto: Pourquoi éviter collect() sur un gros RDD ?
+  verso: 'Tout arrive dans la mémoire du seul driver : risque d''OutOfMemoryError.'
+  source:
+    fichier: TDM_cm4.pdf
+    page: 68
+- id: cm4-c14
+  recto: '8 blocs en entrée, reduceByKey(add, 4), collect() : combien de tâches ?'
+  verso: '12 : 8 pour le stage 1 et 4 pour le stage 2.'
+  source:
+    fichier: TDM_cm4.pdf
+    page: 79
+- id: cm4-c15
+  recto: Que contient m.join(v) ?
+  verso: (clé, (valeur de m, valeur de v)), pour les clés présentes des deux côtés.
+  source:
+    fichier: TDM_cm4.pdf
+    page: 41

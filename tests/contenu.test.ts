@@ -1,0 +1,28 @@
+import { globSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
+import { validerFichier, type Quiz } from '../src/contenu/schema.ts'
+
+const fichiers = globSync('content/**/*.yaml').sort()
+const lire = (f: string) => validerFichier(f, parse(readFileSync(f, 'utf8')))
+
+describe('contenu', () => {
+  it.each(fichiers)('%s respecte le schéma', (f) => void lire(f))
+
+  it('n’a aucun identifiant en double', () => {
+    const ids = fichiers.flatMap((f) => {
+      const c = lire(f)
+      if ('questions' in c) return [...c.questions, ...c.cartes].map((x) => x.id)
+      return 'morceaux' in c ? c.morceaux.map((m) => m.id) : []
+    })
+    expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+  })
+
+  it.each(fichiers.filter((f) => /quiz-[^/\\]*$/.test(f)))('%s a des réponses cohérentes', (f) => {
+    for (const q of (lire(f) as Quiz).questions) {
+      if (q.type === 'unique') expect(q.choix.filter((c) => c.juste), q.id).toHaveLength(1)
+      if (q.type === 'multiple') expect(q.choix.some((c) => c.juste), q.id).toBe(true)
+      if (q.type === 'associer') for (const p of q.paires) expect(q.options, q.id).toContain(p.droite)
+    }
+  })
+})
