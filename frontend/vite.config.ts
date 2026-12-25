@@ -22,5 +22,5 @@ export default defineConfig({
   plugins: [contenuYaml(), react()],
   worker: { format: 'es' },
   build: { chunkSizeWarningLimit: 900 },
-  test: { include: ['tests/**/*.test.ts'], testTimeout: 60_000 },
+  test: { include: ['tests/**/*.test.ts'], testTimeout: 60_000, coverage: { include: ['src/**/*.{ts,tsx}'], reporter: ['text-summary', ['lcov', { projectRoot: '..' }]] } },
 })

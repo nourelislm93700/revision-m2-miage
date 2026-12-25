@@ -1,5 +1,13 @@
 # Révision M2 MIAGE
 
+[![Tests OK](https://github.com/nourelislm93700/revision-m2-miage/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/nourelislm93700/revision-m2-miage/actions/workflows/tests.yml)
+
+[![Sonar & Coverage](https://github.com/nourelislm93700/revision-m2-miage/actions/workflows/sonar.yml/badge.svg?branch=main)](https://github.com/nourelislm93700/revision-m2-miage/actions/workflows/sonar.yml)
+
+[![Maintenabilité](https://sonarcloud.io/api/project_badges/measure?project=nourelislm93700_revision-m2-miage&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=nourelislm93700_revision-m2-miage) [![Lignes dupliquées](https://sonarcloud.io/api/project_badges/measure?project=nourelislm93700_revision-m2-miage&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=nourelislm93700_revision-m2-miage) [![Fiabilité](https://sonarcloud.io/api/project_badges/measure?project=nourelislm93700_revision-m2-miage&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=nourelislm93700_revision-m2-miage) [![Couverture](https://sonarcloud.io/api/project_badges/measure?project=nourelislm93700_revision-m2-miage&metric=coverage)](https://sonarcloud.io/summary/new_code?id=nourelislm93700_revision-m2-miage) [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=nourelislm93700_revision-m2-miage&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=nourelislm93700_revision-m2-miage) [![Lignes de code](https://sonarcloud.io/api/project_badges/measure?project=nourelislm93700_revision-m2-miage&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=nourelislm93700_revision-m2-miage)
+
+[![Quality Gate](https://sonarcloud.io/api/project_badges/quality_gate?project=nourelislm93700_revision-m2-miage)](https://sonarcloud.io/summary/new_code?id=nourelislm93700_revision-m2-miage) [![Scanned on SonarQube](https://sonarcloud.io/images/project_badges/sonarcloud-light.svg)](https://sonarcloud.io/summary/new_code?id=nourelislm93700_revision-m2-miage)
+
 Site de révision interactif pour le M2 MIAGE (Paris Nanterre). Trois objectifs : expliquer les notions, lire un code ligne par ligne, puis **écrire soi-même** le code essentiel de chaque TD.
 
 ![Accueil](docs/captures/accueil.png)
