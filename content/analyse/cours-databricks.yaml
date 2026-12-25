@@ -1,0 +1,149 @@
+id: cours-databricks
+titre: Databricks et le Lakehouse
+source:
+  fichier: Cours_Databricks.pdf
+resume: >-
+  Tu pars de l'architecture Lakehouse, tu suis un traitement Spark paresseux
+  jusqu'à son plan physique, puis tu fiabilises les tables avec Parquet,
+  Delta Lake, l'architecture Medallion et des tests de qualité. Le TP
+  CinéData sert d'exemple pour passer d'un CSV brut à des indicateurs Gold.
+sections:
+- id: dbx-s01
+  titre: Du Data Lake au Lakehouse
+  pages: Cours_Databricks.pdf p. 2, 3, 16 et 17
+  texte: |-
+    Notion : un Data Lake stocke des données variées avec souplesse, mais la fiabilité et la gestion des tables restent à construire. Un Data Warehouse apporte un modèle structuré, des performances SQL et une gouvernance. Le Lakehouse combine stockage objet, formats transactionnels et moteurs analytiques. Databricks est une plateforme cloud unifiée pour l'ingénierie des données, l'analyse et l'intelligence artificielle, bâtie sur cette architecture.
+
+    Exemple : des fichiers, des bases, des API et des flux entrent par l'ingestion. Les pipelines Lakeflow et Spark alimentent Bronze, Silver puis Gold, stockés avec Delta Lake. Unity Catalog gouverne les accès et la traçabilité. Tu consommes ensuite le résultat en SQL, en BI ou en machine learning. Dans le workspace, tu trouves notebooks, requêtes SQL, dashboards et jobs ; le compute fournit les ressources, serverless ou classiques selon l'offre.
+
+    Piège : un Lakehouse est une architecture, pas un produit unique. Ne confonds pas non plus la plateforme, le moteur Spark ou Photon, le format de table Delta Lake et la gouvernance Unity Catalog : chacun a un rôle distinct.
+  verifier:
+    question: Pourquoi dit-on que le Lakehouse combine Data Lake et Data Warehouse ?
+    reponse: >-
+      Il garde le stockage objet flexible du Data Lake et ajoute des formats
+      transactionnels, des moteurs analytiques et une gestion de tables
+      proche du Data Warehouse.
+- id: dbx-s02
+  titre: DataFrame, transformations paresseuses et actions
+  pages: Cours_Databricks.pdf p. 4 à 10, 15, 18 et 19
+  texte: |-
+    Notion : un DataFrame Spark est une collection distribuée de lignes et de colonnes, structurée par un schéma qui donne le nom et le type de chaque colonne. Il ressemble à une table relationnelle. filter, select, withColumn, groupBy suivi d'une agrégation et join sont des transformations : elles définissent un nouveau DataFrame sans lancer le calcul. show, count, collect, take et write.save sont des actions : elles déclenchent le calcul nécessaire. C'est l'évaluation paresseuse, ou lazy evaluation.
+
+    Exemple : sur des commandes de 1 200, 30, 250 et 950 euros, filter garde les montants strictement supérieurs à 100, select ne garde que le client et le montant, puis groupBy et sum définissent le total par client. Rien n'est encore calculé. show déclenche l'exécution et affiche 1 450 euros pour le client qui a commandé pour 1 200 puis 250 euros, et 950 euros pour l'autre client retenu. La commande à 30 euros est écartée par le filtre.
+
+    Piège : l'ordre des lignes affichées n'est pas garanti sans orderBy. Évite aussi collect sur de grands volumes : toutes les données reviennent alors vers le driver, qui planifie et coordonne, alors que les executors réalisent les tâches dans l'architecture classique.
+  verifier:
+    question: Dans filter, select, groupBy, sum puis show, quelle étape lance le calcul ?
+    reponse: >-
+      show, car c'est une action. Les étapes précédentes sont des
+      transformations paresseuses qui enrichissent seulement le plan.
+- id: dbx-s03
+  titre: Catalyst, explain et les deux langages
+  pages: Cours_Databricks.pdf p. 11, 13 et 14
+  texte: |-
+    Notion : Spark ne se contente pas d'exécuter ton code ligne par ligne. Catalyst analyse le schéma, optimise le plan logique, choisit un plan physique, puis exécute ce plan sur les partitions. PySpark et SQL expriment la même intention analytique : filtrer les montants supérieurs à 100 puis sommer par client s'écrit avec filter, groupBy et sum, ou avec WHERE, GROUP BY et SUM.
+
+    Exemple : df3.explain(True) affiche le plan logique analysé, le plan logique optimisé et le plan physique. Cherche Filter pour le filtrage, HashAggregate pour l'agrégation, Exchange pour une redistribution éventuelle et Scan pour la lecture. Les opérateurs précis varient selon le moteur.
+
+    Piège : en SQL, la table ou la vue interrogée doit exister. Un DataFrame PySpark ne devient pas automatiquement une table SQL nommée. Retiens aussi qu'explain sert à inspecter les plans, pas à afficher les données.
+  verifier:
+    question: Dans un plan physique, que signale un opérateur Exchange ?
+    reponse: Une redistribution des données entre partitions, donc un shuffle éventuel.
+- id: dbx-s04
+  titre: Partitions et shuffle
+  pages: Cours_Databricks.pdf p. 12, 20 et 21
+  texte: |-
+    Notion : une partition Spark est une unité de parallélisme de traitement. Elle diffère d'une partition métier de table. Le shuffle est la redistribution des données rendue nécessaire, par exemple, par une jointure ou une agrégation : les lignes d'une même clé doivent se retrouver ensemble pour être combinées.
+
+    Exemple : un client a une commande de 1 200 euros dans une partition et une commande de 250 euros dans une autre. Chaque partition peut produire une somme partielle, puis l'échange par client permet d'obtenir 1 200 + 250 = 1 450 euros. L'autre client retenu reste à 950 euros.
+
+    Piège : les petits fichiers et les partitions déséquilibrées dégradent les performances. Une agrégation n'est donc pas seulement une question de formule : la répartition des lignes entre partitions compte aussi.
+  verifier:
+    question: Pourquoi une somme par client peut-elle exiger un shuffle ?
+    reponse: >-
+      Parce que les commandes d'un même client peuvent se trouver dans
+      plusieurs partitions. Il faut redistribuer les lignes par clé pour
+      combiner leurs sommes partielles.
+- id: dbx-s05
+  titre: Parquet, le format de fichier en colonnes
+  pages: Cours_Databricks.pdf p. 22, 23 et 24
+  texte: |-
+    Notion : Apache Parquet est un format de stockage orienté colonnes, adapté aux traitements analytiques. Il permet la lecture sélective des colonnes, la compression et l'encodage. Pour calculer la moyenne des montants, Spark peut lire la colonne montant sans lire les valeurs des autres colonnes : c'est la projection de colonnes, ou column pruning, qui réduit les données lues, notamment depuis le stockage cloud.
+
+    Exemple : dans une colonne pays qui répète quatre fois une valeur puis deux fois une autre, un dictionnaire peut associer un code court à chaque valeur. La suite de codes prend moins de place que la répétition des libellés. Tu gagnes sur l'espace de stockage et sur le volume transféré lors des lectures.
+
+    Piège : les fichiers Parquet ne fournissent pas seuls des transactions ACID multi-fichiers. Les métadonnées de table apportent un niveau d'abstraction supplémentaire, ce qui mène à Delta Lake.
+  verifier:
+    question: Quel gain apporte le column pruning sur une moyenne de montants ?
+    reponse: >-
+      Spark lit la colonne montant sans lire les autres colonnes, donc il
+      transfère et traite moins de données.
+- id: dbx-s06
+  titre: Delta Lake, transactions et time travel
+  pages: Cours_Databricks.pdf p. 25, 26, 27 et 28
+  texte: |-
+    Notion : Delta Lake ajoute à des fichiers de données, souvent Parquet, un journal transactionnel nommé _delta_log. Tu obtiens des transactions atomiques, des snapshots cohérents, MERGE, UPDATE, DELETE et la gestion de l'évolution de schéma. Un snapshot est un état complet et cohérent de la table à une version donnée.
+
+    Exemple : corriger le montant d'une commande avec UPDATE enregistre un nouveau commit logique et une nouvelle version de table. Un lecteur voit un snapshot cohérent, pendant que les fichiers obsolètes sont gérés séparément. DESCRIBE HISTORY examine les versions et les opérations. VERSION AS OF, ou l'option versionAsOf en lecture Delta, interroge une version antérieure : c'est le time travel, utile pour l'audit et la récupération.
+
+    Piège : l'accès aux anciennes versions dure seulement tant que les données nécessaires sont conservées. La rétention fixe cette durée et VACUUM supprime physiquement les anciens fichiers devenus inutiles pour la version actuelle. Le time travel ne remplace pas une stratégie de sauvegarde.
+  verifier:
+    question: Que faut-il vérifier avant de compter sur une ancienne version Delta ?
+    reponse: >-
+      Que la rétention la couvre encore et que VACUUM n'a pas supprimé les
+      fichiers nécessaires à cette version.
+- id: dbx-s07
+  titre: MERGE, upsert et idempotence
+  pages: Cours_Databricks.pdf p. 29
+  texte: |-
+    Notion : MERGE réalise un upsert. Les lignes dont la clé métier correspond à une ligne existante mettent la cible à jour, avec WHEN MATCHED. Les lignes sans correspondance sont insérées, avec WHEN NOT MATCHED. Tu dois définir explicitement une clé métier stable et des règles de déduplication.
+
+    Exemple : un lot de commandes mises à jour arrive dans Silver. Une commande déjà connue voit son montant corrigé, une commande nouvelle est insérée. Si l'orchestrateur relance le même traitement, un MERGE correctement conçu peut être rejoué sans dupliquer les commandes. C'est l'idempotence : exécuter plusieurs fois le même traitement ne crée pas de doublons et ne modifie pas incorrectement le résultat.
+
+    Piège : un append non maîtrisé dans Silver charge les commandes deux fois lors d'une relance. L'idempotence est une propriété essentielle des pipelines ETL et ELT, elle ne vient pas toute seule.
+  verifier:
+    question: Dans MERGE, que se passe-t-il pour une clé absente de la table cible ?
+    reponse: La clause WHEN NOT MATCHED insère la ligne, au lieu de la mettre à jour.
+- id: dbx-s08
+  titre: Architecture Medallion, de Bronze à Gold
+  pages: Cours_Databricks.pdf p. 30 et 31 ; TP_Databricks_CineData_CSV.pdf p. 1 et 2
+  texte: |-
+    Notion : Bronze conserve les données brutes avec traçabilité. Silver applique typage, qualité, déduplication, harmonisation et règles métier. Gold contient des tables agrégées et des modèles adaptés aux usages BI. Ces couches sont des responsabilités logiques, pas obligatoirement trois stockages physiques.
+
+    Exemple : pour des commandes e-commerce, Bronze garde des dates en texte et des lignes dupliquées. Silver obtient des dates typées, des montants valides et des identifiants uniques. Gold produit le chiffre d'affaires mensuel par région, le panier moyen et le taux d'annulation. Dans CinéData, tu importes un CSV de séances en Bronze en conservant si possible les colonnes initiales comme chaînes, tu construis Silver avec des règles de qualité, puis deux Gold : par film et par jour.
+
+    Piège : corriger les anomalies dès Bronze détruit la trace de ce qui a été reçu. Garde le brut, puis fiabilise dans Silver. Une correction tardive doit ensuite modifier les agrégats Gold de manière cohérente.
+  verifier:
+    question: Où dois-tu typer les dates et dédupliquer les identifiants ?
+    reponse: >-
+      Dans Silver. Bronze conserve les données brutes et leur traçabilité,
+      Gold agrège des données déjà fiabilisées.
+- id: dbx-s09
+  titre: Qualité des données et règles Silver
+  pages: Cours_Databricks.pdf p. 33 et 34 ; TP_Databricks_CineData_CSV.pdf p. 1 et 2
+  texte: |-
+    Notion : la qualité ne se réduit pas au nettoyage. Tu définis des règles précises et tu vérifies automatiquement que les données sont correctes avant de les exploiter. Quatre contrôles reviennent dans le cours : la complétude, par exemple un identifiant et une date non nuls ; l'unicité, une ligne par identifiant après déduplication ; la validité, par exemple un montant positif ou nul et un statut dans une liste autorisée ; la fraîcheur, le délai entre l'événement et sa disponibilité analytique.
+
+    Exemple : un filtre PySpark garde les lignes dont l'identifiant et le client sont renseignés et dont le montant est positif ou nul. Pour CinéData, Silver exige un identifiant de séance unique, une date valide, un film renseigné, le statut TERMINEE, une capacité strictement positive, des spectateurs entre 0 et la capacité et un prix non négatif. CAST ou TRY_CAST convertit les types, ROW_NUMBER aide à garder une ligne par identifiant, et tu expliques les exclusions en comparant les nombres de lignes.
+
+    Piège : les séances annulées ou en cours ne doivent pas entrer dans les recettes réalisées. Une couche Silver fiable demande à la fois des transformations et des contrôles de qualité, pas seulement une conversion de types.
+  verifier:
+    question: Une séance terminée compte 120 spectateurs pour une capacité de 100. Entre-t-elle dans Silver ?
+    reponse: >-
+      Non. La règle impose des spectateurs compris entre 0 et la capacité,
+      donc cette ligne est non conforme et doit être exclue ou traitée.
+- id: dbx-s10
+  titre: Gouvernance, flux, orchestration et usages
+  pages: Cours_Databricks.pdf p. 35 à 42 ; TP_Databricks_CineData_CSV.pdf p. 2
+  texte: |-
+    Notion : Unity Catalog est le système centralisé de gouvernance des données et des ressources d'IA dans Databricks. Il organise et fait découvrir les tables, gère utilisateurs et permissions, assure la traçabilité par le lignage, et protège par le contrôle d'accès et l'audit. La hiérarchie des objets de données est catalog.schema.table. Tables managées et volumes ont des usages distincts, pour les tables et pour les fichiers.
+
+    Exemple : le batch traite par lots, avec une latence qui dépend de la planification. Le streaming traite des événements en continu ou en micro-lots. Le CDC, Change Data Capture, capture les INSERT, UPDATE et DELETE d'une base source pour ne récupérer que les modifications, au lieu de recopier toute la base. Lakeflow regroupe les services qui construisent, exécutent et supervisent les pipelines : Lakeflow Jobs organise les tâches et leurs dépendances, Lakeflow pipelines définit les traitements et leurs attentes qualité. En aval, Databricks SQL interroge les tables gouvernées, une vue Gold donne par exemple les ventes par mois et par région, et MLflow suit les expériences et le cycle de vie des modèles.
+
+    Piège : le CDC est un mode de capture, pas un synonyme de streaming. Distingue aussi orchestration, ingestion et transformation. Une visualisation correcte repose sur des définitions métier explicites, et en machine learning tu dois éviter les fuites de données et garder la reproductibilité. L'offre Free Edition, orientée apprentissage avec quotas, est serverless sans cluster classique personnalisable ; Python et SQL y sont disponibles, pas R ni Scala.
+  verifier:
+    question: Quelle différence fais-tu entre CDC et streaming ?
+    reponse: >-
+      Le CDC capture les changements d'une source, INSERT, UPDATE et
+      DELETE. Le streaming est un mode de traitement continu ou en
+      micro-lots. Le premier dit quoi capturer, le second comment traiter.
