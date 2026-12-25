@@ -244,7 +244,7 @@ details summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
   white-space: nowrap;
 }
 .nav-outils summary::-webkit-details-marker { display: none; }
-.nav-outils summary::after { content: '⌄'; margin-left: 0.45rem; font-size: 0.9em; }
+.nav-outils summary::after { content: ''; display: inline-block; width: 0.45rem; height: 0.45rem; margin: 0 0 0.2rem 0.5rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .nav-outils[open] summary,
 .nav-outils summary:hover,
 .nav-outils summary[aria-current] { border-color: #e2552b; }
