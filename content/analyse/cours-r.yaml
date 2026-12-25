@@ -1,0 +1,183 @@
+id: r
+titre: R, tidyverse et statistique descriptive
+source:
+  fichier: Intro.pdf, Intro_R_tidyverse.pdf, R_purrr.pdf, Rappels_StatDes_Uni_Bi.pdf
+resume: >-
+  Tu commences par décrire avant de conclure : nettoyer, explorer, puis émettre des
+  hypothèses. Tu travailles dans RStudio, en R Markdown, avec le tidyverse et son pipe.
+  Tu importes, tu vérifies les types, tu manipules avec les verbes de dplyr, tu graphiques
+  avec ggplot2 et tu itères avec purrr. Tu termines par les résumés univariés et bivariés :
+  moyenne, variance, corrélation, profils et indépendance.
+sections:
+- id: r-s01
+  titre: Décrire avant de conclure
+  pages: Intro.pdf p. 2, 4-6
+  texte: |-
+    L'analyse descriptive est l'étape préalable, et cruciale, à toute analyse. Tu nettoies d'abord : variables d'intérêt, données manquantes ou atypiques, incohérences, distributions anormales. Tu explores ensuite : statistiques univariées et bivariées, graphiques comme l'histogramme et le boxplot, méthodes exploratoires. Tu émets enfin des hypothèses. Cette étape représente plus de 80 % du temps de travail.
+
+    **Exemple.** Avec les salaires de 50 femmes et 50 hommes, le tableau brut ne dit presque rien. Les moyennes parlent : 1966,98 euros pour les femmes, 2440,25 pour les hommes. La statistique descriptive dit qu'il semble que les hommes gagnent en moyenne plus.
+
+    **Piège.** Décrire n'est pas prouver. Savoir si la différence est due au hasard relève de la statistique inférentielle. Ne transforme pas un écart de moyennes en conclusion définitive.
+  verifier:
+    question: Quelles sont les trois grandes étapes de l'analyse descriptive ?
+    reponse: >-
+      Nettoyer les données, les explorer avec des résumés et des graphiques, puis émettre
+      des hypothèses.
+- id: r-s02
+  titre: R, RStudio, R Markdown et les packages
+  pages: Intro_R_tidyverse.pdf p. 2-3
+  texte: |-
+    R est le langage dédié aux statistiques. RStudio est l'environnement qui simplifie son usage, en quatre zones : Source pour les scripts, Console pour exécuter, Environnement pour les objets créés, et Files / Plots / Packages / Help en bas à droite. Tu travailles dans un projet RStudio : le répertoire de travail est fixé, tu évites les chemins absolus.
+
+    **Exemple.** Tu installes un package une seule fois avec install.packages("tidyverse"), puis tu le charges à chaque nouvelle session avec library(tidyverse). R Markdown mélange texte, code et résultats dans un même document .Rmd, exportable en HTML, PDF ou Word avec Knit : ton rapport est reproductible.
+
+    **Piège.** Installer n'est pas charger. Sans library(), les fonctions du package sont inconnues dans ta session, même si le package est installé depuis longtemps.
+  verifier:
+    question: Quelle est la différence entre install.packages() et library() ?
+    reponse: >-
+      install.packages() installe le package, une fois ou pour mettre à jour. library() le
+      charge dans la session en cours, à refaire à chaque nouvelle session.
+- id: r-s03
+  titre: Le tidyverse, le pipe et la structure des données
+  pages: Intro_R_tidyverse.pdf p. 3-4
+  texte: |-
+    Le tidyverse est un ensemble de packages conçus pour fonctionner ensemble, avec une syntaxe cohérente et un code plus lisible : ggplot2 pour visualiser, dplyr pour manipuler, tidyr pour remettre en forme, readr pour importer, tibble pour les tableaux, purrr pour la programmation fonctionnelle.
+
+    L'opérateur emblématique est le pipe %>%. x %>% f() est équivalent à f(x) : le résultat de gauche devient le premier argument de la fonction de droite, et tu enchaînes les traitements dans l'ordre de lecture.
+
+    Tes données vivent dans un data.frame ou un tibble : une ligne par individu, une colonne par variable. Si les individus vont de 1 à n et les variables de 1 à p, xij est la valeur de la variable j pour l'individu i.
+
+    **Exemple.** Dans diamonds, chaque ligne est un diamant, chaque colonne une caractéristique : poids, couleur, prix. x %>% log() donne le même résultat que log(x).
+
+    **Piège.** Le pipe ne change pas le calcul, seulement la lisibilité. Si tu inverses l'ordre des étapes, tu changes le résultat.
+  verifier:
+    question: Dans un data.frame, que représentent une ligne et une colonne ?
+    reponse: >-
+      Une ligne est un individu, une observation. Une colonne est une variable.
+- id: r-s04
+  titre: Importer, puis vérifier avant tout calcul
+  pages: Intro_R_tidyverse.pdf p. 5-7
+  texte: |-
+    Tu préfères un fichier .csv, texte lisible par tous les logiciels, avec seulement les données dedans. Tu évites accents, espaces et caractères spéciaux dans les noms, et tu gardes la trace des étapes de pré-traitement dans un R Markdown pour rester reproductible.
+
+    Pour importer, read.table() renvoie un data.frame classique, avec sep pour le séparateur, header pour les noms de colonnes et dec pour le signe décimal. Les fonctions read_* de readr, comme read_delim(), renvoient un tibble, à l'affichage plus pratique.
+
+    Après l'import, tu vérifies : head() et tail() pour les premières et dernières lignes, nrow() et ncol() pour la taille, str() pour le type de chaque variable, summary() pour un résumé numérique. Une variable quantitative prend beaucoup de valeurs numériques, comme carat ou price. Une variable qualitative prend un nombre limité de modalités, comme color ou clarity, souvent en facteur ordonné.
+
+    **Exemple.** diamonds contient 53 940 diamants et 10 variables. color et clarity sont des facteurs ordonnés, price est un entier.
+
+    **Piège.** Une qualitative codée 1, 2, 3, 4 n'a aucun sens numérique, mais R la prend pour du numeric : tu la transformes en facteur avec as.factor(). Dans l'autre sens, as.numeric() sur un facteur ne redonne en général pas les bonnes valeurs ; si une quantitative arrive en facteur, cherche un problème d'import, par exemple des valeurs manquantes codées NA, et précise na.strings à l'import.
+  verifier:
+    question: Pourquoi vérifier le type de chaque variable juste après l'import ?
+    reponse: >-
+      Parce que les méthodes dépendent de la nature de la variable, quantitative ou
+      qualitative. Un mauvais type fausse les résumés et les graphiques.
+- id: r-s05
+  titre: Les verbes de dplyr, choisir lignes et colonnes
+  pages: Intro_R_tidyverse.pdf p. 8-11
+  texte: |-
+    dplyr propose une grammaire de la manipulation, avec des verbes enchaînés par le pipe :
+
+    - select() : choisir des colonnes, par nom, en excluant avec un moins, ou par type avec where(is.numeric) ;
+    - slice() : choisir des lignes par position ;
+    - filter() : choisir des lignes selon une condition, plusieurs conditions séparées par des virgules valent un ET ;
+    - arrange() : trier les lignes, desc() pour l'ordre décroissant ;
+    - mutate() : créer ou modifier des colonnes ;
+    - group_by() + summarise() : résumer, éventuellement par sous-groupe.
+
+    **Exemple.** diamonds %>% filter(price > 18000) garde 312 diamants. En ajoutant color == "D", il n'en reste que 18, et count() te donne ce nombre.
+
+    **Piège.** select() travaille sur les colonnes, filter() sur les lignes. Et dans filter(), l'égalité s'écrit ==, pas =.
+  verifier:
+    question: Quel verbe gardes-tu pour ne conserver que les diamants de couleur D, et lequel pour ne garder que les colonnes price et cut ?
+    reponse: >-
+      filter(color == "D") pour les lignes, select(price, cut) pour les colonnes.
+- id: r-s06
+  titre: mutate, group_by, summarise et l'enchaînement pas à pas
+  pages: Intro_R_tidyverse.pdf p. 12-14
+  texte: |-
+    mutate() crée une nouvelle variable à partir des colonnes existantes, par exemple priceR = price / carat, le prix par carat. group_by() définit des groupes, summarise() calcule un résumé par groupe : une ligne de résultat par modalité. across(where(is.numeric), mean) applique la moyenne à toutes les colonnes numériques d'un coup.
+
+    **Exemple.** diamonds %>% group_by(cut) %>% summarise(prix_moyen = mean(price), prix_sd = sd(price)) donne, pour chaque qualité de coupe, le prix moyen et son écart-type : 4359 dollars en moyenne pour Fair, 3458 pour Ideal.
+
+    Tu construis l'enchaînement pas à pas : filtrer les Ideal, sélectionner les colonnes utiles, créer price_par_carat, trier en décroissant, en relisant le résultat à chaque ajout plutôt qu'en imbriquant les fonctions.
+
+    **Piège.** summarise() écrase le détail : après un group_by() + summarise(), tu n'as plus les lignes d'origine, seulement les résumés par groupe. Et le prix moyen le plus bas pour Ideal ne veut pas dire que la coupe Ideal fait baisser le prix : le poids des diamants confond la comparaison.
+  verifier:
+    question: Que renvoie group_by(cut) suivi de summarise(prix_moyen = mean(price)) ?
+    reponse: >-
+      Un tableau d'une ligne par modalité de cut, avec le prix moyen des diamants de
+      chaque modalité.
+- id: r-s07
+  titre: ggplot2, la grammaire des graphiques
+  pages: Intro_R_tidyverse.pdf p. 15
+  texte: |-
+    ggplot2 implémente la grammaire des graphiques : un graphique se construit en couches. Graphique = données + esthétique (aes) + géométrie (geom).
+
+    - data : le jeu de données, un tibble ou un data.frame ;
+    - aes() : associe des variables à des éléments visuels, position x et y, couleur, taille, forme ;
+    - geom_...() : le type de représentation, points, barres, histogramme, boxplot.
+
+    La syntaxe générale est ggplot(data, aes(x = variable_x, y = variable_y)) + geom_XXX(). Tu ajoutes les couches avec +, pas avec le pipe.
+
+    **Exemple.** Pour le prix selon le poids, tu mets carat en x, price en y dans aes(), puis une géométrie en points : chaque diamant devient un point du nuage.
+
+    **Piège.** Mettre une variable dans aes() la relie aux données, par exemple une couleur par modalité. La fixer hors de aes() impose la même couleur à tout le graphique. Confondre les deux est l'erreur classique.
+  verifier:
+    question: Quelles sont les trois couches de base d'un graphique ggplot2 ?
+    reponse: >-
+      Les données, l'esthétique aes() qui associe les variables aux éléments visuels, et
+      la géométrie geom_...() qui choisit la représentation.
+- id: r-s08
+  titre: purrr, appliquer une fonction à chaque élément
+  pages: R_purrr.pdf p. 1-2
+  texte: |-
+    purrr applique une fonction à chaque élément d'une liste ou d'un vecteur, sans écrire de boucle. map(.x, .f) renvoie une liste. Les variantes typées renvoient un vecteur du type annoncé : map_dbl() des nombres, map_int() des entiers, map_chr() des chaînes, map_lgl() des logiques, map_dfr() et map_dfc() un tableau assemblé par lignes ou par colonnes. map2() applique une fonction à des paires d'éléments de deux listes, pmap() à des groupes d'éléments de plusieurs listes. walk() sert aux effets de bord, comme afficher ou enregistrer, sans résultat utile.
+
+    Pour les listes, keep() garde les éléments qui passent un test, discard() garde ceux qui ne le passent pas, compact() retire les éléments vides, pluck() extrait un élément par nom ou par indice. every() teste si tous les éléments passent, some() si au moins un passe. reduce() combine les éléments en une seule valeur, accumulate() garde en plus les résultats intermédiaires. safely() et possibly() transforment une fonction qui peut échouer en fonction qui renvoie une valeur par défaut au lieu de planter.
+
+    **Exemple.** map(x, is.logical) teste chaque élément. map2(x, y, sum) additionne les paires. reduce(x, sum) donne la somme totale.
+
+    Un tableau imbriqué range des tableaux entiers dans les cellules d'un tableau organisateur, grâce à une colonne-liste : tu regroupes par espèce, tu ajustes un modèle par groupe avec map(), puis tu simplifies la colonne-liste en résultats.
+
+    **Piège.** map() renvoie toujours une liste, même si chaque résultat est un nombre. Si tu veux un vecteur numérique, prends map_dbl(), sinon la suite de tes calculs casse.
+  verifier:
+    question: Quelle fonction choisis-tu pour appliquer une fonction à chaque élément et obtenir directement un vecteur de nombres ?
+    reponse: >-
+      map_dbl(). map() renverrait une liste, map_dbl() simplifie en vecteur numérique.
+- id: r-s09
+  titre: Une variable, tendance centrale, dispersion et effectifs
+  pages: Rappels_StatDes_Uni_Bi.pdf p. 2-6
+  texte: |-
+    Pour une variable quantitative x observée sur n individus, tu résumes la tendance centrale par la moyenne empirique, la somme des xi divisée par n, et la dispersion par la variance empirique, la moyenne des carrés des écarts à la moyenne. L'écart-type est la racine carrée de la variance, dans la même unité que x.
+
+    Tu regardes aussi la forme : histogramme et boxplot montrent si la distribution est dissymétrique et s'il y a une grande variabilité. Pour price, une grande majorité de diamants ont un prix bas, avec une longue queue de prix élevés. La transformation log(price) resserre cette queue ; sa distribution ressemble à un mélange, signe de sous-populations.
+
+    Pour une variable qualitative, tu comptes les effectifs par modalité et tu les représentes en barres. clarity a 8 modalités, de I1 à IF : SI1 est la plus fréquente avec 13 065 diamants, I1 la plus rare avec 741.
+
+    **Exemple.** Le prix moyen des diamants vaut 3933 dollars, mais la médiane vaut 2401 : la moyenne est tirée vers le haut par les prix extrêmes.
+
+    **Piège.** Moyenne seule ne suffit pas : sans dispersion ni graphique, tu rates la dissymétrie et les valeurs atypiques. Et une variance se lit en dollars au carré, pas en dollars.
+  verifier:
+    question: Le prix moyen vaut 3933 dollars et la médiane 2401. Que dit cet écart ?
+    reponse: >-
+      La distribution est dissymétrique vers la droite : une minorité de diamants très
+      chers tire la moyenne au-dessus de la médiane.
+- id: r-s10
+  titre: Deux variables, corrélation, profils et indépendance
+  pages: Rappels_StatDes_Uni_Bi.pdf p. 7-23
+  texte: |-
+    Deux variables quantitatives : tu mesures le lien linéaire par le coefficient de corrélation, covariance divisée par le produit des écarts-types, entre -1 et 1. Entre price et carat, r vaut 0,92 : lien positif fort. Le nuage de points nuance : la relation n'est pas très linéaire et le prix devient plus variable quand le poids augmente. En log-log, la relation semble linéaire, ce qui ouvre vers la régression linéaire simple. La matrice des corrélations compare toutes les variables deux à deux : carat est très lié à x, y, z, presque pas à depth.
+
+    Une quantitative et une qualitative : tu compares moyennes et écarts-types par modalité, et des boxplots par modalité. Le prix moyen semble plus bas pour les diamants les plus brillants, ce qui surprend : en normalisant par le poids, price/carat, les prix se rapprochent sauf pour les moins brillants. Oublier une variable de confusion, ici le poids, inverse la lecture. Tester l'effet de la clarté sur le prix normalisé relève d'un modèle ANOVA.
+
+    Deux variables qualitatives : tu croises les effectifs dans un tableau de contingence, nij pour la modalité i de x et j de y. Les fréquences conjointes divisent par n, les marginales somment une ligne ou une colonne, les conditionnelles donnent les profils : distribution de cut sachant clarity, en profil ligne, ou l'inverse en profil colonne. Le graphique en mosaïque montre les deux à la fois. Il y a indépendance si, pour toutes les cases, fij = fi. × f.j, c'est-à-dire si les profils lignes sont égaux ; le test statistique associé est le test d'indépendance du khi-deux.
+
+    **Exemple.** Parmi les diamants IF, les plus brillants, 68 % sont de coupe Ideal, contre 20 % parmi les I1 : les profils lignes diffèrent, clarity et cut ne sont pas indépendantes en apparence.
+
+    **Piège.** Une corrélation forte ne dit ni causalité, ni linéarité parfaite : regarde toujours le nuage de points. Et comparer des effectifs croisés bruts sans passer aux profils confond l'effet des marges avec le lien entre variables.
+  verifier:
+    question: À quelle condition deux variables qualitatives sont-elles indépendantes ?
+    reponse: >-
+      Si pour chaque case, la fréquence conjointe égale le produit des fréquences
+      marginales, fij = fi. × f.j, donc si les profils lignes sont égaux.
