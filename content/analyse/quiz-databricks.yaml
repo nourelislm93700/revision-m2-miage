@@ -1,0 +1,362 @@
+id: quiz-databricks
+titre: Databricks, Spark et Delta Lake
+source:
+  fichier: Cours_Databricks.pdf
+questions:
+- id: dbx-q01
+  type: unique
+  titre: Ce qu'est un Lakehouse
+  enonce: Quelle définition du Lakehouse est juste ?
+  choix:
+  - texte: Un produit unique qui remplace tous les moteurs de traitement.
+    juste: false
+    pourquoi: Le cours insiste sur le contraire, un Lakehouse est une architecture, pas un produit unique.
+  - texte: Un stockage objet combiné à des formats transactionnels et à des moteurs analytiques.
+    juste: true
+    pourquoi: C'est la définition du cours, entre flexibilité du Data Lake et gestion du Data Warehouse.
+  - texte: Un Data Lake sans aucune gestion de tables.
+    juste: false
+    pourquoi: Dans un Data Lake seul, la fiabilité et la gestion des tables restent à construire.
+  - texte: Un Data Warehouse sans stockage objet.
+    juste: false
+    pourquoi: Le stockage objet fait partie de l'architecture Lakehouse.
+  aRetenir: Retiens le trio stockage objet, formats transactionnels, moteurs analytiques.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 2
+- id: dbx-q02
+  type: unique
+  titre: Lire un traitement PySpark
+  enonce: Que contient le résultat affiché par ce code, sans tenir compte de l'ordre des lignes ?
+  code: |
+    data = [(101, "client A", 1200), (102, "client B", 30),
+            (103, "client A", 250), (104, "client C", 950)]
+    df = spark.createDataFrame(data, ["id_commande", "client", "montant"])
+    df3 = df.filter(df.montant > 100).groupBy("client").sum("montant")
+    df3.show()
+  choix:
+  - texte: client A, 1 450 ; client B, 30 ; client C, 950.
+    juste: false
+    pourquoi: Le filtre garde les montants strictement supérieurs à 100, donc la commande à 30 est écartée.
+  - texte: client A, 1 450 ; client C, 950.
+    juste: true
+    pourquoi: Pour le client A, 1 200 + 250 = 1 450. Le client C garde 950 et le client B est filtré.
+  - texte: client A, 1 200 ; client A, 250 ; client C, 950.
+    juste: false
+    pourquoi: groupBy suivi de sum agrège par client, il ne laisse pas deux lignes pour le client A.
+  - texte: Rien, car aucune action ne déclenche le calcul.
+    juste: false
+    pourquoi: show est une action, elle déclenche l'exécution du plan.
+  aRetenir: filter et groupBy définissent le calcul, show le lance. Sans orderBy, l'ordre affiché n'est pas garanti.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 6 et 8
+- id: dbx-q03
+  type: multiple
+  titre: Transformations et actions
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: filter, select et withColumn définissent un nouveau DataFrame sans lancer le calcul.
+    juste: true
+    pourquoi: Ce sont des transformations, évaluées paresseusement.
+  - texte: groupBy suivi de sum lance immédiatement l'agrégation.
+    juste: false
+    pourquoi: groupBy et sum forment une transformation, Spark prépare seulement le plan.
+  - texte: show, count et take déclenchent le calcul nécessaire.
+    juste: true
+    pourquoi: Ce sont des actions, comme collect et write.save.
+  - texte: collect est recommandé sur de très grands volumes.
+    juste: false
+    pourquoi: collect transfère les données vers le driver, ce qu'il faut éviter sur de grands volumes.
+  aRetenir: Demande-toi si l'opération définit un DataFrame ou si elle exige un résultat. La seconde lance le calcul.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 15 et 19
+- id: dbx-q04
+  type: associer
+  titre: Lire un plan avec explain
+  enonce: Associe chaque opérateur du plan physique à ce qu'il signale.
+  options:
+  - Filter
+  - HashAggregate
+  - Exchange
+  - Scan
+  paires:
+  - gauche: Le filtrage des lignes
+    droite: Filter
+  - gauche: L'agrégation
+    droite: HashAggregate
+  - gauche: Une redistribution éventuelle des données
+    droite: Exchange
+  - gauche: La lecture des données
+    droite: Scan
+  aRetenir: explain(True) montre les plans logique et physique. Les opérateurs précis varient selon le moteur.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 14
+- id: dbx-q05
+  type: unique
+  titre: Somme partielle et shuffle
+  enonce: >-
+    Les commandes retenues sont réparties ainsi. Partition A, client A,
+    1 200 euros. Partition B, client A, 250 euros et client C, 950 euros.
+    Tu sommes par client. Que se passe-t-il ?
+  choix:
+  - texte: Chaque partition donne le résultat final, sans aucun échange.
+    juste: false
+    pourquoi: Le client A est présent dans les deux partitions, ses sommes partielles doivent être combinées.
+  - texte: Un échange par client combine 1 200 et 250, ce qui donne 1 450 pour le client A et 950 pour le client C.
+    juste: true
+    pourquoi: C'est le shuffle, la redistribution des données lors d'une agrégation.
+  - texte: Le client A obtient 950, car Spark garde la plus grande partition.
+    juste: false
+    pourquoi: Spark additionne les montants du même client, il ne choisit pas une partition.
+  - texte: Le calcul échoue, car une clé ne peut pas apparaître dans deux partitions.
+    juste: false
+    pourquoi: Une même clé dans plusieurs partitions est le cas normal qui motive la redistribution.
+  aRetenir: Une partition est une unité de parallélisme. L'agrégation par clé peut exiger de redistribuer les lignes.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 12
+- id: dbx-q06
+  type: multiple
+  titre: Ce que Parquet apporte, et ses limites
+  enonce: Quelles affirmations sur Parquet sont vraies ?
+  choix:
+  - texte: Pour une moyenne de montants, Spark peut lire la colonne montant sans lire les autres colonnes.
+    juste: true
+    pourquoi: C'est la projection de colonnes, ou column pruning, propre au format en colonnes.
+  - texte: Une colonne de valeurs répétées se compresse bien, par exemple avec un dictionnaire de codes.
+    juste: true
+    pourquoi: Dans une colonne, les valeurs sont souvent de même type et répétitives.
+  - texte: Des fichiers Parquet seuls fournissent des transactions ACID multi-fichiers.
+    juste: false
+    pourquoi: Parquet seul ne les fournit pas, les métadonnées de table ajoutent ce niveau.
+  - texte: Parquet stocke les données ligne par ligne, comme un CSV.
+    juste: false
+    pourquoi: Parquet est orienté colonnes, le CSV est l'exemple orienté lignes du cours.
+  aRetenir: Parquet optimise le stockage et la lecture analytique. Delta Lake ajoute la couche transactionnelle.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 22 à 24
+- id: dbx-q07
+  type: unique
+  titre: Lire une ancienne version Delta
+  enonce: Que fait cette requête, si les fichiers de la version sont encore conservés ?
+  code: |
+    SELECT * FROM silver.commandes VERSION AS OF 0;
+  choix:
+  - texte: Elle supprime la version 0 de la table.
+    juste: false
+    pourquoi: Supprimer physiquement les anciens fichiers relève de VACUUM, pas de cette lecture.
+  - texte: Elle interroge la table telle qu'elle était à la version 0.
+    juste: true
+    pourquoi: VERSION AS OF est la syntaxe du time travel en SQL.
+  - texte: Elle crée une nouvelle version numérotée 0.
+    juste: false
+    pourquoi: Une correction crée un nouveau commit et une nouvelle version, elle ne renumérote pas le passé.
+  - texte: Elle affiche seulement la liste des versions et des opérations.
+    juste: false
+    pourquoi: Examiner les versions et les opérations, c'est le rôle de DESCRIBE HISTORY.
+  aRetenir: DESCRIBE HISTORY pour inspecter, VERSION AS OF pour relire. La rétention et VACUUM bornent l'historique disponible.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 27
+- id: dbx-q08
+  type: associer
+  titre: Les deux branches de MERGE
+  enonce: Associe chaque situation à la clause MERGE qui la traite.
+  code: |
+    MERGE INTO silver.commandes t USING updates s
+    ON t.commande_id = s.commande_id
+    WHEN MATCHED THEN UPDATE SET *
+    WHEN NOT MATCHED THEN INSERT *;
+  options:
+  - WHEN MATCHED THEN UPDATE
+  - WHEN NOT MATCHED THEN INSERT
+  paires:
+  - gauche: La commande existe déjà dans Silver, son montant est corrigé
+    droite: WHEN MATCHED THEN UPDATE
+  - gauche: La commande arrive pour la première fois
+    droite: WHEN NOT MATCHED THEN INSERT
+  aRetenir: MERGE est un upsert sur une clé métier stable. Bien conçu, il rend le traitement rejouable sans doublons.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 29
+- id: dbx-q09
+  type: ordre
+  titre: Le parcours CinéData
+  enonce: Remets les étapes du pipeline CinéData dans l'ordre.
+  etapes:
+  - Importer le CSV des séances dans Bronze, en gardant les valeurs brutes
+  - Contrôler la qualité et construire Silver, typé et dédupliqué
+  - Agréger Gold par film et Gold par jour
+  - Visualiser la recette et le taux d'occupation dans un dashboard
+  aRetenir: Bronze garde la trace, Silver fiabilise, Gold agrège pour l'usage métier, le dashboard présente.
+  source:
+    fichier: TP_Databricks_CineData_CSV.pdf
+    page: 1 et 2
+- id: dbx-q10
+  type: unique
+  titre: Appliquer les règles Silver de CinéData
+  enonce: >-
+    Quatre séances arrivent en Bronze. Laquelle entre dans Silver selon les
+    règles du TP ?
+  code: |
+    -- A : statut TERMINEE, capacite 100, spectateurs 80, prix 10
+    -- B : statut ANNULEE,  capacite 100, spectateurs 0,  prix 10
+    -- C : statut TERMINEE, capacite 100, spectateurs 120, prix 10
+    -- D : statut TERMINEE, capacite 100, spectateurs 50, prix -5
+  choix:
+  - texte: La séance A seulement.
+    juste: true
+    pourquoi: Elle est terminée, ses spectateurs sont entre 0 et la capacité et son prix est non négatif.
+  - texte: Les séances A et B.
+    juste: false
+    pourquoi: Les séances annulées ne doivent pas entrer dans les recettes réalisées, Silver exige le statut TERMINEE.
+  - texte: Les séances A et C.
+    juste: false
+    pourquoi: La séance C compte 120 spectateurs pour une capacité de 100, ce qui viole la règle.
+  - texte: Les séances A et D.
+    juste: false
+    pourquoi: Le prix de la séance D est négatif, alors que la règle exige un prix non négatif.
+  aRetenir: Vérifie chaque règle, statut, capacité, spectateurs et prix. Une seule violation suffit à exclure la ligne.
+  source:
+    fichier: TP_Databricks_CineData_CSV.pdf
+    page: 1
+- id: dbx-q11
+  type: unique
+  titre: Taux d'occupation pondéré
+  enonce: >-
+    Un film a deux séances terminées. Séance 1, capacité 100,
+    90 spectateurs. Séance 2, capacité 300, 150 spectateurs. Quel est son
+    taux d'occupation dans Gold par film ?
+  choix:
+  - texte: 70 pour cent, la moyenne de 90 pour cent et de 50 pour cent.
+    juste: false
+    pourquoi: La moyenne simple des taux donne le même poids aux deux séances, alors que leurs capacités diffèrent.
+  - texte: 60 pour cent, soit 240 spectateurs divisés par 400 places.
+    juste: true
+    pourquoi: Le taux pondéré divise le total des spectateurs par le total des capacités, 240 sur 400.
+  - texte: 90 pour cent, le taux de la meilleure séance.
+    juste: false
+    pourquoi: Gold agrège toutes les séances du film, pas seulement la meilleure.
+  - texte: 40 pour cent, soit 160 places vides divisées par 400 places.
+    juste: false
+    pourquoi: Tu as calculé le taux de places vides, pas le taux d'occupation.
+  aRetenir: Pondère par les capacités, total des spectateurs sur total des capacités. Ne moyenne pas les pourcentages.
+  source:
+    fichier: TP_Databricks_CineData_CSV.pdf
+    page: 2
+- id: dbx-q12
+  type: multiple
+  titre: Gouvernance, CDC et orchestration
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Unity Catalog organise les objets en catalog.schema.table et gère accès, audit et lignage.
+    juste: true
+    pourquoi: C'est le modèle de gouvernance centralisé présenté dans le cours.
+  - texte: Le CDC est un synonyme de streaming.
+    juste: false
+    pourquoi: Le CDC capture les changements d'une source, le streaming traite des événements en continu ou en micro-lots.
+  - texte: Lakeflow Jobs organise les tâches et leurs dépendances, Lakeflow pipelines définit les traitements et leurs attentes qualité.
+    juste: true
+    pourquoi: Le cours distingue ainsi les deux services d'orchestration et de pipeline.
+  - texte: Une bonne gouvernance se réduit à créer des schémas.
+    juste: false
+    pourquoi: Il faut aussi répondre où sont les données, qui y accède, d'où elles viennent et comment les protéger.
+  aRetenir: Gouvernance, capture des changements et orchestration sont trois sujets distincts.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 35, 36 et 38
+cartes:
+- id: dbx-c01
+  recto: Lakehouse, en une phrase ?
+  verso: Stockage objet, formats transactionnels et moteurs analytiques. Une architecture, pas un produit unique.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 2
+- id: dbx-c02
+  recto: Que contient le workspace Databricks ?
+  verso: Notebooks, requêtes SQL, dashboards et jobs. Le compute fournit les ressources, serverless ou classiques.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 16
+- id: dbx-c03
+  recto: Qu'est-ce qu'un DataFrame Spark ?
+  verso: Une collection distribuée de lignes et de colonnes, structurée par un schéma de noms et de types, proche d'une table relationnelle.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 19
+- id: dbx-c04
+  recto: Transformation ou action, comment trancher ?
+  verso: Une transformation définit un nouveau DataFrame sans calculer. Une action, comme show ou count, déclenche le calcul.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 15
+- id: dbx-c05
+  recto: À quoi sert Catalyst ?
+  verso: Il analyse le schéma, optimise le plan logique et choisit le plan physique exécuté sur les partitions.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 11
+- id: dbx-c06
+  recto: Dans explain, que signale Exchange ?
+  verso: Une redistribution éventuelle des données entre partitions, donc un shuffle.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 14
+- id: dbx-c07
+  recto: Partition Spark ou partition métier de table ?
+  verso: La partition Spark est une unité de parallélisme de traitement, différente d'une partition métier de table.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 20
+- id: dbx-c08
+  recto: Qu'est-ce que le column pruning ?
+  verso: Lire seulement les colonnes utiles, par exemple montant pour une moyenne, grâce au stockage Parquet en colonnes.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 23
+- id: dbx-c09
+  recto: Pourquoi Parquet compresse-t-il bien une colonne répétitive ?
+  verso: Les valeurs de même type se répètent, un dictionnaire les remplace par des codes courts, comme 0, 0, 0, 0, 1, 1.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 24
+- id: dbx-c10
+  recto: Qu'ajoute Delta Lake à des fichiers Parquet ?
+  verso: Un journal transactionnel _delta_log, des transactions atomiques, des snapshots cohérents, MERGE, UPDATE et DELETE.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 25
+- id: dbx-c11
+  recto: Time travel, quelles sont les deux limites à retenir ?
+  verso: La rétention borne la durée de conservation et VACUUM supprime les anciens fichiers. Cela ne remplace pas une sauvegarde.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 27
+- id: dbx-c12
+  recto: Qu'est-ce que l'idempotence d'un pipeline ?
+  verso: Pouvoir rejouer le même traitement sans créer de doublons ni modifier incorrectement le résultat, par exemple avec MERGE.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 29
+- id: dbx-c13
+  recto: Bronze, Silver, Gold, un rôle chacun ?
+  verso: Bronze conserve le brut avec traçabilité, Silver type et fiabilise, Gold agrège pour les usages BI.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 30
+- id: dbx-c14
+  recto: Cite quatre contrôles de qualité du cours.
+  verso: Complétude, unicité, validité et fraîcheur, définis comme des règles vérifiées automatiquement.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 33
+- id: dbx-c15
+  recto: Quelle est la hiérarchie Unity Catalog ?
+  verso: catalog.schema.table, avec contrôles d'accès, découverte, audit et lignage.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 35
