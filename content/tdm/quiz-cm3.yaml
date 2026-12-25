@@ -13,7 +13,7 @@ questions:
     pourquoi: 10 000 000 Mo divisés par 150 Mo/s donnent environ 66 667 s, soit 18,5 h. Divisé par 100, cela donne environ 667 s, soit 11 min.
   - texte: Environ 18,5 minutes seul, environ 11 secondes à 100 machines.
     juste: false
-    pourquoi: Tu as perdu un facteur 60. Le calcul donne 66 667 secondes, pas 66 667 millisecondes.
+    pourquoi: Tu as perdu un facteur 60. Le calcul donne 66 667 s, soit 1 111 min, donc 18,5 h, pas 18,5 min. À 100 machines, 667 s font environ 11 min, pas 11 s.
   - texte: Environ 2 heures seul, et le même temps à 100 machines car le réseau limite tout.
     juste: false
     pourquoi: Le cours suppose des lectures en parallèle sur les machines qui détiennent les blocs. Le temps est divisé par le nombre de machines.
@@ -345,3 +345,15 @@ cartes:
   source:
     fichier: TDM_cm3.pdf
     page: 112
+- id: cm3-c16
+  recto: Quels sont les 6 V du Big Data ?
+  verso: Volume, Vitesse, Variété, Véracité, Valeur et Variabilité. La variabilité, ce sont les évolutions et les fluctuations imprévisibles des données. Les dimensions au-delà des 3 V mettent en avant la qualité et la valeur des données.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 6
+- id: cm3-c17
+  recto: Mise à l'échelle verticale ou horizontale, quelle différence ?
+  verso: Verticale, tu ajoutes du CPU, de la mémoire et du stockage à une même machine, jusqu'à sa limite. Horizontale, tu ajoutes des machines derrière un répartiteur de charge, et la capacité grandit avec le nombre de machines.
+  source:
+    fichier: TDM_cm3.pdf
+    page: 8

@@ -314,7 +314,29 @@ questions:
   aRetenir: Iceberg ouvre Snowflake au multi-moteurs. Snowpark et Cortex étendent la plateforme au code et à l'IA.
   source:
     fichier: Snowflake_M2_MIAGE_2026.pdf
-    page: 23
+    page: "23, 25 et 28"
+- id: snow-q13
+  type: unique
+  titre: Lire le Query Profile de ta requête
+  enonce: Tu relances ta requête de chiffre d'affaires par canal, puis tu ouvres son Query Profile depuis l'historique des requêtes. Quelle affirmation est vraie ?
+  choix:
+  - texte: Tu y repères les opérations du plan, scans, jointures et agrégations, qui résultent du parsing, de la planification et de l'optimisation, avant l'exécution par le compute.
+    juste: true
+    pourquoi: Le Query Profile montre comment la requête a été exécutée, opération par opération. Sur un minuscule jeu de données, le but est d'identifier les opérations, pas d'optimiser.
+  - texte: Le Query Profile affiche seulement les lignes du résultat, comme un SELECT.
+    juste: false
+    pourquoi: Le résultat est dans la grille de résultats. Le profil montre le plan et ses opérations, pas les lignes produites.
+  - texte: Le Query Profile sert à modifier les données lues par la requête pour l'accélérer.
+    juste: false
+    pourquoi: C'est un outil d'observation. Il ne change ni les données ni la requête.
+  - texte: Les scans du profil prouvent que le pruning n'a pas fonctionné.
+    juste: false
+    pourquoi: Un scan est une opération normale de lecture. C'est le nombre de micro-partitions lues ou sautées qui renseigne sur le pruning.
+  aRetenir: Parsing, planification et optimisation préparent le plan, le compute l'exécute. Le Query Profile te montre ce plan, scans, jointures et agrégations, pour identifier les opérations coûteuses.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 7
+    question: Q23 et Q24
 cartes:
 - id: snow-c01
   recto: Quelles sont les trois couches de Snowflake ?

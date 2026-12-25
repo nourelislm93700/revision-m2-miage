@@ -11,20 +11,21 @@ sections:
   titre: Les 5V, les types de données et le panorama 2026
   pages: Architectures_BigData_2026.pdf p. 3-4 ; intro-DataLake.pdf p. 3-4, 6, 9-10, 12
   texte: |-
-    La notion. Le Big Data se décrit par les 5V : Volume, Vélocité, Variété, Véracité et Valeur.
-    Le volume est la masse à gérer, la vélocité la vitesse de collecte, la variété l'hétérogénéité des sources et des formats.
-    La véracité vise la qualité et la fiabilité, la valeur l'information utile que tu peux en tirer.
-    Les données sont structurées, par exemple dans des bases relationnelles ou NoSQL, semi-structurées comme XML et JSON, ou non structurées comme les vidéos, images, logs, messages et capteurs.
-    L'entreprise devient « data-centric », guidée par les données.
-    En 2026, le socle est le stockage objet S3, GCS ou ADLS, le langage universel est SQL, et les formats ouverts comme Iceberg donnent l'interopérabilité multi-moteurs.
-    Retiens la pile de la page 4 : stockage objet, fichiers Parquet, format de table Iceberg, Delta ou Hudi, moteurs de calcul, puis Lakehouse.
-    Parquet décrit comment les données sont stockées dans les fichiers.
-    Iceberg décrit comment ces fichiers forment ensemble une table.
-    Exemple concret. Imagine que tu reçois des commandes en base, des clics en JSON et des photos de produits.
-    Tu as de la variété, pas seulement du volume, et tu dois contrôler la véracité avant de décider.
-    Le piège. Réduire le Big Data au volume est faux.
-    Un gros fichier propre et lent ne pose pas les mêmes problèmes qu'un flux rapide, varié et peu fiable.
-    Autre piège : confondre Parquet, le format de fichier, et Iceberg, le format de table.
+    Le Big Data se décrit par les 5V :
+
+    - **Volume** : la masse à gérer.
+    - **Vélocité** : la vitesse de collecte.
+    - **Variété** : l'hétérogénéité des sources et des formats.
+    - **Véracité** : la qualité et la fiabilité.
+    - **Valeur** : l'information utile que tu peux en tirer.
+
+    Les données sont structurées, par exemple dans des bases relationnelles ou NoSQL, semi-structurées comme XML et JSON, ou non structurées comme les vidéos, images, logs, messages et capteurs. L'entreprise devient « data-centric », guidée par les données.
+
+    En 2026, le socle est le stockage objet S3, GCS ou ADLS, le langage universel est SQL, et les formats ouverts comme Iceberg donnent l'interopérabilité multi-moteurs. Retiens la pile : stockage objet, fichiers Parquet, format de table Iceberg, Delta ou Hudi, moteurs de calcul, puis Lakehouse. Parquet décrit comment les données sont stockées dans les fichiers. Iceberg décrit comment ces fichiers forment ensemble une table.
+
+    **Exemple.** Imagine que tu reçois des commandes en base, des clics en JSON et des photos de produits. Tu as de la variété, pas seulement du volume, et tu dois contrôler la véracité avant de décider.
+
+    **Piège.** Réduire le Big Data au volume est faux. Un gros fichier propre et lent ne pose pas les mêmes problèmes qu'un flux rapide, varié et peu fiable. Autre piège : confondre Parquet, le format de fichier, et Iceberg, le format de table.
   verifier:
     question: Tes capteurs envoient des mesures JSON toutes les secondes, avec des valeurs parfois fausses. Quels V sont en jeu ?
     reponse: Surtout la vélocité, la variété et la véracité, en plus du volume si le flux dure. La valeur dépend de l'usage que tu en fais.
@@ -32,22 +33,22 @@ sections:
   titre: Architecture centralisée, Data Mesh et composants
   pages: Architectures_BigData_2026.pdf p. 5-7 ; intro-DataLake.pdf p. 28
   texte: |-
-    La notion. Une architecture centralisée « Data Warehouse / Lakehouse » consolide les données dans une plateforme unique, gouvernée par une équipe centralisée.
-    Ses forces sont la cohérence, la qualité et la simplicité d'accès.
-    Ses faiblesses sont le goulot et la rigidité.
-    Une architecture fédérée « Data Mesh » laisse les données aux domaines métiers, qui les servent sous gouvernance fédérée.
-    Ses forces sont l'autonomie et la scalabilité organisationnelle, sa faiblesse est la discipline requise.
-    La plupart des entreprises combinent un socle centralisé et des produits de données par domaine.
-    Les composants se lisent en chaîne : sources, ingestion, stockage, traitement, consommation.
-    L'ingestion est batch ou streaming, par exemple Kafka et CDC avec Debezium.
-    Le stockage combine stockage objet, formats de tables ouverts, NoSQL et bases vectorielles.
-    Le traitement utilise des moteurs SQL distribués comme Trino et Spark, Flink pour le streaming, et le ML.
-    En transversal, tu trouves orchestration, catalogue, gouvernance, sécurité et FinOps.
+    Une architecture centralisée « Data Warehouse / Lakehouse » consolide les données dans une plateforme unique, gouvernée par une équipe centralisée. Ses forces sont la cohérence, la qualité et la simplicité d'accès. Ses faiblesses sont le goulot et la rigidité.
+
+    Une architecture fédérée « Data Mesh » laisse les données aux domaines métiers, qui les servent sous gouvernance fédérée. Ses forces sont l'autonomie et la scalabilité organisationnelle, sa faiblesse est la discipline requise. La plupart des entreprises combinent un socle centralisé et des produits de données par domaine.
+
+    Les composants se lisent en chaîne :
+
+    - **Sources**, puis **ingestion** batch ou streaming, par exemple Kafka et CDC avec Debezium.
+    - **Stockage** : stockage objet, formats de tables ouverts, NoSQL et bases vectorielles.
+    - **Traitement** : moteurs SQL distribués comme Trino et Spark, Flink pour le streaming, et le ML.
+    - **Consommation**, avec en transversal orchestration, catalogue, gouvernance, sécurité et FinOps.
+
     Le Data Hub, lui, centralise et partage les données comme un point unique de vérité pour la gouvernance.
-    Exemple concret. Imagine un groupe avec les domaines ventes, stock et livraison.
-    Le socle commun garde les règles partagées, chaque domaine sert ses produits de données.
-    Le piège. Data Mesh ne veut pas dire chacun fait ce qu'il veut.
-    Sans gouvernance fédérée et sans discipline, tu obtiens des silos, pas un maillage.
+
+    **Exemple.** Imagine un groupe avec les domaines ventes, stock et livraison. Le socle commun garde les règles partagées, chaque domaine sert ses produits de données.
+
+    **Piège.** Data Mesh ne veut pas dire chacun fait ce qu'il veut. Sans gouvernance fédérée et sans discipline, tu obtiens des silos, pas un maillage.
   verifier:
     question: Une équipe centrale valide chaque nouveau jeu de données et devient le goulot. Quelle famille est en cause, et quel remède le cours suggère-t-il ?
     reponse: L'architecture centralisée. Le cours suggère souvent de combiner socle centralisé et produits de données par domaine, dans l'esprit Data Mesh.
@@ -55,20 +56,22 @@ sections:
   titre: Data Analytics, BI, datamart, entrepôt et lac
   pages: intro-DataLake.pdf p. 23-26 ; Architectures_BigData_2026.pdf p. 23
   texte: |-
-    La notion. Le Data Analytics examine des données brutes et massives pour en sortir une information compréhensible, souvent par la Data Visualisation.
-    La Business Intelligence sert des spécialistes métier et des décideurs, avec des environnements de visualisation et d'analyse, le plus souvent sur des données transactionnelles hétérogènes.
-    Un datamart répond aux besoins spécifiques d'un groupe d'utilisateurs, sur une activité de l'entreprise.
-    Il est plus restreint, donc plus facile à gérer et moins coûteux, mais il ne donne pas une vision générale.
-    Un Data Warehouse stocke des données historiques structurées, non volatiles et orientées sujet, pour aider les décideurs.
-    Il peut être défini à partir de plusieurs datamarts liés.
-    Un Data Lake stocke de vastes quantités de données brutes, dans leur forme native, y compris non structurées.
-    Il traite à la lecture, en schema on-read, et permet analytique, batch et temps réel.
-    Le tableau de comparaison oppose schéma on-write et ETL côté entrepôt, à schema on-read et chargement tel quel, ELT, côté lac.
-    L'entrepôt a une architecture hiérarchique et des jointures complexes.
-    Le lac a une architecture plate, chaque élément avec son identifiant, et un traitement complexe.
-    Exemple concret. Imagine les ventes nettoyées et historisées pour les rapports officiels dans l'entrepôt, et les logs bruts gardés dans le lac pour une exploration future.
-    Le piège. Le lac ne remplace pas automatiquement l'entrepôt.
-    Sans gouvernance, il devient un « data swamp », un marécage de données non qualifiées et sous-exploitées.
+    Le Data Analytics examine des données brutes et massives pour en sortir une information compréhensible, souvent par la Data Visualisation. La Business Intelligence sert des spécialistes métier et des décideurs, avec des environnements de visualisation et d'analyse, le plus souvent sur des données transactionnelles hétérogènes.
+
+    Un datamart répond aux besoins spécifiques d'un groupe d'utilisateurs, sur une activité de l'entreprise. Il est plus restreint, donc plus facile à gérer et moins coûteux, mais il ne donne pas une vision générale.
+
+    |  | Data Warehouse | Data Lake |
+    | --- | --- | --- |
+    | Données | Historiques, structurées, non volatiles, orientées sujet | Brutes, en forme native, y compris non structurées |
+    | Schéma | Schema on-write, ETL | Schema on-read, chargement tel quel, ELT |
+    | Architecture | Hiérarchique, jointures complexes | Plate, chaque élément avec son identifiant, traitement complexe |
+    | Usage | Aider les décideurs | Analytique, batch et temps réel |
+
+    Un Data Warehouse peut être défini à partir de plusieurs datamarts liés.
+
+    **Exemple.** Imagine les ventes nettoyées et historisées pour les rapports officiels dans l'entrepôt, et les logs bruts gardés dans le lac pour une exploration future.
+
+    **Piège.** Le lac ne remplace pas automatiquement l'entrepôt. Sans gouvernance, il devient un « data swamp », un marécage de données non qualifiées et sous-exploitées.
   verifier:
     question: Tu charges des logs bruts sans schéma imposé, puis tu appliques le schéma au moment de lire. Es-tu en schema on-write ou en schema on-read ?
     reponse: En schema on-read, comme dans un Data Lake. Le schema on-write est celui du Data Warehouse.
@@ -76,19 +79,20 @@ sections:
   titre: Donner une architecture au lac, outils, usages et cloud
   pages: intro-DataLake.pdf p. 29, 34-37 ; Architectures_BigData_2026.pdf p. 7
   texte: |-
-    La notion. Même si un Data Lake est un bac à sable, il lui faut une architecture.
-    Sans architecture, il se transforme en marais obscur de données inaccessibles.
-    Tu dois traiter quatre points : les flux entrants, la sécurité, l'organisation et l'accès.
-    Pour les flux, tu précises comment les données arrivent, les méthodes de chargement, la fréquence de mise à jour et le volume.
-    Pour la sécurité, tu tiens compte des données confidentielles, par exemple clients ou navigation.
-    Pour l'organisation, les données brutes doivent rester accessibles, avec une structure basique comme des data batches.
-    Pour l'accès, tu définis qui voit les données brutes non filtrées et avec quels outils.
+    Même si un Data Lake est un bac à sable, il lui faut une architecture. Sans architecture, il se transforme en marais obscur de données inaccessibles. Tu dois traiter quatre points :
+
+    - **Les flux entrants** : comment les données arrivent, les méthodes de chargement, la fréquence de mise à jour et le volume.
+    - **La sécurité** : tenir compte des données confidentielles, par exemple clients ou navigation.
+    - **L'organisation** : les données brutes doivent rester accessibles, avec une structure basique comme des data batches.
+    - **L'accès** : qui voit les données brutes non filtrées, et avec quels outils.
+
     Les outils historiques cités sont HDFS pour le fichier distribué, MapReduce et Spark pour le traitement, YARN pour les ressources, Hive et Impala pour requêter HDFS, Sqoop et Flume pour ingérer, Kafka pour les messages, Flink pour le temps réel, HBase pour le NoSQL et Elasticsearch pour l'indexation.
-    Les usages cités sont le marketing et les médias, la vision 360° client, l'industrie et l'Internet des objets, puis l'environnement, le médical et la météorologie.
-    Côté cloud, le cours cite AWS Data Lake, Cloudera Data Platform, Databricks Unified Analytics, Google avec BigQuery et Azure Data Lake.
-    Exemple concret. Imagine une vision 360° client : tu dois savoir d'où viennent les interactions, qui peut voir les données brutes, et comment tu les retrouves.
-    Le piège. Acheter un outil cloud ne donne pas une architecture.
-    Si flux, sécurité, organisation et accès ne sont pas définis, le marais arrive quand même.
+
+    Les usages cités sont le marketing et les médias, la vision 360° client, l'industrie et l'Internet des objets, puis l'environnement, le médical et la météorologie. Côté cloud, le cours cite AWS Data Lake, Cloudera Data Platform, Databricks Unified Analytics, Google avec BigQuery et Azure Data Lake.
+
+    **Exemple.** Imagine une vision 360° client : tu dois savoir d'où viennent les interactions, qui peut voir les données brutes, et comment tu les retrouves.
+
+    **Piège.** Acheter un outil cloud ne donne pas une architecture. Si flux, sécurité, organisation et accès ne sont pas définis, le marais arrive quand même.
   verifier:
     question: Ton lac contient tout, mais personne ne retrouve les données et tout le monde voit les données clients brutes. Quels points d'architecture manquent ?
     reponse: 'Au moins l''organisation, l''accès et la sécurité. Les flux entrants doivent aussi être décrits : arrivée, chargement, fréquence et volume.'
@@ -96,19 +100,20 @@ sections:
   titre: Batch, traitement incrémental, ELT et SQL
   pages: Architectures_BigData_2026.pdf p. 6, 9, 11 ; intro-DataLake.pdf p. 26
   texte: |-
-    La notion. Le batch traite un ensemble de données en entrée jusqu'à épuisement, puis produit un résultat cohérent.
-    Le résultat n'est accessible qu'à la fin du traitement.
-    Le traitement incrémental découpe les entrées pour prendre en compte les nouvelles données sans tout retraiter.
-    Les vues batch consolidées sont servies par une couche de service aux clients.
-    Les avantages sont la simplicité, les performances et une reprise sur erreur facile.
-    L'inconvénient est la latence élevée : les données arrivées en cours de traitement ne sont pas prises en compte.
-    Le batch moderne passe de l'ETL classique à l'ELT : extraire, charger à brut dans le lac, puis transformer avec des requêtes SQL.
-    La transformation devient du code versionné et testable, par exemple avec dbt.
-    SQL est le langage universel : Trino fédère et interroge S3 directement, Spark traite en distribué, DuckDB analyse en local et peut requêter Iceberg en local.
-    Le paradigme MapReduce a disparu du quotidien : tu écris du SQL ou du DataFrame, le moteur optimise l'exécution distribuée.
-    Exemple concret. Imagine un rapport de ventes de la veille : tu charges les fichiers bruts du jour, puis une requête SQL versionnée construit la table propre.
-    Le piège. ELT ne veut pas dire aucune transformation.
-    Tu déplaces la transformation après le chargement, dans le lac, au lieu de la faire avant.
+    Le batch traite un ensemble de données en entrée jusqu'à épuisement, puis produit un résultat cohérent. Le résultat n'est accessible qu'à la fin du traitement.
+
+    Le traitement incrémental découpe les entrées pour prendre en compte les nouvelles données sans tout retraiter. Les vues batch consolidées sont servies par une couche de service aux clients.
+
+    - **Avantages** : simplicité, performances, reprise sur erreur facile.
+    - **Inconvénient** : latence élevée, les données arrivées en cours de traitement ne sont pas prises en compte.
+
+    Le batch moderne passe de l'ETL classique à l'ELT : extraire, charger à brut dans le lac, puis transformer avec des requêtes SQL. La transformation devient du code versionné et testable, par exemple avec dbt.
+
+    SQL est le langage universel : Trino fédère et interroge S3 directement, Spark traite en distribué, DuckDB analyse en local et peut requêter Iceberg en local. Le paradigme MapReduce a disparu du quotidien : tu écris du SQL ou du DataFrame, le moteur optimise l'exécution distribuée.
+
+    **Exemple.** Imagine un rapport de ventes de la veille : tu charges les fichiers bruts du jour, puis une requête SQL versionnée construit la table propre.
+
+    **Piège.** ELT ne veut pas dire aucune transformation. Tu déplaces la transformation après le chargement, dans le lac, au lieu de la faire avant.
   verifier:
     question: Ton traitement lit 30 jours d'historique chaque nuit alors qu'un seul jour est nouveau. Quel principe du cours dois-tu appliquer ?
     reponse: 'Le traitement incrémental : découper les entrées et ne traiter que les nouvelles données, sans tout retraiter.'
@@ -116,22 +121,22 @@ sections:
   titre: Streaming, micro-batch et sémantiques de livraison
   pages: Architectures_BigData_2026.pdf p. 6, 12-14
   texte: |-
-    La notion. Le streaming ne doit pas attendre la fin de l'ingestion : il émet un résultat en continu, événement par événement.
-    Le temps réel est relatif : millisecondes, secondes ou minutes selon le contexte.
-    En micro-batch, un résultat est produit toutes les n secondes, comme avec Spark Structured Streaming.
-    En streaming pur, chaque événement est traité immédiatement, comme avec Flink, Kafka Streams ou Storm.
-    Trois sémantiques de livraison sont à distinguer.
-    At-most-once : un message peut être perdu, sans garantie de relecture.
-    At-least-once : aucun message n'est perdu, mais des doublons sont possibles.
-    Exactly-once : chaque message est traité une fois exactement, avec une garantie transactionnelle.
-    Flink l'implémente avec checkpoints et transactions, Kafka avec idempotence et transactions.
-    L'idempotence Kafka permet au producteur de réessayer une écriture sans créer de doublon dû à cette retransmission.
-    Flink est présenté comme la référence du streaming : traitement continu, état géré, exactly-once, fenêtrage avancé, Table API et SQL pour unifier batch et streaming.
-    Paimon vise les mises à jour fréquentes et le streaming, Fluss la couche temps réel d'un Lakehouse.
-    La tendance 2026 est l'effacement de la frontière batch et streaming : un seul pipeline, une seule copie des données sur le lac.
-    Exemple concret. Imagine un compteur de paiements : en at-least-once, un paiement retransmis peut être compté deux fois si ton traitement n'est pas idempotent.
-    Le piège. Exactly-once coûte cher.
-    La règle pratique du cours est de choisir la sémantique la plus faible compatible avec le besoin métier.
+    Le streaming ne doit pas attendre la fin de l'ingestion : il émet un résultat en continu, événement par événement. Le temps réel est relatif : millisecondes, secondes ou minutes selon le contexte.
+
+    - **Micro-batch** : un résultat toutes les n secondes, comme avec Spark Structured Streaming.
+    - **Streaming pur** : chaque événement traité immédiatement, comme avec Flink, Kafka Streams ou Storm.
+
+    Trois sémantiques de livraison sont à distinguer :
+
+    - **At-most-once** : un message peut être perdu, sans garantie de relecture.
+    - **At-least-once** : aucun message n'est perdu, mais des doublons sont possibles.
+    - **Exactly-once** : chaque message est traité une fois exactement, avec une garantie transactionnelle. Flink l'implémente avec checkpoints et transactions, Kafka avec idempotence et transactions.
+
+    L'idempotence Kafka permet au producteur de réessayer une écriture sans créer de doublon dû à cette retransmission. Flink est présenté comme la référence du streaming : traitement continu, état géré, exactly-once, fenêtrage avancé, Table API et SQL pour unifier batch et streaming. Paimon vise les mises à jour fréquentes et le streaming, Fluss la couche temps réel d'un Lakehouse. La tendance 2026 est l'effacement de la frontière batch et streaming : un seul pipeline, une seule copie des données sur le lac.
+
+    **Exemple.** Imagine un compteur de paiements : en at-least-once, un paiement retransmis peut être compté deux fois si ton traitement n'est pas idempotent.
+
+    **Piège.** Exactly-once coûte cher. La règle pratique du cours est de choisir la sémantique la plus faible compatible avec le besoin métier.
   verifier:
     question: Ton besoin tolère un doublon rare, mais aucune perte. Quelle sémantique choisis-tu ?
     reponse: 'At-least-once : aucun message perdu, mais des doublons possibles. Exactly-once serait plus fort que le besoin.'
@@ -139,19 +144,17 @@ sections:
   titre: Architecture Lambda et immuabilité
   pages: Architectures_BigData_2026.pdf p. 16, 18-19
   texte: |-
-    La notion. Lambda est un modèle générique pour des traitements scalables et tolérants aux pannes, fondé par Nathan Marz et James Warren pour mêler temps réel et batch.
-    Son cœur est l'immuabilité : les données sont insérées et sélectionnées, jamais mises à jour ni supprimées.
-    Les données sont stockées brutes pour pouvoir être retraitées à volonté.
-    La Batch Layer stocke toutes les données brutes et immuables, lance des traitements massifs réguliers et produit des vues batch pré-calculées.
-    La Speed Layer traite uniquement les données récentes du flux et produit des vues incrémentales qui complètent les vues batch.
-    Les vues temps réel obsolètes sont supprimées après un batch.
-    La Serving Layer expose et fusionne les vues batch et temps réel pour répondre aux requêtes.
-    Les avantages sont la vision la plus fraîche possible, le retraitement à tout moment et la tolérance aux pannes matérielles, logicielles et humaines.
-    Une version boguée se corrige en rejouant les données immuables.
-    Exemple concret. Imagine un tableau de bord : le batch donne l'historique complet jusqu'à hier, la Speed Layer ajoute les événements de la dernière heure, la Serving Layer fusionne les deux.
-    Le piège. La logique métier est implémentée deux fois, en batch et en temps réel.
-    Tu maintiens deux sources des mêmes données et plus de frameworks, donc une complexité opérationnelle élevée.
-    Le cours dit que Lambda, utilisée historiquement par Twitter et Yahoo, est aujourd'hui remplacée ou simplifiée par le Lakehouse.
+    Lambda est un modèle générique pour des traitements scalables et tolérants aux pannes, fondé par Nathan Marz et James Warren pour mêler temps réel et batch. Son cœur est l'immuabilité : les données sont insérées et sélectionnées, jamais mises à jour ni supprimées. Les données sont stockées brutes pour pouvoir être retraitées à volonté.
+
+    - **Batch Layer** : stocke toutes les données brutes et immuables, lance des traitements massifs réguliers, produit des vues batch pré-calculées.
+    - **Speed Layer** : traite uniquement les données récentes du flux, produit des vues incrémentales qui complètent les vues batch. Les vues temps réel obsolètes sont supprimées après un batch.
+    - **Serving Layer** : expose et fusionne les vues batch et temps réel pour répondre aux requêtes.
+
+    Les avantages sont la vision la plus fraîche possible, le retraitement à tout moment et la tolérance aux pannes matérielles, logicielles et humaines. Une version boguée se corrige en rejouant les données immuables.
+
+    **Exemple.** Imagine un tableau de bord : le batch donne l'historique complet jusqu'à hier, la Speed Layer ajoute les événements de la dernière heure, la Serving Layer fusionne les deux.
+
+    **Piège.** La logique métier est implémentée deux fois, en batch et en temps réel. Tu maintiens deux sources des mêmes données et plus de frameworks, donc une complexité opérationnelle élevée. Le cours dit que Lambda, utilisée historiquement par Twitter et Yahoo, est aujourd'hui remplacée ou simplifiée par le Lakehouse.
   verifier:
     question: Un bug a faussé les vues batch d'hier. Pourquoi Lambda peut-il corriger sans perdre les données ?
     reponse: Parce que les données brutes immuables sont conservées. Tu corriges le code, puis tu rejoues le retraitement.
@@ -159,42 +162,58 @@ sections:
   titre: Architecture Kappa et log rejouable
   pages: Architectures_BigData_2026.pdf p. 20, 22
   texte: |-
-    La notion. Kappa est née en réaction à la complexité de Lambda, avec une idée formulée par Jay Kreps, de LinkedIn et créateur de Kafka.
-    Le constat est que la plupart des solutions savent traiter à la fois batch et flux.
-    Kappa garde donc une seule couche de traitement, sur un log immutable et rejouable comme Kafka.
-    Le batch devient un cas particulier du streaming : rejouer le log depuis le début.
-    Le stockage est un journal non modifiable qui conserve les messages pour retraiter.
-    Les traitements cités sont Storm, Spark, Flink et Samza, la couche de service peut être Druid, Cassandra ou Elasticsearch.
-    Il n'y a pas de stockage permanent des données au sens Lambda, l'architecture est plus dédiée au traitement.
-    Les avantages sont la simplicité, une seule implémentation de la logique métier, une montée en compétence facilitée et l'indépendance aux technologies.
-    Exemple concret. Imagine que tu changes une règle de calcul : tu relances le même traitement en rejouant le log Kafka depuis le début, au lieu de maintenir un second code batch.
-    Le piège. Il n'y a pas de séparation entre besoins batch et temps réel.
-    Retraiter tout veut dire rejouer tout, ce qui peut être long si le log est immense.
-    Le cours situe Kappa chez LinkedIn, et le Kappa moderne en 2026 comme streaming natif plus Lakehouse.
+    Kappa est née en réaction à la complexité de Lambda, avec une idée formulée par Jay Kreps, de LinkedIn et créateur de Kafka. Le constat est que la plupart des solutions savent traiter à la fois batch et flux.
+
+    Kappa garde donc une seule couche de traitement, sur un log immuable et rejouable comme Kafka. Le batch devient un cas particulier du streaming : rejouer le log depuis le début. Le stockage est un journal non modifiable qui conserve les messages pour retraiter. Les traitements cités sont Storm, Spark, Flink et Samza, la couche de service peut être Druid, Cassandra ou Elasticsearch. Il n'y a pas de stockage permanent des données au sens Lambda, l'architecture est plus dédiée au traitement.
+
+    |  | Lambda | Kappa |
+    | --- | --- | --- |
+    | Filières | Batch Layer et Speed Layer | Une seule couche de traitement |
+    | Logique métier | Implémentée deux fois | Implémentée une fois |
+    | Retraitement | Rejouer les données brutes immuables | Rejouer le log depuis le début |
+    | Coût | Complexité opérationnelle élevée | Rejouer tout peut être long si le log est immense |
+
+    Les avantages de Kappa sont la simplicité, une seule implémentation de la logique métier, une montée en compétence facilitée et l'indépendance aux technologies.
+
+    **Exemple.** Imagine que tu changes une règle de calcul : tu relances le même traitement en rejouant le log Kafka depuis le début, au lieu de maintenir un second code batch.
+
+    **Piège.** Il n'y a pas de séparation entre besoins batch et temps réel. Retraiter tout veut dire rejouer tout, ce qui peut être long si le log est immense. Le cours situe Kappa chez LinkedIn, et le Kappa moderne en 2026 comme streaming natif plus Lakehouse.
   verifier:
     question: Quelle différence de fond sépare Kappa de Lambda ?
     reponse: Kappa garde une seule filière de traitement sur un log rejouable. Lambda sépare Batch Layer et Speed Layer, donc la logique est écrite deux fois.
 - id: archi-s09
   titre: Du data swamp au Lakehouse et aux formats de tables
-  pages: Architectures_BigData_2026.pdf p. 23-26 ; intro-DataLake.pdf p. 38-39, 42, 44
+  pages: Architectures_BigData_2026.pdf p. 23-26 ; intro-DataLake.pdf p. 38-39, 41-44
   texte: |-
-    La notion. Le Data Lake, concept né en 2011 avec James Dixon, stocke les données brutes sans transformation, en schema on-read.
-    Le lac stocke, il ne transforme pas, et met les données à disposition pour transformation, qualité, indexation et analyse.
-    Ses cas d'usage cités sont l'analytics, la vision 360° et la détection de fraude.
-    Sans gouvernance, il devient un data swamp.
-    Les limites du lac poussent à multiplier les systèmes spécialisés, ce qui crée de la complexité et des copies ou déplacements de données.
-    Delta Lake, proposé par Databricks en 2019 et open source, ajoute une couche au-dessus du lac : transactions ACID, journal de transactions, time travel et schema enforcement.
-    Sa limite historique est un écosystème d'abord lié à Spark, d'où le besoin d'interopérabilité multi-moteurs.
-    Le Lakehouse, défini par Armbrust et ses coauteurs à CIDR 2021, unifie data warehouse et data lake sur stockage objet.
-    Il combine fiabilité et performances de l'entrepôt, coût et flexibilité du lac, ouverts à tous les moteurs.
-    L'ingrédient clé est le format de table ouvert : des tables ACID directement sur S3, GCS ou ADLS, sans système propriétaire intermédiaire.
-    Les promesses citées sont time travel, schema evolution, upserts, compaction et suppression conforme au RGPD par deletion vectors.
-    La même table peut être interrogée par Trino, Spark, Flink, DuckDB ou Snowflake.
-    Le comparatif 2026 oppose Iceberg, de Netflix, fort en interopérabilité et partition evolution, Delta Lake, Databricks-first, fort en transactions ACID avancées, Hudi, d'Uber, fort en upserts et CDC massifs, et Paimon, Flink-first, fort en streaming et faible latence.
-    Exemple concret. Imagine une table de commandes sur S3 : Spark l'alimente, Trino la requête, et le time travel te permet de relire son état d'hier.
-    Le piège. Lakehouse ne veut pas dire lac plus un nouvel outil au hasard.
-    Sans format de table ouvert, gouvernance et schéma appliqué, tu restes avec un lac, donc un risque de marécage.
-    Le cours signale aussi des performances parfois inférieures aux systèmes spécialisés et un besoin de bons connecteurs pour les outils des utilisateurs.
+    Le Data Lake, concept né en 2011 avec James Dixon, stocke les données brutes sans transformation, en schema on-read. Le lac stocke, il ne transforme pas, et met les données à disposition pour transformation, qualité, indexation et analyse. Ses cas d'usage cités sont l'analytics, la vision 360° et la détection de fraude. Sans gouvernance, il devient un data swamp. Les limites du lac poussent à multiplier les systèmes spécialisés, ce qui crée de la complexité et des copies ou déplacements de données.
+
+    Delta Lake, proposé par Databricks en 2019 et open source, ajoute une couche au-dessus du lac : transactions ACID, journal de transactions, time travel et schema enforcement. Sa limite historique est un écosystème d'abord lié à Spark, d'où le besoin d'interopérabilité multi-moteurs.
+
+    Trois générations de plateformes se succèdent :
+
+    - **Première génération** : ETL, puis entrepôt.
+    - **Deux étages** : lac, puis entrepôt.
+    - **Lakehouse** : couche de métadonnées, cache et index sur le lac.
+
+    Le Lakehouse, défini par Armbrust et ses coauteurs à CIDR 2021, unifie data warehouse et data lake sur stockage objet. Il combine fiabilité et performances de l'entrepôt, coût et flexibilité du lac, ouverts à tous les moteurs. L'ingrédient clé est le format de table ouvert : des tables ACID directement sur S3, GCS ou ADLS, sans système propriétaire intermédiaire. Les promesses citées sont time travel, schema evolution, upserts, compaction et suppression conforme au RGPD par deletion vectors. La même table peut être interrogée par Trino, Spark, Flink, DuckDB ou Snowflake.
+
+    |  | Entrepôt | Lac | Lakehouse |
+    | --- | --- | --- | --- |
+    | Format | Propriétaire | Ouvert | Ouvert, comme le lac |
+    | Types de données | Structurées surtout | Tous types | Tous types, comme le lac |
+    | Fiabilité | ACID | Faible | ACID, comme l'entrepôt |
+    | Gouvernance | Fine | Faible | Fine, comme l'entrepôt |
+
+    Le comparatif 2026 des formats de table :
+
+    - **Iceberg**, de Netflix : fort en interopérabilité et partition evolution.
+    - **Delta Lake**, Databricks-first : fort en transactions ACID avancées.
+    - **Hudi**, d'Uber : fort en upserts et CDC massifs.
+    - **Paimon**, Flink-first : fort en streaming et faible latence.
+
+    **Exemple.** Imagine une table de commandes sur S3 : Spark l'alimente, Trino la requête, et le time travel te permet de relire son état d'hier.
+
+    **Piège.** Lakehouse ne veut pas dire lac plus un nouvel outil au hasard. Sans format de table ouvert, gouvernance et schéma appliqué, tu restes avec un lac, donc un risque de marécage. Le cours signale aussi des performances parfois inférieures aux systèmes spécialisés et un besoin de bons connecteurs pour les outils des utilisateurs.
   verifier:
     question: Tu veux une plateforme ouverte multi-outils, avec partition evolution. Quel format le comparatif met-il en avant ?
     reponse: Apache Iceberg, originaire de Netflix, dont le point fort cité est l'interopérabilité et la partition evolution.

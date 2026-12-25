@@ -124,6 +124,12 @@ sections:
   texte: |-
     Notion : la qualité ne se réduit pas au nettoyage. Tu définis des règles précises et tu vérifies automatiquement que les données sont correctes avant de les exploiter. Quatre contrôles reviennent dans le cours : la complétude, par exemple un identifiant et une date non nuls ; l'unicité, une ligne par identifiant après déduplication ; la validité, par exemple un montant positif ou nul et un statut dans une liste autorisée ; la fraîcheur, le délai entre l'événement et sa disponibilité analytique.
 
+    Quand un test échoue, trois stratégies sont possibles :
+
+    - **Accepter** : garder la ligne et suivre l'anomalie.
+    - **Rejeter** : exclure les lignes non conformes.
+    - **Bloquer** : arrêter le traitement, c'est le contrôle bloquant.
+
     Exemple : un filtre PySpark garde les lignes dont l'identifiant et le client sont renseignés et dont le montant est positif ou nul. Pour CinéData, Silver exige un identifiant de séance unique, une date valide, un film renseigné, le statut TERMINEE, une capacité strictement positive, des spectateurs entre 0 et la capacité et un prix non négatif. CAST ou TRY_CAST convertit les types, ROW_NUMBER aide à garder une ligne par identifiant, et tu expliques les exclusions en comparant les nombres de lignes.
 
     Piège : les séances annulées ou en cours ne doivent pas entrer dans les recettes réalisées. Une couche Silver fiable demande à la fois des transformations et des contrôles de qualité, pas seulement une conversion de types.

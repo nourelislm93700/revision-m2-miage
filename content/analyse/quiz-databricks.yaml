@@ -269,6 +269,43 @@ questions:
   source:
     fichier: Cours_Databricks.pdf
     page: 35, 36 et 38
+- id: dbx-q13
+  type: unique
+  titre: Un test qualité échoue, trois stratégies
+  enonce: Dans ton pipeline, une séance Silver compte plus de spectateurs que la capacité de la salle. Ton contrôle est bloquant. Quelle affirmation est vraie ?
+  choix:
+  - texte: Le traitement s'arrête. C'est la stratégie Bloquer, à côté d'Accepter, garder la ligne en suivant l'anomalie, et de Rejeter, exclure les lignes non conformes.
+    juste: true
+    pourquoi: Les trois stratégies face à un test qui échoue sont Accepter, Rejeter et Bloquer. Bloquer arrête le pipeline au lieu de laisser passer ou d'exclure en silence.
+  - texte: La ligne est gardée telle quelle et l'anomalie est seulement suivie.
+    juste: false
+    pourquoi: C'est la stratégie Accepter. Un contrôle bloquant, lui, arrête le traitement.
+  - texte: La ligne non conforme est exclue et le pipeline continue sans elle.
+    juste: false
+    pourquoi: C'est la stratégie Rejeter. Elle convient quand exclure suffit, sans arrêter tout le traitement.
+  - texte: La capacité est automatiquement relevée au nombre de spectateurs pour faire passer le test.
+    juste: false
+    pourquoi: Un test qualité constate une anomalie, il ne réécrit pas les données pour la faire disparaître.
+  aRetenir: Accepter garde et suit, Rejeter exclut les lignes non conformes, Bloquer arrête le traitement. Choisis selon la gravité de l'anomalie pour la suite du pipeline.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 34
+- id: dbx-q14
+  type: ordre
+  titre: L'enchaînement CDC, de PostgreSQL à Gold
+  enonce: Remets dans l'ordre la chaîne de capture des changements présentée dans le cours.
+  etapes:
+  - PostgreSQL, la base source où les données changent
+  - Le journal WAL, qui enregistre les changements
+  - Debezium, qui capture les changements du journal
+  - Kafka, qui transporte les événements de changement
+  - Bronze, où les changements arrivent bruts
+  - Silver, où ils sont nettoyés et fiabilisés
+  - Gold, où ils alimentent les tables agrégées à jour
+  aRetenir: Le CDC capture les changements à la source, dans le journal WAL, puis Debezium et Kafka les transportent jusqu'au Medallion. Databricks applique et transforme pour maintenir Silver et Gold à jour.
+  source:
+    fichier: Cours_Databricks.pdf
+    page: 37
 cartes:
 - id: dbx-c01
   recto: Lakehouse, en une phrase ?
