@@ -1,0 +1,827 @@
+id: tp-sentiment
+titre: TP Analyse de sentiment (fintech)
+langage: python
+source:
+  fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+  question: Q1 à Q23
+etiquette: Correction générée
+but: 'Classer des avis en positif, neutre ou négatif : nettoyer le texte, le transformer en nombres, entraîner un pipeline et lire ses erreurs.'
+revoir:
+- texte: Pipeline de prétraitement
+  lien: '#/cours/dl/dl-10/dl10-s02'
+- texte: Mots vides et racines
+  lien: '#/cours/dl/dl-10/dl10-s03'
+- texte: Bag of Words et TF-IDF
+  lien: '#/cours/dl/dl-10/dl10-s04'
+- texte: TF-IDF et régression logistique
+  lien: '#/cours/dl/dl-10/dl10-s07'
+- texte: Limites
+  lien: '#/cours/dl/dl-10/dl10-s09'
+execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
+  pas ici : trace-les dans ton notebook.'
+jeux: 'Les fichiers fintech_reviews.csv ne sont pas dans tes dossiers. Le site utilise 90 avis créés, en français, 30 par classe. Ils sont plus simples
+  que de vrais avis : les scores y sont trop beaux. Les chiffres des réponses viennent de ton notebook déjà exécuté.'
+parties:
+- titre: 'Parties 1 et 2 : explorer et prétraiter'
+  questions:
+  - num: Q1
+    enonce: Compte les avis par classe, la part d’anglais et la longueur moyenne.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q1
+    reponse: '`value_counts()` pour les classes. Une intersection d’ensembles pour repérer l’anglais. `str.split().str.len()` pour la longueur en mots.'
+  - num: Q2
+    enonce: Quelles difficultés vois-tu déjà ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q2
+    reponse: Petit jeu (38 avis annoncés, 39 lignes dans le fichier), classe neutre minoritaire, deux langues, textes courts. La taille et les langues risquent
+      le plus de gêner le modèle.
+  - num: Q3
+    enonce: Complète nettoyer.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q3
+    reponse: 'Minuscules, liens et mentions retirés, nombres retirés, ponctuation remplacée par une espace, puis `split()`. L’ordre compte : retirer la
+      ponctuation d’abord casserait les liens.'
+    morceau: sent-nettoyer
+  - num: Q4
+    enonce: Compare les deux listes de mots vides.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q4
+    reponse: Avec la liste naïve, « Le service est bon » et « Le service n’est pas bon » deviennent **identiques**. Il faut garder `pas`, `ne`, `jamais`,
+      `not`.
+    morceau: sent-negation
+  - num: Q5
+    enonce: Quand la racine est-elle utile ou maladroite ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q5
+    reponse: 'Utile : `paiements` → `paiement`. Maladroite : `frais` → `frai`. On coupe avec des règles, sans dictionnaire. La **lemmatisation** donne un
+      vrai mot.'
+- titre: 'Partie 3 : du texte aux nombres'
+  questions:
+  - num: Q6
+    enonce: Construis la matrice Bag of Words de trois phrases.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q6
+    reponse: '`CountVectorizer().fit_transform(phrases)` : une ligne par phrase, une colonne par mot, le nombre d’apparitions dans chaque case.'
+    morceau: sent-tfidf
+  - num: Q7
+    enonce: Combien de zéros ? Quelle information est perdue ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q7
+    reponse: '10 colonnes et **19 zéros sur 30**. Sur un vrai corpus, presque tout vaut 0 : la matrice est creuse. L’**ordre des mots** est perdu, donc
+      une partie de la négation.'
+  - num: Q8
+    enonce: Pourquoi banque pèse-t-il moins que faillite en TF-IDF ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q8
+    reponse: '`banque` est dans les deux textes : son IDF est faible (0,34 contre 0,47). Un mot rare distingue mieux un texte.'
+    morceau: sent-tfidf
+- titre: 'Parties 4 et 5 : entraîner et évaluer'
+  questions:
+  - num: Q9
+    enonce: Complète la séparation et le pipeline.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q9
+    reponse: TF-IDF en unigrammes et bigrammes, puis régression logistique, dans un `Pipeline`. Le vocabulaire et l’IDF sont appris sur le **train** seulement.
+    morceau: sent-pipeline
+  - num: Q10
+    enonce: Évalue sur le test.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q10
+    reponse: '`classification_report` donne précision, rappel, F1 et support par classe. La matrice de confusion montre quelles classes sont mélangées.'
+  - num: Q11
+    enonce: Quelle classe est la mieux reconnue ? Pourquoi le score est-il peu fiable ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q11
+    reponse: 'Négatif, avec un F1 de 0,917. Le `support` est petit (24, 17 et 23 avis) : un seul avis neutre change le rappel d’environ 6 points.'
+  - num: Q12
+    enonce: Répète 30 découpages sur le petit jeu.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q12
+    reponse: L’exactitude varie de **0,20 à 0,80** avec le même modèle, moyenne 0,49. Un seul découpage ne prouve rien.
+    morceau: sent-evaluer
+  - num: Q13
+    enonce: Que montre l’histogramme ? Et la classe majoritaire ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q13
+    reponse: 'Avec `random_state=42` seul, on aurait annoncé 0,60. La classe majoritaire donne déjà 16/38 ≈ 0,42 : le modèle apprend presque rien sur 38
+      avis.'
+  - num: Q14
+    enonce: Pourquoi le macro-F1 en plus de l’exactitude ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q14
+    reponse: 'Il donne le **même poids aux trois classes**. Petit jeu : exactitude 0,508, macro-F1 0,356, car le neutre est mal reconnu. Grand jeu : 0,883
+      et 0,885.'
+    morceau: sent-evaluer
+- titre: 'Parties 6 à 9 : comparer, interpréter, conclure'
+  questions:
+  - num: Q15
+    enonce: Quelles configurations comparer ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q15
+    reponse: Texte brut, nettoyage seul, mots vides sans négation, liste naïve, mots vides et racines. Chacune en unigrammes, puis avec bigrammes.
+  - num: Q16
+    enonce: Les écarts sont-ils grands par rapport à l’écart-type ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q16
+    reponse: 'Non : de 0,879 à 0,898, soit 0,019, pour un écart-type de 0,04 à 0,05. On garde la solution simple : mots vides sans négation, en unigrammes.'
+  - num: Q17
+    enonce: Affiche les 8 mots les plus influents par classe.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q17
+    reponse: '`np.argsort(clf.coef_[i])[::-1][:8]` donne les plus grands coefficients. `get_feature_names_out()` donne les mots.'
+    morceau: sent-mots
+  - num: Q18
+    enonce: Les mots trouvés ont-ils du sens ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q18
+    reponse: 'Oui : inadmissible, catastrophe (négatif), acceptable (neutre), recommande, merci (positif). Avec 38 avis, on trouvait `ce`, `on`, `the` :
+      des associations dues au hasard.'
+  - num: Q19
+    enonce: Pourquoi cross_val_predict pour analyser les erreurs ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q19
+    reponse: Chaque avis est prédit par un modèle qui ne l’a **pas vu**. On lit de vraies erreurs, sur tout le jeu.
+  - num: Q20
+    enonce: Quelles catégories d’erreurs dominent ? Propose deux améliorations.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q20
+    reponse: 'Vocabulaire du domaine (13 sur 33) : ajouter des avis étiquetés ou des plongements pré-entraînés. Négation (9) : un modèle qui lit la phrase
+      entière, comme CamemBERT.'
+  - num: Q21
+    enonce: Prédis la classe et les probabilités de nouvelles phrases.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q21
+    reponse: Réentraîner sur tout le grand jeu, puis `predict` et `predict_proba`. Les colonnes de `predict_proba` suivent `classes_`.
+    morceau: sent-pipeline
+  - num: Q22
+    enonce: Que disent les probabilités ? Quand envoyer à un humain ?
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q22
+    reponse: 'Une phrase avec négation donne 0,35 / 0,30 / 0,35 : le modèle hésite. On peut envoyer à un humain les avis dont la plus forte probabilité
+      est inférieure à 0,5.'
+  - num: Q23
+    enonce: Rédige la conclusion.
+    source:
+      fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+      question: Q23
+    reponse: 'Chaîne : nettoyage, mots vides, TF-IDF, régression logistique, le tout dans un pipeline. Le prétraitement a peu d’effet ici, on le vérifie
+      par validation croisée. Le macro-F1 protège la classe minoritaire. Limites : négation, ironie, langues, petite taille. On passe à un transformer si
+      ces erreurs coûtent cher et si on a assez de données.'
+morceaux:
+- id: sent-nettoyer
+  titre: Nettoyer un avis
+  langage: python
+  source:
+    fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+    question: Q3
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `nettoyer(texte)`. Minuscules, liens (`https://…`) et mentions (`@…`) retirés, nombres retirés, ponctuation remplacée par une espace.
+      Renvoie la liste des mots.
+    jeu: ml
+    depart: "def nettoyer(texte):\n    "
+    solution: |
+      import re
+
+      def nettoyer(texte):
+          texte = texte.lower()
+          texte = re.sub(r"https?://\S+|@\w+", " ", texte)
+          texte = re.sub(r"\d+", " ", texte)
+          texte = re.sub(r"[^\w\s]", " ", texte)
+          return texte.split()
+    verif:
+      tests:
+      - nom: Exemple de l’énoncé
+        appel: nettoyer("Appli NULLE!!! j'ai pas pu virer 200€ https://t.co/x @banque")
+        attendu: '["appli", "nulle", "j", "ai", "pas", "pu", "virer"]'
+      - nom: Accents gardés
+        appel: nettoyer("Débité 2 fois, déçu.")
+        attendu: '["débité", "fois", "déçu"]'
+    indices:
+    - Quatre transformations, puis un découpage.
+    - re.sub(motif, " ", texte) remplace.
+    - Liens d’abord, puis \d+, puis [^\w\s].
+  lignes:
+  - l: 1
+    fait: Importe les expressions régulières.
+    pourquoi: Elles décrivent des motifs de texte.
+    sans: NameError.
+    apres: re disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Un avis à la fois.
+    sans: Rien à appeler.
+    apres: '"Appli NULLE!!! …"'
+  - l: 4
+    fait: Met en minuscules.
+    pourquoi: NULLE et nulle sont le même mot.
+    sans: Vocabulaire doublé.
+    apres: '"appli nulle!!! …"'
+  - l: 5
+    fait: Retire liens et mentions.
+    pourquoi: Avant la ponctuation, tant que le motif est entier.
+    sans: Il resterait "https", "t", "co", "x".
+    apres: Sans lien.
+  - l: 6
+    fait: Retire les nombres.
+    pourquoi: 200 n’indique pas un sentiment.
+    sans: Une colonne par nombre.
+    apres: Sans chiffre.
+  - l: 7
+    fait: Remplace la ponctuation par une espace.
+    pourquoi: j’ai devient j ai.
+    sans: '"nulle!!!" serait un autre mot.'
+    apres: Mots séparés.
+  - l: 8
+    fait: Découpe en mots.
+    pourquoi: split retire les espaces en trop.
+    sans: On garde une chaîne.
+    apres: '["appli", "nulle", …]'
+  predire:
+    question: Pourquoi remplacer par " " et non par "" ?
+    choix:
+    - texte: Pour ne pas coller deux mots
+      juste: true
+      pourquoi: '"lent,cher" deviendrait "lentcher".'
+    - texte: Pour garder la longueur du texte
+      juste: false
+      pourquoi: La longueur n’a pas d’importance.
+    - texte: re.sub refuse la chaîne vide
+      juste: false
+      pourquoi: Elle est acceptée.
+  trous:
+  - - lower
+    - split
+  - - \d+
+    - '[^\w\s]'
+  - - https?://\S+|@\w+
+    - re.sub(r"\d+", " ", texte)
+    - re.sub(r"[^\w\s]", " ", texte)
+  refaire:
+    consigne: 'Écris `hashtags(texte)` : la liste des mots qui suivent un `#`, en minuscules et sans le `#`.'
+    jeu: ml
+    depart: "def hashtags(texte):\n    "
+    solution: |
+      import re
+
+      def hashtags(texte):
+          return re.findall(r"#(\w+)", texte.lower())
+    verif:
+      tests:
+      - nom: Deux hashtags
+        appel: 'hashtags("Super #Banque, merci #SAV !")'
+        attendu: '["banque", "sav"]'
+  pieges:
+  - si: re\.sub\([^,]+,\s*""
+    alors: 'Remplace par une espace : sinon, deux mots peuvent se coller.'
+- id: sent-negation
+  titre: Retirer les mots vides sans perdre la négation
+  langage: python
+  source:
+    fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+    question: Q4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `retirer_mots_vides(tokens, liste)`. Écris aussi `sans_perte(liste)` : la même liste, sans les mots de négation de `NEGATIONS`.'
+    jeu: ml
+    depart: "NEGATIONS = {\"pas\", \"ne\", \"n\", \"jamais\", \"plus\", \"rien\", \"not\", \"no\", \"never\"}\n\ndef retirer_mots_vides(tokens, liste):\n\
+      \    "
+    solution: |
+      NEGATIONS = {"pas", "ne", "n", "jamais", "plus", "rien", "not", "no", "never"}
+
+      def retirer_mots_vides(tokens, liste):
+          return [t for t in tokens if t not in liste]
+
+      def sans_perte(liste):
+          return set(liste) - NEGATIONS
+    verif:
+      tests:
+      - nom: 'Liste naïve : la négation disparaît'
+        appel: retirer_mots_vides(["le", "service", "n", "est", "pas", "bon"], {"le", "est", "n", "pas"})
+        attendu: '["service", "bon"]'
+      - nom: Liste corrigée
+        appel: retirer_mots_vides(["le", "service", "n", "est", "pas", "bon"], sans_perte({"le", "est", "n", "pas"}))
+        attendu: '["service", "n", "pas", "bon"]'
+    indices:
+    - Une liste en compréhension, puis une différence d’ensembles.
+    - Garde t si t n’est pas dans la liste.
+    - set(liste) - NEGATIONS
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Liste les mots de négation.
+    pourquoi: Ils inversent le sentiment.
+    sans: On ne sait pas quoi protéger.
+    apres: 9 mots.
+  - l: 3
+    fait: Déclare la première fonction.
+    pourquoi: La liste est un paramètre.
+    sans: Rien à appeler.
+    apres: 'tokens : liste de mots.'
+  - l:
+    - 4
+    - 5
+    fait: Garde les mots utiles.
+    pourquoi: L’ordre des mots est conservé.
+    sans: Les mots fréquents dominent.
+    apres: '["service", "bon"]'
+  - l: 6
+    fait: Déclare la correction de liste.
+    pourquoi: Beaucoup de listes toutes faites contiennent « pas ».
+    sans: Rien à appeler.
+    apres: Un ensemble.
+  - l: 7
+    fait: Retire les négations de la liste.
+    pourquoi: Elles resteront donc dans le texte.
+    sans: « bon » et « pas bon » deviennent identiques.
+    apres: '{"le", "est"}'
+  predire:
+    question: Quel couple devient identique avec une liste qui contient « pas » ?
+    choix:
+    - texte: « est bon » et « n’est pas bon »
+      juste: true
+      pourquoi: Il ne reste que « bon ».
+    - texte: « est bon » et « est mauvais »
+      juste: false
+      pourquoi: Les mots de sentiment restent différents.
+    - texte: « très bon » et « très lent »
+      juste: false
+      pourquoi: bon et lent restent.
+  trous:
+  - - not in
+    - set
+  - - t not in liste
+    - NEGATIONS
+  - - '[t for t in tokens if t not in liste]'
+    - set(liste) - NEGATIONS
+  refaire:
+    consigne: 'Écris `marquer_negation(tokens)` : le mot qui suit `pas` ou `not` reçoit le préfixe `NON_`. Les autres mots ne changent pas.'
+    jeu: ml
+    depart: "def marquer_negation(tokens):\n    "
+    solution: |
+      def marquer_negation(tokens):
+          res = []
+          for i, t in enumerate(tokens):
+              if i > 0 and tokens[i - 1] in ("pas", "not"):
+                  t = "NON_" + t
+              res.append(t)
+          return res
+    verif:
+      tests:
+      - nom: Une négation
+        appel: marquer_negation(["pas", "bon", "du", "tout"])
+        attendu: '["pas", "NON_bon", "du", "tout"]'
+      - nom: Sans négation
+        appel: marquer_negation(["très", "bon"])
+        attendu: '["très", "bon"]'
+  pieges:
+  - si: \.remove\(
+    alors: remove modifie la liste pendant le parcours et saute des mots.
+- id: sent-tfidf
+  titre: Construire une matrice TF-IDF
+  langage: python
+  source:
+    fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+    question: Q6 à Q8
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `matrice_tfidf(docs)`. Renvoie un DataFrame : une ligne par texte, une colonne par mot (nom = le mot), avec les poids TF-IDF arrondis
+      à 2 décimales.'
+    jeu: ml
+    depart: "def matrice_tfidf(docs):\n    "
+    solution: |
+      from sklearn.feature_extraction.text import TfidfVectorizer
+
+      def matrice_tfidf(docs):
+          tv = TfidfVectorizer()
+          X = tv.fit_transform(docs)
+          return pd.DataFrame(X.toarray(), columns=tv.get_feature_names_out()).round(2)
+    verif:
+      tests:
+      - nom: Deux phrases courtes
+        appel: matrice_tfidf(["banque faillite", "banque croissance"])
+        attendu: '{"banque": [0.58, 0.58], "croissance": [0, 0.81], "faillite": [0.81, 0]}'
+    indices:
+    - Vectorise, puis range dans un DataFrame.
+    - fit_transform renvoie une matrice creuse.
+    - X.toarray() et tv.get_feature_names_out().
+  lignes:
+  - l: 1
+    fait: Importe le vectoriseur.
+    pourquoi: Il est dans feature_extraction.text.
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: 'docs : liste de textes.'
+    sans: Rien à appeler.
+    apres: 2 textes.
+  - l: 4
+    fait: Crée le vectoriseur.
+    pourquoi: Il découpe et met en minuscules tout seul.
+    sans: Rien à appliquer.
+    apres: Vide.
+  - l: 5
+    fait: Apprend le vocabulaire et l’IDF, puis transforme.
+    pourquoi: L’IDF dépend de tous les textes.
+    sans: Pas de matrice.
+    apres: Matrice creuse 2 × 3.
+  - l: 6
+    fait: Rend la matrice lisible.
+    pourquoi: toarray remplit les zéros.
+    sans: Le DataFrame contient un objet creux.
+    apres: Une colonne par mot.
+  predire:
+    question: Un mot est présent dans tous les avis. Son IDF est…
+    choix:
+    - texte: le plus faible possible
+      juste: true
+      pourquoi: Il ne distingue aucun avis.
+    - texte: le plus élevé possible
+      juste: false
+      pourquoi: C’est le cas d’un mot rare.
+    - texte: égal à son nombre d’apparitions
+      juste: false
+      pourquoi: C’est le TF brut.
+  trous:
+  - - TfidfVectorizer
+    - fit_transform
+  - - toarray()
+    - get_feature_names_out()
+  - - tv.fit_transform(docs)
+    - X.toarray()
+    - columns=tv.get_feature_names_out()
+  refaire:
+    consigne: 'Écris `sac_de_mots(phrases)` : le DataFrame des **comptes** de mots avec `CountVectorizer`, unigrammes et bigrammes.'
+    jeu: ml
+    depart: "def sac_de_mots(phrases):\n    "
+    solution: |
+      from sklearn.feature_extraction.text import CountVectorizer
+
+      def sac_de_mots(phrases):
+          cv = CountVectorizer(ngram_range=(1, 2))
+          X = cv.fit_transform(phrases)
+          return pd.DataFrame(X.toarray(), columns=cv.get_feature_names_out())
+    verif:
+      tests:
+      - nom: Deux phrases
+        appel: sac_de_mots(["pas bon", "bon bon"])
+        attendu: '{"bon": [1, 2], "bon bon": [0, 1], "pas": [1, 0], "pas bon": [1, 0]}'
+  pieges:
+  - si: get_feature_names\(\)
+    alors: Le nom actuel est get_feature_names_out().
+- id: sent-pipeline
+  titre: Entraîner un pipeline texte
+  langage: python
+  source:
+    fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+    question: Q9 et Q21
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `entrainer(textes, labels)` : un pipeline entraîné, TF-IDF en unigrammes et bigrammes, puis régression logistique (`max_iter=1000`).'
+    jeu: ml
+    depart: "def entrainer(textes, labels):\n    "
+    solution: |
+      from sklearn.feature_extraction.text import TfidfVectorizer
+      from sklearn.linear_model import LogisticRegression
+      from sklearn.pipeline import Pipeline
+
+      def entrainer(textes, labels):
+          modele = Pipeline([
+              ("tfidf", TfidfVectorizer(ngram_range=(1, 2))),
+              ("clf", LogisticRegression(max_iter=1000)),
+          ])
+          return modele.fit(textes, labels)
+    verif:
+      tests:
+      - nom: Prédire trois avis
+        appel: '(lambda d: entrainer(d["text"], d["label"]).predict(["Le compte est bloqué, arnaque !", "La carte est super, merci !", "Le support est correct,
+          sans plus."]))(charger("avis"))'
+        attendu: '["negatif", "positif", "neutre"]'
+      - nom: Probabilités d’un avis
+        appel: '(lambda d: entrainer(d["text"], d["label"]).predict_proba(["Le service est nul"]).round(3))(charger("avis"))'
+        attendu: solution
+    indices:
+    - Deux étapes nommées dans un Pipeline.
+    - 'ngram_range=(1, 2) : mots seuls et paires.'
+    - modele.fit(textes, labels) reçoit le texte brut.
+  lignes:
+  - l:
+    - 1
+    - 3
+    fait: Importe les trois outils.
+    pourquoi: Texte, modèle, enchaînement.
+    sans: NameError.
+    apres: Trois noms.
+  - l:
+    - 4
+    - 5
+    fait: Déclare la fonction.
+    pourquoi: Le texte entre directement.
+    sans: Rien à appeler.
+    apres: 90 avis.
+  - l:
+    - 6
+    - 9
+    fait: Enchaîne vectorisation et classification.
+    pourquoi: Le vocabulaire est appris avec le modèle, sur le train.
+    sans: Vocabulaire du test dans l’apprentissage.
+    apres: Un seul objet.
+  - l: 10
+    fait: Entraîne et renvoie.
+    pourquoi: fit renvoie le pipeline.
+    sans: None.
+    apres: Prêt pour predict.
+  predire:
+    question: Un avis de test contient un mot jamais vu. Que fait le TF-IDF ?
+    choix:
+    - texte: Il l’ignore
+      juste: true
+      pourquoi: Seul le vocabulaire du train a une colonne.
+    - texte: Il ajoute une colonne
+      juste: false
+      pourquoi: Le modèle attend un nombre fixe de colonnes.
+    - texte: Il lève une erreur
+      juste: false
+      pourquoi: transform accepte les mots inconnus.
+  trous:
+  - - Pipeline
+    - TfidfVectorizer
+    - LogisticRegression
+  - - ngram_range=(1, 2)
+    - max_iter=1000
+  - - ("tfidf", TfidfVectorizer(ngram_range=(1, 2)))
+    - ("clf", LogisticRegression(max_iter=1000))
+    - modele.fit(textes, labels)
+  refaire:
+    consigne: 'Écris `a_verifier(modele, textes, seuil)` : les textes dont la plus forte probabilité est **inférieure** à `seuil`. `modele` est déjà entraîné.'
+    jeu: ml
+    depart: "def a_verifier(modele, textes, seuil):\n    "
+    solution: |
+      def a_verifier(modele, textes, seuil):
+          confiance = modele.predict_proba(textes).max(axis=1)
+          return [t for t, c in zip(textes, confiance) if c < seuil]
+    verif:
+      tests:
+      - nom: Un modèle fictif hésite sur un avis
+        appel: 'a_verifier(type("M", (), {"predict_proba": lambda s, X: np.array([[0.8, 0.1, 0.1], [0.4, 0.3, 0.3]])})(), ["clair", "ambigu"], 0.5)'
+        attendu: '["ambigu"]'
+  pieges:
+  - si: fit_transform\(
+    alors: 'Le pipeline vectorise tout seul : donne-lui le texte brut.'
+- id: sent-evaluer
+  titre: Évaluer sur plusieurs découpages
+  langage: python
+  source:
+    fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+    question: Q12 et Q14
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `evaluer(modele, textes, labels)`. Validation croisée stratifiée répétée : 5 plis, 3 répétitions, `random_state=0`, mesure `f1_macro`.
+      Renvoie `(moyenne, ecart_type)`.'
+    jeu: ml
+    depart: "def evaluer(modele, textes, labels):\n    "
+    solution: |
+      from sklearn.model_selection import RepeatedStratifiedKFold, cross_val_score
+
+      def evaluer(modele, textes, labels):
+          cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=3, random_state=0)
+          scores = cross_val_score(modele, textes, labels, cv=cv, scoring="f1_macro")
+          return scores.mean(), scores.std()
+    verif:
+      tests:
+      - nom: Pipeline sur les 90 avis
+        appel: '(lambda d, p, t, l: evaluer(p.make_pipeline(t.TfidfVectorizer(), l.LogisticRegression()), d["text"], d["label"]))(charger("avis"), *[__import__(m,
+          fromlist=["x"]) for m in ("sklearn.pipeline", "sklearn.feature_extraction.text", "sklearn.linear_model")])'
+        attendu: solution
+    indices:
+    - Prépare les plis, puis cross_val_score.
+    - '15 scores au total : 5 × 3.'
+    - scoring="f1_macro", puis mean() et std().
+  lignes:
+  - l: 1
+    fait: Importe plis répétés et validation croisée.
+    pourquoi: Un seul découpage est peu fiable.
+    sans: NameError.
+    apres: Deux noms.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Le modèle est un pipeline complet.
+    sans: Rien à appeler.
+    apres: 90 avis.
+  - l: 4
+    fait: Prépare 15 découpages.
+    pourquoi: Chaque répétition mélange autrement.
+    sans: Un score dû au hasard du tirage.
+    apres: 5 plis × 3.
+  - l: 5
+    fait: Calcule 15 scores.
+    pourquoi: Le macro-F1 donne le même poids à chaque classe.
+    sans: Une classe rare serait invisible.
+    apres: 15 nombres.
+  - l: 6
+    fait: Résume les scores.
+    pourquoi: L’écart-type dit si un écart compte.
+    sans: None.
+    apres: (moyenne, écart-type)
+  predire:
+    question: 'F1 par classe : 0,9, 0,9 et 0,3. Que vaut le macro-F1 ?'
+    choix:
+    - texte: 0,70
+      juste: true
+      pourquoi: C’est la moyenne simple des trois classes.
+    - texte: 0,90
+      juste: false
+      pourquoi: La classe faible compte autant que les autres.
+    - texte: 0,30
+      juste: false
+      pourquoi: Ce n’est pas le minimum.
+  trous:
+  - - RepeatedStratifiedKFold
+    - cross_val_score
+  - - n_splits=5
+    - n_repeats=3
+    - '"f1_macro"'
+  - - RepeatedStratifiedKFold(n_splits=5, n_repeats=3, random_state=0)
+    - cv=cv, scoring="f1_macro"
+    - scores.mean(), scores.std()
+  refaire:
+    consigne: 'Écris `erreurs(modele, textes, labels)` : la liste des couples `(vraie classe, classe prédite)` des avis mal classés, avec `cross_val_predict`
+      et `cv=5`.'
+    jeu: ml
+    depart: "def erreurs(modele, textes, labels):\n    "
+    solution: |
+      from sklearn.model_selection import cross_val_predict
+
+      def erreurs(modele, textes, labels):
+          pred = cross_val_predict(modele, textes, labels, cv=5)
+          return [(v, p) for v, p in zip(labels, pred) if v != p]
+    verif:
+      tests:
+      - nom: Un modèle qui répond toujours pareil
+        appel: len(erreurs(__import__("sklearn.dummy", fromlist=["x"]).DummyClassifier(strategy="constant", constant="neutre"), charger("avis")["text"],
+          charger("avis")["label"]))
+        attendu: '60'
+  pieges:
+  - si: scoring="f1"
+    alors: 'f1 ne marche que pour deux classes. Ici, il y en a trois : utilise f1_macro.'
+- id: sent-mots
+  titre: Lire les mots influents
+  langage: python
+  source:
+    fichier: TP_Sentiment_Fintech_EXERCICE.ipynb
+    question: Q17
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `mots_influents(modele, n)`. `modele` est un pipeline entraîné avec les étapes `tfidf` et `clf`. Renvoie un dictionnaire : classe →
+      liste des `n` mots de plus fort coefficient, du plus fort au plus faible.'
+    jeu: ml
+    depart: "def mots_influents(modele, n):\n    "
+    solution: |
+      def mots_influents(modele, n):
+          mots = modele.named_steps["tfidf"].get_feature_names_out()
+          clf = modele.named_steps["clf"]
+          res = {}
+          for i, classe in enumerate(clf.classes_):
+              top = np.argsort(clf.coef_[i])[::-1][:n]
+              res[classe] = list(mots[top])
+          return res
+    verif:
+      tests:
+      - nom: Modèle fictif, 2 classes
+        appel: 'mots_influents(type("P", (), {"named_steps": {"tfidf": type("T", (), {"get_feature_names_out": lambda s: np.array(["bien", "lent", "nul",
+          "top"])})(), "clf": type("C", (), {"classes_": ["neg", "pos"], "coef_": np.array([[-1.0, 0.5, 2.0, -0.2], [1.0, -0.5, -2.0, 3.0]])})()}})(), 2)'
+        attendu: '{"neg": ["nul", "lent"], "pos": ["top", "bien"]}'
+    indices:
+    - Récupère les mots, le classifieur, puis trie par coefficient.
+    - named_steps["tfidf"] donne l’étape du pipeline.
+    - 'np.argsort trie du plus petit au plus grand : inverse avec [::-1].'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Le modèle doit être entraîné.
+    sans: Rien à appeler.
+    apres: Pipeline.
+  - l: 2
+    fait: Récupère le vocabulaire.
+    pourquoi: Une colonne par mot, dans cet ordre.
+    sans: Des indices sans mots.
+    apres: Tableau de mots.
+  - l: 3
+    fait: Récupère le classifieur.
+    pourquoi: Ses coefficients sont dans coef_.
+    sans: AttributeError sur le pipeline.
+    apres: Régression logistique.
+  - l: 4
+    fait: Prépare le résultat.
+    pourquoi: Une entrée par classe.
+    sans: KeyError.
+    apres: '{}'
+  - l: 5
+    fait: Parcourt les classes.
+    pourquoi: coef_[i] correspond à classes_[i].
+    sans: Mots attribués à la mauvaise classe.
+    apres: i = 0, "negatif"
+  - l: 6
+    fait: Prend les n plus grands coefficients.
+    pourquoi: 'Grand coefficient : le mot pousse vers la classe.'
+    sans: Sans [::-1], on lit les mots les plus opposés.
+    apres: n indices.
+  - l: 7
+    fait: Traduit les indices en mots.
+    pourquoi: mots est un tableau numpy.
+    sans: Des nombres illisibles.
+    apres: '["nul", "lent"]'
+  - l: 8
+    fait: Renvoie le dictionnaire.
+    pourquoi: On peut vérifier que le modèle a du sens.
+    sans: None.
+    apres: Une liste par classe.
+  predire:
+    question: Le mot « the » a un fort coefficient pour « négatif ». Que penser ?
+    choix:
+    - texte: Association due au hasard ou au jeu trop petit
+      juste: true
+      pourquoi: « the » ne porte aucun sentiment.
+    - texte: L’anglais est négatif
+      juste: false
+      pourquoi: C’est un défaut des données, pas une règle.
+    - texte: Le modèle a bien compris
+      juste: false
+      pourquoi: Un mot vide ne devrait pas décider.
+  trous:
+  - - get_feature_names_out
+    - argsort
+  - - named_steps["tfidf"]
+    - '[::-1]'
+    - '[:n]'
+  - - modele.named_steps["tfidf"].get_feature_names_out()
+    - np.argsort(clf.coef_[i])[::-1][:n]
+    - list(mots[top])
+  refaire:
+    consigne: 'Écris `poids_mot(modele, mot)` : le coefficient de ce mot pour chaque classe, en dictionnaire. Renvoie `{}` si le mot est inconnu.'
+    jeu: ml
+    depart: "def poids_mot(modele, mot):\n    "
+    solution: |
+      def poids_mot(modele, mot):
+          mots = list(modele.named_steps["tfidf"].get_feature_names_out())
+          clf = modele.named_steps["clf"]
+          if mot not in mots:
+              return {}
+          j = mots.index(mot)
+          return {c: clf.coef_[i, j] for i, c in enumerate(clf.classes_)}
+    verif:
+      tests:
+      - nom: Mot connu
+        appel: 'poids_mot(type("P", (), {"named_steps": {"tfidf": type("T", (), {"get_feature_names_out": lambda s: np.array(["bien", "nul"])})(), "clf":
+          type("C", (), {"classes_": ["neg", "pos"], "coef_": np.array([[-1.0, 2.0], [1.0, -2.0]])})()}})(), "nul")'
+        attendu: '{"neg": 2.0, "pos": -2.0}'
+      - nom: Mot inconnu
+        appel: 'poids_mot(type("P", (), {"named_steps": {"tfidf": type("T", (), {"get_feature_names_out": lambda s: np.array(["bien"])})(), "clf": None}})(),
+          "xyz")'
+        attendu: '{}'
+  pieges:
+  - si: argsort\([^)]*\)\[:n\]
+    alors: 'argsort trie du plus petit au plus grand : ajoute [::-1] avant [:n].'
+squelettes:
+- titre: Classer du texte
+  code: |
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+    from sklearn.model_selection import train_test_split
+    from sklearn.metrics import classification_report
+
+    X_train, X_test, y_train, y_test = train_test_split(textes, labels, test_size=0.25, stratify=labels, random_state=42)
+    modele = Pipeline([("tfidf", TfidfVectorizer(ngram_range=(1, 2))), ("clf", LogisticRegression(max_iter=1000))])
+    modele.fit(X_train, y_train)
+    print(classification_report(y_test, modele.predict(X_test)))
