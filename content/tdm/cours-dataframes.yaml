@@ -1,0 +1,358 @@
+id: dataframes
+titre: 'Spark : DataFrames et SQL'
+source:
+  fichier: TDM_cm5.pdf
+resume: Schéma, Parquet, agrégations, fenêtres, jointures, SQL, plans d’exécution et performance.
+sections:
+- id: df-s01
+  titre: Pourquoi les DataFrames ?
+  pages: p. 5 à 8, 44
+  texte: |
+    Avec un **RDD**, Spark voit une fonction Python opaque : `lambda v: v[1] == "Paris"`. Il ne sait pas quelle colonne tu lis. Il ne peut rien optimiser.
+
+    Un **DataFrame** est une collection distribuée de lignes **avec un schéma** : des noms et des types.
+
+    | | RDD | DataFrame |
+    |---|---|---|
+    | Spark voit | des fonctions | des colonnes et des opérations |
+    | Optimisation | aucune | Catalyst réécrit le plan |
+    | Lecture | tout | seulement les colonnes utiles |
+    | Python | aller-retour pour chaque élément | tout reste dans la JVM, sauf les UDF |
+
+    **Le vocabulaire**
+    - **Row** : une ligne. `r["magasin"]`
+    - **Column** : une expression, comme `F.col("prix") * 2`. Ce n’est **pas** une donnée.
+
+    > **Piège.** Un DataFrame n’est pas « un autre moteur ». Dessous, ce sont toujours des stages, des tâches et des shuffles. Il donne seulement à Spark de quoi optimiser.
+  verifier:
+    question: Pourquoi un DataFrame est-il plus rapide qu’un RDD en Python ?
+    reponse: 'Spark connaît les colonnes et les opérations : il optimise le plan, lit moins de données, et ne fait pas passer chaque élément par Python.'
+- id: df-s02
+  titre: Un DataFrame est un plan
+  pages: p. 9 à 11
+  texte: |
+    ```python
+    gros  = ventes.filter(F.col("quantite") > 10)     # aucun calcul
+    paris = gros.filter(F.col("magasin") == "Paris")  # aucun calcul
+    paris.count()                                     # action : un job
+    ```
+
+    **Transformations** (paresseuses) : select, filter, withColumn, groupBy, join, orderBy.
+    **Actions** : show, count, collect, first, take, écriture.
+
+    Le plan est optimisé **en entier** au moment de l’action. Ici, les deux filtres sont fusionnés.
+
+    Un DataFrame est **immuable** : `df.withColumn(…)` rend un **nouveau** DataFrame. Sans `df = …`, tu perds le résultat.
+
+    > **Piège.** `collect()` et `toPandas()` ramènent **tout** sur le driver. Réserve-les aux petits résultats.
+  verifier:
+    question: Tu écris df.withColumn("ca", …) seul sur sa ligne, puis df.show(). La colonne ca apparaît-elle ?
+    reponse: Non. withColumn rend un nouveau DataFrame, et tu ne l’as pas gardé. Il faut écrire df = df.withColumn(…).
+- id: df-s03
+  titre: 'Le schéma : lire du CSV et du JSON'
+  pages: p. 12 à 15
+  texte: |
+    Un **schéma** : le nom, le type, et le droit d’être null, pour chaque colonne.
+
+    ```python
+    ventes = (spark.read
+        .option("header", "true")
+        .schema("date DATE, magasin STRING, quantite INT, prix DOUBLE")
+        .csv("ventes.csv"))
+    ```
+
+    | inferSchema | Schéma explicite |
+    |---|---|
+    | lit le fichier une fois **de plus** | une seule lecture |
+    | peut se tromper : code postal lu comme un entier | types garantis |
+    | peut changer d’un jour à l’autre | stable |
+
+    **JSON** : `spark.read.json` attend **JSON Lines**, un objet par ligne. Pour un document sur plusieurs lignes : `.option("multiLine", True)`. Mais alors, un fichier = une seule tâche.
+
+    > **Piège.** Oublier `header` : la ligne d’en-tête devient une donnée, avec des null dans les colonnes de nombres.
+  verifier:
+    question: Pourquoi inferSchema est-il déconseillé en production ?
+    reponse: Il relit tout le fichier, peut deviner un mauvais type, et le résultat peut changer si les données changent.
+- id: df-s04
+  titre: 'Parquet : lire moins'
+  pages: p. 16 à 20
+  texte: |
+    | | CSV, JSON | Parquet |
+    |---|---|---|
+    | Rangement | par **ligne** | par **colonne** |
+    | Schéma | non | **dans le fichier** |
+    | Compression | faible | forte : des valeurs proches |
+
+    **Trois façons de lire moins**
+    1. **Élagage des colonnes** : seules les colonnes demandées sont lues.
+    2. **Filtre poussé** : chaque bloc (*row group*) garde son min et son max. Avec `montant > 100`, un bloc dont le max est 80 est sauté.
+    3. **Élagage des partitions** : `partitionBy("magasin")` crée un dossier par magasin. `filter(magasin == "Lyon")` n’ouvre que `magasin=Lyon/`.
+
+    ```python
+    df.write.mode("overwrite").partitionBy("magasin").parquet(dossier)
+    ```
+
+    | mode | Si le dossier existe |
+    |---|---|
+    | error (par défaut) | erreur |
+    | overwrite | remplace |
+    | append | ajoute |
+    | ignore | ne fait rien |
+
+    > **Piège.** Partitionner par `id_client` crée des milliers de dossiers et de **petits fichiers**. Choisis une colonne souvent filtrée, avec **peu** de valeurs.
+  verifier:
+    question: 'Blocs : [2 ; 80], [95 ; 900], [5 ; 60]. Lesquels sont lus pour montant > 100 ?'
+    reponse: Seulement le deuxième. Les maximums 80 et 60 excluent les deux autres.
+- id: df-s05
+  titre: Colonnes, filtres et conditions
+  pages: p. 21 à 24
+  texte: |
+    ```python
+    df.withColumn("montant", F.round(F.col("quantite") * F.col("prix"), 2))
+    df.select("date", "montant")
+    df.filter((F.col("magasin") == "Paris") & (F.col("quantite") >= 3))
+    df.filter(~F.col("magasin").isin("Paris", "Lyon"))
+    df.withColumn("tranche", F.when(F.col("prix") < 5, "bas").otherwise("haut"))
+    ```
+
+    | Python | Sur des colonnes |
+    |---|---|
+    | and, or, not | des symboles : voir dessous |
+    | sum, max, round | `F.sum`, `F.max`, `F.round` |
+
+    **et** : `&`, **ou** : `|`, **non** : `~`. Toujours avec des **parenthèses** autour de chaque comparaison.
+
+    **Structures et tableaux**
+    - champ d’une structure : `F.col("client.nom")`
+    - taille d’un tableau : `F.size("achats")`
+    - une ligne par élément : `F.explode("achats")`. Un tableau vide **disparaît**, sauf avec `explode_outer`.
+
+    > **Piège.** `null < 5` ne vaut ni vrai ni faux : il vaut **null**. Dans `F.when`, la ligne tombe dans `otherwise`.
+  verifier:
+    question: Que dit Spark pour (F.col("a") > 1) and (F.col("b") < 5) ?
+    reponse: Cannot convert column into bool. Il faut écrire & à la place de and, avec des parenthèses autour de chaque comparaison.
+- id: df-s06
+  titre: Agréger et pivoter
+  pages: p. 25 à 26
+  texte: |
+    ```python
+    (ventes.groupBy("magasin")
+        .agg(F.sum("montant").alias("ca"), F.count("*").alias("nb"))
+        .orderBy(F.desc("ca")))
+    ```
+
+    | Fonction | Compte |
+    |---|---|
+    | count("*") | toutes les lignes |
+    | count("prix") | les lignes où prix n’est pas null |
+    | countDistinct("produit") | les valeurs différentes |
+
+    **La moyenne** : chaque partition envoie une somme et un nombre. La division se fait à la fin. `F.avg` est donc juste.
+
+    **Pivot** : des valeurs deviennent des colonnes.
+    ```python
+    df.groupBy("magasin").pivot("mois", ["2026-01", "2026-02"]).sum("montant")
+    ```
+    Donner la **liste** évite un job qui chercherait les valeurs.
+
+    **rollup** ajoute les sous-totaux. **cube** calcule toutes les combinaisons.
+
+    > **Piège.** Arrondis **après** la somme, pas chaque ligne avant.
+  verifier:
+    question: Comment écrire l’équivalent de HAVING ?
+    reponse: 'Un filter après agg : .agg(F.sum("montant").alias("ca")).filter(F.col("ca") > 1000).'
+- id: df-s07
+  titre: Fonctions de fenêtre
+  pages: p. 27
+  texte: |
+    `groupBy` réduit les lignes. Une **fenêtre** calcule sur les voisines et **garde** toutes les lignes.
+
+    ```python
+    w = Window.partitionBy("magasin").orderBy(F.desc("ca"))
+    top3 = (df.withColumn("rang", F.row_number().over(w))
+              .filter(F.col("rang") <= 3))
+    ```
+
+    Pour 500, 500, 300 :
+
+    | Fonction | Résultat | Usage |
+    |---|---|---|
+    | row_number | 1, 2, 3 | exactement n lignes |
+    | rank | 1, 1, 3 | garder les ex æquo |
+    | dense_rank | 1, 1, 2 | rangs sans trou |
+
+    **Choisir les voisines** : `rowsBetween(début, fin)`. 0 est la ligne courante.
+    - cumul : `Window.unboundedPreceding` à `Window.currentRow`
+    - m valeurs d’avant : `rowsBetween(-m, -1)`
+
+    > **Piège.** Sans `partitionBy`, toutes les données vont dans **une seule** partition.
+  verifier:
+    question: Peut-on écrire directement filter(F.row_number().over(w) <= 3) ?
+    reponse: Non. Il faut d’abord créer la colonne avec withColumn, puis filtrer dessus.
+- id: df-s08
+  titre: Jointures
+  pages: p. 28 à 31
+  texte: |
+    | how | Garde |
+    |---|---|
+    | inner | ce qui correspond des deux côtés |
+    | left | tout le côté gauche, null à droite |
+    | right, full | le côté droit, les deux côtés |
+    | **left_semi** | la gauche qui **a** une correspondance, sans colonnes de droite |
+    | **left_anti** | la gauche qui n’en a **pas** |
+    | cross | toutes les paires |
+
+    **left_anti** sert au contrôle de qualité : les ventes dont le produit est inconnu.
+
+    **Trois pièges**
+
+    | Piège | Effet | Solution |
+    |---|---|---|
+    | deux colonnes `id` | AMBIGUOUS_REFERENCE | joindre par nom : `join(b, "id")` |
+    | clé null | ne correspond **jamais** | filtrer, ou `eqNullSafe` |
+    | clé en double à droite | lignes multipliées, total **faux** | vérifier l’unicité avant |
+
+    > **Piège.** Une clé en double ne donne **aucune erreur**. Seul le total est faux.
+  verifier:
+    question: Comment vérifier qu’une clé est unique ?
+    reponse: produits.groupBy("produit_id").count().filter("count > 1") doit être vide.
+- id: df-s09
+  titre: Spark SQL et vues
+  pages: p. 32 à 35
+  texte: |
+    ```python
+    ventes.createOrReplaceTempView("ventes")
+    spark.sql("SELECT magasin, SUM(prix) AS ca FROM ventes GROUP BY magasin")
+    ```
+
+    Une **vue** est un nom donné à un plan. Elle ne copie **pas** les données.
+
+    | Objet | Durée |
+    |---|---|
+    | Vue temporaire | la session |
+    | Vue globale (`global_temp.v`) | l’application |
+    | Table | permanente |
+
+    **SQL ou API ?** Même plan, même vitesse : les deux passent par Catalyst.
+
+    | SQL | API |
+    |---|---|
+    | WHERE | filter |
+    | GROUP BY + SUM | groupBy().agg(F.sum()) |
+    | CASE WHEN | F.when().otherwise() |
+    | ROW_NUMBER() OVER | F.row_number().over() |
+
+    **Mode ANSI** (par défaut dans Spark 4) : une conversion impossible ou une division par zéro est une **erreur**, pas un null.
+
+    > **Piège.** WHERE filtre **avant** le regroupement, HAVING **après**.
+  verifier:
+    question: Une requête SQL est-elle plus lente que l’API DataFrame ?
+    reponse: Non. Les deux donnent le même plan physique.
+- id: df-s10
+  titre: 'Catalyst et Tungsten : lire un plan'
+  pages: p. 36 à 43
+  texte: |
+    **Catalyst** optimise en quatre phases : analyse, optimisation logique, choix du plan physique, génération de code.
+
+    | Règle | Effet |
+    |---|---|
+    | PushDownPredicates | filtrer le plus tôt possible |
+    | ColumnPruning | ne lire que les colonnes utiles |
+    | CombineFilters | deux filtres en un |
+    | ConstantFolding | `prix * (1 + 0.2)` devient `prix * 1.2` |
+
+    **Tungsten** exécute vite : un format binaire compact, et du code généré.
+
+    **Lire `df.explain()`, de bas en haut**
+
+    | Mot | Sens |
+    |---|---|
+    | FileScan | lecture |
+    | PartitionFilters | dossiers choisis |
+    | PushedFilters | filtres donnés au lecteur |
+    | **Exchange** | un **shuffle** |
+    | HashAggregate (partial_…) | agrégation **avant** le shuffle |
+    | BatchEvalPython | une UDF Python |
+
+    `explain()` ne lance aucun job.
+
+    > **Piège.** Avec une UDF ou une lambda de RDD, Catalyst ne voit rien : pas de filtre poussé.
+  verifier:
+    question: Un plan contient deux HashAggregate autour d’un Exchange. Pourquoi deux ?
+    reponse: Le premier agrège dans chaque partition, avant le shuffle. Le second termine le calcul. Moins de données passent sur le réseau.
+- id: df-s11
+  titre: Choisir une jointure rapide
+  pages: p. 39 à 40, 47
+  texte: |
+    | Stratégie | Quand | Shuffle |
+    |---|---|---|
+    | **BroadcastHashJoin** | un côté petit | **aucun** pour la grande table |
+    | **SortMergeJoin** | deux grandes tables | des **deux** côtés, puis tri |
+    | ShuffledHashJoin | un côté nettement plus petit | des deux côtés, sans tri |
+    | BroadcastNestedLoopJoin | pas d’égalité, un côté petit | diffusion, compare toutes les paires |
+    | CartesianProduct | pas d’égalité, deux grands | n × m lignes : à éviter |
+
+    Spark diffuse seul une table estimée à moins de **10 Mo**. Pour l’imposer :
+    ```python
+    ventes.join(F.broadcast(produits), "produit")
+    ```
+
+    > **Piège.** Diffuser une **grosse** table remplit la mémoire du driver et de chaque executor.
+  verifier:
+    question: Une jointure sur ventes.date >= prix.debut est très lente. Pourquoi ?
+    reponse: 'Il n’y a pas d’égalité : Spark ne peut ni hacher ni trier par clé, il compare des paires. Ajouter une clé d’égalité permet un SortMergeJoin.'
+- id: df-s12
+  titre: 'Performance : AQE, partitions, déséquilibre, cache'
+  pages: p. 45 à 51
+  texte: |
+    **AQE** (activé par défaut) corrige le plan **pendant** l’exécution, avec les vraies tailles :
+    1. il regroupe les petites partitions
+    2. il passe d’un SortMergeJoin à une diffusion
+    3. il découpe une partition trop grosse
+
+    | | repartition(n) | coalesce(n) |
+    |---|---|---|
+    | Shuffle | **oui** | non |
+    | Partitions | tailles égales | fusionnées |
+    | Sert à | augmenter ou équilibrer | **diminuer** seulement |
+
+    **Déséquilibre** (*skew*) : une clé domine, une tâche dure beaucoup plus longtemps. Remèdes : AQE, diffusion, traiter la clé à part, ou **salage** : ajouter un numéro au hasard à la clé pour la couper en morceaux.
+
+    **Cache** : utile si le DataFrame sert **plusieurs fois** et coûte cher. Il est paresseux : rien n’est gardé avant la première action.
+
+    | Dans la Spark UI | Remède |
+    |---|---|
+    | une tâche beaucoup plus longue | diffusion, salage |
+    | des milliers de tâches très courtes | AQE, coalesce |
+    | shuffle énorme | filtrer avant, diffuser |
+    | BatchEvalPython | une fonction native |
+
+    > **Piège.** `cache()` pour un seul usage coûte, sans rien rapporter. Pense à `unpersist()`.
+  verifier:
+    question: Pour réduire 200 petites partitions à 10 avant une écriture, quelle méthode ?
+    reponse: 'coalesce(10) : pas de shuffle. repartition(10) donne des tailles égales, mais avec un shuffle complet.'
+- id: df-s13
+  titre: 'UDF, RDD ou DataFrame : que choisir ?'
+  pages: p. 35, 52 à 57
+  texte: |
+    **L’ordre à suivre**
+    1. une fonction **native** : `F.when`, `F.date_format`, …
+    2. une **pandas UDF** : des lots de valeurs, avec Arrow
+    3. une **UDF Python** : une valeur à la fois, en dernier recours
+
+    | | RDD | DataFrame | SQL |
+    |---|---|---|---|
+    | Schéma | non | oui | oui |
+    | Optimisé | non | oui | oui |
+    | Pour | texte brut, algorithmes sur mesure | **le choix par défaut** | requêtes, analystes |
+
+    **Dataset** : la version **typée**, seulement en Scala et Java. En Python, il n’existe que le DataFrame.
+
+    **Structured Streaming** : la même API sur un flux. La table d’entrée grandit sans fin.
+
+    **Spark Connect** : un client léger envoie son plan à un serveur. Pas d’API RDD.
+
+    > **Piège.** Une UDF reçoit `None` pour un null : sans test, elle lève une erreur et arrête le job.
+  verifier:
+    question: Pourquoi une UDF Python est-elle lente ?
+    reponse: Chaque valeur sort de la JVM, passe par Python, puis revient. Et Catalyst ne peut pas l’optimiser.
