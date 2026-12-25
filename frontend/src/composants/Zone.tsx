@@ -66,7 +66,7 @@ export function ZoneCode({ langage, ex, code, setCode, fini, papier, outils }: P
         {papier ? (
           <textarea className="papier" aria-label="Ta copie" spellCheck={false} autoCapitalize="off" autoCorrect="off" value={code} onChange={(e) => setCode(e.target.value)} readOnly={comparer} />
         ) : (
-          <Editeur langage={langage} valeur={code} changer={setCode} executer={() => void v.lancer(code)} etiquette={`Éditeur ${{ sql: 'SQL', python: 'Python', r: 'R' }[langage]}`} />
+          <Editeur langage={langage} valeur={code} changer={setCode} executer={() => void v.lancer(code)} etiquette={`Éditeur ${{ sql: 'SQL', python: 'Python', r: 'R', mongo: 'MongoDB' }[langage]}`} />
         )}
         <div className="barre-code">
           {papier ? (

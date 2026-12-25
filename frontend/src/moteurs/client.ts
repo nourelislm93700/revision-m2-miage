@@ -85,8 +85,9 @@ class Moteur {
   }
 }
 
-const moteurs: Record<'sql' | 'python', Moteur> = {
+const moteurs: Record<'sql' | 'python' | 'mongo', Moteur> = {
   sql: new Moteur(() => new Worker(new URL('./sql.worker.ts', import.meta.url), { type: 'module' })),
+  mongo: new Moteur(() => new Worker(new URL('./mongo.worker.ts', import.meta.url), { type: 'module' })),
   python: new Moteur(() => new Worker(new URL('./python.worker.ts', import.meta.url), { type: 'module' })),
 }
 /** Moteur séparé : arrêter un atelier ne vide pas le notebook. */
@@ -97,7 +98,8 @@ export const verifierSql = (code: string, ex: Exercice) =>
 export const executerSql = (code: string, jeu: string) => moteurs.sql.demander<ResultatSql>({ code, jeu })
 const verifierPython = (code: string, ex: Exercice) =>
   moteurs.python.demander<ResultatPython>({ action: 'verifier', jeu: ex.jeu, code, solution: ex.solution, tests: ex.verif.tests ?? [] })
-export const verifierCode = (langage: Langage, code: string, ex: Exercice) => (langage === 'r' ? verifierR(code, ex) : verifierPython(code, ex))
+export const verifierCode = (langage: Langage, code: string, ex: Exercice) => 
+  langage === 'r' ? verifierR(code, ex) : langage === 'mongo' ? moteurs.mongo.demander<ResultatPython>({ code, ex: { jeu: ex.jeu, solution: ex.solution, verif: ex.verif } }) : verifierPython(code, ex)
 export function prechauffer(langage: Langage, jeu: string) {
   if (langage === 'r') prechaufferR()
   if (langage === 'python') void moteurs.python.demander({ action: 'prechauffer', jeu }).catch(() => {})

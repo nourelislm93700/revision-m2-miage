@@ -1,3 +1,4 @@
+import { javascript } from '@codemirror/lang-javascript'
 import { python } from '@codemirror/lang-python'
 import { sql } from '@codemirror/lang-sql'
 import { indentUnit, syntaxHighlighting } from '@codemirror/language'
@@ -46,8 +47,8 @@ export function Editeur({ langage, valeur, changer, executer, etiquette }: Props
         extensions: [
           Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => (derniers.current.executer?.(), true) }])),
           basicSetup,
-          langage === 'sql' ? sql({ upperCaseKeywords: true }) : langage === 'r' ? modeR : python(),
-          indentUnit.of(langage === 'r' ? '  ' : '    '),
+          langage === 'sql' ? sql({ upperCaseKeywords: true }) : langage === 'r' ? modeR : langage === 'mongo' ? javascript() : python(),
+          indentUnit.of(langage === 'r' || langage === 'mongo' ? '  ' : '    '),
           syntaxHighlighting(surligneur),
           theme,
           EditorView.contentAttributes.of({ 'aria-label': etiquette, spellcheck: 'false' }),

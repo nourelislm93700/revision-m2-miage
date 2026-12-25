@@ -62,7 +62,7 @@ export function FournisseurEtat({ children }: { children: ReactNode }) {
     })()
   }, [])
 
-  // Avant l'affichage : ce que l'étudiante voit à l'écran est déjà enregistré.
+  // Avant l'affichage : ce que l'étudiant voit à l'écran est déjà enregistré.
   useLayoutEffect(() => {
     if (etat?.maj) copier(etat)
   }, [etat])

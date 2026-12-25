@@ -1,8 +1,8 @@
+import { javascriptLanguage } from '@codemirror/lang-javascript'
 import { pythonLanguage } from '@codemirror/lang-python'
 import { SQLite } from '@codemirror/lang-sql'
 import { StreamLanguage, type Language } from '@codemirror/language'
 import { java } from '@codemirror/legacy-modes/mode/clike'
-import { javascript } from '@codemirror/legacy-modes/mode/javascript'
 import { r } from '@codemirror/legacy-modes/mode/r'
 import { shell } from '@codemirror/legacy-modes/mode/shell'
 import { highlightCode, tagHighlighter, tags as t } from '@lezer/highlight'
@@ -24,7 +24,7 @@ const langages: Record<string, Language> = {
   python: pythonLanguage,
   sql: SQLite.language,
   java: StreamLanguage.define(java),
-  javascript: StreamLanguage.define(javascript),
+  javascript: javascriptLanguage,
   r: modeR,
   shell: StreamLanguage.define(shell),
 }

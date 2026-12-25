@@ -13,7 +13,7 @@ const source = z.strictObject({
   question: z.string().optional(),
 })
 
-const langage = z.enum(['sql', 'python', 'r'])
+const langage = z.enum(['sql', 'python', 'r', 'mongo'])
 
 /** Vérification d'un code : comparaison de résultats en SQL, assertions en Python. */
 const verification = z.strictObject({
@@ -21,7 +21,7 @@ const verification = z.strictObject({
   ordre: z.array(z.number().int()).optional(),
   /** Pour « les 10 premiers » sans tri : accepte tout échantillon de cette taille. */
   echantillon: z.number().int().optional(),
-  /** Tests Python et R : `appel` est évalué puis comparé à `attendu`. */
+  /** Tests Python, R et MongoDB : `appel` est évalué puis comparé à `attendu`. En MongoDB, « _ » est le résultat du code et « = » celui de la solution. */
   tests: z
     .array(z.strictObject({ nom: z.string(), appel: z.string(), attendu: z.string() }))
     .optional(),
