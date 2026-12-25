@@ -1,0 +1,371 @@
+id: quiz-dl-09
+titre: Détection d'anomalies, du bruit à l'Isolation Forest
+source:
+  fichier: Chapitre9_Detection_anomalies.pdf
+questions:
+- id: dl09-q01
+  type: associer
+  titre: Trois types d'anomalies
+  enonce: Associe chaque cas à son type d'anomalie.
+  options:
+  - Ponctuelle
+  - Contextuelle
+  - Collective
+  - Bruit de saisie
+  paires:
+  - gauche: Un achat de 9 800 € pour un client habituel à 40 €
+    droite: Ponctuelle
+  - gauche: 30 °C en janvier, alors que c'est normal en juillet
+    droite: Contextuelle
+  - gauche: 20 petits retraits en 5 minutes
+    droite: Collective
+  aRetenir: Ponctuelle, une observation isolée. Contextuelle, normale ici, anormale ailleurs. Collective, le groupe est inhabituel.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 6
+- id: dl09-q02
+  type: multiple
+  titre: Pourquoi c'est difficile
+  enonce: Quelles affirmations sur la détection d'anomalies sont vraies ?
+  choix:
+  - texte: Les anomalies sont souvent moins de 1 % des données.
+    juste: true
+    pourquoi: Les classes sont déséquilibrées, souvent moins de 1 % d'anomalies.
+  - texte: Les étiquettes d'anomalies sont abondantes et faciles à obtenir.
+    juste: false
+    pourquoi: Au contraire, les anomalies sont rares et coûteuses à étiqueter.
+  - texte: Les fraudeurs changent de méthode, donc les anomalies évoluent.
+    juste: true
+    pourquoi: C'est une des quatre difficultés du cours.
+  - texte: L'évaluation est simple car on dispose toujours d'une vérité terrain.
+    juste: false
+    pourquoi: L'évaluation est délicate, justement parce qu'on juge souvent sans vérité terrain.
+  aRetenir: Peu d'étiquettes, classes déséquilibrées, anomalies qui évoluent, évaluation délicate.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 8
+- id: dl09-q03
+  type: unique
+  titre: Bruit ou anomalie, quatre cas
+  enonce: Un capteur donne 20,1 puis 19,8 puis 20,3 °C, puis un pic soudain à 27,5 °C. Comment traites-tu ces valeurs ?
+  choix:
+  - texte: Les trois premières sont du bruit à lisser, le pic est une anomalie à signaler.
+    juste: true
+    pourquoi: Petites fluctuations du capteur d'un côté, panne possible et alerte de l'autre.
+  - texte: Tout est du bruit, tu lisses aussi le pic à 27,5 °C.
+    juste: false
+    pourquoi: Le pic n'est pas du bruit, c'est un événement réel possible. Le lisser ferait disparaître l'alerte.
+  - texte: Tout est une anomalie, tu alertes sur chaque mesure.
+    juste: false
+    pourquoi: 20,1 / 19,8 / 20,3 °C sont de petites fluctuations sans information utile.
+  - texte: Tu supprimes les quatre valeurs avant l'apprentissage.
+    juste: false
+    pourquoi: On ne supprime pas une anomalie possible. En cas de doute, tu ne supprimes pas.
+  aRetenir: Le bruit se nettoie dans le prétraitement, l'anomalie se repère et se signale.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 13
+- id: dl09-q04
+  type: ordre
+  titre: Valeur inhabituelle, que faire
+  enonce: Remets dans l'ordre ta démarche devant une valeur inhabituelle.
+  etapes:
+  - Une valeur inhabituelle apparaît, par exemple repérée par un boxplot ou un z-score
+  - Tu te demandes si c'est une erreur de mesure ou de saisie
+  - 'Si oui, c''est du bruit : tu corriges, tu lisses ou tu supprimes en prétraitement'
+  - 'Si non, c''est une anomalie possible : tu analyses et tu signales, sans supprimer'
+  aRetenir: Le boxplot et le z-score repèrent bruit et anomalie. C'est ta décision qui change.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 14
+- id: dl09-q05
+  type: multiple
+  titre: Approche selon les étiquettes
+  enonce: Quelles associations entre données disponibles et approche sont correctes ?
+  choix:
+  - texte: Anomalies étiquetées disponibles, approche supervisée, classification déséquilibrée.
+    juste: true
+    pourquoi: Par exemple SVM ou forêt aléatoire.
+  - texte: Seulement des exemples normaux, approche semi-supervisée, par exemple One-Class SVM.
+    juste: true
+    pourquoi: Tu apprends le normal, tout écart est suspect. L'autoencodeur est aussi cité.
+  - texte: Aucune étiquette, approche non supervisée, par exemple Isolation Forest, LOF ou DBSCAN.
+    juste: true
+    pourquoi: Tu pars du principe que les anomalies sont rares et différentes.
+  - texte: Aucune étiquette, approche supervisée, car le modèle apprend tout seul les classes.
+    juste: false
+    pourquoi: Sans aucune étiquette, tu es en non supervisée, pas en supervisée.
+  aRetenir: Le choix dépend des étiquettes dont tu disposes, pas de ta préférence pour un algorithme.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 16
+- id: dl09-q06
+  type: unique
+  titre: Calculer la règle de l'IQR
+  enonce: Q1 vaut 10 et Q3 vaut 20. Tu testes une valeur à 40 avec la règle de l'IQR. Quel est le verdict ?
+  code: |
+    q1, q3 = 10, 20
+    iqr = q3 - q1
+    borne_haute = q3 + 1.5 * iqr
+    print(iqr, borne_haute, 40 > borne_haute)
+  choix:
+  - texte: IQR = 10, borne haute = 35, donc 40 est une anomalie selon cette règle.
+    juste: true
+    pourquoi: 20 + 1,5 fois 10 donne 35. 40 est au-delà, hors de l'intervalle des moustaches du boxplot.
+  - texte: IQR = 30, borne haute = 65, donc 40 est normale.
+    juste: false
+    pourquoi: IQR vaut Q3 moins Q1, soit 10, pas Q3 plus Q1.
+  - texte: IQR = 10, borne haute = 50, donc 40 est normale.
+    juste: false
+    pourquoi: La borne vaut Q3 + 1,5 fois IQR, soit 20 + 15 = 35, pas 50.
+  - texte: On ne peut pas décider, car il faut aussi la moyenne et l'écart-type.
+    juste: false
+    pourquoi: La moyenne et l'écart-type servent au z-score. La règle de l'IQR n'utilise que Q1, Q3 et 1,5 fois IQR.
+  aRetenir: Anomalie hors de [Q1 − 1,5 × IQR ; Q3 + 1,5 × IQR]. Et z-score, anomalie si |z| > 3.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 17
+- id: dl09-q07
+  type: unique
+  titre: Lire nu dans One-Class SVM
+  enonce: Tu entraînes un One-Class SVM sur 200 points normaux. Que signifie nu=0.05 pour ces points d'apprentissage ?
+  code: |
+    from sklearn.svm import OneClassSVM
+
+    model = OneClassSVM(nu=0.05, kernel='rbf', gamma='scale')
+    model.fit(X_train_s)
+  choix:
+  - texte: Au maximum environ 10 points d'apprentissage, soit 5 %, sont traités comme anomalies.
+    juste: true
+    pourquoi: ν est la part maximale de points d'apprentissage traités comme anomalies. 5 % de 200 donne 10.
+  - texte: Exactement 5 % de tes futurs points de test seront des anomalies.
+    juste: false
+    pourquoi: ν concerne les points d'apprentissage et règle la sévérité, il ne garantit rien sur le test.
+  - texte: Le modèle garde seulement 5 % des points normaux dans sa frontière.
+    juste: false
+    pourquoi: C'est l'inverse, ν borne la part traitée comme anomalies, pas la part gardée comme normale.
+  - texte: 5 points sur 200 seront signalés, car nu est un nombre de points.
+    juste: false
+    pourquoi: ν est une part, 0,05. Sur 200 points, cela fait environ 10 points, pas 5.
+  aRetenir: ν règle la sévérité de la frontière. Plus ν est grand, plus tu signales de points.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 20
+- id: dl09-q08
+  type: unique
+  titre: Code One-Class SVM et conversion -1, +1
+  enonce: Que vaut nb_anomalies après ce code, et pourquoi standardise-t-on ainsi ?
+  code: |
+    from sklearn.svm import OneClassSVM
+    from sklearn.preprocessing import StandardScaler
+
+    scaler = StandardScaler()
+    X_train_s = scaler.fit_transform(X_train)
+    X_test_s = scaler.transform(X_test)
+
+    model = OneClassSVM(nu=0.02, kernel='rbf', gamma='scale')
+    model.fit(X_train_s)
+    y_pred = model.predict(X_test_s)
+    # y_pred vaut [1, 1, -1, 1, -1]
+    nb_anomalies = (y_pred == -1).sum()
+  choix:
+  - texte: 2, car -1 signale une anomalie, et le scaler est ajusté sur le train puis appliqué au test.
+    juste: true
+    pourquoi: predict renvoie −1 pour une anomalie et +1 pour un point normal. Une SVM est sensible aux échelles.
+  - texte: 3, car +1 signale une anomalie.
+    juste: false
+    pourquoi: C'est l'inverse. +1 est à l'intérieur de la frontière, point normal. −1 est l'anomalie.
+  - texte: 2, mais il fallait faire fit du scaler sur le test pour bien le centrer.
+    juste: false
+    pourquoi: Tu ajustes le scaler sur le train, puis transform sur le test. Jamais fit sur le test.
+  - texte: 0, car predict renvoie des scores continus, pas des -1 et des +1.
+    juste: false
+    pourquoi: Pour One-Class SVM, predict renvoie bien −1 ou +1. Le score continu, c'est decision_function chez Isolation Forest.
+  aRetenir: Standardiser d'abord, fit sur le train, transform sur le test. Puis −1 anomalie, +1 normal.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 21
+- id: dl09-q09
+  type: ordre
+  titre: Isolation Forest, les étapes d'un arbre
+  enonce: Remets dans l'ordre la construction du score d'anomalie d'Isolation Forest.
+  etapes:
+  - Choisir une variable au hasard
+  - Choisir un seuil au hasard, entre le minimum et le maximum de cette variable
+  - Recommencer les découpes jusqu'à isoler le point, et compter les coupures
+  - Répéter sur 100 arbres et moyenner la longueur du chemin, c'est le score d'anomalie
+  aRetenir: Chemin court, anomalie. Chemin long, point normal. Le score est une moyenne sur les arbres.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 23
+- id: dl09-q10
+  type: unique
+  titre: Code Isolation Forest et contamination
+  enonce: Tu appliques ce modèle à 500 points. Combien de points environ sont déclarés anormaux, et lesquels ?
+  code: |
+    from sklearn.ensemble import IsolationForest
+
+    model = IsolationForest(
+        contamination=0.02,
+        n_estimators=100,
+        random_state=42)
+    model.fit(X_train)
+    y_pred = model.predict(X_test)
+    scores = model.decision_function(X_test)
+  choix:
+  - texte: Environ 10 points, les 2 % aux plus mauvais scores, le score le plus bas étant le plus anormal.
+    juste: true
+    pourquoi: contamination est la part attendue d'anomalies. 2 % de 500 donne 10, choisis parmi les plus mauvais scores.
+  - texte: Environ 100 points, car n_estimators vaut 100.
+    juste: false
+    pourquoi: n_estimators est le nombre d'arbres, pas un nombre d'anomalies. C'est contamination qui fixe la part.
+  - texte: Environ 2 points, car contamination vaut 0,02.
+    juste: false
+    pourquoi: 0,02 est une part, 2 %. Sur 500 points, cela fait environ 10 points.
+  - texte: Les points au score le plus haut, car un score haut veut dire très anormal.
+    juste: false
+    pourquoi: Pour decision_function, plus bas veut dire plus anormal.
+  aRetenir: contamination trop basse, tu rates des anomalies. Trop haute, fausses alertes.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 24
+- id: dl09-q11
+  type: unique
+  titre: Précision et rappel sur le même jeu
+  enonce: Sur le jeu simulé du cours, 11 vraies anomalies, Isolation Forest signale 13 points dont les 11 vraies. One-Class SVM signale 15 points dont 9 vraies. Quelles sont leurs précision et rappel ?
+  code: |
+    # Isolation Forest : 11 vraies trouvées, 13 signalés, 11 anomalies au total
+    # One-Class SVM    :  9 vraies trouvées, 15 signalés, 11 anomalies au total
+    precision_if = 11 / 13
+    rappel_if = 11 / 11
+    precision_svm = 9 / 15
+    rappel_svm = 9 / 11
+  choix:
+  - texte: Isolation Forest, précision environ 85 % et rappel 100 %. One-Class SVM, précision 60 % et rappel environ 82 %.
+    juste: true
+    pourquoi: Précision, vraies parmi les signalés. Rappel, vraies trouvées parmi les 11. Isolation Forest ne manque aucune anomalie ici.
+  - texte: Isolation Forest, précision 100 % et rappel environ 85 %. One-Class SVM, précision environ 82 % et rappel 60 %.
+    juste: false
+    pourquoi: Tu as inversé précision et rappel. Le rappel d'Isolation Forest vaut 11 sur 11.
+  - texte: Les deux ont la même précision, car ils signalent presque autant de points.
+    juste: false
+    pourquoi: 11 sur 13 ne vaut pas 9 sur 15. One-Class SVM fait 6 fausses alertes, Isolation Forest seulement 2.
+  - texte: On ne peut pas calculer, il faut d'abord l'accuracy des deux modèles.
+    juste: false
+    pourquoi: Précision et rappel se calculent avec les points signalés et les vraies anomalies. L'accuracy est justement le piège.
+  aRetenir: Tu évalues un détecteur avec précision, rappel, F1 et courbe précision-rappel.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 25
+- id: dl09-q12
+  type: multiple
+  titre: Choisir et évaluer, le piège de l'accuracy
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Avec 1 % d'anomalies, prédire toujours « normal » donne 99 % d'accuracy et ne détecte rien.
+    juste: true
+    pourquoi: C'est le piège du cours. Le rappel vaut alors 0.
+  - texte: Par défaut, sur de gros volumes, tu prends Isolation Forest. Sur un petit jeu bien standardisé, One-Class SVM.
+    juste: true
+    pourquoi: Isolation Forest est rapide, environ linéaire, et robuste par défaut. One-Class SVM est très sensible à ν et γ.
+  - texte: Tu règles ν ou contamination sur le jeu de test pour obtenir le meilleur score.
+    juste: false
+    pourquoi: Tu règles et tu valides sur un petit jeu étiqueté quand il existe, jamais sur le jeu de test.
+  - texte: Signaler plus de points attrape plus d'anomalies, mais fait aussi plus de fausses alertes.
+    juste: true
+    pourquoi: Le seuil est un choix, entre anomalies attrapées et fausses alertes.
+  aRetenir: Jamais la seule accuracy. Précision et rappel, et un seuil réglé hors du jeu de test.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 27
+cartes:
+- id: dl09-c01
+  recto: Qu'est-ce qu'une anomalie ?
+  verso: Une observation qui s'écarte nettement du comportement habituel des données. On parle aussi de valeur aberrante ou d'outlier.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 5
+- id: dl09-c02
+  recto: Quels sont les trois types d'anomalies ?
+  verso: Ponctuelle, une observation isolée. Contextuelle, normale dans un contexte, anormale dans un autre. Collective, le groupe est inhabituel.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 6
+- id: dl09-c03
+  recto: Quelles sont les quatre difficultés de la détection d'anomalies ?
+  verso: Peu d'étiquettes, classes déséquilibrées souvent sous 1 %, anomalies qui évoluent, évaluation délicate sans vérité terrain.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 8
+- id: dl09-c04
+  recto: Bruit ou anomalie, que fais-tu de chacun ?
+  verso: Le bruit, erreur ou variation aléatoire, tu le corriges, le lisses ou le supprimes en prétraitement. L'anomalie, événement réel et rare, tu la signales et tu l'analyses, sans la supprimer.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 12
+- id: dl09-c05
+  recto: En cas de doute sur une valeur inhabituelle, que fais-tu ?
+  verso: Tu ne supprimes pas. Une anomalie supprimée est une fraude manquée. Tu te demandes d'abord si c'est une erreur de mesure ou de saisie.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 14
+- id: dl09-c06
+  recto: Quelles sont les trois approches selon les étiquettes ?
+  verso: Supervisée si les anomalies sont étiquetées, semi-supervisée si tu n'as que des exemples normaux, non supervisée si tu n'as aucune étiquette.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 16
+- id: dl09-c07
+  recto: Z-score et IQR, quels seuils ?
+  verso: Z-score, anomalie si |z| > 3, à plus de 3 écarts-types de la moyenne. IQR, anomalie hors de [Q1 − 1,5 × IQR ; Q3 + 1,5 × IQR].
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 17
+- id: dl09-c08
+  recto: Quelle est la limite du z-score et de l'IQR ?
+  verso: Une seule variable à la fois. Tu rates les anomalies visibles seulement en combinant plusieurs variables.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 17
+- id: dl09-c09
+  recto: Quelle est la philosophie de One-Class SVM ?
+  verso: Tout ce qui ressemble à ce que je connais est normal, le reste est rejeté. Tu entoures les données normales d'une frontière, noyau RBF pour une forme souple.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 19
+- id: dl09-c10
+  recto: Que règle ν, et que valent +1 et −1 ?
+  verso: ν est la part maximale de points d'apprentissage traités comme anomalies, par exemple 0,05 pour environ 5 %. +1 à l'intérieur, normal. −1 à l'extérieur, anomalie.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 20
+- id: dl09-c11
+  recto: Avant One-Class SVM, quelle étape est obligatoire ?
+  verso: Standardiser, car une SVM est sensible aux échelles. Fit du scaler sur le train, transform sur le test.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 21
+- id: dl09-c12
+  recto: Quelle est la philosophie d'Isolation Forest ?
+  verso: Les anomalies sont peu nombreuses et différentes, elles sont faciles à isoler. Chemin court, anomalie. Chemin long, point normal.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 22
+- id: dl09-c13
+  recto: Comment se calcule le score d'Isolation Forest ?
+  verso: Découpes aléatoires, variable puis seuil entre minimum et maximum, jusqu'à isoler le point. Tu moyennes la longueur du chemin sur 100 arbres.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 23
+- id: dl09-c14
+  recto: Que règle contamination, et que vaut le score ?
+  verso: contamination est la part attendue d'anomalies, par exemple 0,02 pour 2 % aux plus mauvais scores. decision_function, plus bas veut dire plus anormal.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 24
+- id: dl09-c15
+  recto: Comment évalues-tu un détecteur d'anomalies ?
+  verso: Précision, rappel, F1, courbe précision-rappel. Jamais la seule accuracy, 99 % en prédisant toujours normal avec 1 % d'anomalies. Tu règles le seuil hors du jeu de test.
+  source:
+    fichier: Chapitre9_Detection_anomalies.pdf
+    page: 27
