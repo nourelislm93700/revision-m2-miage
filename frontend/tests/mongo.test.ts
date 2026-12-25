@@ -1,5 +1,5 @@
 import { globSync, readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'yaml'
 import { validerFichier, type Exercice, type Td } from '../src/contenu/schema.ts'
 import { ligneFautive, verifierMongo } from '../src/moteurs/mongo.ts'
@@ -80,5 +80,53 @@ describe('autres solutions justes, et fautes courantes', () => {
     expect(essai(code, '[{ n: "B", v: 12 }]', 'vide').tests[0].juste).toBe(true)
     expect(essai('db.e.insertOne({ _id: 1 }); db.e.insertOne({ _id: 1 })', '1', 'vide').erreur?.message).toContain('duplicate key')
     expect(essai('db.t.drop(); db.s.insertOne({ k: 1, x: "a" }); db.t.insertOne({ s: 1 }); db.t.aggregate([{ $lookup: { from: "s", localField: "s", foreignField: "k", as: "r" } }]).map((d) => d.r[0].x)', '["a"]', 'vide').tests[0].juste).toBe(true)
+  })
+  it.each([
+    ['db.trips.distinct("usertype")', '["Customer", "Subscriber"]'],
+    ['db.movies.distinct("genres").length', '6'],
+    ['db.movies.distinct("imdb.rating", { year: 1800 })', '[]'],
+    ['db.trips.estimatedDocumentCount()', '80'],
+    ['show collections', '["movies"]'],
+    ['db.movies.find().sort({ _id: 1 }).skip(2).limit(1).readPref("secondary").pretty().map((f) => f._id)', '["f03"]'],
+    ['let n = 0; db.movies.find().forEach(() => n++); n', '60'],
+    ['db.movies.find({ year: 1800 }).size()', '0'],
+    ['db.movies.createIndex({ year: 1 }); db.movies.dropIndex("year_1"); db.movies.getIndexes().map((i) => i.name)', '["_id_"]'],
+    ['ISODate("2026-01-04").getTime() === new Date(Date.UTC(2026, 0, 4)).getTime()', 'true'],
+    ['String(ObjectId("572bb8222b288919b68abf82"))', '"572bb8222b288919b68abf82"'],
+  ])('%s vaut %s', (code, attendu) => {
+    const r = verifierMongo(code, { jeu: code.includes('trips') ? 'trips' : 'mflix', solution: '', verif: { tests: [{ nom: 't', appel: '_', attendu }] } })
+    expect(r.erreur).toBeNull()
+    expect(r.tests[0]).toMatchObject({ juste: true })
+  })
+  it('contrôle les autres types BSON', () => {
+    const regle = 'db.createCollection("t", { validator: { $jsonSchema: { properties: { b: { bsonType: "bool" }, o: { bsonType: "objectId" }, n: { bsonType: ["null", "long"] } } } } });'
+    expect(essai(`${regle} db.t.insertOne({ b: true, o: ObjectId(), n: null }).acknowledged`, 'true', 'vide').tests[0].juste).toBe(true)
+    expect(essai(`${regle} db.t.insertOne({ b: 1 })`, '1', 'vide').erreur?.conseil).toContain('bool')
+  })
+  it.each([
+    ['db.createCollection("t", { $jsonSchema: {} })', 'validator'],
+    ['db.movies.distinct(year)', 'guillemets'],
+    ['ObjectId("12")', 'entier'],
+    ['db.movies.find("Drama")', 'accolades'],
+    ['db.movies.find().sort({ year: "desc" })', 'croissant'],
+    ['db.t.insertMany({ a: 1 })', 'crochets'],
+    ['db.movies.find({}, { title: 1, year: 0 })', 'garder'],
+  ])('%s : le conseil parle de %s', (code, mot) => expect(essai(code, '1').erreur?.conseil).toContain(mot))
+  it('dit quelles valeurs sont fausses, et explique un appel impossible', () => {
+    const s = 'db.movies.aggregate([{ $group: { _id: "$year", m: { $avg: "$runtime" } } }])'
+    expect(essai(s.replace('$avg', '$max'), s).tests[0].indice).toContain('valeurs de m')
+    const r = verifierMongo('1', { jeu: 'mflix', solution: '', verif: { tests: [{ nom: 't', appel: 'filmsDe(2000)', attendu: '1' }] } })
+    expect(r.tests[0].erreur?.message).toContain('filmsDe')
+    expect(verifierMongo('print("a", { b: 1 })', { jeu: 'vide', solution: '', verif: {} }).sortie).toBe('a { b: 1 }')
+  })
+  it('le worker répond, même en cas de panne', async () => {
+    const envois: Record<string, unknown>[] = []
+    vi.stubGlobal('self', { postMessage: (m: Record<string, unknown>) => envois.push(m) })
+    await import('../src/moteurs/mongo.worker.ts')
+    const envoyer = (self as unknown as { onmessage: (e: object) => void }).onmessage
+    envoyer({ data: { id: 1, code: '1', ex: { jeu: 'vide', solution: '1', verif: {} } } })
+    envoyer({ data: { id: 2, code: '1', ex: { jeu: 'vide', solution: '1', verif: { tests: [{ nom: 't', appel: '_', attendu: 'x y' }] } } } })
+    vi.unstubAllGlobals()
+    expect(envois.map((e) => Object.keys(e)[1])).toEqual(['pret', 'valeur', 'pret', 'panne'])
   })
 })
