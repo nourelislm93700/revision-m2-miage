@@ -68,6 +68,10 @@ def espace(jeu="spark"):
 
         k.installer()
         env.update({n: getattr(k, n) for n in ("vider", "remplir", "contenu", "commande", "consommateur", "apres_panne", "panne_avant", "creer_topic", "TOPICS", "COMMITS")})
+    elif jeu == "keras":
+        import mini_keras as k
+
+        env.update(k.installer())
     elif jeu == "flink":
         import mini_flink as f
 
