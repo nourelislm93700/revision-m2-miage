@@ -160,6 +160,7 @@ code, pre, .code, .papier, .cm-editor, .cm-scroller { font-variant-ligatures: no
 .tests li { padding: 0.55rem 0; border-bottom: 1px solid var(--trait); }
 .tests code { display: inline; }
 .choix { display: grid; gap: 0.5rem; }
+label.rang { flex-wrap: nowrap; align-items: baseline; }
 .choix label { display: flex; gap: 0.8rem; background: var(--carte); border: 2px solid var(--trait); padding: 0.7rem 0.9rem 0.55rem; cursor: pointer; }
 .choix label:hover { border-color: var(--gris); }
 .choix label:has(input:checked) { border-color: var(--encre); }
