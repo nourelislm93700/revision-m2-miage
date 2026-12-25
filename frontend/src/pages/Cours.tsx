@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Schema } from '../composants/Schema.tsx'
 import { Md } from '../composants/commun.tsx'
 import { Dag } from '../composants/Dag.tsx'
 import { WordCount } from '../composants/WordCount.tsx'
@@ -28,6 +29,7 @@ export function PageCours({ id, section }: { id: string; section?: string }) {
         <article className="pile" style={{ gap: '1.6rem' }}>
           <header><h1>{s.titre}</h1><p className="source">{/\bp\. ?\d/.test(s.pages) ? s.pages : `${c.source.fichier}, pages ${s.pages}`}</p></header>
           <Md>{s.texte}</Md>
+          <Schema matiere={c.matiere} section={s.id} />
           {s.schema === 'wordcount' && <WordCount />}
           {s.schema === 'dag' && <Dag />}
           {s.verifier && <Verifier key={s.id} v={s.verifier} />}

@@ -129,6 +129,9 @@ select.champ { width: auto; max-width: 100%; }
 
 /* Code */
 .code { background: var(--code-fond); color: var(--code-texte); padding: 0.9rem 1rem; overflow-x: auto; font: 500 0.94rem/1.65 var(--mono); tab-size: 4; }
+/* Schémas : fond blanc, lisibles aussi en mode sombre. */
+.schema img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--trait); }
+
 /* Couleurs du code : au moins 7:1 sur le fond sombre. */
 .c-mot { color: #ffb199; font-weight: 700; }
 .c-texte { color: #a9e2b8; }
