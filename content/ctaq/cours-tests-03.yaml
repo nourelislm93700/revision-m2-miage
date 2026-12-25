@@ -1,0 +1,184 @@
+id: ctaq03
+titre: 'Techniques de test dynamiques : tests boîte noire'
+source:
+  fichier: CTAQ_test_C3.pdf
+resume: 'Tu exécutes le programme et tu observes son comportement, sans regarder son code. Tu apprends à choisir de bonnes valeurs : génération semi-aléatoire, classes d''équivalence, tables de décisions, tests aux limites et diagrammes états/transitions.'
+sections:
+- id: ctaq03-s01
+  titre: Le test dynamique et sa problématique
+  pages: '2, 4-6'
+  texte: |-
+    Tu as deux grandes familles de techniques. En test dynamique, tu exécutes le programme avec des valeurs en entrée et tu observes le comportement. En test statique, tu analyses sans exécuter : revue, ou analyse automatique de propriétés et de règles de codage.
+
+    Le processus de test dynamique enchaîne : générer les données de test, exécuter le programme P, comparer le résultat à la spécification S grâce à un oracle, qui rend un verdict vrai ou faux. Si le verdict est faux, tu localises et tu mets au point. Il te faut aussi un critère d'arrêt, et c'est une des difficultés.
+
+    La problématique se pose ainsi : soit D le domaine d'entrée d'un programme P spécifié par S. Tu voudrais garantir que pour toute donnée x de D, P(x) = S(x), c'est-à-dire que pour toute donnée valide, le programme se comporte comme sa spécification. Mais le test exhaustif est impossible dans la plupart des cas : le domaine D est trop grand, voire infini, et ce serait trop long et trop coûteux.
+
+    La solution adoptée : tu cherches un ensemble de données de test TI inclus dans D, fini et bien plus petit, tel que si pour tout x dans TI, P(x) = S(x), alors pour tout x dans D, P(x) = S(x). Le critère d'arrêt des tests est alors : {données de test} = TI. Toute la question devient : comment construire TI ?
+
+    **Exemple.** Ton programme lit un numéro de département entre 1 et 95. Tu ne vas pas tester toutes les valeurs possibles d'un entier : tu choisis un petit ensemble TI bien construit, par exemple 11 pour les entrées valides, -30 et 100 pour les invalides, et tu t'arrêtes quand TI est exécuté.
+
+    **Piège.** Tester quelques valeurs au hasard ne garantit rien. Le raisonnement ne tient que si TI est construit pour représenter tout le domaine D : c'est exactement le rôle des techniques de ce chapitre.
+  verifier:
+    question: Pourquoi ne testes-tu pas toutes les valeurs du domaine d'entrée ?
+    reponse: Parce que le test exhaustif est impossible dans la plupart des cas, le domaine est trop grand voire infini, trop long et trop coûteux. Tu construis un ensemble TI fini et bien plus petit qui représente D.
+- id: ctaq03-s02
+  titre: Boîte noire contre boîte blanche, génération et critères d'arrêt
+  pages: '7-11, 13'
+  texte: |-
+    Pour générer tes données de test, tu as deux approches. Le test fonctionnel, ou boîte noire, utilise la description des fonctionnalités du programme : tu regardes les entrées et les sorties attendues, pas l'intérieur. Le test structurel, ou boîte blanche, utilise la structure interne du programme.
+
+    Pour la boîte noire, tes données utiles sont la spécification formelle (modèle B, spécifications algébriques, automate, système de transitions), le modèle UML semi-formel (use cases, diagramme de classes avec contrats, machines à états, diagramme de séquences), ou la description en langage naturel, informelle. Pour la boîte blanche, tu pars d'un modèle du code (contrôle, données, flot de données) ou d'un modèle de relation inter-modules, avec une utilisation importante des parcours de graphes et des critères de couverture du code.
+
+    La génération des jeux de test peut être automatique aléatoire, automatique aléatoire contrainte (mutation, test statistique), déterministe « à la main » guidée par des méthodes (classes d'équivalence, tests aux limites, tables de décision, diagramme d'états, critères de couverture), ou automatique guidée par les contraintes ou les spécifications.
+
+    Tes critères d'arrêt possibles : l'exécution de l'ensemble des cas de tests prévus, les critères de couverture obtenus, l'atteinte d'un seuil (nombre ou taux d'erreurs trouvées), ou les ressources épuisées.
+
+    L'objectif de la boîte noire est de générer des cas de tests en utilisant des spécifications, non le code. Tu peux utiliser le type des paramètres d'une méthode, une précondition, un ensemble de commandes sur un système, un cas d'utilisation. Comme tu ne peux pas tout explorer, tu dois choisir de « bonnes » valeurs : génération aléatoire (error guessing), partitionnement en classes d'équivalence, test aux limites, graphes causes-effets et tables de décision, diagramme états/transitions.
+
+    **Exemple.** Pour une méthode qui calcule le lendemain d'une date, en boîte noire tu pars de la spécification des dates valides et invalides. En boîte blanche, tu regarderais les branches du code, par exemple le test d'année bissextile.
+
+    **Piège.** « Ressources épuisées » est un critère d'arrêt cité par le support, mais ce n'est pas une preuve de qualité : il dit seulement que tu t'arrêtes faute de moyens.
+  verifier:
+    question: Quelle est la différence entre test boîte noire et test boîte blanche ?
+    reponse: La boîte noire utilise la description des fonctionnalités, donc les spécifications, sans le code. La boîte blanche utilise la structure interne du programme, avec des critères de couverture du code.
+- id: ctaq03-s03
+  titre: Génération semi-aléatoire et error guessing
+  pages: '15-16'
+  texte: |-
+    Générer des cas de tests aléatoirement est simple à mettre en œuvre, mais relativement inefficace : la probabilité de rejouer les mêmes cas tend très rapidement vers 1. Tu risques donc de tester plein de fois presque la même chose.
+
+    Tu peux améliorer cette génération en utilisant l'expérience du testeur, c'est l'error guessing. Tu construis une liste d'erreurs possibles ou de situations conduisant à des erreurs, tu te bases sur des modèles d'erreurs, tu développes des cas de tests pour couvrir le modèle d'erreurs, et tu maintiens les modèles d'erreurs.
+
+    **Exemple.** Pour une fonction de tri de tableau, ton modèle d'erreur contient : tableau vide, tableau trié, tableau trié à l'envers, grand tableau non trié. Tu génères ensuite des cas de tests correspondant à chaque situation du modèle.
+
+    **Piège.** Le pur hasard sans modèle d'erreur est inefficace. Ce qui rend la méthode utile, c'est la liste de situations à risque construite à partir de l'expérience, pas le tirage lui-même.
+  verifier:
+    question: Pourquoi la génération purement aléatoire est-elle inefficace ?
+    reponse: Parce que la probabilité de rejouer les mêmes cas tend très rapidement vers 1. Tu l'améliores avec l'expérience du testeur et des modèles d'erreurs, l'error guessing.
+- id: ctaq03-s04
+  titre: Partitionnement en classes d'équivalence
+  pages: '18-24'
+  texte: |-
+    Le principe : tu partitionnes le domaine des données en classes d'équivalence selon la spécification, vis-à-vis d'une condition externe à l'élément testé, par exemple une propriété sur les valeurs d'entrée ou de sortie. Tu identifies au niveau des spécifications les entrées valides et les entrées invalides, et tu construis des classes d'équivalence valides et invalides correspondant à ces entrées.
+
+    Les éléments d'une même classe doivent avoir le même comportement vis-à-vis de la propriété à tester, la même probabilité de générer une erreur. Si le résultat est correct avec un élément, il l'est pour tous les éléments de la classe. Si le résultat est incorrect avec un élément, il l'est pour tous.
+
+    Pour générer tes cas de test : tu choisis d'abord des cas couvrant le plus de classes valides possibles, puis un cas de test par classe invalide, ne couvrant que cette classe, et tu répètes jusqu'à ce que toutes les classes soient couvertes.
+
+    En pratique, la construction des classes repose sur des heuristiques. Si une condition définit un intervalle de valeurs : 1 classe valide dans l'intervalle, 2 classes invalides, une à chaque bout. Si une condition définit N valeurs, par exemple un tableau : 1 classe valide, 2 invalides, vide et plus de N. Si une condition définit un ensemble de valeurs, par exemple une énumération : 1 classe valide dans l'ensemble, ou 1 par valeur si le programme semble les différencier, et 1 classe invalide hors de l'ensemble si possible. Si une condition définit une contrainte à vérifier, par exemple le premier caractère de l'identifiant doit être une lettre : 1 classe valide où la condition est vérifiée, 1 invalide où elle ne l'est pas. Enfin, si une classe semble trop complexe ou possède des éléments traités différemment par le programme, tu la décomposes en deux ou plusieurs classes.
+
+    **Exemple.** Une fonction attend un numéro de département en métropole, entre 1 et 95. Tu obtiens trois classes : les entrées valides [1 - 95] avec la donnée de test 11, les invalides [minInt - 1[ avec -30, et les invalides ]95 - MaxInt] avec 100.
+
+    **Piège.** Pour les classes invalides, tu prends un cas par classe, qui ne couvre que cette classe. Si ton cas cumule deux invalidités, tu ne sais plus laquelle a provoqué le rejet, et l'autre classe n'est pas vraiment testée.
+  verifier:
+    question: Une entrée doit être entre 1 et 95. Quelles classes construis-tu et avec quelles données ?
+    reponse: Une classe valide [1 - 95], par exemple 11, et deux classes invalides, [minInt - 1[ par exemple -30, et ]95 - MaxInt] par exemple 100. Un cas par classe invalide.
+- id: ctaq03-s05
+  titre: 'Exemple complet : la méthode Lendemain'
+  pages: '25-30'
+  texte: |-
+    Tu dois trouver des données de test pour une méthode Lendemain qui calcule le lendemain d'une date (jour, mois, année) passée en paramètre. Les données vérifient 1 <= mois <= 12, 1 <= jour <= 31 et 1000 <= an <= 3000. Le résultat est la date du jour suivant, en tenant compte des années bissextiles : une année est bissextile si elle est divisible par 4 et pas siècle, sauf si elle est multiple de 400.
+
+    Tu commences par les contraintes d'intervalle. La classe valide a1 regroupe 1 <= jour <= 31, 1 <= mois <= 12 et 1000 <= année <= 3000. La classe invalide regroupe toutes les violations, puis tu la décomposes en plus petites classes invalides : jour < 1 (b1), jour > 31 (b2), mois < 1 (b3), mois > 12 (b4), année > 3000 (b5), année < 1000 (b6).
+
+    Tu prends ensuite en compte les contraintes liant les données d'entrée, le nombre de jours par mois et l'année bissextile, ce qui décompose a1. Tu obtiens par exemple a2 : si le mois est dans {2, 4, 6, 9, 11}, alors 1 <= jour <= 30 ; a3 : mois = 2 et année non bissextile implique jour <= 28 ; a4 : mois = 2 et année bissextile implique jour <= 29. Et les invalides correspondantes b7, b8, b9, par exemple b8 : mois = 2, année non bissextile et jour > 28.
+
+    Pour générer les jeux de tests, tu couvres les classes valides, par exemple (jour = 15, mois = 2, année = 2000) et (jour = 29, mois = 2, année = 2004), puis chaque classe invalide séparément : b1 avec (jour = -10, mois = 2, année = 2000), b2 avec (jour = 40, mois = 2, année = 2000), b3 avec (jour = 20, mois = -2, année = 2000), b4 avec (jour = 15, mois = 15, année = 2000).
+
+    Conclusion du support : c'est une approche systématique qui donne une bonne couverture. Mais la spécification ne définit pas toujours les résultats attendus pour les cas invalides, la prise en compte de toutes les classes peut générer un très grand nombre de cas de test, et la méthode peut être complexe à mettre en œuvre.
+
+    **Exemple.** Le 29 février 2004 est valide car 2004 est bissextile : il couvre a4. Le 29 février 2007 tomberait dans b8, car 2007 n'est pas bissextile.
+
+    **Piège.** Les intervalles simples ne suffisent pas : jour = 31, mois = 4 respecte chaque intervalle pris séparément, mais avril n'a que 30 jours. Tu dois ajouter les contraintes liant les entrées entre elles.
+  verifier:
+    question: Pourquoi décomposes-tu la classe invalide du Lendemain en b1 à b6, puis b7 à b9 ?
+    reponse: Parce que chaque violation doit être testée séparément, un cas par classe invalide. b1 à b6 couvrent les intervalles, b7 à b9 les contraintes liant jour, mois et année bissextile.
+- id: ctaq03-s06
+  titre: Tables de décisions et simplification don't care
+  pages: '32-40'
+  texte: |-
+    Le comportement du logiciel dépend de conditions d'entrée : chaque action dépend, normalement, de conditions d'entrée. Une table de décisions te permet de représenter de façon concise les actions effectuées en fonction de combinaisons sur les conditions d'entrée. Les lignes du haut sont les conditions ou variables, les lignes du bas les actions, et chaque colonne est une combinaison de valeurs, un variant. Tu génères un cas de test par colonne, en utilisant des valeurs conformes aux conditions définies par le variant.
+
+    Exemple du support : trois conditions C1, C2, C3, où C1 peut prendre les valeurs 0, 1, 2, C2 les valeurs 0, 1, et C3 les valeurs 0, 1, 2, 3, avec quatre actions A1 à A4 possibles. Le nombre de lignes de la table est 7 : 3 conditions + 4 actions. Sans autre information, le nombre de colonnes est 3 x 2 x 4 = 24. Les actions correspondant aux valeurs des conditions sont obtenues à l'aide des spécifications, par exemple on observe A4 quand C1 = 0 et C2 = C3 = 1.
+
+    Tu peux simplifier la table par la méthode « don't care » : si une condition n'influence pas le résultat pour certains variants, tu regroupes ces variants et tu donnes la valeur « don't care », notée « - », à cette condition dans le nouveau variant. Le support montre aussi des simplifications par don't care partiels, où une condition prend par exemple les valeurs 0/1 regroupées.
+
+    Pour construire une table, tu as deux méthodes. Par énumération complète : tu identifies les variables et conditions de décisions, tu identifies les actions résultantes, tu énumères toutes les combinaisons possibles, puis tu simplifies par don't care si nécessaire et possible. Par abstraction initiale : tu identifies variables, conditions et actions, puis quelle action doit être produite en réponse à une combinaison particulière en agrégeant les cas similaires, c'est un partitionnement, et tu vérifies la consistance et la complétude.
+
+    **Exemple.** Dans la table de l'exemple, pour C3 = 1 et C2 = 0, l'action est la même quelle que soit la valeur de C1. Tu fusionnes les trois colonnes C1 = 0, 1, 2 en un seul variant avec C1 en don't care : un seul cas de test au lieu de trois.
+
+    **Piège.** Un don't care n'est valable que si la condition n'influence vraiment pas le résultat pour ces variants. Si tu regroupes à tort, tu supprimes des cas de test pertinents sans t'en rendre compte.
+  verifier:
+    question: C1 a 3 valeurs, C2 en a 2, C3 en a 4, avec 4 actions. Combien de lignes et de colonnes sans simplification ?
+    reponse: 7 lignes, 3 conditions + 4 actions, et 3 x 2 x 4 = 24 colonnes, un cas de test par colonne avant simplification don't care.
+- id: ctaq03-s07
+  titre: 'Exemple concret : le triangle, et l''heuristique chaque condition'
+  pages: '41-47'
+  texte: |-
+    Un programme lit trois valeurs entières inférieures à 20 et affiche si le triangle est « scalène », « isocèle » ou « équilatéral ». La spécification formelle : trois entiers a, b, c, chaque côté positif et inférieur ou égal à 20. Le résultat : équilatéral si a = b = c, isocèle si 2 paires de côtés sont égaux, scalène si aucun côté n'est égal à l'autre, et pas un triangle si a >= b + c, b >= a + c ou c >= a + b.
+
+    Les variables de décision sont les côtés a, b, c. Les conditions booléennes sont C1 : a > 20, C2 : b > 20, C3 : c > 20, C4 : a < b + c, C5 : b < a + c, C6 : c < a + b, C7 : a = b, C8 : a = c, C9 : b = c. Cela fait 9 conditions booléennes, donc 2^9 = 512 combinaisons, et une table de 16 lignes et 512 colonnes : il faut abstraire a priori. Les actions sont A1 : violation de contrainte, A2 : pas un triangle, A3 : triangle scalène, A4 : triangle isocèle, A5 : triangle équilatéral, A6 : cas impossible.
+
+    Une simplification par heuristique est « chaque condition / toutes conditions » : pour chaque condition, tu produis un variant où la condition est mise à vraie une fois avec toutes les autres conditions à fausses, plus un variant avec toutes les conditions à faux, et un variant avec toutes les conditions à vrai. Pour l'exemple du support, cela supprime 3 variants, 11 au lieu de 14. Attention à ne pas supprimer des variants pertinents.
+
+    Conclusion du support : construction systématique, exhaustivité des cas, maîtrise efficace de la combinatoire, déduction aisée des cas de tests. Cela peut aussi se faire avec des graphes de décisions, et être simplifié par l'utilisation de BDD, Binary Decision Diagram.
+
+    **Exemple.** Avec a = b = c = 5, tu es dans le cas équilatéral. Avec a = 20, b = 3, c = 4, tu as a >= b + c : pas un triangle. Avec a = 25, tu violes la contrainte de côté inférieur ou égal à 20.
+
+    **Piège.** Énumérer les 512 combinaisons du triangle est ingérable : tu dois abstraire a priori, et toute heuristique de suppression de variants peut éliminer un variant pertinent si tu l'appliques sans réfléchir.
+  verifier:
+    question: Pourquoi la table du triangle explose-t-elle, et que fais-tu ?
+    reponse: 9 conditions booléennes donnent 2^9 = 512 combinaisons, une table de 16 lignes et 512 colonnes. Tu abstrais a priori, puis tu simplifies, par exemple don't care ou chaque condition / toutes conditions.
+- id: ctaq03-s08
+  titre: Tester aux limites, génération des cas
+  pages: '49-56'
+  texte: |-
+    Les erreurs sont souvent aux frontières : boucle avec une itération de trop ou de moins, indice de tableau trop grand ou trop petit, oubli de cas particulier. Le test aux limites améliore le test par partitionnement en se concentrant sur les frontières, zones « à problème » potentielles. Il s'applique à différents niveaux : tests fonctionnels et système, comme les contraintes de performance, et tests structurels par analyse de code.
+
+    En boîte noire, les frontières se définissent grâce aux domaines obtenus lors du calcul des classes d'équivalence, par la spécification des variables d'entrée et par la spécification des résultats. Certaines données se prêtent naturellement aux limites : valeurs numériques, valeurs énumérées. Pour d'autres, tu définis une « mesure » numérique : la taille pour un tableau ou une liste (vide, plein, grand), ou la proximité syntaxique pour une valeur alphanumérique, « oui » vers « ouii », « non » vers « mon ».
+
+    Pour générer les cas : tu calcules les classes d'équivalence comme précédemment, puis pour chaque classe tu génères une valeur médiane et une ou plusieurs valeurs aux bornes, en utilisant la mesure associée si nécessaire. Pour le département entre 1 et 95, les représentants avec limites sont 1, 48, 95 pour la classe valide, -3000 et 0 pour les invalides en dessous, 96 et 1000 au-dessus. En large couverture, tu ajoutes 2 et 94 côté valide, -1 côté invalide bas, 97 côté invalide haut. Pour une fonction qui attend « oui » ou « non », les classes valides sont {« oui »} et {« non »}, et la classe invalide, autre chaîne, se teste avec « hello word », « », « ouii », « mon ».
+
+    Quand les données d'entrée sont liées, par exemple X, Y tels que (Y < 0) AND (X - Y > 0) AND (3X + Y - 15 < 0), théoriquement tu as 2^N valeurs aux limites pour N entrées, et un traitement mathématique par transformation en polyèdre est possible. En pratique, tu considères trois cas. Si la condition est une conjonction AND de M conditions booléennes : un cas où toutes les conditions sont « juste » vraies, et M cas avec pour chaque une seule condition « juste » fausse. Si c'est une disjonction OR de M conditions : un cas où toutes sont « juste » fausses, et M cas avec une seule « juste » vraie. Sinon, tu te ramènes à un de ces deux cas. Tu produis également des valeurs médianes.
+
+    **Exemple.** Pour (Y < 0) AND (X - Y > 0) AND (3X + Y - 15 < 0), le cas « tout vrai » est (X = 0, Y = -1). Les cas avec une seule condition fausse sont (X = 2, Y = 1) pour Y < 0 faux, (X = -2, Y = -1) pour X - Y > 0 faux, et (X = 6, Y = -1) pour 3X + Y - 15 < 0 faux. Pour le Lendemain, la limite sur a3 se réécrit en OR, et le cas « tout à faux » est (mois = 2, année = 2007, jour = 29).
+
+    **Piège.** Tester seulement une valeur médiane comme 48 ne détecte pas une borne mal codée. Ce sont les valeurs juste dedans et juste dehors, 1, 95, 0 et 96, qui attrapent les erreurs de frontière.
+  verifier:
+    question: Pour un département entre 1 et 95, quelles valeurs aux limites choisis-tu ?
+    reponse: Pour la classe valide 1, 48 et 95, en large couverture aussi 2 et 94. Pour les invalides 0 et -3000 en dessous, 96 et 1000 au-dessus, en large couverture aussi -1 et 97.
+- id: ctaq03-s09
+  titre: Apport et conclusion du test aux limites
+  pages: '57-58'
+  texte: |-
+    Le test aux limites est très efficace pour certains types d'erreurs : mauvais opérateur de relation, X > 2 au lieu de X >= 2 ; erreur de borne, X + 2 = y au lieu de X + 3 = y ; échange de paramètres, 2x + 3y > 4 au lieu de 3x + 2y > 4 ; ajout d'un prédicat qui ferme un ensemble, (2x > 4) et (3x < 6) ; frontière manquante, (x + y > 0) ou (x + y <= 0) ; boucles mal réglées et mauvaise gestion des indices de tableau.
+
+    Conclusion du support : le test aux limites améliore le test par partitionnement mais ne le remplace pas. Il est parfois complexe de construire les frontières, mais cette complexité peut être réduite par différents procédés d'approximation. Une automatisation poussée peut être atteinte aussi bien en tests structurels qu'en tests fonctionnels, et la méthode est utilisée implicitement dans de nombreuses méthodes formelles.
+
+    **Exemple.** Si le code contient X > 2 au lieu de X >= 2, seule la valeur X = 2 révèle l'erreur : c'est exactement une valeur de frontière. Une valeur médiane comme X = 50 passe dans les deux cas.
+
+    **Piège.** Ne remplace pas le partitionnement par les seules limites : tu perdrais la couverture des classes. Les limites viennent en plus des classes d'équivalence, pour renforcer les zones à problème.
+  verifier:
+    question: Quelle erreur le test aux limites attrape-t-il particulièrement bien ?
+    reponse: Les erreurs de frontière, par exemple un mauvais opérateur de relation X > 2 au lieu de X >= 2, une erreur de borne, un échange de paramètres, une frontière manquante, des boucles mal réglées.
+- id: ctaq03-s10
+  titre: Diagrammes états/transitions et conclusion boîte noire
+  pages: '60-68'
+  texte: |-
+    Une application présente différentes réponses en fonction de conditions actuelles et passées qui définissent son état. Le passage d'un état à un autre se fait en fonction de conditions programmées, les algorithmes, et d'événements externes : ces changements d'états sont les transitions. Le diagramme états/transitions, un automate, te permet d'appréhender de façon synthétique ces relations. Tu peux alors produire des cas de tests pour couvrir toutes les transitions, couvrir tous les états, et tester des séquences particulières ou invalides. Il existe différentes sémantiques et représentations graphiques. Le support donne en exemple le diagramme de fermeture de connexion TCP, et indique que le diagramme peut aussi être mis sous forme de table.
+
+    Pour construire un diagramme états/transitions : tu définis un état initial, tu recenses les événements qui peuvent se produire, tu définis les transitions d'états à partir des événements, et tu définis les états de sortie, les états finaux.
+
+    Exemple du support, la vie d'un processus système. Les états : E0 non existant, à la fois initial et final, E1 existant mais non actif, E2 en attente de CPU, E3 actif, E4 en attente d'un événement, E99 cas d'exception. Les événements : V1 création, V2 destruction, V3 suspension, V4 demande de ressource, V5 arrivée de l'événement attendu, V6 processeur disponible, V7 perte de CPU (slicing, priorité...), V8 activation.
+
+    Conclusion sur les diagrammes : ils permettent une description complète du comportement, la prise en compte de cas « bizarres » auxquels tu ne penses pas naturellement, ils sont utiles pour les applications sensibles ou à forte interaction, par exemple les IHM, et ils s'automatisent très bien. Mais ils souffrent du problème de l'explosion combinatoire.
+
+    Conclusion générale de la boîte noire : technique très efficace, concentrée sur les fonctionnalités du logiciel, qui met en avant des oublis de réalisation et utilise les spécifications pour définir les cas de tests. La combinatoire peut être réduite par différentes techniques, et mise en œuvre tôt, elle permet de préciser les spécifications et d'éviter des erreurs de réalisation. En revanche, elle ne permet pas de détecter des erreurs de réalisation portant sur des cas d'utilisation très particuliers, ni nominaux ni aux limites.
+
+    **Exemple.** Pour le processus système, tu testes une séquence valide, création puis activation puis perte de CPU, et aussi une séquence invalide, par exemple une activation avant toute création, pour vérifier que le système la refuse proprement.
+
+    **Piège.** Couvrir tous les états ne suffit pas : une transition peut être fausse alors que chaque état est visité. Le support distingue bien couvrir tous les états, couvrir toutes les transitions, et tester des séquences particulières ou invalides.
+  verifier:
+    question: Quelles sont les trois cibles de test avec un diagramme états/transitions ?
+    reponse: Couvrir toutes les transitions, couvrir tous les états, et tester des séquences particulières ou invalides.
