@@ -1,0 +1,1699 @@
+id: dataframes-tp
+titre: 'TP Spark : DataFrames et SQL'
+langage: python
+source:
+  fichier: TP_Spark_DataFrames.ipynb
+  question: Exercices 0 à 9, Q1 à Q35
+etiquette: Correction générée
+but: Écrire seul une lecture avec schéma, une agrégation, une fenêtre, une jointure et une requête SQL, puis lire un plan d’exécution.
+revoir:
+- texte: Un DataFrame est un plan
+  lien: '#/cours/tdm/dataframes/df-s02'
+- texte: Schéma et lecture
+  lien: '#/cours/tdm/dataframes/df-s03'
+- texte: Colonnes et filtres
+  lien: '#/cours/tdm/dataframes/df-s05'
+- texte: Agrégations et pivot
+  lien: '#/cours/tdm/dataframes/df-s06'
+- texte: Fenêtres
+  lien: '#/cours/tdm/dataframes/df-s07'
+- texte: Jointures
+  lien: '#/cours/tdm/dataframes/df-s08'
+- texte: SQL et vues
+  lien: '#/cours/tdm/dataframes/df-s09'
+- texte: Lire un plan
+  lien: '#/cours/tdm/dataframes/df-s10'
+execution: 'Simulation : PySpark ne tourne pas dans un navigateur. Un moteur en Python reproduit l’API DataFrame, avec les mêmes données et les mêmes messages
+  d’erreur. Ses résultats ont été comparés à ceux du vrai Spark 4.3. Les plans affichés sont simplifiés, et le SQL est calculé par SQLite. Pour les vrais
+  plans et la Spark UI, lance le notebook.'
+jeux: 'Les données sont celles du TP : même générateur, mêmes graines. Tu dois donc retrouver les valeurs de contrôle du notebook. Aucun corrigé du professeur
+  n’a été trouvé : les corrections sont générées, puis vérifiées avec le vrai Spark 4.3.'
+parties:
+- titre: 'Partie 1 : lire et décrire'
+  questions:
+  - num: Exercice 0
+    enonce: 'Premiers pas : ajouter une colonne, filtrer, regrouper, trouver le plus cher.'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 0
+    reponse: "```python\ndef avec_montant(df):\n    return df.withColumn(\"montant\", F.col(\"quantite\") * F.col(\"prix\"))\n\ndef ventes_paris(df):\n\
+      \    return df.filter(F.col(\"magasin\") == \"Paris\")\n\ndef quantite_par_magasin(df):\n    return df.groupBy(\"magasin\").agg(F.sum(\"quantite\"\
+      ).alias(\"total\"))\n\ndef plus_chere(df):\n    return df.orderBy(F.col(\"prix\").desc()).first()\n```"
+  - num: Q1
+    enonce: Que se passe-t-il quand on écrit seulement petit.filter(…), sans action ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q1
+    reponse: '**Aucun calcul.** Spark ajoute une étape au **plan** et rend un nouveau DataFrame. `.count()` est une **action** : là, Spark optimise le plan
+      et lance un job.'
+  - num: Q2
+    enonce: Quels types pour quantite et prix ? Pourquoi pas int ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q2
+    reponse: '`quantite` : **long** (bigint). `prix` : **double**. Un entier Python n’a pas de limite de taille : Spark choisit donc le type entier le plus
+      grand. Pour avoir `int`, donne un schéma.'
+  - num: Q3
+    enonce: Quel est le type de F.col("quantite") * F.col("prix") ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q3
+    reponse: 'Un objet **Column** : une **expression**, pas une valeur. Rien n’est calculé. C’est une recette, appliquée à chaque ligne lors d’une action.
+      Le résultat sera un `double`.'
+  - num: Exercice 1
+    enonce: Lis ventes.csv avec un schéma, puis avec inferSchema.
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 1
+    reponse: 'Fais l’atelier. Contrôles : 60 000 ventes, 5 163 en juillet.'
+    morceau: sdf-lecture
+  - num: Q4
+    enonce: Combien de jobs avec inferSchema ? Et avec un schéma ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q4
+    reponse: '**inferSchema : 2 jobs**, sans aucune action écrite. Un pour lire l’en-tête, un pour parcourir le fichier et deviner les types. **Schéma explicite
+      : 0 job.** Spark sait déjà tout.'
+    note: Mesuré avec Spark 4.3. Vérifie dans l’onglet Jobs de la Spark UI.
+  - num: Q5
+    enonce: Quel type pour date avec inferSchema ? Pourquoi un schéma en production ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q5
+    reponse: '`date`, avec Spark 4.3. Selon la version, cela peut être autre chose : c’est justement le problème.
+
+
+      Un schéma explicite donne : des types **sûrs** (un code postal reste du texte), **une seule** lecture du fichier, et le même résultat chaque jour.'
+    morceau: sdf-lecture
+  - num: Q6
+    enonce: DOUBLE ou DECIMAL(10,2) pour un prix ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q6
+    reponse: '**DECIMAL(10,2)** : il est exact. En DOUBLE, `0.1 + 0.2` donne `0.30000000000000004`. Dans ce TP, le total sans arrondi vaut 6607576.2599999…
+      au lieu de 6607576.26.'
+- titre: 'Partie 2 : analyser les ventes'
+  questions:
+  - num: Exercice 2
+    enonce: Le chiffre d’affaires par magasin, par catégorie, par mois. Les ventes d’au moins 800 €.
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 2
+    reponse: 'Fais l’atelier. Contrôles : total **6 607 576,26** ; Paris 2 630 656,45 ; 1 008 grosses ventes ; meilleur mois **2025-11**.'
+    morceau: sdf-ca
+  - num: Q7
+    enonce: Classe les magasins. Quelle est la part de Paris ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q7
+    reponse: 'Paris, Lyon, Marseille, Nanterre, Lille, Nantes. Paris fait **39,8 %** du total.
+
+
+      ```python
+
+      r = ca_par_magasin(ventes)
+
+      dico(r)["Paris"] / somme(r, "ca") * 100
+
+      ```'
+  - num: Q8
+    enonce: Pourquoi arrondir à la fin ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q8
+    reponse: 'Chaque arrondi ajoute une petite erreur, et les erreurs s’additionnent. Exemple : arrondir chaque montant **à l’euro** donne 6 608 071 au
+      lieu de 6 607 576,26, soit 495 € d’écart.
+
+
+      Ici, `F.sum(F.round(montant, 2))` donne pourtant le même total. Les prix ont déjà 2 décimales et la quantité est entière : il n’y a rien à arrondir.
+      Avec une TVA, ce ne serait plus vrai.'
+  - num: Q9
+    enonce: '"YYYY-MM" ou "yyyy-mm" au lieu de "yyyy-MM" ?'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q9
+    reponse: '**YYYY** : l’année de la **semaine**. Spark 4 le refuse avec une erreur.
+
+      **mm** : les **minutes**. Pas d’erreur, mais tout devient `2025-00` : un seul groupe. C’est le plus dangereux.'
+    morceau: sdf-ca
+  - num: Q10
+    enonce: Compare avec le TP RDD. Qui choisit l’agrégation locale ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q10
+    reponse: Une ligne de noms clairs, au lieu de tuples et d’indices. Et c’est **Spark** (Catalyst) qui ajoute l’agrégation locale avant le shuffle. Avec
+      les RDD, c’était à toi de choisir `reduceByKey`.
+  - num: Exercice 3
+    enonce: 'Statistiques par catégorie : nombre, moyenne, minimum, maximum, produits distincts.'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 3
+    reponse: "```python\ndef stats_par_categorie(ventes):\n    return ventes.groupBy(\"categorie\").agg(\n        F.count(\"*\").alias(\"nb\"),\n      \
+      \  F.round(F.avg(\"prix_unitaire\"), 4).alias(\"prix_moyen\"),\n        F.min(\"prix_unitaire\").alias(\"prix_min\"),\n        F.max(\"prix_unitaire\"\
+      ).alias(\"prix_max\"),\n    )\n\ndef produits_par_magasin(ventes):\n    return ventes.groupBy(\"magasin\").agg(F.countDistinct(\"produit\").alias(\"\
+      nb_produits\"))\n\ndef categories_cheres(stats):\n    return stats.filter(F.col(\"prix_moyen\") > 50).orderBy(\"categorie\")\n```\nContrôles : Audio\
+      \ 64,9747 ; Informatique de 13,5 à 198 ; 12 produits partout."
+    morceau: sdf-ca
+  - num: Q11
+    enonce: Pourquoi F.avg est-il juste, alors que la moyenne de moyennes est fausse ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q11
+    reponse: Chaque partition n’envoie pas une moyenne, mais la **somme** et le **nombre** (`partial_avg` dans le plan). Spark additionne, puis divise **une
+      fois**, à la fin. C’est exactement le couple que tu faisais à la main avec les RDD.
+  - num: Q12
+    enonce: 'count("*"), count("prix_unitaire"), countDistinct("produit") : quelle différence ?'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q12
+    reponse: '`count("*")` : toutes les lignes. `count("prix_unitaire")` : les lignes où le prix n’est **pas null**. `countDistinct` : les valeurs différentes.
+
+
+      `countDistinct` ajoute un **shuffle** : le plan montre deux `Exchange` au lieu d’un.'
+- titre: Fonctions de fenêtre
+  questions:
+  - num: Exercice 4
+    enonce: Le top 3 par magasin, le cumul par mois, la moyenne mobile.
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 4
+    reponse: 'Deux ateliers. Contrôles : à Paris, stylo 6 276, cafe 6 263, souris 6 174 ; cumul final 6 607 576,26 ; Y’₆ = 103,252.'
+    morceau: sdf-top3
+  - num: Q13
+    enonce: 'row_number, rank, dense_rank : quelle différence ?'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q13
+    reponse: 'Pour 500, 500, 300 :
+
+
+      | Fonction | Résultat |
+
+      |---|---|
+
+      | row_number | 1, 2, 3 |
+
+      | rank | 1, 1, **3** |
+
+      | dense_rank | 1, 1, **2** |
+
+
+      Pour garder tous les ex æquo du top 3 : `rank() <= 3`.'
+    morceau: sdf-top3
+  - num: Q14
+    enonce: 'Window.orderBy sans partitionBy : quel problème ?'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q14
+    reponse: 'Spark avertit : toutes les données vont dans **une seule partition**, donc une seule tâche. Ici, 12 mois : aucun souci. Avec 60 millions de
+      lignes, une machine ferait tout, et pourrait manquer de mémoire.'
+  - num: Q15
+    enonce: Pourquoi filtrer t > m ? Que vaut moy pour t = 1 ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q15
+    reponse: 'Pour t = 1, il n’y a **aucune** valeur avant : `moy` vaut **null**. Pour t entre 2 et m, la moyenne porte sur moins de m valeurs : elle n’est
+      pas comparable. On garde donc t > m.'
+    morceau: sdf-fenetres
+  - num: Q16
+    enonce: Qu’apporte rowsBetween par rapport aux RDD ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q16
+    reponse: 'On décrit les voisins : « de −m à −1 ». Avec les RDD, il fallait dupliquer chaque point vers ses voisins, puis regrouper. Moins de code, moins
+      d’erreurs de décalage.'
+    morceau: sdf-fenetres
+- titre: 'Partie 3 : jointures et SQL'
+  questions:
+  - num: Exercice 5
+    enonce: Chiffre d’affaires par ville, clients sans commande, commandes orphelines, nombre de commandes par client.
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 5
+    reponse: 'Fais l’atelier. Contrôles : 1 239 907,32 au total ; 20 clients sans commande (201 à 220) ; 25 commandes orphelines pour 7 175,82 €.'
+    morceau: sdf-jointures
+  - num: Q17
+    enonce: Combien de lignes avec left ? Avec inner ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q17
+    reponse: '**left : 5 000**, toutes les commandes. **inner : 4 975** : les 25 commandes d’un client inconnu disparaissent. `ca_par_ville` utilise inner
+      : ces 7 175,82 € ne sont dans aucune ville.'
+  - num: Q18
+    enonce: 'Joindre avec une condition, puis select("id_client") : que se passe-t-il ?'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q18
+    reponse: 'Erreur **AMBIGUOUS_REFERENCE** : les deux colonnes `id_client` sont là. Solutions : joindre **par nom**, `join(clients, "id_client")`, ou
+      préciser `clients.id_client`.'
+    morceau: sdf-jointures
+  - num: Q19
+    enonce: Le client 7 apparaît-il plusieurs fois ? Et avec deux lignes pour le client 7 ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q19
+    reponse: '**24 fois** : une par commande. Avec un doublon dans `clients`, chaque commande sortirait **deux fois** : 48 lignes, et un chiffre d’affaires
+      doublé. Avant une jointure, vérifie que la clé est unique.'
+  - num: Exercice 6
+    enonce: Les mêmes calculs en SQL.
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 6
+    reponse: 'Fais l’atelier. Contrôles : seuls Paris et Lyon dépassent 1 000 000.'
+    morceau: sdf-sql
+  - num: Q20
+    enonce: Une vue contient-elle les données ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q20
+    reponse: '**Non** : c’est un **nom** donné à un plan. Un DataFrame ne se modifie pas : `ventes = ventes.filter(…)` crée un **nouveau** DataFrame, et
+      la vue garde l’ancien plan. Il faut recréer la vue.'
+  - num: Q21
+    enonce: 'sql_top3 ou top3_par_magasin : les plans diffèrent-ils ?'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q21
+    reponse: 'Presque pas : mêmes agrégation, `Exchange`, `Window` et filtre. SQL et API passent tous deux par **Catalyst**. Choisis le plus lisible : SQL
+      pour une grosse requête, API pour un calcul découpé en fonctions.'
+    note: 'Compare toi-même avec explain() : le site ne simule pas le plan d’une requête SQL.'
+  - num: Q22
+    enonce: HAVING ou WHERE ? L’équivalent DataFrame ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q22
+    reponse: "**WHERE** filtre les lignes **avant** le regroupement. **HAVING** filtre les groupes **après**.\n\n```python\n(ventes.groupBy(\"magasin\"\
+      )\n    .agg(F.round(F.sum(F.col(\"quantite\") * F.col(\"prix_unitaire\")), 2).alias(\"ca\"))\n    .filter(F.col(\"ca\") > 1000000))\n```\nAprès `agg`,\
+      \ un simple `filter` joue le rôle de HAVING."
+    morceau: sdf-sql
+  - num: Exercice 7
+    enonce: 'Événements JSON : par type, par pays, tags, tableau croisé.'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 7
+    reponse: 'Fais l’atelier. Contrôles : 1 204 vues, 607 clics, 189 achats ; 3 011 couples (événement, tag) ; 508 sans tag.'
+    morceau: sdf-json
+  - num: Q23
+    enonce: Types de utilisateur, tags et montant ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q23
+    reponse: '`utilisateur` : **struct** (id, pays). `tags` : **array** de textes. `montant` : **double**, avec `nullable = true` : il vaut null quand l’événement
+      n’est pas un achat. Spark réunit les champs de toutes les lignes.'
+  - num: Q24
+    enonce: Combien de lignes avec explode ? Et les événements sans tag ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q24
+    reponse: '**3 011**. Les 508 événements sans tag **disparaissent**. `explode_outer` les garde, avec un tag null : 3 011 + 508 = **3 519** lignes.'
+    morceau: sdf-json
+  - num: Q25
+    enonce: Pourquoi JSON Lines ? Que faire d’un grand tableau JSON ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q25
+    reponse: 'Une ligne = un objet : Spark peut **couper** le fichier et le lire en parallèle. Pour un document sur plusieurs lignes : `.option("multiLine",
+      True)`. Mais un fichier = **une seule tâche**. Mieux vaut le convertir en JSON Lines ou en Parquet.'
+- titre: 'Partie 4 : stockage, plans et performance'
+  questions:
+  - num: Exercice 8
+    enonce: Écris un Parquet partitionné, filtre, puis joins avec et sans diffusion.
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 8
+    reponse: Fais l’atelier, puis regarde les vrais plans dans le notebook.
+    morceau: sdf-plans
+  - num: Q26
+    enonce: Combien de fichiers dans chaque dossier magasin=… ? Et avec 5 000 valeurs ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q26
+    reponse: '**1 fichier** par dossier : `ventes.csv` est petit, il est lu en **une** partition, et chaque partition écrit un fichier par magasin. En général
+      : jusqu’à (partitions × valeurs) fichiers. Avec 5 000 valeurs : des milliers de **petits fichiers**, très lents à lister et à lire.'
+  - num: Q27
+    enonce: Que gagne-t-on avec PushedFilters ? Et avec un CSV ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q27
+    reponse: 'Parquet garde le **min** et le **max** de chaque bloc : un bloc qui ne peut pas contenir de résultat n’est **pas lu**. Un CSV n’a pas ces
+      statistiques : tout le fichier est lu.'
+    morceau: sdf-plans
+    note: Avec Spark 4.3, PushedFilters apparaît aussi pour un CSV. Le filtre sert alors à jeter les lignes plus tôt, mais le fichier est lu en entier.
+  - num: Q28
+    enonce: Pourquoi produits est-il diffusé même sans hint ? Et deux grandes tables ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q28
+    reponse: 'Spark diffuse toute table estimée à moins de **10 Mo** (`autoBroadcastJoinThreshold`). Pour deux grandes tables : **SortMergeJoin**. Les deux
+      côtés sont redistribués par clé (shuffle), triés, puis fusionnés.'
+    morceau: sdf-plans
+  - num: Q29
+    enonce: Que veut dire AdaptiveSparkPlan isFinalPlan=false ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q29
+    reponse: 'Le plan est **provisoire** : AQE peut le changer pendant l’exécution, avec les tailles réelles. Pour voir le plan final : lance `df.collect()`,
+      puis `df.explain()` sur le **même** DataFrame. Ou regarde l’onglet SQL de la Spark UI.'
+  - num: Exercice 9
+    enonce: La tranche de prix, avec une UDF puis avec des fonctions natives.
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Exercice 9
+    reponse: 'Fais le niveau 6 de l’atelier sur les plans. Contrôles : haut 24 675, moyen 17 791, bas 17 534.'
+    morceau: sdf-plans
+  - num: Q30
+    enonce: 'UDF ou natif : lequel est le plus rapide ?'
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q30
+    reponse: '**Natif.** Dans mon essai : 0,17 s contre 0,30 s. L’UDF envoie chaque valeur de la JVM vers Python, puis revient. Et Catalyst ne voit pas
+      ce qu’elle fait. Dans le plan, elle se reconnaît à **BatchEvalPython**.'
+    morceau: sdf-plans
+    note: Durées mesurées avec Spark 4.3 sur 2 cœurs. Les tiennes seront différentes.
+  - num: Q31
+    enonce: Que se passe-t-il avec un prix null ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q31
+    reponse: '**UDF** : `None < 5` lève une **TypeError**, et le job s’arrête.
+
+      **F.when** : `null < 5` vaut null, donc « pas vrai ». La ligne tombe dans `otherwise` : elle est classée **haut**, sans erreur. C’est faux aussi,
+      mais silencieux. Ajoute un premier cas avec `isNull()`.'
+    morceau: sdf-plans
+  - num: Q32
+    enonce: Quand une UDF est-elle justifiée ? Quelle alternative ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q32
+    reponse: 'Quand aucune fonction native n’existe : une bibliothèque Python, un calcul métier complexe. Plus rapide : la **pandas UDF** (`pandas_udf`),
+      qui échange des **lots** de valeurs avec Arrow.'
+- titre: Bilan
+  questions:
+  - num: Q33
+    enonce: Quels exercices sont plus courts qu’avec les RDD ? Deux opérations à citer.
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q33
+    reponse: 'Presque tous, surtout le chiffre d’affaires, les statistiques, le top 3 et la moyenne mobile. À la main avant, une ligne ici : la **moyenne
+      par clé** (`F.avg`) et la **moyenne mobile** (`rowsBetween`).'
+  - num: Q34
+    enonce: API ou SQL pour les exercices 2, 4 et 7 ? Quand revenir aux RDD ?
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q34
+    reponse: '**2** : les deux se valent. **4** : l’API, car on réutilise la fenêtre et on avance par étapes. **7** : l’API, pour les structures, `explode`
+      et `pivot`.
+
+
+      RDD : données sans structure, ou algorithme qui ne s’écrit pas avec des tables.'
+    note: C’est un avis à justifier, pas une réponse unique.
+  - num: Q35
+    enonce: Quel est le rôle de Catalyst ? Deux effets vus dans un plan.
+    source:
+      fichier: TP_Spark_DataFrames.ipynb
+      question: Q35
+    reponse: 'Il transforme ta requête en un plan plus rapide. Effets vus : le filtre poussé dans la lecture (**PushedFilters**), les seules colonnes utiles
+      lues (**ReadSchema**), l’agrégation locale (`partial_avg`), la jointure par diffusion.'
+morceaux:
+- id: sdf-lecture
+  titre: Lire un CSV avec un schéma
+  langage: python
+  source:
+    fichier: TP_Spark_DataFrames.ipynb
+    question: Exercice 1
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `ma_lecture(spark)` : lit `ventes.csv` avec son en-tête et un **schéma explicite** en texte (`id_vente` INT, `date` DATE, `magasin`,
+      `produit`, `categorie` STRING, `quantite` INT, `prix_unitaire` DOUBLE). Puis `ventes_juillet(ventes)` : les ventes de juillet. Le chemin s’obtient
+      avec `chemin("ventes.csv")`. `spark` et `F` sont prêts.'
+    jeu: dataframe
+    depart: "def ma_lecture(spark):\n    \n\ndef ventes_juillet(ventes):\n    "
+    solution: |
+      SCHEMA = """id_vente INT, date DATE, magasin STRING, produit STRING,
+                  categorie STRING, quantite INT, prix_unitaire DOUBLE"""
+
+      def ma_lecture(spark):
+          return (spark.read
+              .option("header", "true")
+              .schema(SCHEMA)
+              .csv(chemin("ventes.csv")))
+
+      def ventes_juillet(ventes):
+          return ventes.filter(F.month("date") == 7)
+    verif:
+      tests:
+      - nom: Les types
+        appel: ma_lecture(spark).dtypes
+        attendu: '[(''id_vente'', ''int''), (''date'', ''date''), (''magasin'', ''string''), (''produit'', ''string''), (''categorie'', ''string''), (''quantite'',
+          ''int''), (''prix_unitaire'', ''double'')]'
+      - nom: 60 000 ventes
+        appel: ma_lecture(spark).count()
+        attendu: '60000'
+      - nom: La première vente
+        appel: tuple(ma_lecture(spark).orderBy("id_vente").first())
+        attendu: (1, datetime.date(2025, 7, 10), "Lyon", "cafe", "Alimentation", 4, 5.41)
+      - nom: Les ventes de juillet
+        appel: ventes_juillet(lire_ventes(spark)).count()
+        attendu: '5163'
+    indices:
+    - 'Tout part de spark.read : option, schema, csv.'
+    - 'Le schéma est un texte : "id_vente INT, date DATE, …". L’en-tête : .option("header", "true").'
+    - F.month("date") donne le numéro du mois.
+  lignes:
+  - l: 1
+    fait: Commence le schéma.
+    pourquoi: Des types sûrs, sans lire le fichier deux fois.
+    sans: Tout serait du texte.
+    apres: id, date, magasin, produit.
+  - l: 2
+    fait: Finit le schéma.
+    pourquoi: Dans l’ordre des colonnes du fichier.
+    sans: Les valeurs iraient dans la mauvaise colonne.
+    apres: 7 colonnes.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la lecture.
+    pourquoi: spark est la session.
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Ouvre un lecteur.
+    pourquoi: spark.read prépare la lecture.
+    sans: Rien à configurer.
+    apres: Un lecteur.
+  - l: 6
+    fait: Dit que la ligne 1 est un en-tête.
+    pourquoi: Sinon elle devient une vente.
+    sans: 60 001 lignes, dont une avec des null.
+    apres: En-tête ignoré.
+  - l: 7
+    fait: Donne le schéma.
+    pourquoi: Aucun job pour deviner les types.
+    sans: Toutes les colonnes en texte.
+    apres: Types fixés.
+  - l: 8
+    fait: Donne le fichier.
+    pourquoi: 'Toujours paresseux : rien n’est lu encore.'
+    sans: Pas de source.
+    apres: Un DataFrame.
+  - l: 9
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 10
+    fait: Déclare le filtre.
+    pourquoi: Un DataFrame en entrée et en sortie.
+    sans: Rien.
+    apres: Rien.
+  - l: 11
+    fait: Garde le mois 7.
+    pourquoi: F.month travaille sur une colonne date.
+    sans: Toute l’année.
+    apres: 5 163 ventes.
+  predire:
+    question: Tu oublies .option("header", "true"), mais tu gardes le schéma. Que se passe-t-il ?
+    choix:
+    - texte: Une ligne de plus, avec null dans les colonnes de nombres
+      juste: true
+      pourquoi: 'Le mot « id_vente » n’est pas un entier : il devient null. count() donne 60 001.'
+    - texte: Une erreur à la lecture
+      juste: false
+      pourquoi: Par défaut, le lecteur CSV met null et continue.
+    - texte: 'Rien : Spark reconnaît l’en-tête'
+      juste: false
+      pourquoi: Il ne le devine jamais seul.
+  trous:
+  - - read
+    - schema
+    - csv
+    - filter
+  - - INT
+    - DATE
+    - DOUBLE
+    - '"header"'
+    - == 7
+  - - .option("header", "true")
+    - .schema(SCHEMA)
+    - .csv(chemin("ventes.csv"))
+    - ventes.filter(F.month("date") == 7)
+  refaire:
+    consigne: 'Écris `grosses_decembre(spark)` : lit `commandes.csv` avec un schéma explicite (`id_commande` INT, `id_client` INT, `date` DATE, `montant`
+      DOUBLE), puis renvoie `id_commande` et `montant` des commandes de **décembre** dont le montant dépasse **480**, du plus grand au plus petit.'
+    jeu: dataframe
+    depart: "def grosses_decembre(spark):\n    "
+    solution: |
+      def grosses_decembre(spark):
+          commandes = (spark.read
+              .option("header", "true")
+              .schema("id_commande INT, id_client INT, date DATE, montant DOUBLE")
+              .csv(chemin("commandes.csv")))
+          return (commandes
+              .filter((F.month("date") == 12) & (F.col("montant") > 480))
+              .select("id_commande", "montant")
+              .orderBy(F.col("montant").desc()))
+    verif:
+      tests:
+      - nom: Les commandes, dans l’ordre
+        appel: lignes(grosses_decembre(spark))
+        attendu: solution
+      - nom: Deux colonnes, bien typées
+        appel: grosses_decembre(spark).dtypes
+        attendu: '[(''id_commande'', ''int''), (''montant'', ''double'')]'
+  pieges:
+  - si: inferSchema
+    alors: inferSchema relit tout le fichier et peut se tromper. Donne un schéma avec .schema(…).
+  - si: \)\s+and\s+\(
+    alors: 'and ne marche pas sur des colonnes : écris (…) & (…).'
+- id: sdf-ca
+  titre: Regrouper et additionner
+  langage: python
+  source:
+    fichier: TP_Spark_DataFrames.ipynb
+    question: Exercices 2 et 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `ca_par_magasin(ventes)` : un DataFrame `(magasin, ca)`, où `ca` est la somme de `quantite * prix_unitaire`, arrondie à 2 décimales
+      **à la fin**. Puis `ca_par_mois(ventes)` : `(mois, ca)`, avec un mois comme `"2025-07"`.'
+    jeu: dataframe
+    depart: "def ca_par_magasin(ventes):\n    \n\ndef ca_par_mois(ventes):\n    "
+    solution: |
+      MONTANT = F.col("quantite") * F.col("prix_unitaire")
+
+      def ca_par_magasin(ventes):
+          return ventes.groupBy("magasin").agg(F.round(F.sum(MONTANT), 2).alias("ca"))
+
+      def ca_par_mois(ventes):
+          return (ventes
+              .withColumn("mois", F.date_format("date", "yyyy-MM"))
+              .groupBy("mois")
+              .agg(F.round(F.sum(MONTANT), 2).alias("ca")))
+    verif:
+      tests:
+      - nom: Le chiffre d’affaires des six magasins
+        appel: dico(ca_par_magasin(lire_ventes(spark)))
+        attendu: '{"Paris": 2630656.45, "Lyon": 1222566.33, "Marseille": 926878.27, "Nanterre": 774333.47, "Lille": 593265.47, "Nantes": 459876.27}'
+      - nom: Les noms de colonnes
+        appel: (ca_par_magasin(lire_ventes(spark)).columns, ca_par_mois(lire_ventes(spark)).columns)
+        attendu: (['magasin', 'ca'], ['mois', 'ca'])
+      - nom: Les douze mois
+        appel: dico(ca_par_mois(lire_ventes(spark)))
+        attendu: solution
+    indices:
+    - groupBy, puis agg, puis alias pour le nom.
+    - 'L’arrondi entoure la somme : F.round(F.sum(…), 2).'
+    - 'Le mois : F.date_format("date", "yyyy-MM"). MM en majuscules.'
+  lignes:
+  - l: 1
+    fait: Prépare l’expression du montant.
+    pourquoi: 'Une recette, pas un calcul : on la réutilise.'
+    sans: On l’écrirait deux fois.
+    apres: Une Column.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare le calcul.
+    pourquoi: Reçoit les ventes.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Regroupe, additionne, arrondit, nomme.
+    pourquoi: L’arrondi vient après la somme.
+    sans: Sans alias, la colonne s’appelle round(sum(…), 2).
+    apres: 6 lignes.
+  - l: 5
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Déclare le calcul par mois.
+    pourquoi: Même idée.
+    sans: Rien.
+    apres: Rien.
+  - l: 7
+    fait: Part des ventes.
+    pourquoi: Un enchaînement d’étapes.
+    sans: Rien.
+    apres: 60 000 lignes.
+  - l: 8
+    fait: Ajoute le mois.
+    pourquoi: yyyy = année, MM = mois.
+    sans: 'mm donne les minutes : tout vaut 2025-00.'
+    apres: '"2025-07".'
+  - l: 9
+    fait: Regroupe par mois.
+    pourquoi: Sur la nouvelle colonne.
+    sans: Un seul total.
+    apres: 12 groupes.
+  - l: 10
+    fait: Additionne et arrondit.
+    pourquoi: Même formule.
+    sans: Des groupes sans résultat.
+    apres: 12 lignes.
+  predire:
+    question: Tu écris date_format("date", "yyyy-mm"). Que rend ca_par_mois ?
+    choix:
+    - texte: Une seule ligne, « 2025-00 »
+      juste: true
+      pourquoi: mm veut dire minutes. Une date a toujours 0 minute. Aucune erreur ne te prévient.
+    - texte: Douze lignes justes
+      juste: false
+      pourquoi: Le mois s’écrit MM.
+    - texte: Une erreur
+      juste: false
+      pourquoi: L’erreur vient avec YYYY, pas avec mm.
+  trous:
+  - - groupBy
+    - agg
+    - withColumn
+    - groupBy
+  - - F.sum
+    - '2'
+    - .alias("ca")
+    - '"yyyy-MM"'
+  - - ventes.groupBy("magasin").agg(F.round(F.sum(MONTANT), 2).alias("ca"))
+    - .withColumn("mois", F.date_format("date", "yyyy-MM"))
+    - .groupBy("mois")
+  refaire:
+    consigne: 'Écris `bilan_categories(ventes)` : pour chaque catégorie, `nb` (nombre de ventes), `panier` (montant **moyen** d’une vente, 2 décimales)
+      et `produits` (nombre de produits **différents**). Garde les catégories dont le panier dépasse **15**, du plus grand au plus petit.'
+    jeu: dataframe
+    depart: "def bilan_categories(ventes):\n    "
+    solution: |
+      def bilan_categories(ventes):
+          return (ventes.groupBy("categorie")
+              .agg(
+                  F.count("*").alias("nb"),
+                  F.round(F.avg(F.col("quantite") * F.col("prix_unitaire")), 2).alias("panier"),
+                  F.countDistinct("produit").alias("produits"),
+              )
+              .filter(F.col("panier") > 15)
+              .orderBy(F.col("panier").desc()))
+    verif:
+      tests:
+      - nom: Le bilan
+        appel: lignes(bilan_categories(lire_ventes(spark)))
+        attendu: solution
+      - nom: Les noms de colonnes
+        appel: bilan_categories(lire_ventes(spark)).columns
+        attendu: '[''categorie'', ''nb'', ''panier'', ''produits'']'
+  pieges:
+  - si: F\.sum\(F\.round
+    alors: 'Arrondis après la somme : F.round(F.sum(…), 2).'
+  - si: (?<![.\w])sum\(
+    alors: 'sum de Python ne marche pas sur une colonne : écris F.sum.'
+- id: sdf-top3
+  titre: Le top 3 par groupe
+  langage: python
+  source:
+    fichier: TP_Spark_DataFrames.ipynb
+    question: Exercice 4, première partie
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `top3(ventes)` : les 3 produits dont la quantité totale est la plus grande **dans chaque magasin**. Colonnes : `magasin, produit, qte,
+      rang`. En cas d’égalité, ordre alphabétique des produits.'
+    jeu: dataframe
+    depart: "def top3(ventes):\n    "
+    solution: |
+      def top3(ventes):
+          qte = ventes.groupBy("magasin", "produit").agg(F.sum("quantite").alias("qte"))
+          w = Window.partitionBy("magasin").orderBy(F.col("qte").desc(), "produit")
+          return (qte
+              .withColumn("rang", F.row_number().over(w))
+              .filter(F.col("rang") <= 3))
+    verif:
+      tests:
+      - nom: Le top 3 de Paris
+        appel: lignes(top3(lire_ventes(spark)).filter(F.col("magasin") == "Paris").orderBy("rang"))
+        attendu: '[(''Paris'', ''stylo'', 6276, 1), (''Paris'', ''cafe'', 6263, 2), (''Paris'', ''souris'', 6174, 3)]'
+      - nom: Tous les magasins
+        appel: lignes(top3(lire_ventes(spark)).orderBy("magasin", "rang"))
+        attendu: solution
+      - nom: 'Une égalité : ordre alphabétique'
+        appel: lignes(top3(spark.createDataFrame([("A", p, 1) for p in ("d", "b", "c", "a")], ["magasin", "produit", "quantite"])).orderBy("rang"))
+        attendu: '[(''A'', ''a'', 1, 1), (''A'', ''b'', 1, 2), (''A'', ''c'', 1, 3)]'
+    indices:
+    - D’abord les totaux par magasin et produit, ensuite le classement.
+    - 'La fenêtre : Window.partitionBy("magasin").orderBy(F.col("qte").desc(), "produit").'
+    - F.row_number().over(w) dans withColumn, puis filter.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Reçoit les ventes.
+    sans: Rien.
+    apres: Rien.
+  - l: 2
+    fait: Totalise par magasin et produit.
+    pourquoi: On classe des totaux, pas des ventes.
+    sans: On classerait des ventes seules.
+    apres: 72 lignes.
+  - l: 3
+    fait: Décrit la fenêtre.
+    pourquoi: Un classement par magasin, du plus grand au plus petit.
+    sans: 'Sans partitionBy : un seul classement pour tous.'
+    apres: Une description.
+  - l: 4
+    fait: Part des totaux.
+    pourquoi: Un enchaînement.
+    sans: Rien.
+    apres: 72 lignes.
+  - l: 5
+    fait: Ajoute le rang.
+    pourquoi: Le numéro de ligne dans le magasin.
+    sans: Pas de classement.
+    apres: 1, 2, 3, …
+  - l: 6
+    fait: Garde les trois premiers.
+    pourquoi: 'Le filtre vient après : la colonne doit exister.'
+    sans: Les 12 produits de chaque magasin.
+    apres: 18 lignes.
+  predire:
+    question: Deux produits sont ex æquo à la troisième place, et tu veux les garder tous les deux. Que choisir ?
+    choix:
+    - texte: rank()
+      juste: true
+      pourquoi: Les deux ont le rang 3, et passent le filtre rang <= 3.
+    - texte: row_number()
+      juste: false
+      pourquoi: 'Il donne 3 et 4 : un des deux disparaît.'
+    - texte: limit(3)
+      juste: false
+      pourquoi: Il coupe tout le résultat à 3 lignes, pas chaque magasin.
+  trous:
+  - - groupBy
+    - Window
+    - withColumn
+    - filter
+  - - F.sum("quantite")
+    - partitionBy("magasin")
+    - .desc()
+    - .over(w)
+    - <= 3
+  - - ventes.groupBy("magasin", "produit").agg(F.sum("quantite").alias("qte"))
+    - Window.partitionBy("magasin").orderBy(F.col("qte").desc(), "produit")
+    - .withColumn("rang", F.row_number().over(w))
+  refaire:
+    consigne: 'Écris `meilleur_mois(ventes)` : pour chaque **catégorie**, le mois au plus grand chiffre d’affaires. Colonnes : `categorie, mois, ca` (2
+      décimales), sans colonne de rang.'
+    jeu: dataframe
+    depart: "def meilleur_mois(ventes):\n    "
+    solution: |
+      def meilleur_mois(ventes):
+          ca = (ventes
+              .withColumn("mois", F.date_format("date", "yyyy-MM"))
+              .groupBy("categorie", "mois")
+              .agg(F.round(F.sum(F.col("quantite") * F.col("prix_unitaire")), 2).alias("ca")))
+          w = Window.partitionBy("categorie").orderBy(F.col("ca").desc())
+          return ca.withColumn("rang", F.row_number().over(w)).filter(F.col("rang") == 1).drop("rang")
+    verif:
+      tests:
+      - nom: Un mois par catégorie
+        appel: lignes(meilleur_mois(lire_ventes(spark)).orderBy("categorie"))
+        attendu: solution
+      - nom: Les colonnes
+        appel: meilleur_mois(lire_ventes(spark)).columns
+        attendu: '[''categorie'', ''mois'', ''ca'']'
+  pieges:
+  - si: \.limit\(3\)
+    alors: limit(3) garde 3 lignes en tout, pas 3 par magasin.
+  - si: filter\([^\n]*\.over\(
+    alors: 'Une fenêtre ne va pas dans filter : ajoute la colonne avec withColumn, puis filtre.'
+- id: sdf-fenetres
+  titre: Cumul et moyenne mobile
+  langage: python
+  source:
+    fichier: TP_Spark_DataFrames.ipynb
+    question: Exercice 4, suite
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `ca_cumule(ca_mois)` : ajoute à `(mois, ca)` une colonne `cumul`, somme depuis le premier mois jusqu’au mois courant, à 2 décimales.
+      Puis `moyenne_mobile(serie, m)` : renvoie `(t, moy)` pour `t > m`, où `moy` est la moyenne des **m valeurs précédentes**, à 3 décimales. La valeur
+      du jour ne compte pas.'
+    jeu: dataframe
+    depart: "def ca_cumule(ca_mois):\n    \n\ndef moyenne_mobile(serie, m):\n    "
+    solution: |
+      def ca_cumule(ca_mois):
+          w = Window.orderBy("mois").rowsBetween(Window.unboundedPreceding, Window.currentRow)
+          return ca_mois.withColumn("cumul", F.round(F.sum("ca").over(w), 2))
+
+      def moyenne_mobile(serie, m):
+          w = Window.orderBy("t").rowsBetween(-m, -1)
+          return (serie
+              .withColumn("moy", F.round(F.avg("valeur").over(w), 3))
+              .filter(F.col("t") > m)
+              .select("t", "moy"))
+    verif:
+      tests:
+      - nom: Cumul sur trois mois
+        appel: lignes(ca_cumule(spark.createDataFrame([("2025-02", 5.5), ("2025-01", 10.0), ("2025-03", 4.0)], ["mois", "ca"])).orderBy("mois"))
+        attendu: '[(''2025-01'', 10.0, 10.0), (''2025-02'', 5.5, 15.5), (''2025-03'', 4.0, 19.5)]'
+      - nom: La petite série du TP, m = 2
+        appel: lignes(moyenne_mobile(spark.createDataFrame([(1, 10.0), (2, 20.0), (3, 30.0), (4, 40.0), (5, 50.0)], ["t", "valeur"]), 2).orderBy("t"))
+        attendu: '[(3, 15.0), (4, 25.0), (5, 35.0)]'
+      - nom: serie.csv, m = 5
+        appel: '(lambda r: (r.count(), dico(r)[6]))(moyenne_mobile(lire_serie(spark), 5))'
+        attendu: (995, 103.252)
+    indices:
+    - rowsBetween(début, fin) choisit les lignes voisines. 0 est la ligne courante, −1 la précédente.
+    - 'Cumul : de Window.unboundedPreceding à Window.currentRow.'
+    - 'Mobile : rowsBetween(-m, -1), puis filter(t > m).'
+  lignes:
+  - l: 1
+    fait: Déclare le cumul.
+    pourquoi: Reçoit (mois, ca).
+    sans: Rien.
+    apres: 12 lignes.
+  - l: 2
+    fait: Du début jusqu’à ici.
+    pourquoi: Trié par mois.
+    sans: Sans ordre, « avant » ne veut rien dire.
+    apres: Une fenêtre.
+  - l: 3
+    fait: Additionne sur la fenêtre.
+    pourquoi: round entoure over.
+    sans: Pas de cumul.
+    apres: 10, 15.5, 19.5.
+  - l: 4
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Déclare la moyenne mobile.
+    pourquoi: 'm : le nombre de voisins.'
+    sans: Rien.
+    apres: m = 2.
+  - l: 6
+    fait: Les m lignes d’avant.
+    pourquoi: −1 exclut la ligne courante.
+    sans: Avec 0, on utiliserait la valeur à prévoir.
+    apres: Une fenêtre.
+  - l: 7
+    fait: Part de la série.
+    pourquoi: Un enchaînement.
+    sans: Rien.
+    apres: 5 lignes.
+  - l: 8
+    fait: Calcule la moyenne.
+    pourquoi: 'Sur la fenêtre, pas sur un groupe : aucune ligne ne disparaît.'
+    sans: Pas de moyenne.
+    apres: null, 10, 15, 25, 35.
+  - l: 9
+    fait: Retire le début.
+    pourquoi: Avant m, il manque des valeurs.
+    sans: Un null et une moyenne sur trop peu de points.
+    apres: 3 lignes.
+  - l: 10
+    fait: Choisit les colonnes.
+    pourquoi: Celles demandées.
+    sans: valeur resterait.
+    apres: (3, 15.0), …
+  predire:
+    question: Quelle fenêtre donne la moyenne des 3 dernières valeurs, celle du jour comprise ?
+    choix:
+    - texte: rowsBetween(-2, 0)
+      juste: true
+      pourquoi: 'Lignes −2, −1 et 0 : cela fait trois.'
+    - texte: rowsBetween(-3, 0)
+      juste: false
+      pourquoi: Cela fait quatre lignes.
+    - texte: rowsBetween(-3, -1)
+      juste: false
+      pourquoi: Trois lignes, mais sans celle du jour.
+  trous:
+  - - Window
+    - over
+    - Window
+    - filter
+    - select
+  - - Window.unboundedPreceding
+    - Window.currentRow
+    - F.sum("ca")
+    - -m, -1
+    - F.avg("valeur")
+  - - .rowsBetween(Window.unboundedPreceding, Window.currentRow)
+    - F.round(F.sum("ca").over(w), 2)
+    - Window.orderBy("t").rowsBetween(-m, -1)
+    - .filter(F.col("t") > m)
+  refaire:
+    consigne: 'Écris `evolution(ca_mois)` : ajoute à `(mois, ca)` une colonne `ecart`, différence avec le mois **précédent**, à 2 décimales. Le premier
+      mois vaut `null`. Indice : `F.lag("ca")` donne la valeur de la ligne d’avant.'
+    jeu: dataframe
+    depart: "def evolution(ca_mois):\n    "
+    solution: |
+      def evolution(ca_mois):
+          w = Window.orderBy("mois")
+          return ca_mois.withColumn("ecart", F.round(F.col("ca") - F.lag("ca").over(w), 2))
+    verif:
+      tests:
+      - nom: Trois mois
+        appel: lignes(evolution(spark.createDataFrame([("2025-03", 4.0), ("2025-01", 10.0), ("2025-02", 5.5)], ["mois", "ca"])).orderBy("mois"))
+        attendu: '[(''2025-01'', 10.0, None), (''2025-02'', 5.5, -4.5), (''2025-03'', 4.0, -1.5)]'
+      - nom: Un seul mois
+        appel: lignes(evolution(spark.createDataFrame([("2025-01", 1.0)], ["mois", "ca"])))
+        attendu: '[(''2025-01'', 1.0, None)]'
+  pieges:
+  - si: rowsBetween\(-m,\s*0\)
+    alors: 'Avec 0, la valeur du jour est comprise. Le TP veut les m valeurs précédentes : −m à −1.'
+- id: sdf-jointures
+  titre: Joindre, et trouver ce qui manque
+  langage: python
+  source:
+    fichier: TP_Spark_DataFrames.ipynb
+    question: Exercice 5
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris trois fonctions. `ca_par_ville(clients, commandes)` : `(ville, ca)`, à 2 décimales, sans les commandes orphelines. `sans_commande(clients,
+      commandes)` : les clients qui n’ont **aucune** commande, avec leurs colonnes seulement. `nb_commandes(clients, commandes)` : `(id_client, nb)` pour
+      **tous** les clients, avec 0 s’il n’y en a pas.'
+    jeu: dataframe
+    depart: "def ca_par_ville(clients, commandes):\n    \n\ndef sans_commande(clients, commandes):\n    \n\ndef nb_commandes(clients, commandes):\n    "
+    solution: |
+      def ca_par_ville(clients, commandes):
+          return (commandes.join(clients, "id_client", "inner")
+              .groupBy("ville")
+              .agg(F.round(F.sum("montant"), 2).alias("ca")))
+
+      def sans_commande(clients, commandes):
+          return clients.join(commandes, "id_client", "left_anti")
+
+      def nb_commandes(clients, commandes):
+          return (clients.join(commandes, "id_client", "left")
+              .groupBy("id_client")
+              .agg(F.count("id_commande").alias("nb")))
+    verif:
+      tests:
+      - nom: Chiffre d’affaires des 7 villes
+        appel: dico(ca_par_ville(lire_clients(spark), lire_commandes(spark)))
+        attendu: solution
+      - nom: Les clients 201 à 220
+        appel: sorted(r["id_client"] for r in sans_commande(lire_clients(spark), lire_commandes(spark)).collect())
+        attendu: list(range(201, 221))
+      - nom: Seulement les colonnes de clients
+        appel: sans_commande(lire_clients(spark), lire_commandes(spark)).columns
+        attendu: '[''id_client'', ''nom'', ''ville'', ''date_inscription'']'
+      - nom: 220 clients, dont 20 à zéro, 4 975 commandes
+        appel: '(lambda d: (len(d), list(d.values()).count(0), sum(d.values())))(dico(nb_commandes(lire_clients(spark), lire_commandes(spark))))'
+        attendu: (220, 20, 4975)
+    indices:
+    - 'Joindre par nom : a.join(b, "id_client", "inner").'
+    - left_anti garde ce qui n’a pas de correspondance. left garde tout le côté gauche.
+    - 'F.count("id_commande") ne compte pas les null : cela donne 0. F.count("*") donnerait 1.'
+  lignes:
+  - l: 1
+    fait: Déclare le premier calcul.
+    pourquoi: Deux tables.
+    sans: Rien.
+    apres: Rien.
+  - l: 2
+    fait: Joint par nom.
+    pourquoi: 'inner : les clients inconnus disparaissent.'
+    sans: Pas de ville.
+    apres: 4 975 lignes.
+  - l: 3
+    fait: Regroupe par ville.
+    pourquoi: La ville vient de clients.
+    sans: Un seul total.
+    apres: 7 groupes.
+  - l: 4
+    fait: Additionne les montants.
+    pourquoi: Arrondi à la fin.
+    sans: Rien à lire.
+    apres: 7 lignes.
+  - l: 5
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Déclare la recherche.
+    pourquoi: Un contrôle de qualité.
+    sans: Rien.
+    apres: Rien.
+  - l: 7
+    fait: Garde les clients sans correspondance.
+    pourquoi: Les colonnes de commandes ne viennent pas.
+    sans: inner donnerait l’inverse.
+    apres: 20 clients.
+  - l: 8
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 9
+    fait: Déclare le comptage.
+    pourquoi: Tous les clients doivent sortir.
+    sans: Rien.
+    apres: Rien.
+  - l: 10
+    fait: Garde tous les clients.
+    pourquoi: 'Sans commande : les colonnes de droite valent null.'
+    sans: 'inner : 200 clients au lieu de 220.'
+    apres: 4 995 lignes.
+  - l: 11
+    fait: Regroupe par client.
+    pourquoi: Une ligne par client.
+    sans: Pas de comptage.
+    apres: 220 groupes.
+  - l: 12
+    fait: Compte les commandes.
+    pourquoi: count(colonne) ignore les null.
+    sans: count("*") donnerait 1 aux clients sans commande.
+    apres: 0, 24, …
+  predire:
+    question: Dans nb_commandes, tu écris F.count("*"). Que vaut nb pour le client 210, sans commande ?
+    choix:
+    - texte: '1'
+      juste: true
+      pourquoi: La jointure left lui donne une ligne, pleine de null. count("*") la compte.
+    - texte: '0'
+      juste: false
+      pourquoi: C’est le résultat de count("id_commande").
+    - texte: Il n’apparaît pas
+      juste: false
+      pourquoi: left garde tous les clients.
+  trous:
+  - - join
+    - groupBy
+    - join
+    - join
+    - agg
+  - - '"inner"'
+    - F.sum("montant")
+    - '"left_anti"'
+    - '"left"'
+    - F.count("id_commande")
+  - - commandes.join(clients, "id_client", "inner")
+    - clients.join(commandes, "id_client", "left_anti")
+    - clients.join(commandes, "id_client", "left")
+    - F.count("id_commande").alias("nb")
+  refaire:
+    consigne: 'Écris `meilleur_client(clients, commandes)` : dans chaque **ville**, le client qui a dépensé le plus. Colonnes : `ville, id_client, nom,
+      total` (2 décimales). Deux clients peuvent porter le même prénom : regroupe aussi par `id_client`.'
+    jeu: dataframe
+    depart: "def meilleur_client(clients, commandes):\n    "
+    solution: |
+      def meilleur_client(clients, commandes):
+          totaux = (commandes.join(clients, "id_client")
+              .groupBy("ville", "id_client", "nom")
+              .agg(F.round(F.sum("montant"), 2).alias("total")))
+          w = Window.partitionBy("ville").orderBy(F.col("total").desc())
+          return totaux.withColumn("r", F.row_number().over(w)).filter(F.col("r") == 1).drop("r")
+    verif:
+      tests:
+      - nom: Un client par ville
+        appel: lignes(meilleur_client(lire_clients(spark), lire_commandes(spark)).orderBy("ville"))
+        attendu: solution
+      - nom: Les colonnes
+        appel: meilleur_client(lire_clients(spark), lire_commandes(spark)).columns
+        attendu: '[''ville'', ''id_client'', ''nom'', ''total'']'
+  pieges:
+  - si: F\.count\("\*"\)
+    alors: 'count("*") compte aussi la ligne vide de la jointure left : le client sans commande aurait 1.'
+  - si: clients\.id_client\s*==
+    alors: 'Avec une condition, id_client reste deux fois : AMBIGUOUS_REFERENCE. Joins par nom.'
+- id: sdf-sql
+  titre: Les mêmes calculs en SQL
+  langage: python
+  source:
+    fichier: TP_Spark_DataFrames.ipynb
+    question: Exercice 6
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Trois fonctions. `creer_vues(ventes, clients, commandes)` : enregistre les vues `ventes`, `clients` et `commandes`. `sql_gros(spark)` : `(magasin,
+      ca)` des magasins au-dessus de **1 000 000**, `ca` à 2 décimales. `sql_top3(spark)` : `(magasin, produit, qte, rang)`, les 3 meilleures quantités
+      par magasin, égalités par ordre alphabétique.'
+    jeu: dataframe
+    depart: "def creer_vues(ventes, clients, commandes):\n    \n\ndef sql_gros(spark):\n    return spark.sql(\"\"\"\n        \"\"\")\n\ndef sql_top3(spark):\n\
+      \    return spark.sql(\"\"\"\n        \"\"\")"
+    solution: |
+      def creer_vues(ventes, clients, commandes):
+          ventes.createOrReplaceTempView("ventes")
+          clients.createOrReplaceTempView("clients")
+          commandes.createOrReplaceTempView("commandes")
+
+      def sql_gros(spark):
+          return spark.sql("""
+              SELECT magasin, ROUND(SUM(quantite * prix_unitaire), 2) AS ca
+              FROM ventes
+              GROUP BY magasin
+              HAVING SUM(quantite * prix_unitaire) > 1000000""")
+
+      def sql_top3(spark):
+          return spark.sql("""
+              WITH q AS (
+                  SELECT magasin, produit, SUM(quantite) AS qte
+                  FROM ventes GROUP BY magasin, produit),
+              r AS (
+                  SELECT *, ROW_NUMBER() OVER (PARTITION BY magasin ORDER BY qte DESC, produit) AS rang
+                  FROM q)
+              SELECT magasin, produit, qte, rang FROM r WHERE rang <= 3""")
+    verif:
+      tests:
+      - nom: Les trois vues
+        appel: (creer_vues(lire_ventes(spark), lire_clients(spark), lire_commandes(spark)), sorted(t.name for t in spark.catalog.listTables()))[1]
+        attendu: '[''clients'', ''commandes'', ''ventes'']'
+      - nom: Paris et Lyon seulement
+        appel: (lire_ventes(spark).createOrReplaceTempView("ventes"), dico(sql_gros(spark)))[1]
+        attendu: '{"Paris": 2630656.45, "Lyon": 1222566.33}'
+      - nom: Le top 3
+        appel: (lire_ventes(spark).createOrReplaceTempView("ventes"), lignes(sql_top3(spark).orderBy("magasin", "rang")))[1]
+        attendu: solution
+    indices:
+    - 'Une vue donne un nom au DataFrame : df.createOrReplaceTempView("nom").'
+    - 'Filtrer un total : HAVING, après GROUP BY.'
+    - 'Top 3 : totaux dans un WITH, rang dans un deuxième, puis WHERE rang <= 3.'
+  lignes:
+  - l: 1
+    fait: Déclare la création des vues.
+    pourquoi: SQL a besoin de noms de tables.
+    sans: Rien.
+    apres: Rien.
+  - l: 2
+    fait: Nomme les ventes.
+    pourquoi: Un nom, pas une copie.
+    sans: TABLE_OR_VIEW_NOT_FOUND.
+    apres: Vue ventes.
+  - l: 3
+    fait: Nomme les clients.
+    pourquoi: Pareil.
+    sans: Table inconnue.
+    apres: Vue clients.
+  - l: 4
+    fait: Nomme les commandes.
+    pourquoi: Pareil.
+    sans: Table inconnue.
+    apres: Vue commandes.
+  - l: 5
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Déclare la requête.
+    pourquoi: spark porte les vues.
+    sans: Rien.
+    apres: Rien.
+  - l: 7
+    fait: Lance du SQL.
+    pourquoi: Rend un DataFrame, paresseux aussi.
+    sans: Rien à exécuter.
+    apres: Un DataFrame.
+  - l: 8
+    fait: Choisit et calcule.
+    pourquoi: Même formule que l’API.
+    sans: Pas de résultat.
+    apres: (magasin, ca).
+  - l: 9
+    fait: Donne la source.
+    pourquoi: La vue.
+    sans: Erreur.
+    apres: 60 000 lignes.
+  - l: 10
+    fait: Regroupe.
+    pourquoi: Un total par magasin.
+    sans: Un seul total.
+    apres: 6 groupes.
+  - l: 11
+    fait: Filtre les groupes.
+    pourquoi: Après le calcul. WHERE passe avant.
+    sans: Les 6 magasins.
+    apres: 2 lignes.
+  - l: 12
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 13
+    fait: Déclare le top 3.
+    pourquoi: Même idée que l’API.
+    sans: Rien.
+    apres: Rien.
+  - l: 14
+    fait: Lance du SQL.
+    pourquoi: Trois étapes.
+    sans: Rien.
+    apres: Un DataFrame.
+  - l: 15
+    fait: Ouvre la première étape.
+    pourquoi: WITH donne un nom à un résultat.
+    sans: Des sous-requêtes imbriquées.
+    apres: q.
+  - l: 16
+    fait: Totalise.
+    pourquoi: Par magasin et produit.
+    sans: On classerait des ventes.
+    apres: 72 lignes.
+  - l: 17
+    fait: Regroupe.
+    pourquoi: Deux colonnes.
+    sans: 'Erreur : colonne non agrégée.'
+    apres: 72 groupes.
+  - l: 18
+    fait: Ouvre la deuxième étape.
+    pourquoi: Le rang a besoin des totaux.
+    sans: Rien.
+    apres: r.
+  - l: 19
+    fait: Ajoute le rang.
+    pourquoi: Recommence à 1 pour chaque magasin.
+    sans: Pas de classement.
+    apres: 1, 2, 3, …
+  - l: 20
+    fait: Lit la première étape.
+    pourquoi: q.
+    sans: Erreur.
+    apres: 72 lignes.
+  - l: 21
+    fait: Garde les trois premiers.
+    pourquoi: 'WHERE ne voit pas le rang dans la même requête : d’où le WITH.'
+    sans: 72 lignes.
+    apres: 18 lignes.
+  predire:
+    question: Pourquoi ne pas écrire WHERE rang <= 3 dans la requête qui calcule le rang ?
+    choix:
+    - texte: 'WHERE s’exécute avant les fenêtres : rang n’existe pas encore'
+      juste: true
+      pourquoi: Il faut une sous-requête, ou un WITH.
+    - texte: C’est possible, mais plus lent
+      juste: false
+      pourquoi: Spark refuse la requête.
+    - texte: Il faudrait HAVING
+      juste: false
+      pourquoi: HAVING filtre des groupes, pas des lignes numérotées.
+  trous:
+  - - createOrReplaceTempView
+    - createOrReplaceTempView
+    - createOrReplaceTempView
+    - GROUP BY
+    - HAVING
+    - WITH
+    - WHERE
+  - - ROUND(SUM(quantite * prix_unitaire), 2)
+    - '> 1000000'
+    - ROW_NUMBER()
+    - PARTITION BY magasin
+    - qte DESC
+    - rang <= 3
+  - - ventes.createOrReplaceTempView("ventes")
+    - HAVING SUM(quantite * prix_unitaire) > 1000000
+    - ROW_NUMBER() OVER (PARTITION BY magasin ORDER BY qte DESC, produit) AS rang
+    - WHERE rang <= 3
+  refaire:
+    consigne: 'Écris `sql_fideles(spark)`, avec les vues `clients` et `commandes` : les clients qui ont passé **plus de 35 commandes**. Colonnes : `id_client,
+      nom, nb, total` (2 décimales), triées par `nb` décroissant, puis par `id_client`.'
+    jeu: dataframe
+    depart: "def sql_fideles(spark):\n    return spark.sql(\"\"\"\n        \"\"\")"
+    solution: |
+      def sql_fideles(spark):
+          return spark.sql("""
+              SELECT c.id_client, c.nom, COUNT(*) AS nb, ROUND(SUM(o.montant), 2) AS total
+              FROM clients c JOIN commandes o ON c.id_client = o.id_client
+              GROUP BY c.id_client, c.nom
+              HAVING COUNT(*) > 35
+              ORDER BY nb DESC, c.id_client""")
+    verif:
+      tests:
+      - nom: Les clients fidèles
+        appel: (lire_clients(spark).createOrReplaceTempView("clients"), lire_commandes(spark).createOrReplaceTempView("commandes"), lignes(sql_fideles(spark)))[2]
+        attendu: solution
+      - nom: Les colonnes
+        appel: (lire_clients(spark).createOrReplaceTempView("clients"), lire_commandes(spark).createOrReplaceTempView("commandes"), sql_fideles(spark).columns)[2]
+        attendu: '[''id_client'', ''nom'', ''nb'', ''total'']'
+  pieges:
+  - si: WHERE\s+SUM
+    alors: Une somme ne va pas dans WHERE. Utilise HAVING, après GROUP BY.
+- id: sdf-json
+  titre: 'JSON imbriqué : structure et tableau'
+  langage: python
+  source:
+    fichier: TP_Spark_DataFrames.ipynb
+    question: Exercice 7
+  etiquette: Correction générée
+  ecrire:
+    consigne: '`ev` contient les événements : `id`, `type`, `utilisateur` (structure : `id`, `pays`), `tags` (tableau) et `montant`. Écris `tags_aplatis(ev)`
+      : `(id, tag)`, une ligne par tag. `ca_par_pays(ev)` : `(pays, ca)` des **achats**, à 2 décimales. `croisement(ev)` : une ligne par `pays`, une colonne
+      par type (`achat`, `clic`, `vue`), avec le nombre d’événements.'
+    jeu: dataframe
+    depart: "def tags_aplatis(ev):\n    \n\ndef ca_par_pays(ev):\n    \n\ndef croisement(ev):\n    "
+    solution: |
+      def tags_aplatis(ev):
+          return ev.select("id", F.explode("tags").alias("tag"))
+
+      def ca_par_pays(ev):
+          return (ev.filter(F.col("type") == "achat")
+              .groupBy(F.col("utilisateur.pays").alias("pays"))
+              .agg(F.round(F.sum("montant"), 2).alias("ca")))
+
+      def croisement(ev):
+          return (ev.groupBy(F.col("utilisateur.pays").alias("pays"))
+              .pivot("type", ["achat", "clic", "vue"])
+              .count())
+    verif:
+      tests:
+      - nom: 3 011 couples
+        appel: '(lambda r: (r.count(), r.columns))(tags_aplatis(spark.read.json(chemin("evenements.json"))))'
+        attendu: (3011, ['id', 'tag'])
+      - nom: Les tags
+        appel: dico(tags_aplatis(spark.read.json(chemin("evenements.json"))).groupBy("tag").count())
+        attendu: '{''fidelite'': 539, ''promo'': 508, ''cadeau'': 504, ''mobile'': 504, ''nouveau'': 493, ''web'': 463}'
+      - nom: Chiffre d’affaires par pays
+        appel: dico(ca_par_pays(spark.read.json(chemin("evenements.json"))))
+        attendu: '{"FR": 9424.25, "CH": 3955.69, "BE": 3513.18, "CA": 2649.36}'
+      - nom: Le tableau croisé
+        appel: '(lambda r: (r.columns, sorted(lignes(r))))(croisement(spark.read.json(chemin("evenements.json"))))'
+        attendu: (['pays', 'achat', 'clic', 'vue'], [('BE', 34, 73, 180), ('CA', 25, 97, 208), ('CH', 32, 119, 188), ('FR', 98, 318, 628)])
+    indices:
+    - 'Un champ d’une structure s’écrit avec un point : F.col("utilisateur.pays").'
+    - explode crée une ligne par élément du tableau, dans un select.
+    - 'pivot se place entre groupBy et count : .pivot("type", ["achat", "clic", "vue"]).'
+  lignes:
+  - l: 1
+    fait: Déclare l’aplatissement.
+    pourquoi: Reçoit les événements.
+    sans: Rien.
+    apres: 2 000 lignes.
+  - l: 2
+    fait: Une ligne par tag.
+    pourquoi: Un tableau vide ne donne aucune ligne.
+    sans: tags resterait un tableau.
+    apres: 3 011 lignes.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare le calcul.
+    pourquoi: Seuls les achats ont un montant.
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Garde les achats.
+    pourquoi: Moins de lignes à regrouper.
+    sans: Même total ici, mais plus de travail.
+    apres: 189 lignes.
+  - l: 6
+    fait: Regroupe par pays.
+    pourquoi: alias donne le nom demandé.
+    sans: Pas de regroupement.
+    apres: 4 groupes.
+  - l: 7
+    fait: Additionne.
+    pourquoi: Arrondi à la fin.
+    sans: Rien à lire.
+    apres: 4 lignes.
+  - l: 8
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 9
+    fait: Déclare le tableau croisé.
+    pourquoi: Lignes et colonnes.
+    sans: Rien.
+    apres: Rien.
+  - l: 10
+    fait: Une ligne par pays.
+    pourquoi: Même champ imbriqué.
+    sans: Une seule ligne.
+    apres: 4 groupes.
+  - l: 11
+    fait: Une colonne par type.
+    pourquoi: La liste évite un job qui chercherait les types.
+    sans: Une seule colonne count.
+    apres: 3 colonnes.
+  - l: 12
+    fait: Compte chaque case.
+    pourquoi: L’action de regrouper se termine ici.
+    sans: pivot seul n’est pas un DataFrame.
+    apres: 98, 318, 628.
+  predire:
+    question: Un événement a tags = []. Combien de lignes après explode ?
+    choix:
+    - texte: '0 : il disparaît'
+      juste: true
+      pourquoi: explode_outer le garderait, avec un tag null.
+    - texte: 1, avec null
+      juste: false
+      pourquoi: C’est explode_outer.
+    - texte: 1, avec une liste vide
+      juste: false
+      pourquoi: explode ne laisse jamais de tableau.
+  trous:
+  - - select
+    - filter
+    - groupBy
+    - pivot
+    - count
+  - - F.explode("tags")
+    - == "achat"
+    - '"utilisateur.pays"'
+    - '["achat", "clic", "vue"]'
+  - - ev.select("id", F.explode("tags").alias("tag"))
+    - .groupBy(F.col("utilisateur.pays").alias("pays"))
+    - .pivot("type", ["achat", "clic", "vue"])
+  refaire:
+    consigne: 'Écris `tags_des_achats(ev)` : pour chaque tag présent dans un **achat**, `nb` (nombre d’achats) et `ca` (somme des montants, 2 décimales),
+      du plus grand `ca` au plus petit. Les achats **sans tag** doivent apparaître, sur une ligne où `tag` vaut `null`.'
+    jeu: dataframe
+    depart: "def tags_des_achats(ev):\n    "
+    solution: |
+      def tags_des_achats(ev):
+          return (ev.filter(F.col("type") == "achat")
+              .select("montant", F.explode_outer("tags").alias("tag"))
+              .groupBy("tag")
+              .agg(F.count("*").alias("nb"), F.round(F.sum("montant"), 2).alias("ca"))
+              .orderBy(F.col("ca").desc()))
+    verif:
+      tests:
+      - nom: Tags, nombres et montants
+        appel: lignes(tags_des_achats(spark.read.json(chemin("evenements.json"))))
+        attendu: solution
+      - nom: Les colonnes
+        appel: tags_des_achats(spark.read.json(chemin("evenements.json"))).columns
+        attendu: '[''tag'', ''nb'', ''ca'']'
+  pieges:
+  - si: F\.col\("pays"\)
+    alors: 'pays est dans la structure : F.col("utilisateur.pays").'
+- id: sdf-plans
+  titre: Parquet, plans et diffusion
+  langage: python
+  source:
+    fichier: TP_Spark_DataFrames.ipynb
+    question: Exercices 8 et 9
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Quatre fonctions. `ecrire(ventes, dossier)` : Parquet partitionné par `magasin`, en écrasant l’existant. `paris(pq)` : un filtre sur la colonne
+      de partition. `grandes(pq)` : quantité supérieure à 4. `avec_fournisseur(ventes, produits)` : jointure sur `produit`, en **diffusant** la petite table.
+      Le site contrôle le résultat **et** le plan.'
+    jeu: dataframe
+    depart: "def ecrire(ventes, dossier):\n    \n\ndef paris(pq):\n    \n\ndef grandes(pq):\n    \n\ndef avec_fournisseur(ventes, produits):\n    "
+    solution: |
+      def ecrire(ventes, dossier):
+          ventes.write.mode("overwrite").partitionBy("magasin").parquet(dossier)
+
+      def paris(pq):
+          return pq.filter(F.col("magasin") == "Paris")
+
+      def grandes(pq):
+          return pq.filter(F.col("quantite") > 4)
+
+      def avec_fournisseur(ventes, produits):
+          return ventes.join(F.broadcast(produits), "produit")
+    verif:
+      tests:
+      - nom: Six dossiers, 60 000 lignes
+        appel: (ecrire(lire_ventes(spark), chemin_sortie("v")), ecrire(lire_ventes(spark), chemin_sortie("v")), dossiers(spark, "v"), spark.read.parquet(chemin("v")).count())[2:]
+        attendu: (['magasin=Lille', 'magasin=Lyon', 'magasin=Marseille', 'magasin=Nanterre', 'magasin=Nantes', 'magasin=Paris'], 60000)
+      - nom: 'Paris : un seul dossier lu'
+        appel: '(lire_ventes(spark).write.mode("overwrite").partitionBy("magasin").parquet(chemin_sortie("w")), (lambda d: (d.count(), "PartitionFilters:
+          []" in plan_texte(d)))(paris(spark.read.parquet(chemin("w")))))[1]'
+        attendu: (24084, False)
+      - nom: 'Quantité : filtre poussé'
+        appel: '(lire_ventes(spark).write.mode("overwrite").partitionBy("magasin").parquet(chemin_sortie("w")), (lambda d: (d.count(), "GreaterThan(quantite,4)"
+          in plan_texte(d)))(grandes(spark.read.parquet(chemin("w")))))[1]'
+        attendu: (11996, True)
+      - nom: Diffusion, même si Spark ne la choisit pas seul
+        appel: '(spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "-1"), (lambda d: (d.count(), "BroadcastHashJoin" in plan_texte(d), "SortMergeJoin"
+          in plan_texte(d)))(avec_fournisseur(lire_ventes(spark), lire_produits(spark))), spark.conf.unset("spark.sql.autoBroadcastJoinThreshold"))[1]'
+        attendu: (60000, True, False)
+    indices:
+    - 'Écrire : df.write, puis mode, partitionBy, parquet.'
+    - 'Les filtres sont ordinaires : c’est Spark qui les pousse.'
+    - F.broadcast(produits) entoure la petite table, dans join.
+  lignes:
+  - l: 1
+    fait: Déclare l’écriture.
+    pourquoi: 'dossier : le chemin de sortie.'
+    sans: Rien.
+    apres: Rien.
+  - l: 2
+    fait: Écrit un dossier par magasin.
+    pourquoi: overwrite permet de relancer. partitionBy crée magasin=Paris/, etc.
+    sans: Erreur au deuxième lancement.
+    apres: 6 dossiers.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare le premier filtre.
+    pourquoi: 'pq : le Parquet relu.'
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Filtre sur la partition.
+    pourquoi: Spark n’ouvre que magasin=Paris.
+    sans: Tout est lu.
+    apres: 24 084 lignes.
+  - l: 6
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 7
+    fait: Déclare le second filtre.
+    pourquoi: Une colonne ordinaire.
+    sans: Rien.
+    apres: Rien.
+  - l: 8
+    fait: Filtre sur la quantité.
+    pourquoi: 'Poussé : les blocs inutiles sont sautés grâce au min et au max.'
+    sans: Tout est gardé.
+    apres: 11 996 lignes.
+  - l: 9
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 10
+    fait: Déclare la jointure.
+    pourquoi: 60 000 lignes et 12 lignes.
+    sans: Rien.
+    apres: Rien.
+  - l: 11
+    fait: Diffuse la petite table.
+    pourquoi: 'Chaque machine reçoit une copie : pas de shuffle.'
+    sans: Pour une grosse estimation, Spark choisirait SortMergeJoin.
+    apres: 60 000 lignes.
+  predire:
+    question: Tu vois SortMergeJoin et deux Exchange dans le plan d’une jointure avec une table de 12 lignes. Que faire ?
+    choix:
+    - texte: Diffuser la petite table avec F.broadcast
+      juste: true
+      pourquoi: Le shuffle de la grande table disparaît.
+    - texte: Ajouter cache() sur la grande table
+      juste: false
+      pourquoi: Le shuffle reste.
+    - texte: Augmenter le nombre de partitions
+      juste: false
+      pourquoi: Le shuffle reste, avec plus de petites tâches.
+  trous:
+  - - write
+    - filter
+    - filter
+    - join
+  - - '"overwrite"'
+    - partitionBy("magasin")
+    - == "Paris"
+    - '> 4'
+    - F.broadcast(produits)
+  - - ventes.write.mode("overwrite").partitionBy("magasin").parquet(dossier)
+    - pq.filter(F.col("magasin") == "Paris")
+    - ventes.join(F.broadcast(produits), "produit")
+  refaire:
+    consigne: Exercice 9, avec un piège en plus. La colonne `tranche` vaut `bas` (prix < 5), `moyen` (prix < 20), `haut` sinon, et `inconnu` si le prix
+      est `null`. Écris `tranche_native(df)` avec `F.when`, et `tranche_udf(df)` avec une **UDF** Python. La colonne du prix s’appelle `prix_unitaire`.
+    jeu: dataframe
+    depart: "def tranche_native(df):\n    \n\ndef tranche_udf(df):\n    "
+    solution: |
+      def tranche_native(df):
+          p = F.col("prix_unitaire")
+          return df.withColumn("tranche", F.when(p.isNull(), "inconnu")
+              .when(p < 5, "bas")
+              .when(p < 20, "moyen")
+              .otherwise("haut"))
+
+      def tranche(prix):
+          if prix is None:
+              return "inconnu"
+          return "bas" if prix < 5 else "moyen" if prix < 20 else "haut"
+
+      def tranche_udf(df):
+          return df.withColumn("tranche", F.udf(tranche, "string")(F.col("prix_unitaire")))
+    verif:
+      tests:
+      - nom: Répartition, version native
+        appel: dico(tranche_native(lire_ventes(spark)).groupBy("tranche").count())
+        attendu: '{''haut'': 24675, ''moyen'': 17791, ''bas'': 17534}'
+      - nom: Répartition, version UDF
+        appel: dico(tranche_udf(lire_ventes(spark)).groupBy("tranche").count())
+        attendu: '{''haut'': 24675, ''moyen'': 17791, ''bas'': 17534}'
+      - nom: Bornes et prix null
+        appel: '(lambda d: (lignes(tranche_native(d)), lignes(tranche_udf(d))))(spark.createDataFrame([(5.0,), (20.0,), (None,)], "prix_unitaire DOUBLE"))'
+        attendu: ([(5.0, 'moyen'), (20.0, 'haut'), (None, 'inconnu')], [(5.0, 'moyen'), (20.0, 'haut'), (None, 'inconnu')])
+      - nom: Seule l’UDF passe par Python
+        appel: ("BatchEvalPython" in plan_texte(tranche_native(lire_ventes(spark))), "BatchEvalPython" in plan_texte(tranche_udf(lire_ventes(spark))))
+        attendu: (False, True)
+  pieges:
+  - si: mode\("append"\)
+    alors: 'append ajoute : au deuxième lancement, les ventes seraient en double. Utilise overwrite.'
+squelettes:
+- titre: Lire avec un schéma
+  code: |
+    ventes = (spark.read
+        .option("header", "true")
+        .schema("id_vente INT, date DATE, magasin STRING, quantite INT, prix DOUBLE")
+        .csv("ventes.csv"))
+    ventes.printSchema()
+- titre: Regrouper
+  code: |
+    (df.groupBy("magasin")
+        .agg(F.count("*").alias("nb"),
+             F.round(F.sum(F.col("quantite") * F.col("prix")), 2).alias("ca"))
+        .filter(F.col("ca") > 1000)          # l'équivalent de HAVING
+        .orderBy(F.col("ca").desc()))
+- titre: Top N par groupe
+  code: |
+    w = Window.partitionBy("magasin").orderBy(F.col("ca").desc())
+    (df.withColumn("rang", F.row_number().over(w))
+        .filter(F.col("rang") <= 3))
+- titre: Cumul, moyenne mobile, valeur d’avant
+  code: |
+    Window.orderBy("mois").rowsBetween(Window.unboundedPreceding, Window.currentRow)
+    Window.orderBy("t").rowsBetween(-m, -1)
+    F.lag("ca").over(Window.orderBy("mois"))
+- titre: Jointures
+  code: |
+    a.join(b, "id")                    # inner
+    a.join(b, "id", "left")            # tout a
+    a.join(b, "id", "left_anti")       # a sans correspondance
+    a.join(F.broadcast(petite), "id")  # sans shuffle
+- titre: SQL
+  code: |
+    df.createOrReplaceTempView("ventes")
+    spark.sql("SELECT magasin, SUM(ca) AS ca FROM ventes GROUP BY magasin HAVING SUM(ca) > 1000")
+- titre: JSON imbriqué
+  code: |
+    ev = spark.read.json("evenements.json")       # une ligne = un objet
+    ev.select("id", F.explode("tags").alias("tag"))
+    ev.groupBy(F.col("utilisateur.pays").alias("pays")).pivot("type", ["achat", "clic", "vue"]).count()
+- titre: Conditions
+  code: |
+    df.withColumn("tranche", F.when(F.col("prix").isNull(), "inconnu")
+        .when(F.col("prix") < 5, "bas")
+        .otherwise("haut"))
+    df.filter((F.col("a") > 1) & (F.col("b") < 5))   # &, |, ~ et des parenthèses
+- titre: Parquet et plan
+  code: |
+    df.write.mode("overwrite").partitionBy("magasin").parquet(dossier)
+    spark.read.parquet(dossier).filter(F.col("magasin") == "Paris").explain()
