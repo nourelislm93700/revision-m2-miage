@@ -1,4 +1,4 @@
-# Mission de l'IA 2 : contenu d'Analyse et de Deep Learning, quiz de TDM
+# Mission de l'IA 2 : cours et quiz
 
 Lis d'abord [CONTRIBUTING.md](../CONTRIBUTING.md). Tu écris du contenu YAML, tu ne modifies pas le code du site.
 
@@ -25,7 +25,22 @@ Les examens tombent les 04 et 05/01/2027. Respecte cet ordre, une pull request p
 | 7 | `content/dl/cours-05.yaml` à `cours-11.yaml`, un quiz chacun | Chapitres 5 à 11 |
 | 8 | `content/analyse/cours-r.yaml`, `quiz-r.yaml` | Intro_R_tidyverse, R_purrr, Rappels_StatDes_Uni_Bi |
 
-Les ateliers de code (`td-*.yaml`) d'Analyse et de Deep Learning viendront après : ils dépendent du moteur d'exécution.
+### Suite, pour les examens des 18 et 22/01/2027
+
+| Lot | Fichiers à créer | Sources |
+| --- | --- | --- |
+| 9 | `content/ssi/cours-01.yaml` à `cours-03.yaml`, un quiz chacun | SSI_1_Concepts (153 p.), découpé selon son propre plan |
+| 10 | `content/llm/cours-01.yaml` à `cours-05.yaml`, `cours-graphdb.yaml`, un quiz chacun | session1 à session5, GraphDB |
+| 11 | `content/ctaq/cours-tests-01.yaml` à `cours-tests-04.yaml`, un quiz chacun | CTAQ_test_C1 à C4, slides_02-test-05-outils |
+| 12 | `content/ctaq/cours-alloy-01.yaml` à `cours-alloy-04.yaml`, un quiz chacun | slides_03-alloy-00 à 04 |
+
+Règles propres à la SSI :
+
+- N'ouvre pas et ne cite pas le fichier « Consignes du prof » : il contient des accès.
+- Aucun générateur d'attaque, aucun shellcode. On explique une faille et on écrit la version corrigée.
+- Le TD buffer overflow reste côté IA 1.
+
+Les ateliers de code (`td-*.yaml`) restent côté IA 1 : ils dépendent du moteur d'exécution.
 
 ## Qualité attendue
 
