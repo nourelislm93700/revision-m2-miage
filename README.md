@@ -22,7 +22,7 @@ Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`
 | --- | --- | --- | --- | --- |
 | Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks, dataviz, analyse vidéo | TP Snowflake (34 questions, 8 ateliers), TP CinéData (20 questions, 7 ateliers) | 5 |
 | TDM | 05/01, matin | Spark RDD | TP1 SQL (21 questions, 7 ateliers), TP Spark RDD (88 questions, 8 ateliers) | 5, dont les 20 questions de Révision |
-| Deep Learning | 05/01, après-midi | Chapitres 1 à 11 | À venir | 11 |
+| Deep Learning | 05/01, après-midi | Chapitres 1 à 11 | TP1 à TP6, TD7, TD8, TP sentiment (154 questions, 44 ateliers) | 11 |
 | SSI, LLM, CTAQ | 18/01 et 22/01 | Après le 05/01 | Après le 05/01 | Après le 05/01 |
 
 ## Un atelier, six niveaux
