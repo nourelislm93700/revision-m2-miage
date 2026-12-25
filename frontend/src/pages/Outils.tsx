@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { melanger } from '../composants/Niveaux.tsx'
 import { QuestionVue } from '../composants/Question.tsx'
+import { Code, Md } from '../composants/commun.tsx'
 import { VueResultat, useVerification } from '../composants/Zone.tsx'
 import { matieres } from '../config.ts'
 import { citer, tousMorceaux, tousQuiz, tousTd, toutesQuestions, type MorceauSitue } from '../contenu/index.ts'
@@ -108,7 +109,7 @@ export function PageSquelettes({ id }: { id?: string }) {
     <main className="page etroit pile" id="contenu">
       <h1>Squelettes à connaître</h1>
       <p>La forme générale de chaque code. Recopie-les de mémoire, puis compare.</p>
-      {tds.map((t) => <section key={t.id} className="pile" data-matiere={t.matiere}><h2>{t.titre}</h2>{t.squelettes.map((s) => <div key={s.titre} className="pile serre"><h3>{s.titre}</h3><pre className="code" tabIndex={0}>{s.code}</pre></div>)}</section>)}
+      {tds.map((t) => <section key={t.id} className="pile" data-matiere={t.matiere}><h2>{t.titre}</h2>{t.squelettes.map((s) => <div key={s.titre} className="pile serre"><h3>{s.titre}</h3><Code langage={t.langage}>{s.code}</Code></div>)}</section>)}
     </main>
   )
 }
@@ -190,7 +191,7 @@ function Epreuve({ questions, codes, debut, minutes, quitter, enregistrer }: { q
       {codes.map((c, i) => (
         <section key={c.morceau.id} className="pile">
           <h2>Code {i + 1} : {c.morceau.titre}</h2>
-          <p>{c.morceau.ecrire.consigne.trim()}</p>
+          <Md>{c.morceau.ecrire.consigne}</Md>
           {fini ? <CodeCorrige s={c} code={copies[c.morceau.id] ?? ''} note={(ok) => setR((x) => (c.morceau.id in x ? x : { ...x, [c.morceau.id]: ok }))} /> : <textarea className="papier" spellCheck={false} aria-label={`Copie du code ${i + 1}`} value={copies[c.morceau.id] ?? c.morceau.ecrire.depart} onChange={(e) => setCopies({ ...copies, [c.morceau.id]: e.target.value })} />}
         </section>
       ))}
@@ -208,7 +209,7 @@ function CodeCorrige({ s: { morceau: m }, code, note }: { s: MorceauSitue; code:
     if (code.trim()) void v.lancer(code)
     else note(false)
   })
-  return <><pre className="code" tabIndex={0}>{code || 'Copie vide'}</pre><VueResultat resultat={v.resultat} enCours={v.enCours} langage={m.langage} /><details><summary>Une solution possible</summary><pre className="code" tabIndex={0}>{m.ecrire.solution}</pre></details></>
+  return <><Code langage={m.langage}>{code || 'Copie vide'}</Code><VueResultat resultat={v.resultat} enCours={v.enCours} langage={m.langage} /><details><summary>Une solution possible</summary><Code langage={m.langage}>{m.ecrire.solution}</Code></details></>
 }
 
 export function PageReglages({ theme, setTheme }: { theme: string; setTheme: (t: string) => void }) {

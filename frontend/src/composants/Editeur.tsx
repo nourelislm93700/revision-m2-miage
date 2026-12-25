@@ -1,20 +1,12 @@
 import { python } from '@codemirror/lang-python'
 import { sql } from '@codemirror/lang-sql'
-import { HighlightStyle, indentUnit, syntaxHighlighting } from '@codemirror/language'
+import { indentUnit, syntaxHighlighting } from '@codemirror/language'
 import { EditorState, Prec } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
-import { tags as t } from '@lezer/highlight'
 import { basicSetup } from 'codemirror'
 import { useEffect, useRef } from 'react'
 import type { Langage } from '../contenu/schema.ts'
-
-const couleurs = HighlightStyle.define([
-  { tag: [t.keyword, t.operatorKeyword, t.modifier], color: '#ffb199', fontWeight: '700' },
-  { tag: [t.string, t.special(t.string)], color: '#a9e2b8' },
-  { tag: [t.number, t.bool, t.null], color: '#ffd987' },
-  { tag: t.comment, color: '#9ab4bd', fontStyle: 'italic' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName), t.typeName], color: '#a6d8f7' },
-])
+import { surligneur } from './couleurs.ts'
 
 const theme = EditorView.theme(
   {
@@ -56,7 +48,7 @@ export function Editeur({ langage, valeur, changer, executer, etiquette }: Props
           basicSetup,
           langage === 'sql' ? sql({ upperCaseKeywords: true }) : python(),
           indentUnit.of('    '),
-          syntaxHighlighting(couleurs),
+          syntaxHighlighting(surligneur),
           theme,
           EditorView.contentAttributes.of({ 'aria-label': etiquette, spellcheck: 'false' }),
           EditorView.updateListener.of((u) => u.docChanged && derniers.current.changer(u.state.doc.toString())),

@@ -1,9 +1,18 @@
 import { marked } from 'marked'
 import { useMemo } from 'react'
+import { colorier } from './couleurs.ts'
+
+marked.use({ renderer: { code: ({ text, lang }) => `<pre class="code" tabindex="0">${colorier(text, lang || undefined)}</pre>` } })
+
+/** Bloc de code coloré. Sans langage précisé, il est deviné. */
+export function Code({ children, langage }: { children: string; langage?: string }) {
+  const html = useMemo(() => colorier(children, langage), [children, langage])
+  return <pre className="code" tabIndex={0} dangerouslySetInnerHTML={{ __html: html }} />
+}
 
 /** Texte du contenu (écrit dans le dépôt, donc de confiance). */
 export function Md({ children }: { children: string }) {
-  const html = useMemo(() => (marked.parse(children, { async: false }) as string).replaceAll('<table>', '<div class="defile"><table>').replaceAll('</table>', '</table></div>').replaceAll('<pre>', '<pre class="code" tabindex="0">'), [children])
+  const html = useMemo(() => (marked.parse(children, { async: false }) as string).replaceAll('<table>', '<div class="defile"><table>').replaceAll('</table>', '</table></div>'), [children])
   return <div className="md" dangerouslySetInnerHTML={{ __html: html }} />
 }
 

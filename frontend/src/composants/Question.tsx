@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { citer } from '../contenu/index.ts'
 import type { QuestionQuiz } from '../contenu/schema.ts'
-import { Md } from './commun.tsx'
+import { Code, Md } from './commun.tsx'
 import { melanger } from './Niveaux.tsx'
 
 interface Props {
@@ -34,7 +34,7 @@ export function QuestionVue({ q, examen, repondu }: Props) {
     <form className="pile" onSubmit={(e) => { e.preventDefault(); setValide(true); repondu(juste) }}>
       {q.titre && !examen && <h2>{q.titre}</h2>}
       <Md>{q.enonce}</Md>
-      {q.code && <pre className="code" tabIndex={0}>{q.code}</pre>}
+      {q.code && <Code>{q.code}</Code>}
       {q.type === 'multiple' && <p className="source">Plusieurs réponses possibles.</p>}
 
       {'choix' in q && (

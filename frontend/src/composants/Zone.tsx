@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Exercice, Langage } from '../contenu/schema.ts'
 import type { ResultatSql } from '../moteurs/banc-sql.ts'
 import { arreter, prechaufferPython, verifierPython, verifierSql, type ResultatPython } from '../moteurs/client.ts'
+import { Code } from './commun.tsx'
 import { Editeur } from './Editeur.tsx'
 import { VerdictPython, VerdictSql } from './Resultats.tsx'
 
@@ -82,7 +83,7 @@ export function ZoneCode({ langage, ex, code, setCode, fini, papier, outils }: P
       {comparer && (
         <div className="pile serre">
           <h3>Une solution possible</h3>
-          <pre className="code" tabIndex={0}>{ex.solution}</pre>
+          <Code langage={langage}>{ex.solution}</Code>
           <p>Ton code peut être différent et juste : fie-toi aux tests. Relis surtout la ponctuation et l’ordre des étapes.</p>
         </div>
       )}

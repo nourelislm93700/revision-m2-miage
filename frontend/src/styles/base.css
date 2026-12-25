@@ -127,6 +127,14 @@ select.champ { width: auto; max-width: 100%; }
 
 /* Code */
 .code { background: var(--code-fond); color: var(--code-texte); padding: 0.9rem 1rem; overflow-x: auto; font: 500 0.94rem/1.65 var(--mono); tab-size: 4; }
+/* Couleurs du code : au moins 7:1 sur le fond sombre. */
+.c-mot { color: #ffb199; font-weight: 700; }
+.c-texte { color: #a9e2b8; }
+.c-nombre { color: #ffd987; }
+.c-commentaire { color: #b3c8d0; font-style: italic; }
+.c-fonction { color: #a6d8f7; }
+.c-propriete { color: #d3c9f5; }
+.c-operateur { color: #f3b6cf; }
 .lecture { counter-reset: l; padding: 0.6rem 0; }
 .lecture button { counter-increment: l; display: block; width: max-content; min-width: 100%; text-align: left; white-space: pre; background: none; border: 0; border-left: 5px solid transparent; color: inherit; font: inherit; padding: 0.02rem 1rem 0.02rem 0.5rem; }
 .lecture button::before { content: counter(l); display: inline-block; width: 1.8rem; margin-right: 0.9rem; text-align: right; color: #9ab4bd; }

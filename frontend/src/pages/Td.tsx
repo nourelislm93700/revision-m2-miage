@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Etiquette, Md } from '../composants/commun.tsx'
+import { Code, Etiquette, Md } from '../composants/commun.tsx'
 import { TablesSql } from '../composants/TablesSql.tsx'
 import { ZoneCode } from '../composants/Zone.tsx'
 import { citer, tousTd, type AvecMatiere } from '../contenu/index.ts'
@@ -95,7 +95,7 @@ function PageQuestion({ td, num }: { td: AvecMatiere<Td>; num: string }) {
       </div>
       {correction && (
         <div className="pile serre">
-          {q.code && <pre className="code" tabIndex={0}>{q.code.solution}</pre>}
+          {q.code && <Code langage={td.langage}>{q.code.solution}</Code>}
           {q.reponse && <div className="avis"><Md>{q.reponse}</Md></div>}
           {!q.code && <div className="rang"><strong>Ta réponse disait-elle l’essentiel ?</strong><button type="button" className="btn" onClick={() => noter(true)}>Oui</button><button type="button" className="btn" onClick={() => noter(false)}>Non, à revoir</button></div>}
           <Etiquette texte={td.etiquette} />

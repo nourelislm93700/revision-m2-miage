@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Etiquette, Md, Reseau, type Station } from '../composants/commun.tsx'
+import { Code, Etiquette, Md, Reseau, type Station } from '../composants/commun.tsx'
 import { Completer, Comprendre, Ordonner, Predire } from '../composants/Niveaux.tsx'
 import { TablesSql } from '../composants/TablesSql.tsx'
 import { ZoneCode } from '../composants/Zone.tsx'
@@ -99,7 +99,7 @@ function Ecrire({ s: { morceau: m, td }, n, rate }: { s: MorceauSitue; n: 5 | 6;
             </button>
             {!essaye && <span className="source"> après un premier essai</span>}
           </div>
-          {correction && <><pre className="code" tabIndex={0}>{ex.solution}</pre><Etiquette texte={n === 5 ? m.etiquette : 'Entraînement créé'} /></>}
+          {correction && <><Code langage={m.langage}>{ex.solution}</Code><Etiquette texte={n === 5 ? m.etiquette : 'Entraînement créé'} /></>}
         </div>
         {aide && <p className="source">Aide utilisée aujourd’hui : une réussite comptera « avec aide ». Demain, la page sera blanche et tu pourras réussir sans aide.</p>}
         <p className="source">{n === 5 ? citer(m.source) : 'Entraînement créé pour ce site, à partir de la même idée.'}<br />{td.execution}</p>

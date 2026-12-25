@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Morceau } from '../contenu/schema.ts'
+import { Code, Md } from './commun.tsx'
+import { colorier, colorierLignes } from './couleurs.ts'
 import { useVerification, VueResultat } from './Zone.tsx'
 
 type Fini = (sansAide: boolean) => void
@@ -47,9 +49,9 @@ export function Comprendre({ m, fini }: { m: Morceau; fini: Fini }) {
         </div>
       </div>
       <div className="code lecture">
-        {lignesDe(m.ecrire.solution).map((texte, i) => {
+        {colorierLignes(m.ecrire.solution.trimEnd(), m.langage).map((html, i) => {
           const n = m.lignes.findIndex(({ l }) => i + 1 >= borne(l)[0] && i + 1 <= borne(l)[1])
-          return <button key={i} type="button" aria-pressed={n === courant} onClick={() => voir(n)}>{texte || ' '}</button>
+          return <button key={i} type="button" aria-pressed={n === courant} onClick={() => voir(n)} dangerouslySetInnerHTML={{ __html: html || ' ' }} />
         })}
       </div>
     </div>
@@ -85,13 +87,13 @@ export function Predire({ m, fini, rate }: { m: Morceau; fini: Fini; rate: () =>
           <div><button className="btn fort" disabled={c === null || valide}>Valider ma prédiction</button></div>
         </form>
       </div>
-      <pre className="code" tabIndex={0}>{m.predire.code ?? m.ecrire.solution}</pre>
+      <Code langage={m.langage}>{m.predire.code ?? m.ecrire.solution}</Code>
     </div>
   )
 }
 
 export function Ordonner({ m, fini, rate }: { m: Morceau; fini: Fini; rate: () => void }) {
-  const depart = useMemo(() => melanger(lignesDe(m.ecrire.solution).map((texte, id) => ({ id, texte })), m.id), [m])
+  const depart = useMemo(() => melanger(lignesDe(m.ecrire.solution).map((texte, id) => ({ id, texte, html: colorierLignes(m.ecrire.solution.trimEnd(), m.langage)[id] })).filter((x) => x.texte.trim()), m.id), [m])
   const [l, setL] = useState(depart)
   const [essais, setEssais] = useState(0)
   const v = useVerification(m.langage, m.ecrire, (ok) => {
@@ -109,7 +111,7 @@ export function Ordonner({ m, fini, rate }: { m: Morceau; fini: Fini; rate: () =
     <div className="cote">
       <div className="pile">
         <h3>Remets les lignes en ordre</h3>
-        <p>{m.ecrire.consigne.trim()}</p>
+        <Md>{m.ecrire.consigne}</Md>
         <p className="source">Le code est vraiment exécuté : si un autre ordre fonctionne, il est accepté.</p>
         <VueResultat resultat={v.resultat} enCours={v.enCours} langage={m.langage} />
       </div>
@@ -117,7 +119,7 @@ export function Ordonner({ m, fini, rate }: { m: Morceau; fini: Fini; rate: () =
         <ol className="ordonner">
           {l.map((x, i) => (
             <li key={x.id}>
-              <code>{x.texte || ' '}</code>
+              <code dangerouslySetInnerHTML={{ __html: x.html || ' ' }} />
               <button type="button" disabled={i === 0} aria-label={`Monter la ligne ${i + 1}`} onClick={() => bouger(i, -1)}>↑</button>
               <button type="button" disabled={i === l.length - 1} aria-label={`Descendre la ligne ${i + 1}`} onClick={() => bouger(i, 1)}>↓</button>
             </li>
@@ -147,7 +149,7 @@ export function Completer({ m, fini, rate }: { m: Morceau; fini: Fini; rate: () 
   return (
     <div className="pile">
       <h3>Passage {passe + 1} sur 3 : {['quelques mots', 'des expressions', 'des morceaux entiers'][passe]}</h3>
-      <p>{m.ecrire.consigne.trim()}</p>
+      <Md>{m.ecrire.consigne}</Md>
       <Passe key={passe} m={m} passe={passe} rate={() => { setAide(true); rate() }} suite={() => (passe < 2 ? setPasse(passe + 1) : fini(!aide))} />
     </div>
   )
@@ -167,7 +169,7 @@ function Passe({ m, passe, suite, rate }: { m: Morceau; passe: number; suite: ()
       <div className="code trous">
         {parts.map((p, i) => (
           <span key={i}>
-            {p.avant}
+            <span dangerouslySetInnerHTML={{ __html: colorier(p.avant, m.langage) }} />
             {p.mot && (
               <input aria-label={`Trou ${i + 1}`} value={r[i]} spellCheck={false} autoCapitalize="off" autoComplete="off" readOnly={!!bon}
                 className={bon === null ? '' : bon || r[i].replace(/\s+/g, '').toLowerCase() === p.mot.replace(/\s+/g, '').toLowerCase() ? 'bon' : 'mauvais'}
