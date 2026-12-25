@@ -14,11 +14,11 @@ sections:
     E.
 
 
-    **Exemple.** un filtre anti-spam s''améliore quand on lui montre plus de courriels étiquetés spam ou non spam,
+    **Exemple.** Un filtre anti-spam s''améliore quand on lui montre plus de courriels étiquetés spam ou non spam,
     et on mesure ce progrès sur des courriels nouveaux.
 
 
-    **Piège.** apprendre ne veut pas dire mémoriser les exemples. Sans mesure de performance sur des données nouvelles,
+    **Piège.** Apprendre ne veut pas dire mémoriser les exemples. Sans mesure de performance sur des données nouvelles,
     tu ne sais pas si le modèle a vraiment appris.'
   verifier:
     question: Dans la définition de Mitchell, que faut-il pour dire qu'un programme apprend ?
@@ -26,15 +26,15 @@ sections:
 - id: dl01-s02
   titre: Des applications dans tous les domaines
   pages: 9-10
-  texte: 'le cours cite la banque et les cartes de crédit (détection des fraudes, accord de prêt), l''assurance,
+  texte: 'Le cours cite la banque et les cartes de crédit (détection des fraudes, accord de prêt), l''assurance,
     la santé, l''énergie, la logistique, la navigation web, les recommandations, le géo-spatial et les réseaux sociaux.
     Le point commun : des données historiques et une décision ou une prédiction à automatiser.
 
 
-    **Exemple.** détecter une fraude à la carte, recommander un produit en e-commerce, classifier des images satellites.
+    **Exemple.** Détecter une fraude à la carte, recommander un produit en e-commerce, classifier des images satellites.
 
 
-    **Piège.** un domaine d''application ne dit pas encore quelle catégorie d''apprentissage utiliser. Tout dépend
+    **Piège.** Un domaine d''application ne dit pas encore quelle catégorie d''apprentissage utiliser. Tout dépend
     des données disponibles et de la sortie attendue.'
   verifier:
     question: Cite deux applications du cours et la sortie attendue pour chacune.
@@ -43,17 +43,17 @@ sections:
 - id: dl01-s03
   titre: 'Construire un modèle : cadrage, base d''étude, modèle'
   pages: 14-15
-  texte: 'la démarche classique commence par le cadrage, définition de la problématique, de l''événement à prévoir
+  texte: 'La démarche classique commence par le cadrage, définition de la problématique, de l''événement à prévoir
     et du périmètre. On construit ensuite la base d''étude, à partir de bases internes, externes ou de données ouvertes,
     avec un pré-traitement. Puis on choisit la méthode, on modélise sur la base d''apprentissage et on valide le
     modèle. Les données d''apprentissage viennent du passé, les données de test simulent le futur.
 
 
-    **Exemple.** prévoir un défaut de paiement demande d''abord de définir ce qu''est un défaut et sur quel horizon,
+    **Exemple.** Prévoir un défaut de paiement demande d''abord de définir ce qu''est un défaut et sur quel horizon,
     avant tout algorithme.
 
 
-    **Piège.** commencer par l''algorithme sans cadrage. Si l''événement à prévoir est mal défini, le modèle répond
+    **Piège.** Commencer par l''algorithme sans cadrage. Si l''événement à prévoir est mal défini, le modèle répond
     à une mauvaise question.'
   verifier:
     question: Quelles sont les trois grandes étapes de construction d'un modèle prédictif ?
@@ -61,17 +61,17 @@ sections:
 - id: dl01-s04
   titre: Les catégories d'apprentissage
   pages: 16-17
-  texte: 'l''apprentissage supervisé prévoit ou classe à partir de données historiques étiquetées. L''apprentissage
+  texte: 'L''apprentissage supervisé prévoit ou classe à partir de données historiques étiquetées. L''apprentissage
     non supervisé regroupe des profils homogènes à partir de données non étiquetées, et sert aussi à la réduction
     de dimension et à la détection d''anomalies. L''apprentissage par renforcement apprend les actions à prendre
     à partir d''expériences. Le semi-supervisé traite des données mixtes, étiquetées et non étiquetées.
 
 
-    **Exemple.** classification, est-ce A ou B ; régression, combien ; clustering, comment c''est organisé ; renforcement,
+    **Exemple.** Classification, est-ce A ou B ; régression, combien ; clustering, comment c''est organisé ; renforcement,
     que faire ensuite.
 
 
-    **Piège.** confondre la question posée et l''algorithme. D''abord la question et les étiquettes disponibles,
+    **Piège.** Confondre la question posée et l''algorithme. D''abord la question et les étiquettes disponibles,
     ensuite la technique.'
   verifier:
     question: Tu as des clients sans aucune étiquette et tu veux des profils homogènes. Quelle catégorie ?
@@ -79,34 +79,34 @@ sections:
 - id: dl01-s05
   titre: 'Apprentissage supervisé : classification et régression'
   pages: 19-21
-  texte: 'en supervisé, les exemples d''apprentissage contiennent les données d''entrée X1 à Xd et les labels Y
+  texte: 'En supervisé, les exemples d''apprentissage contiennent les données d''entrée X1 à Xd et les labels Y
     correspondants. Le but est de classer correctement un nouvel exemple. En classification, la sortie est une classe
     reconnue à partir des descripteurs ; en régression, la sortie est une valeur prédite, une courbe. Techniques
     citées : arbres de décision, SVM, régression logistique, KNN et réseaux de neurones en classification ; régressions
     linéaire et polynomiale en régression.
 
 
-    **Exemple.** détection de spams en classification, prévision météo en régression.
+    **Exemple.** Détection de spams en classification, prévision météo en régression.
 
 
-    **Piège.** la régression logistique est rangée en classification dans ce cours, malgré son nom.'
+    **Piège.** La régression logistique est rangée en classification dans ce cours, malgré son nom.'
   verifier:
     question: Quelle est la différence de sortie entre classification et régression ?
     reponse: La classification rend une classe, la régression rend une valeur numérique prédite.
 - id: dl01-s06
   titre: 'Apprentissage non supervisé : clusters, associations, dimensions'
   pages: 23-25
-  texte: 'en non supervisé, les exemples ne contiennent que des données d''entrée, sans label. Le but est de regrouper
+  texte: 'En non supervisé, les exemples ne contiennent que des données d''entrée, sans label. Le but est de regrouper
     les exemples en paquets similaires, les clusters, ou de trouver des règles d''association entre les données.
     Le cours ajoute la réduction de dimension, par exemple l''ACP. Techniques de clustering : K-moyennes, méthodes
     hiérarchiques, à base de densité ou de grille.
 
 
-    **Exemple.** catégorisation des clients, systèmes de recommandations, visualisation de données massives après
+    **Exemple.** Catégorisation des clients, systèmes de recommandations, visualisation de données massives après
     réduction de dimension.
 
 
-    **Piège.** les numéros de clusters rendus par un algorithme ne sont pas des classes connues. Il faut encore
+    **Piège.** Les numéros de clusters rendus par un algorithme ne sont pas des classes connues. Il faut encore
     les interpréter.'
   verifier:
     question: En non supervisé, qu'est-ce qui manque par rapport au supervisé ?
@@ -114,49 +114,49 @@ sections:
 - id: dl01-s07
   titre: Un arbre de décision sur quatre exemples
   pages: '26'
-  texte: 'le cours montre un jeu d''apprentissage avec deux attributs binaires A et B et une classe C1 ou C2. Si
+  texte: 'Le cours montre un jeu d''apprentissage avec deux attributs binaires A et B et une classe C1 ou C2. Si
     A est testé en premier, A = 0 donne C1 et A = 1 donne C2 : l''arbre sépare parfaitement en un seul test. Si
     B est testé en premier, il faut ensuite tester A dans chaque branche.
 
 
-    **Exemple.** les quatre lignes sont (0,1,C1), (0,0,C1), (1,1,C2) et (1,0,C2). La classe suit exactement A.
+    **Exemple.** Les quatre lignes sont (0,1,C1), (0,0,C1), (1,1,C2) et (1,0,C2). La classe suit exactement A.
 
 
-    **Piège.** le premier test choisi change la taille de l''arbre. Un bon attribut sépare les classes dès le départ.'
+    **Piège.** Le premier test choisi change la taille de l''arbre. Un bon attribut sépare les classes dès le départ.'
   verifier:
     question: Sur l'exemple du cours, pourquoi tester A en premier est-il meilleur que tester B ?
     reponse: Parce que A sépare déjà C1 et C2 en un test, alors que B oblige à tester encore A dans chaque branche.
 - id: dl01-s08
   titre: Règles d'association et apprentissage par renforcement
-  pages: 27-28
-  texte: 'une règle d''association relie des conditions à un résultat fréquent, par exemple dans l''assurance auto
+  pages: 27-29
+  texte: 'Une règle d''association relie des conditions à un résultat fréquent, par exemple dans l''assurance auto
     : si l''âge dépasse 35 ans, le risque est inférieur à fort ; si l''âge est sous 25 ans et la couleur vive, le
     risque est au moins fort. En renforcement, l''agent observe les effets de ses actions, déduit leur qualité et
     améliore ses actions futures, pour obtenir le meilleur résultat possible.
 
 
-    **Exemple.** le programme de backgammon cité dans le cours apprend par les parties jouées.
+    **Exemple.** Le programme de backgammon cité dans le cours apprend par les parties jouées.
 
 
-    **Piège.** une règle d''association décrit une régularité observée, elle ne prouve pas une cause.'
+    **Piège.** Une règle d''association décrit une régularité observée, elle ne prouve pas une cause.'
   verifier:
     question: Que fait l'agent en apprentissage par renforcement après une action ?
     reponse: Il observe ses effets, en déduit la qualité de l'action et améliore ses actions futures.
 - id: dl01-s09
   titre: La démarche complète et la préparation des données
   pages: 31-32
-  texte: 'la démarche enchaîne pré-traitement, apprentissage et post-traitement. Le pré-traitement formalise les
+  texte: 'La démarche enchaîne pré-traitement, apprentissage et post-traitement. Le pré-traitement formalise les
     objectifs, acquiert et prépare les données : collecte, intégration, annotation, nettoyage des valeurs omises,
     des bruits et des erreurs d''annotation, transformation, normalisation, binarisation, échantillonnage des données
     déséquilibrées et fractionnement. L''apprentissage applique les méthodes, le post-traitement évalue, interprète,
     explique et déploie.
 
 
-    **Exemple.** normaliser des variables avant un algorithme sensible aux échelles fait partie du pré-traitement,
+    **Exemple.** Normaliser des variables avant un algorithme sensible aux échelles fait partie du pré-traitement,
     pas de l''apprentissage.
 
 
-    **Piège.** préparer les données de test avec des statistiques calculées sur tout le jeu, test compris, fausse
+    **Piège.** Préparer les données de test avec des statistiques calculées sur tout le jeu, test compris, fausse
     l''évaluation.'
   verifier:
     question: Cite trois opérations de préparation des données du cours.
@@ -165,7 +165,7 @@ sections:
 - id: dl01-s10
   titre: 'Évaluer : base de test, validation croisée, sur et sous-apprentissage'
   pages: 33-38
-  texte: 'en supervisé, on évalue sur une base d''exemples test. On peut couper la base en apprentissage et test,
+  texte: 'En supervisé, on évalue sur une base d''exemples test. On peut couper la base en apprentissage et test,
     ou utiliser la validation croisée K-Fold : diviser la base en petits jeux disjoints, apprendre sur les uns,
     tester sur le jeu suivant, puis sélectionner le meilleur modèle. Le sur-apprentissage adapte trop le modèle
     aux données d''apprentissage et généralise mal ; le sous-apprentissage s''adapte mal même aux données vues.
@@ -173,10 +173,10 @@ sections:
     inappropriées.
 
 
-    **Exemple.** un modèle parfait sur l''apprentissage et mauvais sur le test est en sur-apprentissage.
+    **Exemple.** Un modèle parfait sur l''apprentissage et mauvais sur le test est en sur-apprentissage.
 
 
-    **Piège.** évaluer sur les données d''apprentissage donne une image trop optimiste, surtout en sur-apprentissage.'
+    **Piège.** Évaluer sur les données d''apprentissage donne une image trop optimiste, surtout en sur-apprentissage.'
   verifier:
     question: 'Un modèle excellent en apprentissage et mauvais en test : quel diagnostic ?'
     reponse: 'Le sur-apprentissage, ou over-fitting : il s''est trop adapté aux données vues et généralise mal.'

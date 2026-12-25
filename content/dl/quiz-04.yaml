@@ -98,7 +98,7 @@ questions:
     pourquoi: 0 serait un nœud pur, une seule classe.
   - texte: 0,75.
     juste: false
-    pourquoi: Ce serait sans soustraire les carrés des proportions.
+    pourquoi: "C'est la proportion de la classe A (6/8), pas l'impureté. Sans soustraire les carrés, il resterait 1."
   aRetenir: Gini = 1 moins somme des carrés des proportions de classes.
   source:
     fichier: Cours4_La_ClassificatioN.pdf
@@ -175,23 +175,22 @@ questions:
 - id: dl04-q08
   type: unique
   titre: Bayésien naïf, calcul du cours
-  enonce: 'Avec P(Sunny sachant Oui) = 0,33, P(Oui) = 0,64 et P(Sunny) = 0,36, P(Oui sachant Sunny) vaut environ
-    :'
-  code: print(0.33 * 0.64 / 0.36)
+  enonce: 'Avec P(Sunny sachant Oui) = 3/9, P(Oui) = 9/14 et P(Sunny) = 5/14, P(Oui sachant Sunny) vaut :'
+  code: print((3/9) * (9/14) / (5/14))
   choix:
   - texte: 0,60, on prédit qu'on joue.
     juste: true
-    pourquoi: 'Règle de Bayes du cours : environ 0,60, classe Oui retenue.'
+    pourquoi: 'Règle de Bayes du cours, avec les fractions de la page 23 : (3/9) * (9/14) / (5/14) = 0,6 exactement, classe Oui retenue.'
   - texte: 0,33.
     juste: false
     pourquoi: C'est P(Sunny sachant Oui), pas la probabilité cherchée.
   - texte: 0,97.
     juste: false
     pourquoi: Ce serait une addition des probabilités.
-  - texte: 0,19.
+  - texte: 0,21.
     juste: false
-    pourquoi: Ce serait le produit sans diviser par P(Sunny).
-  aRetenir: 'Bayes : probabilité conditionnelle fois a priori, divisé par l''évidence.'
+    pourquoi: 'Ce serait le produit sans diviser par P(Sunny) : (3/9) * (9/14) vaut environ 0,21.'
+  aRetenir: 'Bayes : probabilité conditionnelle fois a priori, divisé par l''évidence. Avec les fractions exactes, on évite les arrondis des décimales du cours.'
   source:
     fichier: Cours4_La_ClassificatioN.pdf
     page: 23
@@ -243,7 +242,7 @@ questions:
   aRetenir: z transformé en probabilité par la sigmoïde, seuil 0,5 par défaut et ajustable.
   source:
     fichier: Cours4_La_ClassificatioN.pdf
-    page: 29
+    page: 29-30
 - id: dl04-q11
   type: unique
   titre: Rôle de C en régression logistique

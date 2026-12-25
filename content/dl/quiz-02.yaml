@@ -247,7 +247,7 @@ questions:
     pourquoi: Ce serait la moyenne des erreurs signées, qui se compensent.
   - texte: 6,5.
     juste: false
-    pourquoi: Ce serait proche d'une RMSE, pas de la MAE.
+    pourquoi: "C'est la MSE, la moyenne des carrés : (2² + 3²) / 2 = 6,5. La RMSE vaut environ 2,55."
   aRetenir: 'MAE : moyenne des écarts absolus, dans l''unité de la cible.'
   source:
     fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
