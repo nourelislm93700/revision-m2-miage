@@ -1,0 +1,1441 @@
+id: recurrents
+titre: 'Exercices du chapitre 11 : RNN et LSTM'
+langage: python
+source:
+  fichier: Chapitre11_Reseaux_recurrents.pdf
+  question: p. 4 à 39
+etiquette: Correction générée
+but: Préparer un texte pour un réseau, calculer une cellule RNN à la main, compter les paramètres d’un LSTM, écrire le modèle Keras du cours et le comparer
+  honnêtement à TF-IDF.
+revoir:
+- texte: Limite du sac de mots
+  lien: '#/cours/dl/dl-11/dl11-s01'
+- texte: Le neurone
+  lien: '#/cours/dl/dl-11/dl11-s02'
+- texte: Perte et époques
+  lien: '#/cours/dl/dl-11/dl11-s03'
+- texte: La cellule RNN
+  lien: '#/cours/dl/dl-11/dl11-s04'
+- texte: Indices, padding, embedding
+  lien: '#/cours/dl/dl-11/dl11-s05'
+- texte: Mémoire courte
+  lien: '#/cours/dl/dl-11/dl11-s06'
+- texte: Les portes du LSTM
+  lien: '#/cours/dl/dl-11/dl11-s07'
+- texte: Le modèle Keras
+  lien: '#/cours/dl/dl-11/dl11-s08'
+- texte: Réglages et TF-IDF
+  lien: '#/cours/dl/dl-11/dl11-s09'
+execution: 'numpy et scikit-learn sont réels. Keras est simulé : TensorFlow ne tourne pas dans un navigateur. Le site refait les couches et l’apprentissage
+  avec numpy. Avec les mêmes poids de départ, il donne les mêmes prédictions et le même apprentissage que le vrai Keras 3.16. Le premier lancement charge
+  environ 26 Mo.'
+jeux: 'Le chapitre annonce un TD sur les avis IMDB (page 39). Son sujet n’est ni dans ton Drive, ni sur le site. Ces exercices ont donc été créés à partir
+  des exemples du chapitre : ce ne sont pas ceux du professeur. Les avis utilisés sont créés pour le site : courts et faciles, leurs scores sont trop beaux.'
+parties:
+- titre: Pourquoi lire dans l’ordre
+  questions:
+  - num: Exercice 1
+    enonce: '« le service est bon, pas mauvais » et « le service est mauvais, pas bon » : que voit TF-IDF ?'
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 1
+    reponse: '**Le même vecteur** : mêmes mots, mêmes comptes. Aucun modèle placé après ne peut les distinguer.
+
+
+      Les paires de mots (n-grammes) aident : « pas mauvais » et « pas bon » sont différents. Mais elles ne voient que 2 ou 3 mots voisins.'
+    morceau: rnn-entrainer
+    note: Créé à partir de la page 5.
+  - num: Exercice 2
+    enonce: Pourquoi un réseau Dense classique ne suffit-il pas pour des phrases ?
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 2
+    reponse: '1. Son entrée a une **taille fixe**.
+
+      2. Chaque **position** a ses propres poids : « bon » en 2e et en 7e place sont deux choses différentes.
+
+      3. Il n’a **aucune mémoire** de ce qui précède.'
+    note: Créé à partir de la page 14.
+- titre: Le neurone et l’apprentissage
+  questions:
+  - num: Exercice 3
+    enonce: Revenu 0,8 (poids +2), dettes 0,3 (poids −3), ancienneté 0,5 (poids +1), biais −0,5. Quelle probabilité ?
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 3
+    reponse: '1,6 − 0,9 + 0,5 − 0,5 = **0,7**. Sigmoïde(0,7) ≈ **0,67** : 67 % de chances d’accord.
+
+
+      Piège : 0,7 n’est pas la probabilité, c’est la valeur **avant** l’activation.'
+    morceau: rnn-neurone
+    note: Exemple de la page 7.
+  - num: Exercice 4
+    enonce: 25 000 avis, 20 % de validation, lots de 128, 5 époques. Combien de mises à jour des poids ?
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 4
+    reponse: '25 000 × 0,8 = 20 000 avis. 20 000 ÷ 128 = 156,25, donc **157** lots : le dernier est incomplet. 157 × 5 = **785**.'
+    morceau: rnn-neurone
+    note: Exemple de la page 12.
+  - num: Exercice 5
+    enonce: Un avis est positif. Que vaut la perte pour p = 0,9, 0,5 et 0,1 ?
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 5
+    reponse: '−log(p) donne **0,11**, **0,69** et **2,30**. Être sûr **et** faux coûte très cher : c’est ce qui pousse le modèle à se corriger.'
+    morceau: rnn-neurone
+    note: Exemple de la page 10. Le logarithme est népérien.
+- titre: La cellule RNN
+  questions:
+  - num: Exercice 6
+    enonce: h = tanh(1,0·x + 0,5·h précédent), h₀ = 0, entrées 1, −1, 1. Calcule les trois états.
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 6
+    reponse: 'h₁ = tanh(1) = **0,76**
+
+      h₂ = tanh(−1 + 0,5 × 0,76) = tanh(−0,62) = **−0,55**
+
+      h₃ = tanh(1 + 0,5 × (−0,55)) = tanh(0,725) = **0,62**
+
+
+      x₁ et x₃ valent tous deux 1, mais h₁ et h₃ sont différents : c’est la **mémoire**.'
+    morceau: rnn-cellule
+    note: Exemple de la page 16.
+  - num: Exercice 7
+    enonce: Un SimpleRNN(32) lit des vecteurs de taille 32. Combien de paramètres ? Et pour des phrases deux fois plus longues ?
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 7
+    reponse: '32 × 32 (entrée) + 32 × 32 (mémoire) + 32 (biais) = **2 080**.
+
+
+      Deux fois plus de mots : **toujours 2 080**. Les mêmes poids servent à chaque mot.'
+    morceau: rnn-parametres
+    note: Exemple de la page 17.
+  - num: Exercice 8
+    enonce: 'Many-to-one, one-to-many, many-to-many : un exemple de chaque ?'
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 8
+    reponse: '**Many-to-one** : classer un avis. **One-to-many** : légender une image. **Many-to-many** : étiqueter chaque mot, traduire.
+
+
+      Dans Keras, `return_sequences=True` rend un état par mot ; sans lui, seulement le dernier.'
+    note: return_sequences est un complément hors cours.
+- titre: Préparer le texte
+  questions:
+  - num: Exercice 9
+    enonce: Transforme « ce film n’est pas bon » en entrée de longueur 8.
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 9
+    reponse: 'Mots, puis indices : `[12, 7, 9, 41, 27]`. Padding à **gauche** : `[0, 0, 0, 12, 7, 9, 41, 27]`.
+
+
+      À gauche, les mots sont à la **fin** : le RNN les lit en dernier, donc les oublie moins.'
+    morceau: rnn-texte
+    note: Exemple de la page 21, avec son vocabulaire fictif.
+  - num: Exercice 10
+    enonce: Lot de 128 avis de 200 mots. Donne la forme après Embedding(10000, 32), LSTM(32) et Dense(1).
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 10
+    reponse: '(128, 200) → **(128, 200, 32)** → **(128, 32)** → **(128, 1)**.
+
+
+      Le LSTM fait disparaître la dimension du temps : il rend **un résumé** par avis.'
+    morceau: rnn-parametres
+    note: Exemple de la page 24.
+  - num: Exercice 11
+    enonce: 'One-hot ou embedding : deux différences ?'
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 11
+    reponse: '**Taille** : 10 000 valeurs contre 32. **Sens** : en one-hot, tous les mots sont à la même distance. Un embedding est **appris** : « bon »
+      et « excellent » deviennent proches.'
+    note: Exemple de la page 22.
+- titre: LSTM et Keras
+  questions:
+  - num: Exercice 12
+    enonce: Le signal est multiplié par 0,8 à chaque pas. Que reste-t-il après 10 mots ? Et 50 ?
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 12
+    reponse: '0,8¹⁰ ≈ **0,11**. 0,8⁵⁰ ≈ **0,00001**. Le début d’une longue phrase ne compte presque plus dans l’apprentissage : c’est la **disparition du
+      gradient**.'
+    morceau: rnn-lstm
+    note: Exemple de la page 25, prolongé à 50 mots.
+  - num: Exercice 13
+    enonce: Retrouve les 328 353 paramètres du modèle du cours.
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 13
+    reponse: 'Embedding : 10 000 × 32 = **320 000**. LSTM : 4 × 2 080 = **8 320**. Dense : 32 + 1 = **33**. Total : **328 353**.
+
+
+      Le 4 vient des 3 portes et de la mémoire candidate.'
+    morceau: rnn-parametres
+    note: Exemple de la page 31.
+  - num: Exercice 14
+    enonce: L’erreur d’entraînement baisse, celle de validation remonte depuis 3 époques. Que faire ?
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 14
+    reponse: C’est du **surapprentissage**. Arrêt précoce (`EarlyStopping`), dropout, moins d’unités, ou plus de données. On garde les poids de la **meilleure**
+      époque, pas de la dernière.
+    morceau: rnn-keras
+    note: Créé à partir de la page 33.
+  - num: Exercice 15
+    enonce: 300 avis, et ton chef veut savoir quels mots comptent. Quel modèle ? Et avec 50 000 avis pleins d’ironie ?
+    source:
+      fichier: Chapitre11_Reseaux_recurrents.pdf
+      question: Exercice 15
+    reponse: '**300 avis** : TF-IDF + régression logistique. Peu de données, coefficients lisibles.
+
+      **50 000 avis** : un LSTM ou un GRU, ou un modèle pré-entraîné. Dans les deux cas, on **compare** d’abord à TF-IDF.'
+    morceau: rnn-entrainer
+    note: Créé à partir des pages 34 et 35.
+morceaux:
+- id: rnn-texte
+  titre: Du texte aux indices
+  langage: python
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    question: p. 21
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Deux fonctions. `vocabulaire(textes, taille)` : `{mot: indice}` des `taille` mots les plus fréquents, égalités par ordre alphabétique. Les
+      indices commencent à **3** : 0, 1 et 2 sont réservés. `encoder(texte, vocab, longueur)` : la liste des indices, **2** pour un mot inconnu. Complète
+      à **gauche** par des 0. Trop long : garde les **derniers** mots. Découpe avec `split()`.'
+    jeu: keras
+    depart: "def vocabulaire(textes, taille):\n    \n\ndef encoder(texte, vocab, longueur):\n    "
+    solution: |
+      from collections import Counter
+
+      def vocabulaire(textes, taille):
+          comptes = Counter(mot for texte in textes for mot in texte.split())
+          mots = sorted(comptes, key=lambda m: (-comptes[m], m))[:taille]
+          return {mot: i + 3 for i, mot in enumerate(mots)}
+
+      def encoder(texte, vocab, longueur):
+          indices = [vocab.get(mot, 2) for mot in texte.split()][-longueur:]
+          return [0] * (longueur - len(indices)) + indices
+    verif:
+      tests:
+      - nom: Les plus fréquents d’abord
+        appel: vocabulaire(["pas bon", "bon film", "pas pas"], 2)
+        attendu: '{''pas'': 3, ''bon'': 4}'
+      - nom: L’exemple du cours
+        appel: 'encoder("ce film n’est pas bon", {"ce": 12, "film": 7, "n’est": 9, "pas": 41, "bon": 27}, 8)'
+        attendu: '[0, 0, 0, 12, 7, 9, 41, 27]'
+      - nom: Un mot inconnu vaut 2
+        appel: 'encoder("bon film", {"bon": 4}, 3)'
+        attendu: '[0, 4, 2]'
+      - nom: 'Trop long : on garde la fin'
+        appel: 'encoder("a b c d", {"a": 3, "b": 4, "c": 5, "d": 6}, 2)'
+        attendu: '[5, 6]'
+    indices:
+    - Counter compte les mots. Trie par (-compte, mot).
+    - vocab.get(mot, 2) donne 2 pour un inconnu.
+    - Coupe avec [-longueur:], puis ajoute [0] * (longueur - nombre de mots) devant.
+  lignes:
+  - l: 1
+    fait: Importe le compteur.
+    pourquoi: Compte sans boucle.
+    sans: Counter n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la première fonction.
+    pourquoi: À faire sur l’entraînement seulement.
+    sans: Rien.
+    apres: Trois textes.
+  - l: 4
+    fait: Compte tous les mots.
+    pourquoi: Les fréquents sont les plus utiles.
+    sans: On ne sait pas lesquels garder.
+    apres: '{pas: 3, bon: 2, film: 1}.'
+  - l: 5
+    fait: Trie et coupe.
+    pourquoi: Le moins inverse l’ordre. m départage les égalités.
+    sans: Vocabulaire énorme.
+    apres: '["pas", "bon"].'
+  - l: 6
+    fait: Numérote à partir de 3.
+    pourquoi: 0 = vide, 1 = début, 2 = inconnu.
+    sans: Un vrai mot serait confondu avec le remplissage.
+    apres: '{pas: 3, bon: 4}.'
+  - l: 7
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 8
+    fait: Déclare la seconde fonction.
+    pourquoi: Un texte, un vocabulaire.
+    sans: Rien.
+    apres: Un texte.
+  - l: 9
+    fait: Remplace et coupe.
+    pourquoi: Un nouveau mot ne doit pas faire planter.
+    sans: KeyError sur un mot inconnu.
+    apres: '[4, 2].'
+  - l: 10
+    fait: Complète à gauche.
+    pourquoi: Toutes les phrases ont la même longueur.
+    sans: Impossible de faire un tableau.
+    apres: '[0, 4, 2].'
+  predire:
+    question: Pourquoi le remplissage est-il placé à gauche ?
+    choix:
+    - texte: Les vrais mots sont lus en dernier, donc mieux retenus
+      juste: true
+      pourquoi: L’état final est proche des mots, pas d’une suite de zéros.
+    - texte: Pour gagner de la mémoire
+      juste: false
+      pourquoi: La taille est la même des deux côtés.
+    - texte: Keras refuse le remplissage à droite
+      juste: false
+      pourquoi: padding="post" existe.
+  trous:
+  - - Counter
+    - sorted
+    - return
+    - return
+  - - .split()
+    - -comptes[m]
+    - i + 3
+    - vocab.get(mot, 2)
+    - '[-longueur:]'
+  - - comptes = Counter(mot for texte in textes for mot in texte.split())
+    - '{mot: i + 3 for i, mot in enumerate(mots)}'
+    - '[0] * (longueur - len(indices)) + indices'
+  refaire:
+    consigne: 'Écris `preparer(textes, taille, longueur)` : construit le vocabulaire (mêmes règles : indices à partir de 3, 2 pour l’inconnu), puis renvoie
+      `(X, dimension)`. `X` est un tableau numpy fait avec `pad_sequences` de Keras. `dimension` est la valeur à donner à `input_dim` dans `Embedding` :
+      le nombre d’indices possibles, **réservés compris**.'
+    jeu: keras
+    depart: "def preparer(textes, taille, longueur):\n    "
+    solution: |
+      from collections import Counter
+      from keras.utils import pad_sequences
+
+      def preparer(textes, taille, longueur):
+          comptes = Counter(mot for texte in textes for mot in texte.split())
+          mots = sorted(comptes, key=lambda m: (-comptes[m], m))[:taille]
+          vocab = {mot: i + 3 for i, mot in enumerate(mots)}
+          suites = [[vocab.get(mot, 2) for mot in texte.split()] for texte in textes]
+          return pad_sequences(suites, maxlen=longueur), len(vocab) + 3
+    verif:
+      tests:
+      - nom: Le tableau
+        appel: preparer(["pas bon", "bon film", "pas pas"], 2, 3)[0]
+        attendu: '[[0, 3, 4], [0, 4, 2], [0, 3, 3]]'
+      - nom: La dimension
+        appel: preparer(["pas bon", "bon film", "pas pas"], 2, 3)[1]
+        attendu: '5'
+      - nom: Moins de mots que prévu
+        appel: preparer(["a b"], 100, 2)
+        attendu: ([[3, 4]], 5)
+  pieges:
+  - si: enumerate\(mots, 1\)|i \+ 1
+    alors: 'Les indices 0, 1 et 2 sont réservés : commence à 3.'
+  - si: indices\s*\+\s*\[0\]
+    alors: 'Le cours complète à gauche : les zéros d’abord.'
+- id: rnn-neurone
+  titre: Un neurone, sa perte, ses mises à jour
+  langage: python
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    question: p. 7, 10 et 12
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Avec `numpy`. `neurone(x, w, b)` : la sortie d’un neurone à **sigmoïde**. `perte(p, y)` : la *binary crossentropy* d’un exemple, `y` valant
+      0 ou 1. `mises_a_jour(n, validation, lot, epoques)` : le nombre total de mises à jour des poids, où `validation` est la part gardée à côté, comme
+      0.2.'
+    jeu: keras
+    depart: "import numpy as np\n\ndef neurone(x, w, b):\n    \n\ndef perte(p, y):\n    \n\ndef mises_a_jour(n, validation, lot, epoques):\n    "
+    solution: |
+      import math
+      import numpy as np
+
+      def neurone(x, w, b):
+          z = np.dot(x, w) + b
+          return 1 / (1 + np.exp(-z))
+
+      def perte(p, y):
+          return -(y * np.log(p) + (1 - y) * np.log(1 - p))
+
+      def mises_a_jour(n, validation, lot, epoques):
+          entrainement = round(n * (1 - validation))
+          return math.ceil(entrainement / lot) * epoques
+    verif:
+      tests:
+      - nom: 'L’accord de crédit : 0,67'
+        appel: round(float(neurone([0.8, 0.3, 0.5], [2, -3, 1], -0.5)), 4)
+        attendu: '0.6682'
+      - nom: Un avis positif
+        appel: '[round(float(perte(p, 1)), 2) for p in (0.9, 0.5, 0.1)]'
+        attendu: '[0.11, 0.69, 2.3]'
+      - nom: Un avis négatif
+        appel: '[round(float(perte(p, 0)), 2) for p in (0.9, 0.1)]'
+        attendu: '[2.3, 0.11]'
+      - nom: 'Le calcul du cours : 785'
+        appel: (mises_a_jour(25000, 0.2, 128, 5), mises_a_jour(100, 0, 50, 3))
+        attendu: (785, 6)
+    indices:
+    - 'Somme pondérée : np.dot(x, w) + b. Puis 1 / (1 + np.exp(-z)).'
+    - Si y = 1, la perte est −log(p). Si y = 0, c’est −log(1 − p). Une seule formule couvre les deux.
+    - 'Le dernier lot est incomplet, mais il compte : math.ceil.'
+  lignes:
+  - l: 1
+    fait: Importe math.
+    pourquoi: Pour ceil.
+    sans: math n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe numpy.
+    pourquoi: dot, exp, log.
+    sans: np n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare le neurone.
+    pourquoi: 'x : entrées, w : poids, b : biais.'
+    sans: Rien.
+    apres: Trois entrées.
+  - l: 5
+    fait: Somme pondérée.
+    pourquoi: Chaque entrée fois son poids, plus le biais.
+    sans: Rien à activer.
+    apres: 0.7.
+  - l: 6
+    fait: Active.
+    pourquoi: La sigmoïde ramène entre 0 et 1.
+    sans: 0,7 n’est pas une probabilité.
+    apres: 0.668.
+  - l: 7
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 8
+    fait: Déclare la perte.
+    pourquoi: 'p : prédiction, y : vérité.'
+    sans: Rien.
+    apres: 0.9 et 1.
+  - l: 9
+    fait: Compare à la vérité.
+    pourquoi: Un seul des deux termes reste, selon y.
+    sans: Avec −log(p) seul, les avis négatifs sont faux.
+    apres: 0.105.
+  - l: 10
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 11
+    fait: Déclare le comptage.
+    pourquoi: Quatre réglages.
+    sans: Rien.
+    apres: 25 000, 0,2, 128, 5.
+  - l: 12
+    fait: Retire la validation.
+    pourquoi: Elle ne sert pas à corriger les poids.
+    sans: Trop de mises à jour.
+    apres: 20 000.
+  - l: 13
+    fait: Compte les lots.
+    pourquoi: 'ceil : le dernier lot, incomplet, compte aussi.'
+    sans: '// donne 156 : il manque un lot.'
+    apres: 157 × 5 = 785.
+  predire:
+    question: Ton modèle prédit p = 0,99 pour un avis négatif. Que vaut la perte, environ ?
+    choix:
+    - texte: 4,6
+      juste: true
+      pourquoi: '−log(1 − 0,99) = −log(0,01) ≈ 4,6 : sûr et faux.'
+    - texte: 0,01
+      juste: false
+      pourquoi: C’est −log(0,99), la perte pour un avis positif.
+    - texte: 0,99
+      juste: false
+      pourquoi: La perte n’est pas la probabilité.
+  trous:
+  - - np.dot
+    - np.exp
+    - np.log
+    - math.ceil
+  - - + b
+    - '1 / (1 + '
+    - (1 - y)
+    - '* epoques'
+  - - z = np.dot(x, w) + b
+    - return 1 / (1 + np.exp(-z))
+    - -(y * np.log(p) + (1 - y) * np.log(1 - p))
+    - math.ceil(entrainement / lot) * epoques
+  refaire:
+    consigne: 'Un pas de descente de gradient (p. 9 à 12). Écris `corriger(x, w, b, y, taux)` pour un neurone à sigmoïde. Indication : pour la *binary crossentropy*,
+      la pente par rapport à `z` vaut simplement `p - y`. Donc `w` devient `w - taux * (p - y) * x`, et `b` devient `b - taux * (p - y)`. Renvoie `(nouveaux
+      poids, nouveau biais)`.'
+    jeu: keras
+    depart: "import numpy as np\n\ndef corriger(x, w, b, y, taux):\n    "
+    solution: |
+      import numpy as np
+
+      def corriger(x, w, b, y, taux):
+          x, w = np.array(x, dtype=float), np.array(w, dtype=float)
+          p = 1 / (1 + np.exp(-(np.dot(x, w) + b)))
+          ecart = p - y
+          return w - taux * ecart * x, b - taux * ecart
+    verif:
+      tests:
+      - nom: Poids à zéro, vrai exemple positif
+        appel: '[np.round(v, 4) for v in corriger([1, 2], [0, 0], 0, 1, 0.1)]'
+        attendu: '[[0.05, 0.1], 0.05]'
+      - nom: 'Prédiction déjà parfaite : presque rien ne bouge'
+        appel: '[np.round(v, 3) for v in corriger([1], [50], 0, 1, 0.1)]'
+        attendu: '[[50.0], 0.0]'
+      - nom: 'Exemple négatif : on baisse'
+        appel: '[np.round(v, 4) for v in corriger([0.8, 0.3, 0.5], [2, -3, 1], -0.5, 0, 1.0)]'
+        attendu: solution
+  pieges:
+  - si: entrainement // lot
+    alors: // oublie le dernier lot, incomplet. Utilise math.ceil.
+  - si: np\.log10
+    alors: 'La perte utilise le logarithme népérien : np.log.'
+- id: rnn-cellule
+  titre: Une cellule RNN, pas à pas
+  langage: python
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    question: p. 15 et 16
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `lire(xs, wx, wh, b=0.0)` : une cellule RNN à **un** nombre. À chaque pas : `h = tanh(wx * x + wh * h_précédent + b)`, avec un état
+      de départ à 0. Renvoie la liste de **tous** les états.'
+    jeu: keras
+    depart: "import numpy as np\n\ndef lire(xs, wx, wh, b=0.0):\n    "
+    solution: |
+      import numpy as np
+
+      def lire(xs, wx, wh, b=0.0):
+          h, etats = 0.0, []
+          for x in xs:
+              h = np.tanh(wx * x + wh * h + b)
+              etats.append(h)
+          return etats
+    verif:
+      tests:
+      - nom: L’exemple du cours
+        appel: '[round(float(h), 2) for h in lire([1, -1, 1], 1.0, 0.5)]'
+        attendu: '[0.76, -0.55, 0.62]'
+      - nom: Sans mémoire, chaque mot est isolé
+        appel: '[round(float(h), 2) for h in lire([1, -1, 1], 1.0, 0.0)]'
+        attendu: '[0.76, -0.76, 0.76]'
+      - nom: Le premier mot s’efface
+        appel: round(float(lire([1] + [0] * 9, 1.0, 0.5)[-1]), 4)
+        attendu: '0.0014'
+      - nom: Avec un biais
+        appel: '[round(float(h), 3) for h in lire([0, 0], 1.0, 1.0, 0.5)]'
+        attendu: solution
+    indices:
+    - Une seule variable h, réutilisée à chaque tour.
+    - 'La formule : np.tanh(wx * x + wh * h + b). Le h de droite est l’ancien.'
+    - Ajoute h à la liste après l’avoir calculé.
+  lignes:
+  - l: 1
+    fait: Importe numpy.
+    pourquoi: Pour tanh.
+    sans: np n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la cellule.
+    pourquoi: 'wx : poids du mot. wh : poids de la mémoire.'
+    sans: Rien.
+    apres: '[1, −1, 1].'
+  - l: 4
+    fait: Mémoire vide.
+    pourquoi: Rien n’a encore été lu.
+    sans: h n’existe pas au premier tour.
+    apres: 0.0, [].
+  - l: 5
+    fait: Lit un mot à la fois.
+    pourquoi: 'Dans l’ordre : c’est tout l’intérêt.'
+    sans: Rien n’est lu.
+    apres: '1.'
+  - l: 6
+    fait: Combine le mot et la mémoire.
+    pourquoi: Les mêmes poids à chaque pas.
+    sans: 'Sans wh * h : aucune mémoire.'
+    apres: 0.76.
+  - l: 7
+    fait: Garde l’état.
+    pourquoi: Pour l’observer. Un classifieur garde le dernier.
+    sans: On ne voit que la fin.
+    apres: '[0.76].'
+  - l: 8
+    fait: Renvoie les états.
+    pourquoi: Un par mot.
+    sans: None.
+    apres: 0.76, −0.55, 0.62.
+  predire:
+    question: On mélange l’ordre des mots d’une phrase. Que devient l’état final d’un RNN ? Et le vecteur d’un sac de mots ?
+    choix:
+    - texte: L’état final change, le sac de mots reste le même
+      juste: true
+      pourquoi: Chaque état dépend du précédent. Un sac de mots ne fait que compter.
+    - texte: Les deux changent
+      juste: false
+      pourquoi: Le sac de mots ne voit pas l’ordre.
+    - texte: 'Aucun ne change : les poids sont les mêmes'
+      juste: false
+      pourquoi: Les poids oui, mais le calcul dépend de l’ordre.
+  trous:
+  - - for
+    - np.tanh
+    - append
+    - return
+  - - h, etats = 0.0, []
+    - wx * x
+    - wh * h
+  - - 'for x in xs:'
+    - h = np.tanh(wx * x + wh * h + b)
+    - etats.append(h)
+  refaire:
+    consigne: 'La vraie couche, avec des matrices. `X` a la forme (temps, valeurs). `Wx` : (valeurs, unités). `Wh` : (unités, unités). `b` : (unités,).
+      Écris `couche_rnn(X, Wx, Wh, b, suite=False)` : renvoie le **dernier** état, ou tous les états (temps, unités) si `suite` est vrai. Avec Keras : `h
+      = tanh(x @ Wx + h @ Wh + b)`. Le site compare à `SimpleRNN`.'
+    jeu: keras
+    depart: "import numpy as np\n\ndef couche_rnn(X, Wx, Wh, b, suite=False):\n    "
+    solution: |
+      import numpy as np
+
+      def couche_rnn(X, Wx, Wh, b, suite=False):
+          h, etats = np.zeros(len(b)), []
+          for x in X:
+              h = np.tanh(x @ Wx + h @ Wh + b)
+              etats.append(h)
+          return np.array(etats) if suite else h
+    verif:
+      tests:
+      - nom: 'Une unité : l’exemple du cours'
+        appel: np.round(couche_rnn(np.array([[1.0], [-1.0], [1.0]]), np.array([[1.0]]), np.array([[0.5]]), np.zeros(1)), 2)
+        attendu: '[0.62]'
+      - nom: Comme SimpleRNN(3)
+        appel: '(lambda m, X: bool(np.allclose(couche_rnn(X[0], *m.layers[0].get_weights()), m.predict(X)[0], atol=1e-5)))(keras.Sequential([layers.Input(shape=(5,
+          2)), layers.SimpleRNN(3)]), np.random.default_rng(1).normal(size=(1, 5, 2)))'
+        attendu: 'True'
+      - nom: La forme avec suite=True
+        appel: couche_rnn(np.ones((5, 2)), np.ones((2, 3)), np.eye(3), np.zeros(3), suite=True).shape
+        attendu: (5, 3)
+      - nom: Tous les états
+        appel: np.round(couche_rnn(np.array([[1.0], [-1.0]]), np.array([[1.0, 0.5]]), np.eye(2) * 0.5, np.zeros(2), True), 3)
+        attendu: solution
+  pieges:
+  - si: h\s*=\s*0(\.0)?\s*\n\s+h\s*=\s*np\.tanh
+    alors: 'L’état est remis à zéro à chaque mot : la mémoire disparaît. Initialise h avant la boucle.'
+- id: rnn-lstm
+  titre: Une cellule LSTM et ses trois portes
+  langage: python
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    question: p. 27 et 28
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Le cours décrit les portes sans formule. Les voici (**complément hors cours**). Chaque porte vaut `sigmoïde(wx * x + wh * h + b)`. Le candidat
+      utilise `tanh` à la place. Ensuite : `c = oubli * c + entree * candidat`, puis `h = sortie * tanh(c)`. Écris `pas_lstm(x, h, c, poids)`, où `poids`
+      est un dictionnaire `{"oubli": (wx, wh, b), "entree": …, "candidat": …, "sortie": …}`. Renvoie `(h, c)`.'
+    jeu: keras
+    depart: "import numpy as np\n\ndef pas_lstm(x, h, c, poids):\n    "
+    solution: |
+      import numpy as np
+
+      def sigmoide(z):
+          return 1 / (1 + np.exp(-z))
+
+      def pas_lstm(x, h, c, poids):
+          def somme(nom):
+              wx, wh, b = poids[nom]
+              return wx * x + wh * h + b
+
+          oubli = sigmoide(somme("oubli"))
+          entree = sigmoide(somme("entree"))
+          candidat = np.tanh(somme("candidat"))
+          sortie = sigmoide(somme("sortie"))
+          c = oubli * c + entree * candidat
+          h = sortie * np.tanh(c)
+          return h, c
+    verif:
+      tests:
+      - nom: 'Portes ouvertes : la mémoire s’ajoute'
+        appel: '[round(float(v), 3) for v in pas_lstm(1.0, 0.0, 0.5, {"oubli": (0, 0, 10), "entree": (0, 0, 10), "candidat": (1, 0, 0), "sortie": (0, 0,
+          10)})]'
+        attendu: '[0.851, 1.262]'
+      - nom: 'Porte d’oubli fermée : l’ancien avis disparaît'
+        appel: 'round(float(pas_lstm(1.0, 0.0, 5.0, {"oubli": (0, 0, -10), "entree": (0, 0, 10), "candidat": (1, 0, 0), "sortie": (0, 0, 10)})[1]), 3)'
+        attendu: '0.762'
+      - nom: 'Porte de sortie fermée : rien n’est montré, mais tout est gardé'
+        appel: '[round(float(v), 3) for v in pas_lstm(0.0, 0.0, 0.8, {"oubli": (0, 0, 10), "entree": (0, 0, 10), "candidat": (1, 0, 0), "sortie": (0, 0,
+          -10)})]'
+        attendu: '[0.0, 0.8]'
+      - nom: Tous les poids servent
+        appel: '[round(float(v), 4) for v in pas_lstm(0.5, -0.3, 0.2, {"oubli": (1, 2, 1), "entree": (-1, 0.5, 0.2), "candidat": (2, 1, 0.1), "sortie":
+          (0.3, -1, 0)})]'
+        attendu: solution
+    indices:
+    - 'Quatre petits neurones : trois sigmoïdes et une tanh. Tous lisent x et l’ancien h.'
+    - 'La mémoire longue : c = oubli * c + entree * candidat.'
+    - 'Ce qui sort : h = sortie * tanh(c). Renvoie h et c.'
+  lignes:
+  - l: 1
+    fait: Importe numpy.
+    pourquoi: exp et tanh.
+    sans: np n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la sigmoïde.
+    pourquoi: Une porte est un nombre entre 0 et 1.
+    sans: Rien.
+    apres: '10.'
+  - l: 4
+    fait: Calcule.
+    pourquoi: 0 = fermée, 1 = ouverte.
+    sans: La porte pourrait dépasser 1.
+    apres: 0.99995.
+  - l: 5
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Déclare un pas.
+    pourquoi: 'h : mémoire courte. c : mémoire longue.'
+    sans: Rien.
+    apres: 1.0, 0.0, 0.5.
+  - l: 7
+    fait: Petite fonction commune.
+    pourquoi: Les quatre neurones font la même somme.
+    sans: Quatre fois la même ligne.
+    apres: Rien.
+  - l: 8
+    fait: Prend les poids de cette porte.
+    pourquoi: 'Chaque porte a les siens : d’où 4 fois plus de paramètres.'
+    sans: On ne sait pas quels poids utiliser.
+    apres: 0, 0, 10.
+  - l: 9
+    fait: Fait la somme.
+    pourquoi: Le mot courant et l’ancien état.
+    sans: Porte aveugle.
+    apres: '10.'
+  - l: 10
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 11
+    fait: Porte d’oubli.
+    pourquoi: Que garder de la mémoire ?
+    sans: La mémoire ne s’efface jamais.
+    apres: ≈ 1.
+  - l: 12
+    fait: Porte d’entrée.
+    pourquoi: Que faut-il ajouter ?
+    sans: Tout est ajouté.
+    apres: ≈ 1.
+  - l: 13
+    fait: Contenu proposé.
+    pourquoi: 'tanh : positif ou négatif.'
+    sans: Rien à ajouter.
+    apres: 0.762.
+  - l: 14
+    fait: Porte de sortie.
+    pourquoi: Que montrer maintenant ?
+    sans: Toute la mémoire est montrée.
+    apres: ≈ 1.
+  - l: 15
+    fait: Met à jour la mémoire longue.
+    pourquoi: 'Une addition : le signal traverse sans s’éteindre.'
+    sans: Pas de mémoire.
+    apres: 1.262.
+  - l: 16
+    fait: Prépare la sortie.
+    pourquoi: Une partie seulement de la mémoire.
+    sans: Rien à transmettre.
+    apres: 0.851.
+  - l: 17
+    fait: Renvoie les deux.
+    pourquoi: Ils passent au pas suivant.
+    sans: None.
+    apres: (0.851, 1.262).
+  predire:
+    question: 'Mot lu : « mais ». Le modèle veut effacer l’ancien avis et retenir le contraste. Quelles portes ?'
+    choix:
+    - texte: Porte d’oubli proche de 0, porte d’entrée proche de 1
+      juste: true
+      pourquoi: On efface l’ancien, on ajoute le nouveau.
+    - texte: Porte d’oubli proche de 1, porte d’entrée proche de 0
+      juste: false
+      pourquoi: L’ancien avis serait gardé, et « mais » ignoré.
+    - texte: Porte de sortie proche de 0
+      juste: false
+      pourquoi: Cela cache la mémoire, sans la changer.
+  trous:
+  - - sigmoide
+    - sigmoide
+    - np.tanh
+    - sigmoide
+    - np.tanh
+  - - wx * x
+    - wh * h
+    - '"oubli"'
+    - '"candidat"'
+    - oubli * c
+    - sortie *
+  - - return wx * x + wh * h + b
+    - c = oubli * c + entree * candidat
+    - h = sortie * np.tanh(c)
+  refaire:
+    consigne: 'Pourquoi le RNN oublie (p. 25). Écris `influence(facteur, distance)` : ce qui reste du signal après `distance` pas. Puis `portee(facteur,
+      seuil)` : le plus grand nombre de pas pour lequel l’influence reste **supérieure ou égale** au seuil. Le facteur est entre 0 et 1, exclus.'
+    jeu: keras
+    depart: "def influence(facteur, distance):\n    \n\ndef portee(facteur, seuil):\n    "
+    solution: |
+      def influence(facteur, distance):
+          return facteur ** distance
+
+      def portee(facteur, seuil):
+          n = 0
+          while influence(facteur, n + 1) >= seuil:
+              n += 1
+          return n
+    verif:
+      tests:
+      - nom: Le facteur 0,8 du cours
+        appel: '[round(influence(0.8, d), 3) for d in (0, 1, 5, 10)]'
+        attendu: '[1.0, 0.8, 0.328, 0.107]'
+      - nom: 'La moitié du signal : 3 mots'
+        appel: portee(0.8, 0.5)
+        attendu: '3'
+      - nom: 'Un pour cent : 20 mots'
+        appel: portee(0.8, 0.01)
+        attendu: '20'
+      - nom: 'Pile au seuil : on compte encore'
+        appel: portee(0.5, 0.25)
+        attendu: '2'
+      - nom: Une porte presque ouverte retient bien plus
+        appel: portee(0.99, 0.5)
+        attendu: '68'
+  pieges:
+  - si: h\s*=\s*sortie\s*\*\s*c\b
+    alors: La sortie montre tanh(c), pas c.
+- id: rnn-parametres
+  titre: Compter les paramètres et les formes
+  langage: python
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    question: p. 17, 24 et 31
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `parametres(vocab, dim, unites, cellule)` pour le modèle Embedding(vocab, dim), puis une cellule, puis Dense(1). `cellule` vaut `"rnn"`
+      ou `"lstm"`. Renvoie `(embedding, cellule, dense, total)`. Écris aussi `formes(lot, temps, dim, unites)` : les quatre formes, de l’entrée à la sortie,
+      en liste de tuples.'
+    jeu: keras
+    depart: "def parametres(vocab, dim, unites, cellule):\n    \n\ndef formes(lot, temps, dim, unites):\n    "
+    solution: |
+      def parametres(vocab, dim, unites, cellule):
+          embedding = vocab * dim
+          un_jeu = dim * unites + unites * unites + unites
+          n_cellule = un_jeu * (4 if cellule == "lstm" else 1)
+          dense = unites + 1
+          return embedding, n_cellule, dense, embedding + n_cellule + dense
+
+      def formes(lot, temps, dim, unites):
+          return [(lot, temps), (lot, temps, dim), (lot, unites), (lot, 1)]
+    verif:
+      tests:
+      - nom: Le modèle du cours
+        appel: parametres(10000, 32, 32, "lstm")
+        attendu: (320000, 8320, 33, 328353)
+      - nom: Un SimpleRNN
+        appel: parametres(10000, 32, 32, "rnn")[1]
+        attendu: '2080'
+      - nom: Embedding et unités différents
+        appel: parametres(5000, 16, 64, "lstm")
+        attendu: solution
+      - nom: Comme Keras
+        appel: '(lambda m: (m.count_params(), [c.count_params() for c in m.layers]))(keras.Sequential([layers.Input(shape=(9,)), layers.Embedding(50, 7),
+          layers.LSTM(11), layers.Dense(1)])) == (parametres(50, 7, 11, "lstm")[3], list(parametres(50, 7, 11, "lstm")[:3]))'
+        attendu: 'True'
+      - nom: Les formes
+        appel: formes(128, 200, 32, 32)
+        attendu: '[(128, 200), (128, 200, 32), (128, 32), (128, 1)]'
+    indices:
+    - 'Embedding : une ligne de dim nombres par mot du vocabulaire.'
+    - 'RNN : dim × unités (entrée) + unités × unités (mémoire) + unités (biais). LSTM : 4 fois plus.'
+    - 'Dense(1) reçoit « unités » nombres : unités poids et 1 biais.'
+  lignes:
+  - l: 1
+    fait: Déclare le comptage.
+    pourquoi: Quatre réglages.
+    sans: Rien.
+    apres: 10 000, 32, 32, "lstm".
+  - l: 2
+    fait: Compte l’embedding.
+    pourquoi: Un vecteur par mot. Pas de biais.
+    sans: On oublie la plus grosse partie.
+    apres: 320 000.
+  - l: 3
+    fait: Compte un jeu de poids.
+    pourquoi: Entrée vers état, état vers état, biais.
+    sans: 'Sans unités × unités : pas de mémoire.'
+    apres: 2 080.
+  - l: 4
+    fait: Multiplie pour le LSTM.
+    pourquoi: '3 portes et le candidat : 4 jeux.'
+    sans: On compte un RNN simple.
+    apres: 8 320.
+  - l: 5
+    fait: Compte la sortie.
+    pourquoi: Un poids par unité, un biais.
+    sans: 33 manquants.
+    apres: '33.'
+  - l: 6
+    fait: Renvoie le détail et le total.
+    pourquoi: Comme model.summary().
+    sans: None.
+    apres: 328 353.
+  - l: 7
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 8
+    fait: Déclare les formes.
+    pourquoi: (lot, temps, valeurs).
+    sans: Rien.
+    apres: 128, 200, 32, 32.
+  - l: 9
+    fait: Donne les quatre formes.
+    pourquoi: La cellule efface la dimension du temps.
+    sans: Erreur de forme, la plus fréquente en Keras.
+    apres: (128, 1) à la fin.
+  predire:
+    question: Tu passes les phrases de 200 à 400 mots. Que devient le nombre de paramètres ?
+    choix:
+    - texte: Il ne change pas
+      juste: true
+      pourquoi: Les mêmes poids servent à chaque mot. Seul le temps de calcul double.
+    - texte: Il double
+      juste: false
+      pourquoi: Aucun poids ne dépend de la position.
+    - texte: Seul l’embedding double
+      juste: false
+      pourquoi: Il dépend du vocabulaire, pas de la longueur.
+  trous:
+  - - vocab * dim
+    - '4'
+    - return
+    - return
+  - - dim * unites
+    - unites * unites
+    - unites + 1
+    - (lot, temps, dim)
+  - - un_jeu = dim * unites + unites * unites + unites
+    - (4 if cellule == "lstm" else 1)
+    - dense = unites + 1
+  refaire:
+    consigne: 'Écris `gros_modele(vocab, dim, unites)` : le nombre de paramètres de Embedding(vocab, dim), **Bidirectional(LSTM(unites))**, puis Dense(1).
+      Une couche bidirectionnelle contient **deux** LSTM, et rend leurs deux résumés bout à bout.'
+    jeu: keras
+    depart: "def gros_modele(vocab, dim, unites):\n    "
+    solution: |
+      def gros_modele(vocab, dim, unites):
+          lstm = 4 * (dim * unites + unites * unites + unites)
+          return vocab * dim + 2 * lstm + (2 * unites + 1)
+    verif:
+      tests:
+      - nom: Avec les réglages du cours
+        appel: gros_modele(10000, 32, 32)
+        attendu: '336705'
+      - nom: Comme Keras
+        appel: '(lambda m: m.count_params())(keras.Sequential([layers.Input(shape=(9,)), layers.Embedding(50, 7), layers.Bidirectional(layers.LSTM(11)),
+          layers.Dense(1)])) == gros_modele(50, 7, 11)'
+        attendu: 'True'
+  pieges:
+  - si: 200\s*\*
+    alors: 'La longueur des phrases ne compte pas : les poids sont partagés.'
+- id: rnn-keras
+  titre: Le classifieur d’avis en Keras
+  langage: python
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    question: p. 30 à 33
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `creer_modele()` : le modèle du cours, avec une première couche `Input(shape=(200,))` pour que Keras connaisse toutes les formes. Embedding
+      de **10000** mots en **32** valeurs, **LSTM de 32 unités**, une sortie de **probabilité**. Compile avec la perte pour deux classes, l’optimiseur `adam`
+      et la justesse (`accuracy`). Renvoie le modèle.'
+    jeu: keras
+    depart: "def creer_modele():\n    "
+    solution: |
+      from tensorflow import keras
+      from keras import layers
+
+      def creer_modele():
+          modele = keras.Sequential([
+              layers.Input(shape=(200,)),
+              layers.Embedding(input_dim=10000, output_dim=32),
+              layers.LSTM(32),
+              layers.Dense(1, activation="sigmoid"),
+          ])
+          modele.compile(loss="binary_crossentropy", optimizer="adam", metrics=["accuracy"])
+          return modele
+    verif:
+      tests:
+      - nom: Les couches
+        appel: '[type(c).__name__ for c in creer_modele().layers]'
+        attendu: '[''Embedding'', ''LSTM'', ''Dense'']'
+      - nom: Les formes
+        appel: '[c.output.shape for c in creer_modele().layers]'
+        attendu: '[(None, 200, 32), (None, 32), (None, 1)]'
+      - nom: 328 353 paramètres
+        appel: creer_modele().count_params()
+        attendu: '328353'
+      - nom: Sigmoïde en sortie, et la perte pour deux classes
+        appel: '(lambda m: (getattr(m.layers[-1].activation, "__name__", m.layers[-1].activation), m.loss))(creer_modele())'
+        attendu: ('sigmoid', 'binary_crossentropy')
+      - nom: Une probabilité par avis
+        appel: '(lambda p: (p.shape, bool((p > 0).all() and (p < 1).all())))(creer_modele().predict(np.ones((3, 200))))'
+        attendu: ((3, 1), True)
+      - nom: Compilé pour deux classes
+        appel: '(lambda r: len(r))(creer_modele().evaluate(np.ones((2, 200)), np.array([0, 1])))'
+        attendu: '2'
+    indices:
+    - Une liste de couches dans keras.Sequential([ … ]).
+    - 'Ordre : Input, Embedding, LSTM, Dense. La sortie : Dense(1, activation="sigmoid").'
+    - compile(loss="binary_crossentropy", optimizer="adam", metrics=["accuracy"]).
+  lignes:
+  - l: 1
+    fait: Importe Keras.
+    pourquoi: Livré avec TensorFlow.
+    sans: keras n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe les couches.
+    pourquoi: Pour écrire layers.LSTM.
+    sans: layers n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: Un modèle neuf à chaque appel.
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Empile les couches.
+    pourquoi: Chacune donne sa sortie à la suivante.
+    sans: Pas de modèle.
+    apres: Un modèle vide.
+  - l: 6
+    fait: Annonce 200 mots par avis.
+    pourquoi: 'Avec la virgule : (200,) est un tuple.'
+    sans: summary() affiche « ? » et 0 paramètre avant le premier fit.
+    apres: (None, 200).
+  - l: 7
+    fait: Transforme les indices en vecteurs.
+    pourquoi: 10 000 lignes de 32 valeurs, apprises.
+    sans: 'Le LSTM refuse : il attend 3 dimensions.'
+    apres: (None, 200, 32).
+  - l: 8
+    fait: Lit dans l’ordre.
+    pourquoi: Rend seulement le dernier état.
+    sans: Aucune mémoire.
+    apres: (None, 32).
+  - l: 9
+    fait: Donne une probabilité.
+    pourquoi: Une sortie, sigmoïde.
+    sans: Un nombre sans borne.
+    apres: (None, 1).
+  - l: 10
+    fait: Ferme la liste.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: 4 lignes.
+  - l: 11
+    fait: Prépare l’apprentissage.
+    pourquoi: La perte dit quoi réduire, Adam dit comment.
+    sans: fit refuse de démarrer.
+    apres: Prêt.
+  - l: 12
+    fait: Renvoie le modèle.
+    pourquoi: Pour l’entraîner ensuite.
+    sans: None.
+    apres: 328 353 paramètres.
+  predire:
+    question: Tu veux deux LSTM l’un après l’autre. Que faut-il ajouter au premier ?
+    choix:
+    - texte: return_sequences=True
+      juste: true
+      pourquoi: 'Le second attend un vecteur par mot : (lot, temps, valeurs).'
+    - texte: activation="sigmoid"
+      juste: false
+      pourquoi: 'La forme ne change pas : (lot, unités).'
+    - texte: 'Rien : Keras s’en charge'
+      juste: false
+      pourquoi: 'Erreur : expected ndim=3, found ndim=2.'
+  trous:
+  - - Sequential
+    - Embedding
+    - LSTM
+    - Dense
+    - compile
+  - - shape=(200,)
+    - input_dim=10000
+    - output_dim=32
+    - '"sigmoid"'
+    - '"binary_crossentropy"'
+    - '"adam"'
+  - - layers.Embedding(input_dim=10000, output_dim=32)
+    - layers.LSTM(32)
+    - layers.Dense(1, activation="sigmoid")
+    - modele.compile(loss="binary_crossentropy", optimizer="adam", metrics=["accuracy"])
+  refaire:
+    consigne: 'Une variante contre le surapprentissage. Écris `creer_variante(longueur, vocab)` : Embedding(vocab, 16), un **GRU de 24 unités** qui lit
+      dans les **deux sens**, un dropout de **0,3**, puis la sortie de probabilité. Compile comme avant. Écris aussi `arret()` : l’arrêt précoce qui surveille
+      la perte de **validation**, attend **2** époques, et reprend les **meilleurs** poids.'
+    jeu: keras
+    depart: "def creer_variante(longueur, vocab):\n    \n\ndef arret():\n    "
+    solution: |
+      from tensorflow import keras
+      from keras import layers
+      from keras.callbacks import EarlyStopping
+
+      def creer_variante(longueur, vocab):
+          modele = keras.Sequential([
+              layers.Input(shape=(longueur,)),
+              layers.Embedding(vocab, 16),
+              layers.Bidirectional(layers.GRU(24)),
+              layers.Dropout(0.3),
+              layers.Dense(1, activation="sigmoid"),
+          ])
+          modele.compile(loss="binary_crossentropy", optimizer="adam", metrics=["accuracy"])
+          return modele
+
+      def arret():
+          return EarlyStopping(monitor="val_loss", patience=2, restore_best_weights=True)
+    verif:
+      tests:
+      - nom: Les couches
+        appel: '[type(c).__name__ for c in creer_variante(50, 1000).layers]'
+        attendu: '[''Embedding'', ''Bidirectional'', ''Dropout'', ''Dense'']'
+      - nom: Les formes
+        appel: '[c.output.shape for c in creer_variante(50, 1000).layers]'
+        attendu: '[(None, 50, 16), (None, 48), (None, 48), (None, 1)]'
+      - nom: Les paramètres
+        appel: creer_variante(50, 1000).count_params()
+        attendu: '22097'
+      - nom: L’arrêt fonctionne
+        appel: '(lambda a: (a.monitor, a.patience, a.restaurer))(arret())'
+        attendu: ('val_loss', 2, True)
+  pieges:
+  - si: softmax
+    alors: 'Avec une seule sortie, softmax vaut toujours 1. Pour deux classes : sigmoid.'
+  - si: shape=\(\d+\)
+    alors: 'Il manque la virgule : (200,) est un tuple, (200) est un nombre.'
+  - si: Dense\(2
+    alors: Pour deux classes, une seule sortie suffit avec binary_crossentropy.
+- id: rnn-entrainer
+  titre: Entraîner, puis comparer honnêtement
+  langage: python
+  source:
+    fichier: Chapitre11_Reseaux_recurrents.pdf
+    question: p. 32 à 35, et 39
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Tu as `textes` (liste de phrases), `X` (indices, déjà complétés), `y` (0 ou 1) et `vocab`. Les `n` premiers avis servent à l’entraînement,
+      le reste au **test**. Écris `comparer(textes, X, y, vocab, n)` : entraîne **TF-IDF + régression logistique** sur les textes, et un modèle **Embedding(vocab,
+      8), LSTM(8), Dense(1)** sur `X`, avec `Adam(0.01)`, **8 époques** et **20 %** de validation prise dans l’entraînement. Renvoie `{"tfidf": justesse,
+      "lstm": justesse}`, mesurées sur le test.'
+    jeu: keras
+    depart: "def comparer(textes, X, y, vocab, n):\n    "
+    solution: |
+      from keras import Sequential, layers
+      from keras.optimizers import Adam
+      from sklearn.feature_extraction.text import TfidfVectorizer
+      from sklearn.linear_model import LogisticRegression
+      from sklearn.pipeline import make_pipeline
+
+      def comparer(textes, X, y, vocab, n):
+          simple = make_pipeline(TfidfVectorizer(), LogisticRegression())
+          simple.fit(textes[:n], y[:n])
+
+          lstm = Sequential([
+              layers.Input(shape=(X.shape[1],)),
+              layers.Embedding(vocab, 8),
+              layers.LSTM(8),
+              layers.Dense(1, activation="sigmoid"),
+          ])
+          lstm.compile(loss="binary_crossentropy", optimizer=Adam(0.01), metrics=["accuracy"])
+          lstm.fit(X[:n], y[:n], epochs=8, validation_split=0.2, verbose=0)
+
+          return {
+              "tfidf": simple.score(textes[n:], y[n:]),
+              "lstm": lstm.evaluate(X[n:], y[n:], verbose=0)[1],
+          }
+    verif:
+      tests:
+      - nom: TF-IDF, mot à mot, est perdu ; le LSTM non
+        appel: '(lambda t, y: (lambda c: (lambda r: (0.4 < r["tfidf"] < 0.65, r["lstm"] > 0.9))(comparer(t, c[0], y, c[1], 450)))(coder(t)))(*avis())'
+        attendu: (True, True)
+      - nom: Les deux modèles, mesurés sur le test
+        appel: '(lambda t, y: (lambda c: sorted(comparer(t, c[0], y, c[1], 450)))(coder(t)))(*avis())'
+        attendu: '[''lstm'', ''tfidf'']'
+      - nom: Le test n’a pas servi à apprendre
+        appel: '(lambda t, y: (lambda c: (lambda z: (lambda r: (r["tfidf"] < 0.7, r["lstm"] < 0.3))(comparer([p if i < 450 else p + " " + ("zoe" if z[i]
+          else "zut") for i, p in enumerate(t)], np.hstack([c[0], [[0 if i < 450 else c[1] + z[i]] for i in range(len(z))]]), z, c[1] + 2, 450)))(np.concatenate([y[:450],
+          1 - y[450:]])))(coder(t)))(*avis())'
+        attendu: (True, True)
+    indices:
+    - 'Deux modèles, mais le même découpage : [:n] pour apprendre, [n:] pour mesurer.'
+    - 'TF-IDF : make_pipeline(TfidfVectorizer(), LogisticRegression()), fit, score.'
+    - 'evaluate rend [perte, justesse] : prends l’indice 1.'
+  lignes:
+  - l: 1
+    fait: Importe Keras.
+    pourquoi: Le modèle et ses couches.
+    sans: Sequential n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe l’optimiseur.
+    pourquoi: Pour choisir le taux d’apprentissage.
+    sans: Adam n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Importe TF-IDF.
+    pourquoi: La référence simple.
+    sans: Pas de comparaison.
+    apres: Outil prêt.
+  - l: 4
+    fait: Importe la régression.
+    pourquoi: Le classifieur de référence.
+    sans: Pas de comparaison.
+    apres: Outil prêt.
+  - l: 5
+    fait: Importe le pipeline.
+    pourquoi: TF-IDF apprend seulement sur l’entraînement.
+    sans: Risque de fuite.
+    apres: Outil prêt.
+  - l: 6
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 7
+    fait: Déclare la comparaison.
+    pourquoi: Mêmes données pour les deux.
+    sans: Rien.
+    apres: 600 avis.
+  - l: 8
+    fait: Prépare la référence.
+    pourquoi: Quelques secondes, et lisible.
+    sans: Rien à comparer.
+    apres: Un pipeline.
+  - l: 9
+    fait: L’entraîne.
+    pourquoi: Sur les n premiers seulement.
+    sans: Modèle vide.
+    apres: 450 avis.
+  - l: 10
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 11
+    fait: Prépare le réseau.
+    pourquoi: 'Petit : les phrases sont courtes.'
+    sans: Rien.
+    apres: Un modèle.
+  - l: 12
+    fait: Annonce la longueur.
+    pourquoi: Le nombre de colonnes de X.
+    sans: Formes inconnues.
+    apres: (None, 8).
+  - l: 13
+    fait: Vecteurs de mots.
+    pourquoi: Appris pendant l’entraînement.
+    sans: Le LSTM refuse l’entrée.
+    apres: (None, 8, 8).
+  - l: 14
+    fait: Lit dans l’ordre.
+    pourquoi: C’est ce qui manque à TF-IDF.
+    sans: Même faiblesse que TF-IDF.
+    apres: (None, 8).
+  - l: 15
+    fait: Probabilité.
+    pourquoi: Une sortie.
+    sans: Pas de réponse.
+    apres: (None, 1).
+  - l: 16
+    fait: Ferme la liste.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Rien.
+  - l: 17
+    fait: Prépare l’apprentissage.
+    pourquoi: '0.01 : plus grand que d’habitude, car il y a peu de données.'
+    sans: fit refuse.
+    apres: Prêt.
+  - l: 18
+    fait: Entraîne.
+    pourquoi: La validation sort de l’entraînement, jamais du test.
+    sans: Poids au hasard.
+    apres: 8 époques.
+  - l: 19
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 20
+    fait: Ouvre le résultat.
+    pourquoi: Deux nombres comparables.
+    sans: Rien.
+    apres: Rien.
+  - l: 21
+    fait: Mesure la référence.
+    pourquoi: Sur des avis jamais vus.
+    sans: Score trop beau.
+    apres: 0.53.
+  - l: 22
+    fait: Mesure le LSTM.
+    pourquoi: evaluate rend [perte, justesse].
+    sans: '[0] donnerait la perte.'
+    apres: 1.0.
+  - l: 23
+    fait: Ferme.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Deux scores.
+  predire:
+    question: 'TF-IDF fait 53 %, le LSTM 100 %. Ton chef demande : « Il faut donc un LSTM ? » Que réponds-tu ?'
+    choix:
+    - texte: 'Pas encore : essayons d’abord TF-IDF avec des paires de mots'
+      juste: true
+      pourquoi: 'Sur ces avis, ngram_range=(1, 2) atteint aussi 100 % : « pas bon » devient un mot. Plus simple, plus rapide, lisible.'
+    - texte: Oui, le LSTM gagne toujours
+      juste: false
+      pourquoi: 'Le cours dit l’inverse : pas toujours meilleur.'
+    - texte: Non, 100 % prouve une erreur
+      juste: false
+      pourquoi: 'Ces avis sont créés et très faciles : le score est possible, mais il ne dit rien sur de vrais avis.'
+  trous:
+  - - make_pipeline
+    - fit
+    - Sequential
+    - compile
+    - fit
+    - evaluate
+  - - TfidfVectorizer()
+    - LogisticRegression()
+    - layers.LSTM(8)
+    - validation_split=0.2
+    - textes[n:]
+    - '[1]'
+  - - simple.fit(textes[:n], y[:n])
+    - lstm.fit(X[:n], y[:n], epochs=8, validation_split=0.2, verbose=0)
+    - simple.score(textes[n:], y[n:])
+    - lstm.evaluate(X[n:], y[n:], verbose=0)[1]
+  refaire:
+    consigne: 'La réponse au chef. Écris `meilleur_simple(textes, y, n)` : entraîne TF-IDF + régression logistique avec des mots seuls, puis avec des mots
+      **et des paires** de mots (`ngram_range`). Renvoie `(justesse_mots, justesse_paires)`, mesurées sur le test.'
+    jeu: keras
+    depart: "def meilleur_simple(textes, y, n):\n    "
+    solution: |
+      from sklearn.feature_extraction.text import TfidfVectorizer
+      from sklearn.linear_model import LogisticRegression
+      from sklearn.pipeline import make_pipeline
+
+      def meilleur_simple(textes, y, n):
+          scores = []
+          for paires in ((1, 1), (1, 2)):
+              modele = make_pipeline(TfidfVectorizer(ngram_range=paires), LogisticRegression())
+              modele.fit(textes[:n], y[:n])
+              scores.append(modele.score(textes[n:], y[n:]))
+          return tuple(scores)
+    verif:
+      tests:
+      - nom: Mots seuls, puis paires
+        appel: '[round(float(s), 2) for s in meilleur_simple(*avis(), 450)]'
+        attendu: '[0.53, 1.0]'
+      - nom: Le test n’a pas servi
+        appel: '(lambda t, y: round(float(meilleur_simple(t, np.concatenate([y[:450], 1 - y[450:]]), 450)[1]), 2))(*avis())'
+        attendu: '0.0'
+  pieges:
+  - si: fit\(X, y
+    alors: 'Garde le test à part : entraîne sur X[:n], y[:n].'
+  - si: evaluate\(X\[:n\]
+    alors: 'Mesure sur le test : X[n:].'
+squelettes:
+- titre: Modèle Keras pour des avis
+  code: |
+    from tensorflow import keras
+    from keras import layers
+
+    modele = keras.Sequential([
+        layers.Input(shape=(200,)),
+        layers.Embedding(input_dim=10000, output_dim=32),
+        layers.LSTM(32),
+        layers.Dense(1, activation="sigmoid"),
+    ])
+    modele.compile(loss="binary_crossentropy", optimizer="adam", metrics=["accuracy"])
+    modele.fit(X_train, y_train, epochs=3, validation_split=0.2)
+    modele.evaluate(X_test, y_test)      # [perte, justesse]
+- titre: Préparer le texte
+  code: |
+    from keras.utils import pad_sequences
+    suites = [[vocab.get(mot, 2) for mot in texte.split()] for texte in textes]   # 2 = inconnu
+    X = pad_sequences(suites, maxlen=200)                                         # zéros à gauche
+- titre: Cellule RNN
+  code: |
+    h = 0
+    for x in xs:
+        h = np.tanh(wx * x + wh * h + b)      # mêmes poids à chaque mot
+- titre: Compter les paramètres
+  code: |
+    embedding = vocab * dim
+    rnn       = dim * unites + unites * unites + unites
+    lstm      = 4 * rnn
+    dense     = unites + 1
+- titre: Contre le surapprentissage
+  code: |
+    from keras.callbacks import EarlyStopping
+    layers.Dropout(0.3)
+    arret = EarlyStopping(monitor="val_loss", patience=2, restore_best_weights=True)
+    modele.fit(X, y, epochs=20, validation_split=0.2, callbacks=[arret])
+- titre: La référence à battre
+  code: |
+    from sklearn.pipeline import make_pipeline
+    make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression()).fit(textes_train, y_train)
