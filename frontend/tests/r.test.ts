@@ -3,22 +3,16 @@ import { WebR } from 'webr'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { validerFichier, type Exercice, type Td } from '../src/contenu/schema.ts'
+import { preparerR, verifierDansR } from '../src/moteurs/r.ts'
 
-// Vite n'est pas là pour « ?raw » dans Node : on lit les mêmes fichiers.
 let r: WebR
 beforeAll(async () => {
   r = new WebR({ interactive: false })
-  await r.init()
-  for (const f of ['tidy', 'banc']) await r.evalRVoid(readFileSync(`src/moteurs/${f}.R`, 'utf8'))
+  await preparerR(r)
 }, 60_000)
 afterAll(() => r.close())
 
-interface Test { nom: string; attendu: string; obtenu: string | null; juste: boolean; erreur: { message: string; conseil: string } | null }
-async function verifier(code: string, ex: Pick<Exercice, 'solution' | 'verif'>) {
-  const t = ex.verif.tests ?? []
-  const env = { code, solution: ex.solution, noms: t.map((x) => x.nom), appels: t.map((x) => x.appel), attendus: t.map((x) => x.attendu) }
-  return JSON.parse(await r.evalRString('verifier(code, solution, noms, appels, attendus)', { env })) as { tests: Test[]; erreur: { message: string; ligne: number | null; conseil: string } | null; sortie: string }
-}
+const verifier = (code: string, ex: Pick<Exercice, 'solution' | 'verif'>) => verifierDansR(r, code, ex)
 const essai = (code: string, appel: string, attendu: string) => verifier(code, { solution: '', verif: { tests: [{ nom: 't', appel, attendu }] } })
 
 const tds = globSync('../content/**/td-*.yaml').map((f) => validerFichier(f, parse(readFileSync(f, 'utf8'))) as Td).filter((t) => t.langage === 'r')

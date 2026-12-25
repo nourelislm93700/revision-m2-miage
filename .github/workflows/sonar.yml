@@ -24,6 +24,9 @@ jobs:
       - run: npm ci
       - name: Couverture du site
         run: npm run couverture -w frontend
+      - name: Couverture des pages, dans un vrai navigateur
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium && npm run couverture:e2e
       - name: Couverture de l’API
         working-directory: backend
         run: pip install -r requirements-dev.txt && pytest -q --cov=app --cov-report=xml

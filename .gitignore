@@ -13,6 +13,7 @@ cours/
 node_modules/
 dist/
 coverage/
+coverage-e2e/
 playwright-report/
 test-results/
 

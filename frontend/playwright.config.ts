@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: 'e2e',
+  globalTeardown: process.env.COUVERTURE ? './scripts/couverture-e2e.mjs' : undefined,
   timeout: 90_000,
   workers: 2,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',

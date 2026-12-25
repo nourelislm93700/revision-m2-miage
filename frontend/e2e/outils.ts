@@ -1,4 +1,8 @@
 import { test as base, expect, type Page } from '@playwright/test'
+import { CoverageReport } from 'monocart-coverage-reports'
+import { optionsCouverture } from '../scripts/couverture-e2e.mjs'
+
+const mesurer = !!process.env.COUVERTURE
 
 /** Toute erreur de console fait échouer le test. */
 export const test = base.extend<{ console: void }>({
@@ -6,7 +10,9 @@ export const test = base.extend<{ console: void }>({
     const erreurs: string[] = []
     page.on('console', (m) => m.type() === 'error' && erreurs.push(m.text()))
     page.on('pageerror', (e) => erreurs.push(e.message))
+    if (mesurer) await page.coverage.startJSCoverage({ resetOnNavigation: false })
     await use()
+    if (mesurer) await new CoverageReport(optionsCouverture).add(await page.coverage.stopJSCoverage())
     expect(erreurs).toEqual([])
   }, { auto: true }],
 })
