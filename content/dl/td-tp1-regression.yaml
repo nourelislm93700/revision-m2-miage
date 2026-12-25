@@ -1,0 +1,837 @@
+id: tp1-regression
+titre: TP1 Régression linéaire et polynomiale
+langage: python
+source:
+  fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+  question: Sections 1 à 9, et exercice 1 (I à V)
+etiquette: Correction générée
+but: 'Prédire un nombre à partir de données : ajuster un polynôme, entraîner une régression linéaire, prédire, mesurer l’erreur et lire les résidus.'
+revoir:
+- texte: Régression linéaire simple et multiple
+  lien: '#/cours/dl/dl02/dl02-s02'
+- texte: Régression polynomiale
+  lien: '#/cours/dl/dl02/dl02-s03'
+- texte: Choisir alpha et métriques
+  lien: '#/cours/dl/dl02/dl02-s10'
+- texte: Découper train et test
+  lien: '#/cours/dl/dl03/dl03-s09'
+execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
+  pas ici : trace-les dans ton notebook.'
+jeux: 'Les données sont celles des énoncés : les 12 logements du tableau, et les 1 000 pages tirées avec la même graine (np.random.seed(2)).'
+parties:
+- titre: 'Exercice 1 : régression polynomiale avec Numpy'
+  questions:
+  - num: Ex. 1, I
+    enonce: Le panier moyen dépend-il du temps de chargement ? Quelle est la variable explicative, et quelle est la cible ?
+    source:
+      fichier: TD1_EXO1_Régression_Plolynomiale.ipynb
+      question: Ex. 1, I
+    reponse: 'Variable explicative x : le **temps de chargement** (pageSpeeds). Cible y : le **montant d’achat** (purchaseAmount). Le nuage descend : plus
+      la page est lente, plus le panier est petit. La forme est courbe, car les achats sont divisés par le temps.'
+  - num: Ex. 1, II
+    enonce: Ajuste un polynôme de degré 4 et explique ce que renvoie polyfit.
+    source:
+      fichier: TD1_EXO1_Régression_Plolynomiale.ipynb
+      question: Ex. 1, II
+    reponse: '`np.polyfit(x, y, 4)` renvoie **5 coefficients**, du plus haut degré au terme constant. `np.poly1d` les transforme en fonction : on peut alors
+      écrire `p4(x)`.'
+    morceau: reg-polynome
+  - num: Ex. 1, III
+    enonce: Calcule r2_score(y, p4(x)). Est-ce vraiment une erreur, comme l’écrit l’énoncé ?
+    source:
+      fichier: TD1_EXO1_Régression_Plolynomiale.ipynb
+      question: Ex. 1, III
+    reponse: 'On obtient **0,829**. Attention : l’énoncé parle d’« erreur quadratique », mais R² est un **score**. Plus il est proche de 1, mieux c’est.
+      L’erreur quadratique, c’est la MSE.'
+    morceau: reg-polynome
+    note: L’énoncé écrit aussi `from scikit-learn.metrics import r2_score`. Le vrai nom du module est `sklearn.metrics`.
+  - num: Ex. 1, IV
+    enonce: Compare les degrés 4, 5 et 6 sur toutes les données. Que remarques-tu ?
+    source:
+      fichier: TD1_EXO1_Régression_Plolynomiale.ipynb
+      question: Ex. 1, IV
+    reponse: R² vaut 0,829, puis 0,855, puis 0,870. Sur les données d’apprentissage, il **ne baisse jamais** quand le degré augmente. Ce n’est donc pas
+      une preuve que le degré 6 est meilleur.
+    morceau: reg-degres
+  - num: Ex. 1, V
+    enonce: Refais le calcul avec 700 points d’apprentissage et 300 points de test. Quel degré choisis-tu ?
+    source:
+      fichier: TD1_EXO1_Régression_Plolynomiale.ipynb
+      question: Ex. 1, V
+    reponse: 'Sur le test : 0,795, puis 0,803, puis 0,821. Les scores **baissent** par rapport à l’exercice IV, ce qui est normal sur des données jamais
+      vues. Le degré 6 reste le meilleur des trois ici. Si le score de test baissait quand le degré monte, ce serait du **surapprentissage**.'
+    morceau: reg-degres
+- titre: 'Sections 2 à 5 : le modèle linéaire simple'
+  questions:
+  - num: '2.1'
+    enonce: Quelle est la variable explicative X ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '2.1'
+    reponse: La **surface** du logement, en m².
+  - num: '2.2'
+    enonce: Quelle est la variable cible Y ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '2.2'
+    reponse: 'Le **prix**, en milliers d’euros. C’est un nombre : il s’agit donc d’une régression, pas d’une classification.'
+  - num: '2.4'
+    enonce: La relation semble-t-elle linéaire ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '2.4'
+    reponse: Oui. Chaque tranche de 10 m² ajoute entre 25 et 28 k€. Les points sont presque alignés.
+  - num: '3'
+    enonce: 'Sépare les données : 75 % pour l’apprentissage, 25 % pour le test, random_state=42.'
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '3'
+    reponse: 'Sur 12 logements, cela donne **9** lignes d’apprentissage et **3** de test. X doit être une table : `df[["surface"]]`, avec deux crochets.'
+    morceau: reg-lineaire
+  - num: '4.1'
+    enonce: Quelle valeur obtient-on pour a ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '4.1'
+    reponse: a = `intercept_` ≈ **60,84** k€.
+    morceau: reg-lineaire
+  - num: '4.2'
+    enonce: Quelle valeur obtient-on pour b ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '4.2'
+    reponse: b = `coef_[0]` ≈ **2,722** k€ par m².
+    morceau: reg-lineaire
+  - num: '4.3'
+    enonce: Comment interpréter b ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '4.3'
+    reponse: Un mètre carré de plus augmente le prix **prédit** d’environ 2 722 €.
+  - num: '5'
+    enonce: Prédis le prix d’un logement de 95 m².
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '5'
+    reponse: '60,84 + 2,722 × 95 ≈ **319,5 k€**. Avec scikit-learn, on passe une table : `model.predict(pd.DataFrame({"surface": [95]}))`.'
+    morceau: reg-predire
+- titre: 'Section 6 : évaluer'
+  questions:
+  - num: '6.1'
+    enonce: Quelle est l’unité du MAE ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '6.1'
+    reponse: 'Celle de la cible : des **k€**. Ici, MAE ≈ 1,09 k€.'
+    morceau: reg-metriques
+  - num: '6.2'
+    enonce: Quelle est l’unité du RMSE ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '6.2'
+    reponse: Aussi des **k€**, car on prend la racine de la MSE, qui est en (k€)². Ici, RMSE ≈ 1,48 k€.
+    morceau: reg-metriques
+  - num: '6.3'
+    enonce: Pourquoi la MSE est-elle plus sensible aux grandes erreurs ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '6.3'
+    reponse: Chaque erreur est mise au **carré**. Une erreur de 10 compte 100 fois plus qu’une erreur de 1, contre 10 fois plus avec le MAE.
+  - num: '6.4'
+    enonce: Comment interpréter le R² ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '6.4'
+    reponse: 'C’est la part de la variation de Y expliquée par le modèle. 1 : prédiction parfaite. 0 : pas mieux que de toujours prédire la moyenne. Il
+      peut être **négatif** sur le test. Ici, R² ≈ 0,9999, mais sur 3 points seulement.'
+- titre: 'Sections 7 à 9 : diagnostic et réflexion'
+  questions:
+  - num: '8'
+    enonce: Que doit-on idéalement observer sur le graphique des résidus ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: '8'
+    reponse: Des points répartis **au hasard autour de 0**, sans forme visible. Une courbe indique une relation non linéaire. Un entonnoir indique une erreur
+      qui grandit avec la valeur prédite.
+    morceau: reg-residus
+  - num: A
+    enonce: Avec Ŷ = 60 + 2,75X, que signifient 60 et 2,75 ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: A
+    reponse: '60 est le prix prédit pour une surface nulle : c’est un réglage de la droite, sans sens réel. 2,75 : chaque m² ajoute 2,75 k€ au prix prédit.'
+  - num: B
+    enonce: Pourquoi ne pas évaluer seulement sur les données d’apprentissage ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: B
+    reponse: Le modèle les a déjà vues. Il peut les apprendre par cœur et se tromper sur de nouvelles données. Le jeu de test mesure la **généralisation**.
+  - num: C
+    enonce: Donne deux situations où une régression linéaire simple ne suffit pas.
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: C
+    reponse: Quand le prix dépend d’autres variables (quartier, étage, état). Quand la relation est courbe, par exemple un prix au m² plus élevé pour les
+      petites surfaces.
+  - num: D
+    enonce: Que faire si la relation n’est pas linéaire ?
+    source:
+      fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+      question: D
+    reponse: Ajouter des termes polynomiaux, transformer une variable (logarithme), ajouter des variables, ou utiliser un arbre ou une forêt. On compare
+      toujours sur le jeu de test.
+morceaux:
+- id: reg-polynome
+  titre: Ajuster un polynôme et le noter
+  langage: python
+  source:
+    fichier: TD1_EXO1_Régression_Plolynomiale.ipynb
+    question: Exercice 1, II et III
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `score_polynome(x, y, degre)`. Ajuste un polynôme avec Numpy, puis renvoie son R² sur ces mêmes données.
+
+
+      `np` est déjà importé. Écris l’import de `r2_score`.'
+    jeu: ml
+    depart: "def score_polynome(x, y, degre):\n    "
+    solution: |
+      from sklearn.metrics import r2_score
+
+      def score_polynome(x, y, degre):
+          p = np.poly1d(np.polyfit(x, y, degre))
+          return r2_score(y, p(x))
+    verif:
+      tests:
+      - nom: Degré 4 sur les pages de l’énoncé
+        appel: score_polynome(charger("pages")["temps"], charger("pages")["achat"], 4)
+        attendu: solution
+      - nom: Une droite parfaite donne 1
+        appel: score_polynome(np.array([0, 1, 2, 3]), np.array([1, 3, 5, 7]), 1)
+        attendu: '1.0'
+    indices:
+    - 'Deux étapes : ajuster le polynôme, puis comparer y à la prédiction.'
+    - polyfit donne des coefficients. poly1d en fait une fonction.
+    - p = np.poly1d(np.polyfit(x, y, degre)), puis r2_score(y, p(x)).
+  lignes:
+  - l: 1
+    fait: Importe la métrique R².
+    pourquoi: Elle se trouve dans sklearn.metrics.
+    sans: NameError sur r2_score.
+    apres: La fonction est disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Le degré est un paramètre, pour le faire varier.
+    sans: Rien à appeler.
+    apres: 'x et y : deux séries de même longueur.'
+  - l: 4
+    fait: Calcule les coefficients, puis crée la fonction p.
+    pourquoi: polyfit minimise l’erreur quadratique.
+    sans: Sans poly1d, on a une liste de nombres, pas une fonction.
+    apres: p(2.0) renvoie une prédiction.
+  - l: 5
+    fait: Compare les vraies valeurs aux prédictions.
+    pourquoi: La vérité passe toujours en premier.
+    sans: Avec les arguments inversés, le score est faux, sans message d’erreur.
+    apres: Un nombre, 1 au mieux.
+  predire:
+    question: Combien de coefficients renvoie np.polyfit(x, y, 4) ?
+    choix:
+    - texte: '5'
+      juste: true
+      pourquoi: Degrés 4, 3, 2, 1 et le terme constant.
+    - texte: '4'
+      juste: false
+      pourquoi: On oublie le terme constant.
+    - texte: 1 000, un par point
+      juste: false
+      pourquoi: Le nombre de coefficients dépend du degré, pas du nombre de points.
+  trous:
+  - - r2_score
+    - polyfit
+  - - np.poly1d
+    - degre
+    - p(x)
+  - - np.poly1d(np.polyfit(x, y, degre))
+    - r2_score(y, p(x))
+  refaire:
+    consigne: 'Écris `erreur_polynome(x, y, degre)` : la **MSE** du polynôme sur ces données, calculée avec Numpy, sans scikit-learn.'
+    jeu: ml
+    depart: "def erreur_polynome(x, y, degre):\n    "
+    solution: |
+      def erreur_polynome(x, y, degre):
+          p = np.poly1d(np.polyfit(x, y, degre))
+          return np.mean((y - p(x)) ** 2)
+    verif:
+      tests:
+      - nom: Degré 3 sur les pages
+        appel: erreur_polynome(charger("pages")["temps"], charger("pages")["achat"], 3)
+        attendu: solution
+      - nom: Points 0, 0 et 3, degré 0
+        appel: erreur_polynome(np.array([0, 1, 2]), np.array([0, 0, 3]), 0)
+        attendu: '2.0'
+  pieges:
+  - si: r2_score\(\s*p\(
+    alors: L’ordre est r2_score(vraies valeurs, prédictions).
+  - si: scikit-learn|scikit_learn
+    alors: Le module s’appelle sklearn dans le code.
+- id: reg-degres
+  titre: Comparer les degrés sur un jeu de test
+  langage: python
+  source:
+    fichier: TD1_EXO1_Régression_Plolynomiale.ipynb
+    question: Exercice 1, V
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `scores_test(x, y, degres, n_train)`. Les `n_train` premiers points servent à apprendre, le reste sert au test. Renvoie la liste des
+      R² de **test**, un par degré.
+    jeu: ml
+    depart: "def scores_test(x, y, degres, n_train):\n    "
+    solution: |
+      from sklearn.metrics import r2_score
+
+      def scores_test(x, y, degres, n_train):
+          x_train, x_test = x[:n_train], x[n_train:]
+          y_train, y_test = y[:n_train], y[n_train:]
+          scores = []
+          for d in degres:
+              p = np.poly1d(np.polyfit(x_train, y_train, d))
+              scores.append(r2_score(y_test, p(x_test)))
+          return scores
+    verif:
+      tests:
+      - nom: Degrés 4, 5 et 6, avec 700 points
+        appel: scores_test(charger("pages")["temps"], charger("pages")["achat"], [4, 5, 6], 700)
+        attendu: solution
+      - nom: Une valeur par degré
+        appel: len(scores_test(charger("pages")["temps"], charger("pages")["achat"], [1, 2], 500))
+        attendu: '2'
+    indices:
+    - Coupe x et y au même endroit, puis fais une boucle sur les degrés.
+    - x[:n_train] pour apprendre, x[n_train:] pour tester. Pareil pour y.
+    - polyfit(x_train, y_train, d), puis r2_score(y_test, p(x_test)).
+  lignes:
+  - l: 1
+    fait: Importe R².
+    pourquoi: C’est la mesure demandée.
+    sans: NameError.
+    apres: Fonction disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Les degrés et la coupure sont des paramètres.
+    sans: Rien à appeler.
+    apres: 'degres : [4, 5, 6].'
+  - l:
+    - 4
+    - 5
+    fait: Coupe x et y au même indice.
+    pourquoi: x et y doivent rester alignés.
+    sans: Des y associés aux mauvais x.
+    apres: 700 et 300 points.
+  - l: 6
+    fait: Prépare la liste des scores.
+    pourquoi: On garde un score par degré.
+    sans: append échoue.
+    apres: '[]'
+  - l: 7
+    fait: Parcourt les degrés.
+    pourquoi: Chaque degré donne un modèle.
+    sans: Un seul modèle.
+    apres: d vaut 4, puis 5, puis 6.
+  - l: 8
+    fait: Apprend sur le train seulement.
+    pourquoi: Le test doit rester inconnu du modèle.
+    sans: 'Fuite de données : score trop beau.'
+    apres: Une fonction p.
+  - l: 9
+    fait: Mesure sur le test.
+    pourquoi: C’est la capacité à généraliser.
+    sans: Sur le train, R² monte toujours avec le degré.
+    apres: '[0.795], puis deux autres valeurs.'
+  - l: 10
+    fait: Renvoie la liste.
+    pourquoi: On pourra choisir le meilleur degré.
+    sans: La fonction renvoie None.
+    apres: '[0.795, 0.803, 0.821]'
+  predire:
+    question: Le R² d’apprentissage passe de 0,90 à 0,99 et celui de test de 0,85 à 0,40. Que se passe-t-il ?
+    choix:
+    - texte: Surapprentissage
+      juste: true
+      pourquoi: Le modèle colle au train et généralise mal.
+    - texte: Sous-apprentissage
+      juste: false
+      pourquoi: Il serait mauvais aussi sur le train.
+    - texte: Le modèle s’améliore
+      juste: false
+      pourquoi: Seul le score de test compte pour juger.
+  trous:
+  - - polyfit
+    - append
+  - - x[n_train:]
+    - y[n_train:]
+    - x_train, y_train
+  - - x[:n_train], x[n_train:]
+    - np.polyfit(x_train, y_train, d)
+    - r2_score(y_test, p(x_test))
+  refaire:
+    consigne: 'Écris `meilleur_degre(x_train, y_train, x_test, y_test, degres)` : le degré qui a la **plus petite MSE** sur le test.'
+    jeu: ml
+    depart: "def meilleur_degre(x_train, y_train, x_test, y_test, degres):\n    "
+    solution: |
+      def meilleur_degre(x_train, y_train, x_test, y_test, degres):
+          erreurs = {}
+          for d in degres:
+              p = np.poly1d(np.polyfit(x_train, y_train, d))
+              erreurs[d] = np.mean((y_test - p(x_test)) ** 2)
+          return min(erreurs, key=erreurs.get)
+    verif:
+      tests:
+      - nom: Pages, degrés 1 à 6
+        appel: meilleur_degre(charger("pages")["temps"][:700], charger("pages")["achat"][:700], charger("pages")["temps"][700:], charger("pages")["achat"][700:],
+          [1, 2, 3, 4, 5, 6])
+        attendu: solution
+      - nom: Une parabole
+        appel: meilleur_degre(np.arange(6.), np.arange(6.) ** 2, np.array([6., 7.]), np.array([36., 49.]), [1, 2])
+        attendu: '2'
+  pieges:
+  - si: polyfit\(\s*x\s*,
+    alors: Tu apprends sur toutes les données. Le test n’est plus une vraie vérification.
+- id: reg-lineaire
+  titre: Séparer, entraîner, lire a et b
+  langage: python
+  source:
+    fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+    question: Sections 3 et 4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `entrainer(df)`. Sépare les données (25 % de test, `random_state=42`), entraîne une régression linéaire de `prix` selon `surface`,
+      puis renvoie le tuple `(a, b)` : ordonnée à l’origine et pente.'
+    jeu: ml
+    depart: "def entrainer(df):\n    "
+    solution: |
+      from sklearn.model_selection import train_test_split
+      from sklearn.linear_model import LinearRegression
+
+      def entrainer(df):
+          X = df[["surface"]]
+          y = df["prix"]
+          X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)
+          model = LinearRegression()
+          model.fit(X_train, y_train)
+          return model.intercept_, model.coef_[0]
+    verif:
+      tests:
+      - nom: Les 12 logements de l’énoncé
+        appel: entrainer(charger("logements"))
+        attendu: (60.840782, 2.722207)
+      - nom: Prix parfaitement linéaires
+        appel: 'entrainer(pd.DataFrame({"surface": range(10, 90, 10), "prix": [3 * s + 5 for s in range(10, 90, 10)]}))'
+        attendu: (5.0, 3.0)
+    indices:
+    - 'Quatre étapes : X et y, séparation, entraînement, lecture des coefficients.'
+    - 'X doit être une table : df[["surface"]]. y est une colonne : df["prix"].'
+    - model.fit(X_train, y_train), puis model.intercept_ et model.coef_[0].
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Importe la séparation et le modèle.
+    pourquoi: Ils sont dans deux modules différents.
+    sans: NameError.
+    apres: Deux noms disponibles.
+  - l:
+    - 3
+    - 4
+    fait: Déclare la fonction.
+    pourquoi: df contient surface et prix.
+    sans: Rien à appeler.
+    apres: 12 lignes.
+  - l: 5
+    fait: Prend X comme table.
+    pourquoi: scikit-learn veut une forme (lignes, colonnes).
+    sans: ValueError avec un seul crochet.
+    apres: Table 12 × 1.
+  - l: 6
+    fait: Prend y comme colonne.
+    pourquoi: La cible est une seule série.
+    sans: Rien à apprendre.
+    apres: Série de 12 prix.
+  - l: 7
+    fait: Sépare en train et test.
+    pourquoi: random_state rend le tirage reproductible.
+    sans: Des coefficients différents à chaque lancement.
+    apres: 9 et 3 lignes.
+  - l: 8
+    fait: Crée le modèle.
+    pourquoi: Il n’a encore rien appris.
+    sans: fit n’a pas d’objet.
+    apres: Modèle vide.
+  - l: 9
+    fait: Apprend a et b sur le train.
+    pourquoi: fit cherche la droite qui minimise la MSE.
+    sans: NotFittedError ou AttributeError ensuite.
+    apres: Modèle entraîné.
+  - l: 10
+    fait: Renvoie a et b.
+    pourquoi: coef_ est un tableau, un coefficient par variable.
+    sans: On obtient un tableau au lieu d’un nombre.
+    apres: (60.84, 2.72)
+  predire:
+    question: Quelle est la forme de df[["surface"]] pour 12 logements ?
+    choix:
+    - texte: (12, 1)
+      juste: true
+      pourquoi: Deux crochets donnent une table à une colonne.
+    - texte: (12,)
+      juste: false
+      pourquoi: C’est la forme de df["surface"], refusée par fit.
+    - texte: (1, 12)
+      juste: false
+      pourquoi: Les lignes sont les observations.
+  trous:
+  - - train_test_split
+    - LinearRegression
+    - fit
+  - - '[["surface"]]'
+    - test_size=0.25
+    - X_train, y_train
+  - - df[["surface"]]
+    - train_test_split(X, y, test_size=0.25, random_state=42)
+    - model.fit(X_train, y_train)
+    - model.coef_[0]
+  refaire:
+    consigne: 'Même démarche avec les colonnes `heures` et `note`, **20 %** de test et `random_state=0`. Écris `apprendre_notes(df)` : renvoie `(a, b)`.'
+    jeu: ml
+    depart: "def apprendre_notes(df):\n    "
+    solution: |
+      from sklearn.model_selection import train_test_split
+      from sklearn.linear_model import LinearRegression
+
+      def apprendre_notes(df):
+          X_train, X_test, y_train, y_test = train_test_split(df[["heures"]], df["note"], test_size=0.2, random_state=0)
+          m = LinearRegression().fit(X_train, y_train)
+          return m.intercept_, m.coef_[0]
+    verif:
+      tests:
+      - nom: Dix étudiants
+        appel: 'apprendre_notes(pd.DataFrame({"heures": range(1, 11), "note": [6, 7, 7, 9, 10, 12, 11, 14, 15, 17]}))'
+        attendu: solution
+  pieges:
+  - si: df\["surface"\]\s*\n
+    alors: 'X doit être une table : écris df[["surface"]], avec deux crochets.'
+  - si: \.fit\(\s*X\s*,
+    alors: Tu entraînes sur toutes les données. Utilise X_train et y_train.
+  - si: (X_train|x_train)\s*,\s*y_train\s*,\s*X_test
+    alors: L’ordre renvoyé est X_train, X_test, y_train, y_test.
+- id: reg-predire
+  titre: Prédire et construire le tableau des erreurs
+  langage: python
+  source:
+    fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+    question: Section 5
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `tableau_erreurs(model, X_test, y_test)`. Renvoie un DataFrame avec les colonnes `surface`, `prix_reel`, `prix_predit` et `erreur` (réel
+      moins prédit), trié par surface.
+    jeu: ml
+    depart: "def tableau_erreurs(model, X_test, y_test):\n    "
+    solution: |
+      def tableau_erreurs(model, X_test, y_test):
+          y_pred = model.predict(X_test)
+          results = pd.DataFrame({
+              "surface": X_test["surface"].values,
+              "prix_reel": y_test.values,
+              "prix_predit": y_pred,
+          })
+          results["erreur"] = results["prix_reel"] - results["prix_predit"]
+          return results.sort_values("surface")
+    verif:
+      tests:
+      - nom: Trois logements, modèle 60 + 3 × surface
+        appel: '(lambda M: tableau_erreurs(M(), pd.DataFrame({"surface": [130, 30, 120]}, index=[7, 2, 5]), pd.Series([415, 145, 388], index=[7, 2, 5])))(type("M",
+          (), {"predict": lambda s, X: 60 + 3 * np.asarray(X).ravel()}))'
+        attendu: '{"surface": [30, 120, 130], "prix_reel": [145, 388, 415], "prix_predit": [150, 420, 450], "erreur": [-5, -32, -35]}'
+    indices:
+    - Prédis, range les trois colonnes dans un DataFrame, puis calcule l’écart.
+    - model.predict(X_test) renvoie un tableau dans le même ordre que X_test.
+    - 'Utilise .values : X_test et y_test ont gardé leurs anciens index.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Le modèle est déjà entraîné.
+    sans: Rien à appeler.
+    apres: 3 logements de test.
+  - l: 2
+    fait: Prédit un prix par ligne.
+    pourquoi: predict n’utilise que X.
+    sans: Pas de prédiction.
+    apres: '[414.7, 387.5, 142.5]'
+  - l:
+    - 3
+    - 7
+    fait: Rassemble les valeurs.
+    pourquoi: .values retire l’index d’origine.
+    sans: Pandas aligne sur les index et peut créer des NaN.
+    apres: Table de 3 lignes et 3 colonnes.
+  - l: 8
+    fait: Ajoute l’erreur.
+    pourquoi: 'C’est le résidu : réel moins prédit.'
+    sans: Le signe serait inversé.
+    apres: Colonne erreur ajoutée.
+  - l: 9
+    fait: Trie et renvoie.
+    pourquoi: Le tableau se lit par surface croissante.
+    sans: Ordre du tirage aléatoire.
+    apres: 30, 120, 130
+  predire:
+    question: Le logement vaut 145 k€ et le modèle prédit 142,5 k€. Que vaut l’erreur ?
+    choix:
+    - texte: '+2,5 : le modèle sous-estime'
+      juste: true
+      pourquoi: Réel moins prédit est positif.
+    - texte: '−2,5 : le modèle sous-estime'
+      juste: false
+      pourquoi: Le signe vient de réel moins prédit.
+    - texte: '+2,5 : le modèle surestime'
+      juste: false
+      pourquoi: La prédiction est sous la vraie valeur.
+  trous:
+  - - predict
+    - sort_values
+  - - X_test
+    - .values
+    - '"prix_predit"'
+  - - model.predict(X_test)
+    - results["prix_reel"] - results["prix_predit"]
+    - sort_values("surface")
+  refaire:
+    consigne: 'Écris `prix_estime(model, surfaces)` : la liste des prix prédits, arrondis à 1 décimale, pour une liste de surfaces. Le modèle a été entraîné
+      sur une table avec la colonne `surface`.'
+    jeu: ml
+    depart: "def prix_estime(model, surfaces):\n    "
+    solution: |
+      def prix_estime(model, surfaces):
+          X = pd.DataFrame({"surface": surfaces})
+          return [round(float(p), 1) for p in model.predict(X)]
+    verif:
+      tests:
+      - nom: Deux logements
+        appel: '(lambda M: prix_estime(M(), [95, 40]))(type("M", (), {"predict": lambda s, X: 60.84 + 2.722 * X["surface"].values}))'
+        attendu: '[319.4, 169.7]'
+  pieges:
+  - si: prix_predit"\]\s*-\s*results\["prix_reel
+    alors: L’erreur est réel moins prédit, pas l’inverse.
+- id: reg-metriques
+  titre: Calculer MAE, MSE, RMSE et R²
+  langage: python
+  source:
+    fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+    question: Section 6
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `metriques(y_test, y_pred)` : un dictionnaire avec les clés `MAE`, `MSE`, `RMSE` et `R2`.'
+    jeu: ml
+    depart: "def metriques(y_test, y_pred):\n    "
+    solution: |
+      from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+      def metriques(y_test, y_pred):
+          mse = mean_squared_error(y_test, y_pred)
+          return {
+              "MAE": mean_absolute_error(y_test, y_pred),
+              "MSE": mse,
+              "RMSE": np.sqrt(mse),
+              "R2": r2_score(y_test, y_pred),
+          }
+    verif:
+      tests:
+      - nom: 'Calcul à la main : erreurs 0, 2 et 4'
+        appel: metriques([10, 20, 30], [10, 18, 34])
+        attendu: '{"MAE": 2.0, "MSE": 20/3, "RMSE": (20/3) ** 0.5, "R2": 0.9}'
+      - nom: Toujours prédire la moyenne donne R² = 0
+        appel: round(metriques([1, 2, 3], [2, 2, 2])["R2"], 6)
+        attendu: '0.0'
+    indices:
+    - Trois fonctions de sklearn.metrics, plus une racine carrée.
+    - 'mean_absolute_error, mean_squared_error, r2_score : toujours (réel, prédit).'
+    - RMSE = np.sqrt(MSE).
+  lignes:
+  - l: 1
+    fait: Importe les trois métriques.
+    pourquoi: RMSE se déduit de la MSE.
+    sans: NameError.
+    apres: Trois fonctions.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Elle marche pour tous les modèles de régression.
+    sans: Rien à appeler.
+    apres: Deux listes de même longueur.
+  - l: 4
+    fait: Calcule la MSE une fois.
+    pourquoi: Elle sert deux fois.
+    sans: Un calcul en double.
+    apres: 6,67
+  - l:
+    - 5
+    - 10
+    fait: Renvoie les quatre mesures.
+    pourquoi: Le dictionnaire donne un nom à chaque nombre.
+    sans: Des nombres sans repère.
+    apres: MAE 2, RMSE 2,58, R² 0,9
+  predire:
+    question: 'Erreurs : 0, 0, 0 et 8. Quelle comparaison est juste ?'
+    choix:
+    - texte: MAE = 2 et RMSE = 4
+      juste: true
+      pourquoi: 8/4 = 2, et √(64/4) = 4. Le RMSE réagit plus à la grosse erreur.
+    - texte: MAE = 4 et RMSE = 2
+      juste: false
+      pourquoi: Le RMSE est toujours supérieur ou égal au MAE.
+    - texte: MAE = RMSE = 2
+      juste: false
+      pourquoi: C’est vrai seulement si toutes les erreurs ont la même taille.
+  trous:
+  - - mean_absolute_error
+    - np.sqrt
+  - - mean_squared_error(y_test, y_pred)
+    - np.sqrt(mse)
+  - - mean_squared_error(y_test, y_pred)
+    - mean_absolute_error(y_test, y_pred)
+    - np.sqrt(mse)
+    - r2_score(y_test, y_pred)
+  refaire:
+    consigne: 'Sans scikit-learn : écris `r2_main(y, y_pred)` avec Numpy. R² = 1 − somme des erreurs au carré / somme des écarts à la moyenne au carré.'
+    jeu: ml
+    depart: "def r2_main(y, y_pred):\n    "
+    solution: |
+      def r2_main(y, y_pred):
+          y, y_pred = np.array(y), np.array(y_pred)
+          return 1 - np.sum((y - y_pred) ** 2) / np.sum((y - y.mean()) ** 2)
+    verif:
+      tests:
+      - nom: Même exemple
+        appel: r2_main([10, 20, 30], [10, 18, 34])
+        attendu: '0.9'
+      - nom: Un modèle pire que la moyenne
+        appel: r2_main([1, 2, 3], [3, 2, 1])
+        attendu: '-3.0'
+  pieges:
+  - si: '"RMSE":\s*mse\b'
+    alors: RMSE est la racine de la MSE.
+- id: reg-residus
+  titre: Calculer et lire les résidus
+  langage: python
+  source:
+    fichier: TP1_Regression_Exercice_M2_MIAGE.ipynb
+    question: Section 8
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `residus(df)`. Entraîne une régression linéaire de `prix` selon `surface` sur **toutes** les lignes, puis renvoie les résidus (réel
+      moins prédit), arrondis à 2 décimales.
+    jeu: ml
+    depart: "def residus(df):\n    "
+    solution: |
+      from sklearn.linear_model import LinearRegression
+
+      def residus(df):
+          model = LinearRegression().fit(df[["surface"]], df["prix"])
+          return (df["prix"] - model.predict(df[["surface"]])).round(2)
+    verif:
+      tests:
+      - nom: Les 12 logements
+        appel: residus(charger("logements"))
+        attendu: solution
+      - nom: La somme des résidus d’apprentissage est nulle
+        appel: abs(round(float(sum(residus(charger("logements")))), 1))
+        attendu: '0.0'
+    indices:
+    - Entraîne, prédis sur les mêmes lignes, puis soustrais.
+    - Le résidu est y moins la prédiction.
+    - (df["prix"] - model.predict(df[["surface"]])).round(2)
+  lignes:
+  - l: 1
+    fait: Importe le modèle.
+    pourquoi: C’est la droite de régression.
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: df contient surface et prix.
+    sans: Rien à appeler.
+    apres: 12 lignes.
+  - l: 4
+    fait: Crée et entraîne en une ligne.
+    pourquoi: fit renvoie le modèle lui-même.
+    sans: Rien à prédire.
+    apres: Modèle entraîné.
+  - l: 5
+    fait: Calcule réel moins prédit.
+    pourquoi: 'Un résidu positif : le modèle sous-estime.'
+    sans: On ne voit pas les erreurs une par une.
+    apres: 12 petits nombres autour de 0.
+  predire:
+    question: Les résidus forment un U quand on les trace selon la prédiction. Que conclure ?
+    choix:
+    - texte: La relation est courbe, une droite ne suffit pas
+      juste: true
+      pourquoi: Une forme visible est une information que le modèle a ratée.
+    - texte: Le modèle est bon
+      juste: false
+      pourquoi: Un bon modèle laisse des résidus sans forme.
+    - texte: Il faut plus de points de test
+      juste: false
+      pourquoi: Le problème vient de la forme du modèle.
+  trous:
+  - - fit
+    - predict
+  - - df[["surface"]]
+    - 'df["prix"] - '
+  - - LinearRegression().fit(df[["surface"]], df["prix"])
+    - df["prix"] - model.predict(df[["surface"]])
+  refaire:
+    consigne: 'Écris `pire_logement(df)` : la surface du logement dont le résidu est le plus grand **en valeur absolue** (modèle entraîné sur tout `df`).'
+    jeu: ml
+    depart: "def pire_logement(df):\n    "
+    solution: |
+      from sklearn.linear_model import LinearRegression
+
+      def pire_logement(df):
+          model = LinearRegression().fit(df[["surface"]], df["prix"])
+          r = (df["prix"] - model.predict(df[["surface"]])).abs()
+          return df.loc[r.idxmax(), "surface"]
+    verif:
+      tests:
+      - nom: Un logement hors de la droite
+        appel: 'pire_logement(pd.DataFrame({"surface": [10, 20, 30, 40, 50], "prix": [10, 20, 60, 40, 50]}))'
+        attendu: '30'
+      - nom: Les logements de l’énoncé
+        appel: pire_logement(charger("logements"))
+        attendu: solution
+  pieges:
+  - si: predict\([^)]*\)\s*-\s*df\["prix"\]
+    alors: Le résidu est réel moins prédit.
+squelettes:
+- titre: Régression scikit-learn, du début à la fin
+  code: |
+    from sklearn.model_selection import train_test_split
+    from sklearn.linear_model import LinearRegression
+    from sklearn.metrics import mean_squared_error, r2_score
+
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42)
+    model = LinearRegression().fit(X_train, y_train)
+    y_pred = model.predict(X_test)
+    rmse = np.sqrt(mean_squared_error(y_test, y_pred))
+    r2 = r2_score(y_test, y_pred)
+- titre: Polynôme avec Numpy
+  code: |
+    p = np.poly1d(np.polyfit(x_train, y_train, 4))
+    r2_score(y_test, p(x_test))
