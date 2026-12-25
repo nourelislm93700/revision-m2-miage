@@ -1,0 +1,367 @@
+id: dl02
+titre: 'Quiz du cours 2 : la régression'
+source:
+  fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+questions:
+- id: dl02-q01
+  type: unique
+  titre: Prédire avec une droite
+  enonce: 'Le modèle appris est Y = 2 + 3 x. Pour x = 4, la prédiction vaut :'
+  code: 'a, b = 2, 3
+
+    x = 4
+
+    print(a + b * x)'
+  choix:
+  - texte: '9.'
+    juste: false
+    pourquoi: 2 + 3 fois 4 font 14, pas 9.
+  - texte: '14.'
+    juste: true
+    pourquoi: 2 + 12 = 14.
+  - texte: '24.'
+    juste: false
+    pourquoi: Ce serait 2 fois 3 fois 4, pas la formule.
+  - texte: '5.'
+    juste: false
+    pourquoi: Ce serait a + b, sans tenir compte de x.
+  aRetenir: 'Régression simple : Y = a + b x, a et b estimés par moindres carrés.'
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 6
+- id: dl02-q02
+  type: multiple
+  titre: Limites de la régression linéaire
+  enonce: Quelles limites le cours donne-t-il à la régression linéaire ?
+  choix:
+  - texte: Mauvaises performances sans relation linéaire.
+    juste: true
+    pourquoi: C'est la première limite citée.
+  - texte: Sensible aux valeurs aberrantes.
+    juste: true
+    pourquoi: Les valeurs aberrantes tirent la droite.
+  - texte: Incapable de traiter plusieurs variables.
+    juste: false
+    pourquoi: La régression multiple cherche un hyperplan avec plusieurs variables.
+  - texte: La plupart des phénomènes réels ne suivent pas la supposition linéaire.
+    juste: true
+    pourquoi: C'est la deuxième limite citée.
+  aRetenir: 'Relation non linéaire et valeurs aberrantes : les deux faiblesses à retenir.'
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 6
+- id: dl02-q03
+  type: unique
+  titre: Degré polynomial et caractéristiques
+  enonce: Avec 2 variables d'origine, une régression polynomiale de degré 2 sans terme constant utilise combien
+    de caractéristiques ?
+  code: 'from sklearn.preprocessing import PolynomialFeatures
+
+    X = [[2, 3]]
+
+    print(PolynomialFeatures(degree=2, include_bias=False).fit_transform(X))'
+  choix:
+  - texte: 2 caractéristiques.
+    juste: false
+    pourquoi: Le degré 2 ajoute les carrés et le produit croisé.
+  - texte: '5 caractéristiques : x1, x2, x1 au carré, x1 x2, x2 au carré.'
+    juste: true
+    pourquoi: 2 variables donnent 2 termes simples et 3 termes de degré 2.
+  - texte: 4 caractéristiques.
+    juste: false
+    pourquoi: 'Il en manque une : les deux carrés et le produit font 3 ajouts.'
+  - texte: 9 caractéristiques.
+    juste: false
+    pourquoi: Ce serait bien plus que les produits de degré au plus 2.
+  aRetenir: 'Polynomiale : on augmente les caractéristiques par multiplication, le nombre grimpe vite.'
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 7
+- id: dl02-q04
+  type: unique
+  titre: Degré qui monte, risque qui monte
+  enonce: 'Tu augmentes le degré du polynôme et l''erreur d''apprentissage baisse, mais l''erreur de test remonte.
+    Le cours appelle cela :'
+  choix:
+  - texte: Le sous-apprentissage.
+    juste: false
+    pourquoi: En sous-apprentissage, l'erreur d'apprentissage resterait élevée.
+  - texte: Le sur-apprentissage, overfitting.
+    juste: true
+    pourquoi: L'augmentation du degré peut engendrer un overfitting, dit le cours.
+  - texte: La multicolinéarité.
+    juste: false
+    pourquoi: La multicolinéarité concerne des variables redondantes, pas directement le degré.
+  - texte: Une erreur de code.
+    juste: false
+    pourquoi: Le phénomène est attendu quand le modèle devient trop flexible.
+  aRetenir: Degré élevé, modèle flexible, risque de suivre le bruit.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 15
+- id: dl02-q05
+  type: unique
+  titre: Objectif de Ridge
+  enonce: 'L''objectif minimisé par Ridge est :'
+  choix:
+  - texte: Seulement l'erreur quadratique, comme OLS.
+    juste: false
+    pourquoi: C'est OLS ; Ridge ajoute une pénalité.
+  - texte: L'erreur quadratique plus lambda fois la somme des carrés des coefficients.
+    juste: true
+    pourquoi: C'est la pénalité L2 ajoutée à l'objectif.
+  - texte: La somme des valeurs absolues des coefficients.
+    juste: false
+    pourquoi: Ce serait une pénalité L1, pas celle de Ridge.
+  - texte: Le nombre de variables utilisées.
+    juste: false
+    pourquoi: Ridge ne sélectionne pas strictement les variables.
+  aRetenir: Ridge = erreur quadratique + lambda fois norme L2 au carré.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 22
+- id: dl02-q06
+  type: unique
+  titre: Calculer une pénalité L2
+  enonce: 'Les coefficients valent bêta = (3, 4) et lambda = 2. La pénalité lambda fois norme L2 au carré vaut :'
+  code: 'beta = [3, 4]
+
+    lam = 2
+
+    print(lam * sum(b*b for b in beta))'
+  choix:
+  - texte: '14.'
+    juste: false
+    pourquoi: '3 + 4 = 7, fois 2 = 14 : ce serait sans les carrés.'
+  - texte: '50.'
+    juste: true
+    pourquoi: 9 + 16 = 25, fois lambda 2 = 50.
+  - texte: '25.'
+    juste: false
+    pourquoi: 25 est la norme au carré, sans multiplier par lambda.
+  - texte: '7.'
+    juste: false
+    pourquoi: 7 est la somme des coefficients, pas la pénalité.
+  aRetenir: 'Norme L2 au carré : somme des carrés des coefficients.'
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 22
+- id: dl02-q07
+  type: multiple
+  titre: Effet de lambda
+  enonce: Quelles affirmations sur lambda sont vraies ?
+  choix:
+  - texte: 'Lambda proche de 0 : Ridge se comporte presque comme OLS.'
+    juste: true
+    pourquoi: La pénalité devient négligeable.
+  - texte: 'Lambda trop grand : risque de sous-apprentissage.'
+    juste: true
+    pourquoi: Le modèle devient trop contraint.
+  - texte: Lambda se choisit sur la base de test finale.
+    juste: false
+    pourquoi: Il se choisit sur validation ou validation croisée.
+  - texte: Une valeur intermédiaire peut améliorer l'erreur sur données non vues.
+    juste: true
+    pourquoi: C'est le compromis biais-variance du cours.
+  aRetenir: Lambda est un hyperparamètre de compromis, choisi en validation.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 25
+- id: dl02-q08
+  type: unique
+  titre: Lire un pipeline Ridge
+  enonce: Dans ce pipeline, quel est le rôle de StandardScaler ?
+  code: 'model = make_pipeline(StandardScaler(), Ridge(alpha=10))
+
+    model.fit(X_train, y_train)'
+  choix:
+  - texte: Il choisit alpha automatiquement.
+    juste: false
+    pourquoi: Le choix de alpha, c'est RidgeCV.
+  - texte: Il met les variables à la même échelle avant la pénalité.
+    juste: true
+    pourquoi: Sans échelle commune, la pénalisation est difficile à interpréter.
+  - texte: Il supprime les variables corrélées.
+    juste: false
+    pourquoi: Ridge contracte, il ne sélectionne pas strictement.
+  - texte: Il transforme la cible en classes.
+    juste: false
+    pourquoi: La cible reste une valeur réelle.
+  aRetenir: 'StandardScaler puis Ridge : la bonne pratique du cours.'
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 26
+- id: dl02-q09
+  type: unique
+  titre: Alpha dans scikit-learn
+  enonce: Dans Ridge(alpha=10), que se passe-t-il si tu passes alpha à 100 ?
+  code: 'from sklearn.linear_model import Ridge
+
+    model = Ridge(alpha=100)'
+  choix:
+  - texte: Les coefficients sont davantage contractés.
+    juste: true
+    pourquoi: Plus alpha augmente, plus les coefficients sont contractés.
+  - texte: On retrouve exactement OLS.
+    juste: false
+    pourquoi: OLS correspond à alpha = 0, cas limite.
+  - texte: Les variables sont sélectionnées une à une.
+    juste: false
+    pourquoi: Ridge ne force généralement pas les coefficients à 0.
+  - texte: Le modèle devient une classification.
+    juste: false
+    pourquoi: La tâche reste une régression.
+  aRetenir: Alpha de scikit-learn, c'est le lambda des formules.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 27
+- id: dl02-q10
+  type: ordre
+  titre: Choisir alpha avec RidgeCV
+  enonce: Remets les étapes du choix de alpha dans l'ordre du cours.
+  etapes:
+  - Lister des valeurs candidates de alpha
+  - Estimer la performance de chaque valeur par validation croisée
+  - Conserver la valeur donnant la meilleure performance
+  - Utiliser le test final une fois le modèle sélectionné
+  aRetenir: Le test final ne sert qu'une fois, après la sélection.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 30
+- id: dl02-q11
+  type: unique
+  titre: Calculer une MAE
+  enonce: 'Les vraies valeurs sont 10 et 20, les prédictions 12 et 17. La MAE vaut :'
+  code: 'from sklearn.metrics import mean_absolute_error
+
+    print(mean_absolute_error([10, 20], [12, 17]))'
+  choix:
+  - texte: 2,5.
+    juste: true
+    pourquoi: Erreurs absolues 2 et 3, moyenne 2,5.
+  - texte: '5.'
+    juste: false
+    pourquoi: 5 est la somme des erreurs, pas leur moyenne.
+  - texte: 0,5.
+    juste: false
+    pourquoi: Ce serait la moyenne des erreurs signées, qui se compensent.
+  - texte: 6,5.
+    juste: false
+    pourquoi: "C'est la MSE, la moyenne des carrés : (2² + 3²) / 2 = 6,5. La RMSE vaut environ 2,55."
+  aRetenir: 'MAE : moyenne des écarts absolus, dans l''unité de la cible.'
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 32
+- id: dl02-q12
+  type: associer
+  titre: Notion et rôle
+  enonce: Associe chaque notion à son rôle dans le cours.
+  options:
+  - Contrainte sur la taille des coefficients
+  - Variables très redondantes
+  - Choix de alpha par validation croisée
+  - Baseline de comparaison
+  paires:
+  - gauche: Régularisation Ridge
+    droite: Contrainte sur la taille des coefficients
+  - gauche: Multicolinéarité
+    droite: Variables très redondantes
+  - gauche: RidgeCV
+    droite: Choix de alpha par validation croisée
+  - gauche: OLS
+    droite: Baseline de comparaison
+  aRetenir: Ridge = ajustement aux données plus contrôle de la complexité.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 33
+cartes:
+- id: dl02-c01
+  recto: Variables explicatives et expliquée ?
+  verso: Les x expliquent, Y est la variable expliquée, toutes quantitatives continues.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 5
+- id: dl02-c02
+  recto: Formule de la régression simple ?
+  verso: Y = a + b x + epsilon, estimée par moindres carrés.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 6
+- id: dl02-c03
+  recto: Régression multiple, image géométrique ?
+  verso: L'hyperplan qui ajuste au mieux le nuage de points.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 6
+- id: dl02-c04
+  recto: Polynomiale en une phrase ?
+  verso: Une régression linéaire sur des caractéristiques augmentées par multiplication.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 7
+- id: dl02-c05
+  recto: Risque du degré polynomial élevé ?
+  verso: Le sur-apprentissage, overfitting.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 15
+- id: dl02-c06
+  recto: Objectif OLS ?
+  verso: Minimiser l'erreur quadratique, ajuster au mieux les observations.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 21
+- id: dl02-c07
+  recto: Objectif Ridge ?
+  verso: Erreur quadratique plus lambda fois la norme L2 au carré des coefficients.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 22
+- id: dl02-c08
+  recto: Ridge met-il des coefficients à 0 ?
+  verso: 'Généralement non : il les contracte, sans sélection stricte.'
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 23
+- id: dl02-c09
+  recto: Lambda très grand, effet ?
+  verso: Coefficients très réduits, risque de sous-apprentissage.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 25
+- id: dl02-c10
+  recto: Pourquoi standardiser avant Ridge ?
+  verso: La pénalité porte sur les coefficients, les échelles doivent être comparables.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 26
+- id: dl02-c11
+  recto: Alpha et lambda, même chose ?
+  verso: 'Oui : alpha dans scikit-learn, lambda en théorie.'
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 27
+- id: dl02-c12
+  recto: Multicolinéarité, conséquence OLS ?
+  verso: Coefficients instables, signes et amplitudes difficiles à interpréter.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 29
+- id: dl02-c13
+  recto: RidgeCV sert à quoi ?
+  verso: Choisir alpha par validation croisée parmi des valeurs candidates.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 30
+- id: dl02-c14
+  recto: Métriques de régression du cours ?
+  verso: MAE, RMSE et R2, mêmes métriques pour Ridge et linéaire.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 32
+- id: dl02-c15
+  recto: Quand Ridge est-il particulièrement utile ?
+  verso: Variables nombreuses ou corrélées, avec standardisation recommandée.
+  source:
+    fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+    page: 33

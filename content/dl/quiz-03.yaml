@@ -1,0 +1,360 @@
+id: dl03
+titre: 'Quiz du cours 3 : le clustering, avec scikit-learn'
+source:
+  fichier: Cours3 Clustering.pdf
+questions:
+- id: dl03-q01
+  type: unique
+  titre: Bon clustering
+  enonce: 'Un bon clustering, selon le cours, a :'
+  choix:
+  - texte: Une similarité intra-classe importante et inter-classe faible.
+    juste: true
+    pourquoi: Groupes compacts et bien séparés des autres.
+  - texte: Une similarité intra-classe faible et inter-classe importante.
+    juste: false
+    pourquoi: C'est l'inverse de l'objectif.
+  - texte: Autant de clusters que d'objets.
+    juste: false
+    pourquoi: Ce serait le départ de la méthode hiérarchique, pas un bon résultat.
+  - texte: Des clusters tous de même taille.
+    juste: false
+    pourquoi: Le cours ne pose pas cette condition.
+  aRetenir: Compact dedans, séparé dehors.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 9
+- id: dl03-q02
+  type: unique
+  titre: Calculer deux distances
+  enonce: 'Entre les points (0, 0) et (3, 4), la distance de Manhattan et la distance euclidienne valent :'
+  code: 'import math
+
+    x, y = (0, 0), (3, 4)
+
+    manhattan = abs(x[0]-y[0]) + abs(x[1]-y[1])
+
+    euclidienne = math.dist(x, y)'
+  choix:
+  - texte: Manhattan 5, euclidienne 7.
+    juste: false
+    pourquoi: 'C''est l''inverse : Manhattan additionne les écarts.'
+  - texte: Manhattan 7, euclidienne 5.
+    juste: true
+    pourquoi: 3 + 4 = 7 en Manhattan, racine de 9 + 16 = 5 en euclidienne.
+  - texte: Les deux valent 7.
+    juste: false
+    pourquoi: L'euclidienne est la ligne droite, plus courte.
+  - texte: Les deux valent 5.
+    juste: false
+    pourquoi: Manhattan suit les axes, elle est plus longue ici.
+  aRetenir: q = 1 Manhattan, q = 2 euclidienne.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 12
+- id: dl03-q03
+  type: ordre
+  titre: Algorithme K-means
+  enonce: Remets les étapes de K-means dans l'ordre du cours.
+  etapes:
+  - Choisir k centres initiaux
+  - Répartir chaque enregistrement dans le groupe au centre le plus proche
+  - Recalculer chaque centre comme moyenne de son groupe
+  - Recommencer jusqu'à ce qu'aucun élément ne change de groupe
+  aRetenir: Affecter, recalculer les centres, recommencer jusqu'à stabilité.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 22
+- id: dl03-q04
+  type: unique
+  titre: Calculer un nouveau centre
+  enonce: 'Un groupe K-means contient les points (0, 0), (2, 0) et (4, 3). Son nouveau centre vaut :'
+  code: 'points = [(0, 0), (2, 0), (4, 3)]
+
+    centre = (sum(p[0] for p in points)/3, sum(p[1] for p in points)/3)'
+  choix:
+  - texte: (2, 1).
+    juste: true
+    pourquoi: 'Moyenne des x : 6/3 = 2 ; moyenne des y : 3/3 = 1.'
+  - texte: (4, 3).
+    juste: false
+    pourquoi: C'est un des points, pas la moyenne du groupe.
+  - texte: (6, 3).
+    juste: false
+    pourquoi: Ce sont les sommes, sans diviser par l'effectif.
+  - texte: (2, 0).
+    juste: false
+    pourquoi: La moyenne des y vaut 1, pas 0.
+  aRetenir: Le centre K-means est la moyenne des éléments du groupe.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 22
+- id: dl03-q05
+  type: multiple
+  titre: Limites de K-means
+  enonce: Quelles limites du cours s'appliquent à K-means ?
+  choix:
+  - texte: Il faut spécifier k, le nombre de clusters.
+    juste: true
+    pourquoi: K-means ne découvre pas k tout seul.
+  - texte: Il ne trouve que des clusters sphériques.
+    juste: true
+    pourquoi: C'est la limite mise en avant dans le cours.
+  - texte: Les centres sont des objets réels des données.
+    juste: false
+    pourquoi: Ce sont des milieux, des objets inexistants ; le medoid, lui, est un objet réel.
+  - texte: Il exclut le bruit comme DBSCAN.
+    juste: false
+    pourquoi: K-means force tous les points dans un cluster.
+  aRetenir: 'K-means : k à donner, formes sphériques, bruit forcé dans un cluster.'
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 27
+- id: dl03-q06
+  type: associer
+  titre: Points DBSCAN
+  enonce: Associe chaque type de point DBSCAN à sa définition.
+  options:
+  - Point essentiel
+  - Point frontalier
+  - Point de bruit
+  paires:
+  - gauche: Au moins MinPts voisins à distance epsilon
+    droite: Point essentiel
+  - gauche: À distance epsilon d'un point central, sans assez de voisins
+    droite: Point frontalier
+  - gauche: Ni central ni frontalier, étiquette -1
+    droite: Point de bruit
+  aRetenir: 'Essentiel, frontalier, bruit : les trois concepts clés de DBSCAN.'
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 29
+- id: dl03-q07
+  type: unique
+  titre: Lire un DBSCAN en code
+  enonce: Dans ce code, que signifie une étiquette -1 dans labels ?
+  code: 'from sklearn.cluster import DBSCAN
+
+    dbscan = DBSCAN(eps=0.15, min_samples=5)
+
+    labels = dbscan.fit_predict(X)'
+  choix:
+  - texte: Le premier cluster, numéroté à partir de -1.
+    juste: false
+    pourquoi: Les clusters sont numérotés à partir de 0.
+  - texte: Un point de bruit, exclu des clusters.
+    juste: true
+    pourquoi: Les points restants sont marqués Noise, -1.
+  - texte: Une erreur d'exécution.
+    juste: false
+    pourquoi: -1 est une étiquette prévue par l'algorithme.
+  - texte: Le centre du cluster le plus dense.
+    juste: false
+    pourquoi: DBSCAN n'a pas de centres comme K-means.
+  aRetenir: DBSCAN découvre le nombre de clusters et exclut le bruit.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 40
+- id: dl03-q08
+  type: unique
+  titre: Calculer une silhouette
+  enonce: 'Pour un échantillon, a = 2 et b = 5. Son coefficient de silhouette vaut :'
+  code: 'a, b = 2, 5
+
+    print((b - a) / max(a, b))'
+  choix:
+  - texte: 0,6.
+    juste: true
+    pourquoi: (5 - 2) / 5 = 0,6, proche de la meilleure valeur 1.
+  - texte: -0,6.
+    juste: false
+    pourquoi: Le signe serait négatif si a dépassait b.
+  - texte: 1,5.
+    juste: false
+    pourquoi: Le coefficient reste entre -1 et 1.
+  - texte: '0.'
+    juste: false
+    pourquoi: 0 indiquerait des clusters qui se recouvrent.
+  aRetenir: 'Silhouette (b - a) / max(a, b) : 1 au mieux, -1 au pire, 0 si recouvrement.'
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 37
+- id: dl03-q09
+  type: multiple
+  titre: Sens des métriques internes
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: 'Davies-Bouldin faible : clusters compacts et bien séparés.'
+    juste: true
+    pourquoi: 0 est le meilleur, l'indice monte vers l'infini.
+  - texte: 'Calinski-Harabasz élevé : meilleur clustering.'
+    juste: true
+    pourquoi: Ratio séparation sur compacité, plus haut est meilleur.
+  - texte: 'Silhouette proche de -1 : excellent clustering.'
+    juste: false
+    pourquoi: -1 est la pire valeur, échantillon probablement mal assigné.
+  - texte: Une métrique interne prouve le sens métier des clusters.
+    juste: false
+    pourquoi: Elle mesure compacité et séparation, pas l'interprétation.
+  aRetenir: Silhouette et Calinski-Harabasz vers le haut, Davies-Bouldin vers le bas.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 33
+- id: dl03-q10
+  type: unique
+  titre: Lire un KMeans scikit-learn
+  enonce: Que contient labels après ce code ?
+  code: 'from sklearn import cluster
+
+    kmeans = cluster.KMeans(n_clusters=3)
+
+    kmeans.fit(data_train)
+
+    labels = kmeans.predict(data_train)'
+  choix:
+  - texte: Les vraies classes des fleurs d'Iris.
+    juste: false
+    pourquoi: Ce sont les clusters trouvés, numéros arbitraires.
+  - texte: Un numéro de cluster, 0, 1 ou 2, pour chaque exemplaire.
+    juste: true
+    pourquoi: Le résultat est un vecteur de prédictions de cluster.
+  - texte: Les coordonnées des 3 centres.
+    juste: false
+    pourquoi: Les centres sont un autre attribut du modèle appris.
+  - texte: Un score de performance.
+    juste: false
+    pourquoi: Le score se calcule ensuite, par exemple silhouette_score.
+  aRetenir: predict rend un numéro de cluster par exemplaire, à interpréter ensuite.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 36
+- id: dl03-q11
+  type: unique
+  titre: Lire un découpage train et test
+  enonce: 'Après ce découpage sur Iris, 150 lignes et 4 colonnes, data_train contient :'
+  code: "data_train, data_test, target_train, target_test = train_test_split(\n    data, target, random_state=0,\
+    \ train_size=0.5)\nprint(data_train.shape)"
+  choix:
+  - texte: (75, 4).
+    juste: true
+    pourquoi: train_size = 0,5 garde la moitié des 150 lignes.
+  - texte: (150, 4).
+    juste: false
+    pourquoi: Ce serait tout le jeu, sans découpage.
+  - texte: (75, 5).
+    juste: false
+    pourquoi: La cible est séparée dans target_train.
+  - texte: (50, 4).
+    juste: false
+    pourquoi: 0,5 est une proportion, pas un nombre de lignes.
+  aRetenir: train_size en proportion, shape donne lignes et colonnes.
+  source:
+    fichier: Cours3 Python for ML scikit-learn.pdf
+    page: 24
+- id: dl03-q12
+  type: ordre
+  titre: Démarche scikit-learn
+  enonce: Remets les étapes minimales de la démarche du cours dans l'ordre.
+  etapes:
+  - Acquisition et lecture des données
+  - Préparation des échantillons train et test
+  - Choix et création de l'objet classifieur ou régresseur
+  - Training avec l'échantillon train
+  - Testing avec l'échantillon test
+  - Évaluation et validation du modèle
+  - Sauvegarde et déploiement du modèle
+  aRetenir: Données, découpage, objet, fit, test, évaluation, sauvegarde.
+  source:
+    fichier: Cours3 Python for ML scikit-learn.pdf
+    page: 5
+cartes:
+- id: dl03-c01
+  recto: Principe du clustering ?
+  verso: Regrouper ce qui se ressemble, éloigner ce qui est différent, sans labels.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 5
+- id: dl03-c02
+  recto: Qualité d'un clustering ?
+  verso: Similarité intra-classe forte, inter-classe faible.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 9
+- id: dl03-c03
+  recto: Manhattan contre euclidienne ?
+  verso: q = 1 somme des écarts, q = 2 ligne droite.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 12
+- id: dl03-c04
+  recto: Dendrogramme, feuilles et nœuds ?
+  verso: 'Feuilles : objets. Nœuds : clusters. Coupe : partition.'
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 17
+- id: dl03-c05
+  recto: K-means en deux gestes ?
+  verso: Affecter au centre le plus proche, recalculer les moyennes, jusqu'à stabilité.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 22
+- id: dl03-c06
+  recto: Limites de K-means ?
+  verso: k à spécifier, clusters sphériques, bruit forcé dans un cluster.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 27
+- id: dl03-c07
+  recto: Paramètres de DBSCAN ?
+  verso: Epsilon, distance de voisinage, et MinPts, densité minimale.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 30
+- id: dl03-c08
+  recto: Étiquette du bruit DBSCAN ?
+  verso: -1, pour Noise.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 30
+- id: dl03-c09
+  recto: Silhouette, meilleures valeurs ?
+  verso: 1 au mieux, -1 au pire, 0 si les clusters se recouvrent.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 37
+- id: dl03-c10
+  recto: Davies-Bouldin, sens ?
+  verso: Faible est meilleur, 0 est le meilleur clustering.
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 33
+- id: dl03-c11
+  recto: Calinski-Harabasz, sens ?
+  verso: 'Élevé est meilleur : séparation sur compacité.'
+  source:
+    fichier: Cours3 Clustering.pdf
+    page: 34
+- id: dl03-c12
+  recto: Données scikit-learn, forme ?
+  verso: Tableau 2D, lignes enregistrements, colonnes attributs, labels en 1D.
+  source:
+    fichier: Cours3 Python for ML scikit-learn.pdf
+    page: 6
+- id: dl03-c13
+  recto: fit en supervisé et non supervisé ?
+  verso: fit(x_train, y_train) contre fit(x_train).
+  source:
+    fichier: Cours3 Python for ML scikit-learn.pdf
+    page: 17
+- id: dl03-c14
+  recto: Valeurs manquantes, options ?
+  verso: Supprimer le champ ou ajouter médiane ou moyenne.
+  source:
+    fichier: Cours3 Python for ML scikit-learn.pdf
+    page: 31
+- id: dl03-c15
+  recto: Sauvegarder un modèle, avec quoi ?
+  verso: joblib.dump pour sauvegarder, joblib.load pour recharger sans réentraîner.
+  source:
+    fichier: Cours3 Python for ML scikit-learn.pdf
+    page: 20

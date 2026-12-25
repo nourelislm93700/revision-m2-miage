@@ -1,0 +1,361 @@
+id: dl01
+titre: 'Quiz du cours 1 : introduction au Machine Learning'
+source:
+  fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+questions:
+- id: dl01-q01
+  type: unique
+  titre: La définition de Mitchell
+  enonce: 'Un programme apprend, au sens de Mitchell, si :'
+  choix:
+  - texte: Il contient beaucoup de règles écrites à la main.
+    juste: false
+    pourquoi: 'C''est l''inverse : apprendre sans être explicitement programmé.'
+  - texte: Sa performance sur la tâche T, mesurée par P, s'améliore avec l'expérience E.
+    juste: true
+    pourquoi: 'C''est la définition du cours : expérience, tâche et mesure de performance.'
+  - texte: Il mémorise tous les exemples d'apprentissage.
+    juste: false
+    pourquoi: Mémoriser ne dit rien de la performance sur de nouveaux exemples.
+  - texte: Il tourne plus vite à chaque exécution.
+    juste: false
+    pourquoi: La vitesse n'est pas la mesure de performance visée ici.
+  aRetenir: 'Expérience E, tâche T, performance P : le progrès mesuré fait la définition.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 3
+- id: dl01-q02
+  type: associer
+  titre: Quelle catégorie pour quelle question
+  enonce: Associe chaque question à sa catégorie d'apprentissage.
+  options:
+  - Classification
+  - Régression
+  - Clustering
+  - Renforcement
+  paires:
+  - gauche: Est-ce A ou B ?
+    droite: Classification
+  - gauche: Combien ?
+    droite: Régression
+  - gauche: Comment est-ce organisé ?
+    droite: Clustering
+  - gauche: Que faire ensuite ?
+    droite: Renforcement
+  aRetenir: La question posée et les étiquettes disponibles choisissent la catégorie.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 17
+- id: dl01-q03
+  type: unique
+  titre: Clients sans étiquettes
+  enonce: Tu as l'historique d'achat de clients, sans aucune étiquette, et tu veux des profils homogènes. Que choisis-tu
+    ?
+  choix:
+  - texte: Une classification supervisée.
+    juste: false
+    pourquoi: Il n'y a pas de labels pour apprendre des classes connues.
+  - texte: Un clustering non supervisé.
+    juste: true
+    pourquoi: Regrouper des profils homogènes sans étiquettes, c'est le non supervisé.
+  - texte: Une régression linéaire.
+    juste: false
+    pourquoi: Aucune valeur numérique cible n'est donnée.
+  - texte: Du renforcement.
+    juste: false
+    pourquoi: Il n'y a ni agent, ni actions, ni récompenses.
+  aRetenir: 'Sans labels, on cherche une structure : clusters, associations, dimensions.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 16
+- id: dl01-q04
+  type: unique
+  titre: Lire un arbre de décision
+  enonce: 'Sur le jeu du cours, A et B valent 0 ou 1, la classe vaut C1 quand A vaut 0 et C2 quand A vaut 1. Un
+    nouvel exemple a A = 1 et B = 0. L''arbre qui teste A en premier prédit :'
+  code: 'A  B  Classe
+
+    0  1  C1
+
+    0  0  C1
+
+    1  1  C2
+
+    1  0  C2'
+  choix:
+  - texte: C1, car B vaut 0.
+    juste: false
+    pourquoi: L'arbre teste A en premier, B ne sert pas dans cette branche.
+  - texte: C2, car A vaut 1.
+    juste: true
+    pourquoi: A = 1 mène directement à C2 dans les exemples d'apprentissage.
+  - texte: Impossible à décider.
+    juste: false
+    pourquoi: Le test sur A suffit à séparer les deux classes.
+  - texte: C1 et C2 à égalité.
+    juste: false
+    pourquoi: Les deux exemples avec A = 1 sont en C2.
+  aRetenir: Un bon premier test sépare les classes et raccourcit l'arbre.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 26
+- id: dl01-q05
+  type: multiple
+  titre: Classification ou régression
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: En classification, la sortie est une classe.
+    juste: true
+    pourquoi: On reconnaît des classes à partir des descripteurs.
+  - texte: En régression, la sortie est une valeur prédite.
+    juste: true
+    pourquoi: Le cours parle d'une courbe, donc d'une valeur numérique.
+  - texte: La régression logistique est une technique de régression au sens de la sortie.
+    juste: false
+    pourquoi: Le cours la range parmi les techniques de classification.
+  - texte: Le supervisé utilise des exemples étiquetés.
+    juste: true
+    pourquoi: Entrées X1 à Xd et labels Y correspondants.
+  aRetenir: 'Classe contre valeur : c''est la sortie qui distingue les deux tâches supervisées.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 20
+- id: dl01-q06
+  type: ordre
+  titre: La démarche d'un projet
+  enonce: Remets les étapes de la démarche dans l'ordre du cours.
+  etapes:
+  - Formaliser les objectifs
+  - Acquérir et préparer les données
+  - Appliquer les méthodes de Machine Learning
+  - Évaluer et valider le modèle
+  - Interpréter, expliquer puis déployer
+  aRetenir: 'Pré-traitement, apprentissage, post-traitement : l''évaluation vient avant le déploiement.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 31
+- id: dl01-q07
+  type: unique
+  titre: Calculer un découpage apprentissage et test
+  enonce: Une base contient 1 000 exemples. Tu gardes 80 % pour l'apprentissage et le reste pour le test. Combien
+    d'exemples de test as-tu ?
+  choix:
+  - texte: 80 exemples.
+    juste: false
+    pourquoi: 80 % de 1 000 font 800, c'est la part d'apprentissage.
+  - texte: 200 exemples.
+    juste: true
+    pourquoi: 20 % de 1 000 font 200 exemples de test.
+  - texte: 800 exemples.
+    juste: false
+    pourquoi: 800 est le nombre d'exemples d'apprentissage.
+  - texte: 500 exemples.
+    juste: false
+    pourquoi: Ce serait un découpage moitié-moitié.
+  aRetenir: Le modèle apprend sur l'apprentissage et est jugé sur le test, jamais l'inverse.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 34
+- id: dl01-q08
+  type: unique
+  titre: Lire un découpage en code
+  enonce: Que contient X_test après ce code, si X contient 1 000 lignes ?
+  code: 'from sklearn.model_selection import train_test_split
+
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2)'
+  choix:
+  - texte: 800 lignes, celles d'apprentissage.
+    juste: false
+    pourquoi: test_size = 0.2 réserve 20 % au test, pas 80 %.
+  - texte: 200 lignes, réservées à l'évaluation.
+    juste: true
+    pourquoi: 20 % de 1 000 font 200 lignes de test.
+  - texte: 1 000 lignes, tout le jeu.
+    juste: false
+    pourquoi: Le découpage sépare apprentissage et test.
+  - texte: 0 ligne, le test se fait sur l'apprentissage.
+    juste: false
+    pourquoi: Évaluer sur l'apprentissage fausse le jugement.
+  aRetenir: test_size donne la proportion réservée au test.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 34
+- id: dl01-q09
+  type: unique
+  titre: Validation croisée K-Fold
+  enonce: 'En validation croisée K-Fold avec K = 5 sur 1 000 exemples, chaque modèle est testé sur :'
+  choix:
+  - texte: Les 1 000 exemples à chaque fois.
+    juste: false
+    pourquoi: Les jeux sont disjoints, le test est un seul pli.
+  - texte: Un pli de 200 exemples, différent à chaque tour.
+    juste: true
+    pourquoi: 1 000 divisé par 5 donne des plis de 200 exemples.
+  - texte: Les exemples d'apprentissage du tour.
+    juste: false
+    pourquoi: Le modèle est testé sur le jeu suivant, pas sur celui appris.
+  - texte: Un seul exemple, comme en Leave One Out.
+    juste: false
+    pourquoi: Leave One Out est l'autre méthode citée, pas le K-Fold.
+  aRetenir: 'K plis disjoints : chaque pli sert de test à son tour.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 36
+- id: dl01-q10
+  type: multiple
+  titre: Sur-apprentissage et sous-apprentissage
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: En sur-apprentissage, le modèle s'adapte trop aux données d'apprentissage.
+    juste: true
+    pourquoi: Il prédit bien les données vues et mal les données non vues.
+  - texte: En sous-apprentissage, le modèle s'adapte mal même aux données vues.
+    juste: true
+    pourquoi: Il prédit mal les données vues et les données non vues.
+  - texte: Un score parfait en apprentissage garantit un bon modèle.
+    juste: false
+    pourquoi: C'est justement un signe possible de sur-apprentissage.
+  - texte: Évaluer sur une base de test aide à détecter le sur-apprentissage.
+    juste: true
+    pourquoi: L'écart apprentissage contre test le révèle.
+  aRetenir: 'Bien sur le vu et mal sur le non vu : sur-apprentissage. Mal partout : sous-apprentissage.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 38
+- id: dl01-q11
+  type: unique
+  titre: Lire un écart de scores
+  enonce: 'Un modèle obtient 99 % de bonnes réponses en apprentissage et 62 % en test. Le diagnostic le plus probable
+    est :'
+  code: 'score_apprentissage = 0.99
+
+    score_test = 0.62'
+  choix:
+  - texte: Le sous-apprentissage.
+    juste: false
+    pourquoi: En sous-apprentissage, le score d'apprentissage serait aussi mauvais.
+  - texte: Le sur-apprentissage.
+    juste: true
+    pourquoi: Excellent sur les données vues, mauvais sur les données non vues.
+  - texte: Un modèle parfait.
+    juste: false
+    pourquoi: Le test à 62 % contredit la perfection.
+  - texte: Une erreur de mesure du test.
+    juste: false
+    pourquoi: Rien ne le dit ; l'écart est le signe classique du sur-apprentissage.
+  aRetenir: Compare toujours le score d'apprentissage et le score de test.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 38
+- id: dl01-q12
+  type: multiple
+  titre: Préparer les données
+  enonce: Quelles opérations appartiennent à la préparation des données dans le cours ?
+  choix:
+  - texte: Nettoyer les valeurs omises et les bruits.
+    juste: true
+    pourquoi: C'est l'étape de nettoyage des données.
+  - texte: Normaliser ou binariser des variables.
+    juste: true
+    pourquoi: Ce sont des transformations des données.
+  - texte: Fractionner en apprentissage et test.
+    juste: true
+    pourquoi: Le fractionnement fait partie du pré-traitement.
+  - texte: Déployer le modèle en production.
+    juste: false
+    pourquoi: Le déploiement est dans le post-traitement.
+  aRetenir: 'Collecte, nettoyage, transformation, échantillonnage, fractionnement : tout cela précède l''apprentissage.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 32
+cartes:
+- id: dl01-c01
+  recto: Définition de Mitchell en trois lettres ?
+  verso: 'Expérience E, tâche T, performance P : P s''améliore avec E.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 3
+- id: dl01-c02
+  recto: Supervisé ou non supervisé, comment choisir ?
+  verso: 'Labels disponibles : supervisé. Pas de labels : non supervisé.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 16
+- id: dl01-c03
+  recto: Classification contre régression ?
+  verso: Classe en sortie contre valeur numérique en sortie.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 20
+- id: dl01-c04
+  recto: La régression logistique prédit quoi ?
+  verso: 'Une classe : le cours la range en classification.'
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 21
+- id: dl01-c05
+  recto: But du clustering ?
+  verso: Regrouper les exemples similaires en clusters, sans labels.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 23
+- id: dl01-c06
+  recto: Trois familles du non supervisé ?
+  verso: Clustering, règles d'association, réduction de dimension.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 24
+- id: dl01-c07
+  recto: Que fait l'agent en renforcement ?
+  verso: Il observe les effets de ses actions et améliore les suivantes.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 28
+- id: dl01-c08
+  recto: Les trois temps de la démarche ?
+  verso: Pré-traitement, apprentissage, post-traitement.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 31
+- id: dl01-c09
+  recto: Citer trois nettoyages de données.
+  verso: Valeurs omises, bruits, erreurs d'annotation.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 32
+- id: dl01-c10
+  recto: Pourquoi une base de test séparée ?
+  verso: Pour évaluer sur des exemples non vus pendant l'apprentissage.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 33
+- id: dl01-c11
+  recto: K-Fold en une phrase ?
+  verso: K plis disjoints, chaque pli sert de test à son tour.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 36
+- id: dl01-c12
+  recto: Signe du sur-apprentissage ?
+  verso: Très bien sur l'apprentissage, mal sur le test.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 38
+- id: dl01-c13
+  recto: Signe du sous-apprentissage ?
+  verso: Mal sur l'apprentissage et mal sur le test.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 38
+- id: dl01-c14
+  recto: Pas de miracle si... ?
+  verso: Objectifs mal définis, données inadaptées ou mal préparées, techniques inappropriées.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 37
+- id: dl01-c15
+  recto: Bibliothèques citées dans le cours ?
+  verso: TensorFlow, PyTorch, scikit-learn, Infer.NET.
+  source:
+    fichier: Cours1_M2_MIAGE_Introduction_au_Machine_Learning.pdf
+    page: 41

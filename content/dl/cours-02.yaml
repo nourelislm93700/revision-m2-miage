@@ -1,0 +1,175 @@
+id: dl02
+titre: 'Cours 2 : la régression'
+source:
+  fichier: Cours2_Introduction_a_la_Regression_M2_MIAGE.pdf
+resume: 'Formulation de la régression, régressions linéaire simple et multiple, régression polynomiale et son risque
+  de sur-apprentissage, puis régularisation Ridge : pénalité L2, standardisation, choix de alpha et métriques.'
+sections:
+- id: dl02-s01
+  titre: 'Formulation : découvrir une fonction f'
+  pages: 4-5
+  texte: 'Étant donné n paires (xj, yj), la régression cherche une expression f qui envoie le vecteur d''entrée
+    X vers la cible réelle Y, en réduisant au minimum l''écart entre f(xj) et yj. Les x sont les variables explicatives,
+    Y est la variable expliquée, et toutes ces variables sont quantitatives continues.
+
+
+    **Exemple.** Estimer un prix Y à partir d''une surface, d''un nombre de pièces et d''un âge de bâtiment.
+
+
+    **Piège.** La sortie est une valeur réelle, pas une classe. Si ta cible est une étiquette, ce n''est plus de
+    la régression.'
+  verifier:
+    question: Que cherche la régression, en une phrase ?
+    reponse: Une fonction f telle que f(X) soit aussi proche que possible de la cible réelle Y.
+- id: dl02-s02
+  titre: Régression linéaire simple et multiple
+  pages: '6'
+  texte: 'La régression linéaire simple s''écrit Y = a + b x + epsilon, et a, b et epsilon sont estimés sur l''échantillon
+    d''apprentissage par la méthode des moindres carrés. La régression linéaire multiple cherche l''hyperplan qui
+    ajuste au mieux le nuage de points des exemples.
+
+
+    **Exemple.** Y = 2 + 3 x prédit 11 pour x = 3.
+
+
+    **Piège.** La régression linéaire donne de mauvaises performances sans relation linéaire, la plupart des phénomènes
+    réels ne suivent pas cette supposition, et elle est sensible aux valeurs aberrantes.'
+  verifier:
+    question: Comment sont estimés a et b en régression linéaire simple ?
+    reponse: Par la méthode des moindres carrés, sur l'échantillon d'apprentissage.
+- id: dl02-s03
+  titre: 'Régression polynomiale : augmenter les caractéristiques'
+  pages: '7'
+  texte: 'La régression polynomiale est un cas spécial de la régression linéaire, généralisée sur des caractéristiques
+    augmentées par multiplication des caractéristiques originales pendant la préparation des données. À l''ordre
+    2, chaque variable apparaît aussi au carré et en produits croisés.
+
+
+    **Exemple.** Avec une seule variable x au degré 2, le modèle utilise x et x au carré, ce qui permet une courbe
+    au lieu d''une droite.
+
+
+    **Piège.** Multiplier les caractéristiques peut engendrer un grand nombre de valeurs en entrée, et la méthode
+    reste sensible aux valeurs aberrantes.'
+  verifier:
+    question: La régression polynomiale est-elle un modèle différent de la linéaire ?
+    reponse: 'Non, c''est un cas spécial : une régression linéaire sur des caractéristiques augmentées.'
+- id: dl02-s04
+  titre: 'L''exemple du cours : une fonction non linéaire'
+  pages: 12-15
+  texte: 'Le cours estime une fonction à partir de données dont la forme n''est pas une droite, et compare le résultat
+    de la régression linéaire simple et celui de la régression polynomiale. Attention : augmenter le degré du polynôme
+    peut engendrer un sur-apprentissage, overfitting.
+
+
+    **Exemple.** Un degré trop élevé colle aux points d''apprentissage, bruit compris, et prédit mal entre les points.
+
+
+    **Piège.** Plus le degré monte, plus le modèle est flexible. Flexibilité ne veut pas dire meilleure généralisation.'
+  verifier:
+    question: Quel risque augmente avec le degré du polynôme ?
+    reponse: 'Le sur-apprentissage : le modèle suit le bruit des données d''apprentissage.'
+- id: dl02-s05
+  titre: Pourquoi régulariser, et le rappel OLS
+  pages: 20-21
+  texte: 'Un modèle trop flexible peut suivre le bruit des données, et des coefficients très grands rendent le modèle
+    sensible aux perturbations. La régularisation cherche un compromis entre ajustement et simplicité. La régression
+    linéaire ordinaire, OLS, cherche les coefficients bêta qui minimisent l''erreur quadratique, donc le meilleur
+    ajustement aux observations. Avec des variables corrélées ou beaucoup de caractéristiques polynomiales, les
+    coefficients peuvent devenir instables et de grande amplitude : bonne erreur d''apprentissage, mauvaise généralisation.
+
+
+    **Exemple.** Deux variables presque identiques peuvent recevoir des coefficients opposés énormes qui se compensent.
+
+
+    **Piège.** Juger OLS sur sa seule erreur d''apprentissage masque le risque de mauvaise généralisation.'
+  verifier:
+    question: Que minimise OLS, exactement ?
+    reponse: L'erreur quadratique entre les observations y et les prédictions X bêta.
+- id: dl02-s06
+  titre: 'Ridge : ajouter une pénalité L2'
+  pages: 22-24
+  texte: 'Ridge modifie l''objectif en ajoutant une pénalité lambda fois la norme L2 au carré des coefficients,
+    somme des carrés des bêta. Lambda petit reste proche d''OLS, lambda grand réduit davantage les coefficients.
+    Quand lambda augmente, les coefficients se rapprochent progressivement de 0, sans être généralement forcés exactement
+    à 0 : Ridge régularise, il ne sélectionne pas strictement les variables. Géométriquement, les solutions sont
+    attirées vers l''origine, ce qui stabilise le cas des variables corrélées.
+
+
+    **Exemple.** Accepter un peu de biais pour réduire la variance, dit le cours.
+
+
+    **Piège.** Ridge ne met pas les coefficients à zéro comme une sélection de variables. Les variables restent
+    présentes.'
+  verifier:
+    question: Ridge supprime-t-il des variables ?
+    reponse: Non, il contracte les coefficients vers 0 sans les forcer exactement à 0.
+- id: dl02-s07
+  titre: Lambda et le compromis biais-variance
+  pages: '25'
+  texte: 'Lambda proche de 0, Ridge se comporte presque comme OLS. Lambda trop grand, le modèle devient trop contraint
+    et tombe en sous-apprentissage. Une valeur intermédiaire peut améliorer l''erreur sur des données non vues.
+    Lambda est un hyperparamètre : il se choisit sur validation ou par validation croisée.
+
+
+    **Exemple.** On teste plusieurs valeurs de lambda et on garde celle qui généralise le mieux en validation.
+
+
+    **Piège.** Choisir lambda sur la base de test finale fausse l''évaluation. Le test sert une fois le modèle sélectionné.'
+  verifier:
+    question: Comment choisit-on lambda ?
+    reponse: Par validation ou validation croisée, comme un hyperparamètre.
+- id: dl02-s08
+  titre: Standardiser avant Ridge
+  pages: '26'
+  texte: 'La pénalité porte directement sur les coefficients. Si les variables n''ont pas la même échelle, âge de
+    18 à 90, revenu de 1 500 à 10 000, surface de 20 à 200, la pénalisation devient difficile à interpréter. Bonne
+    pratique du cours : standardiser X avant Ridge, en pratique un pipeline StandardScaler puis Ridge.
+
+
+    **Exemple.** Sans standardisation, une variable en milliers peut recevoir un petit coefficient et échapper presque
+    à la pénalité.
+
+
+    **Piège.** Standardiser après avoir appris, ou avec des statistiques du test, casse le protocole. Le pipeline
+    applique la même transformation apprise sur l''apprentissage.'
+  verifier:
+    question: Pourquoi standardiser avant Ridge ?
+    reponse: 'Parce que la pénalité porte sur les coefficients : des échelles différentes la rendent inégale et
+      difficile à interpréter.'
+- id: dl02-s09
+  titre: Ridge dans scikit-learn, polynomiale régularisée, multicolinéarité
+  pages: 27-29
+  texte: 'Dans scikit-learn, alpha correspond au niveau de régularisation, lambda en théorie. Alpha = 0 retrouve
+    OLS en cas limite, et plus alpha augmente, plus les coefficients sont contractés. fit apprend les coefficients,
+    predict produit les estimations. On peut garder un modèle riche tout en contrôlant sa complexité : PolynomialFeatures
+    degré 8, StandardScaler, Ridge alpha 15. La multicolinéarité, variables explicatives très redondantes, rend
+    les coefficients OLS instables ; Ridge réduit les amplitudes et peut stabiliser les prédictions.
+
+
+    **Exemple.** Le pipeline du cours enchaîne PolynomialFeatures, StandardScaler puis Ridge.
+
+
+    **Piège.** Alpha dans scikit-learn et lambda dans les formules désignent le même réglage, ne les additionne
+    pas.'
+  verifier:
+    question: Dans scikit-learn, alpha = 0 correspond à quoi ?
+    reponse: Au cas limite OLS, sans régularisation.
+- id: dl02-s10
+  titre: Choisir alpha, taille des coefficients et métriques
+  pages: 30-33
+  texte: 'RidgeCV teste plusieurs valeurs candidates de alpha, estime la performance de chacune par validation croisée
+    et conserve la meilleure selon la métrique choisie ; le test final ne doit être utilisé qu''une fois le modèle
+    sélectionné. La norme des coefficients diminue quand lambda augmente, sans que les variables deviennent inutiles.
+    Les métriques sont les mêmes que pour la régression linéaire : MAE, RMSE et R2, en comparant Ridge à une baseline
+    OLS sur le même protocole apprentissage, validation, test. Ridge est particulièrement utile quand les variables
+    sont nombreuses ou corrélées.
+
+
+    **Exemple.** RidgeCV avec alphas de 0,01 à 1 000 et cv = 5, scoring en erreur quadratique moyenne négative.
+
+
+    **Piège.** Ne pas choisir un modèle sur la seule erreur d''apprentissage, dit le cours.'
+  verifier:
+    question: Quelles métriques le cours utilise-t-il pour Ridge ?
+    reponse: 'Les mêmes que la régression linéaire : MAE, RMSE et R2.'
