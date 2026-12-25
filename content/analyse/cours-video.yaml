@@ -1,0 +1,185 @@
+id: video
+titre: 'Analyse vidéo SmartTraffic : de la vidéo brute à la décision'
+source:
+  fichier: AnalyticsVideo.pdf
+resume: 'Une vidéo est une donnée non structurée. Tu la transformes en événements métier par détection
+  et tracking, tu transportes ces événements dans Kafka, tu les valides et les agrèges avec Spark et Delta
+  Lake en architecture médaillon, puis tu restitues des KPI dans Streamlit. Le TP rejoue une vidéo enregistrée
+  : ce n''est pas un flux en direct.'
+sections:
+- id: vid-s01
+  titre: Pourquoi analyser des données vidéo
+  pages: AnalyticsVideo.pdf p. 2-3 ; SmartTraffic_TP.pdf p. 1
+  texte: 'Notion : la vidéo cumule volume, variété et vélocité. Volume : des milliers d''images, et le
+    stockage et le calcul augmentent avec le nombre de caméras. Variété : images, fichiers MP4, événements
+    JSONL, tables Parquet et indicateurs. Vélocité : des événements peuvent arriver continuellement, il
+    faut découpler production et consommation. Une vidéo ne contient pas directement une table de véhicules
+    ni des indicateurs de trafic.
+
+    Exemple concret : une collectivité veut mesurer les flux de véhicules. Tu transformes les images en
+    événements exploitables, puis en agrégations pour la décision.
+
+    Piège : le TP reproduit ces problématiques à petite échelle, sur une vidéo enregistrée. Il ne traite
+    pas un flux vidéo en direct.'
+  verifier:
+    question: Quels sont les trois V de la donnée vidéo dans ce cours ?
+    reponse: 'Volume : des milliers d''images. Variété : MP4, JSONL, Parquet, indicateurs. Vélocité :
+      des événements continus, production et consommation découplées.'
+- id: vid-s02
+  titre: Le cycle de valorisation de la donnée
+  pages: AnalyticsVideo.pdf p. 4
+  texte: 'Notion : cinq étapes enchaînées. Acquérir : récupérer les données vidéo brutes, un fichier MP4.
+    Extraire : détecter, suivre et compter les véhicules avec YOLO et OpenCV. Transporter : transmettre
+    les événements au fil de l''eau avec Apache Kafka. Transformer : valider, dédupliquer, agréger et
+    stocker avec Spark et Delta Lake. Restituer : visualiser les indicateurs métier dans Streamlit. Les
+    fichiers bruts et transformés sont conservés dans un stockage objet.
+
+    Exemple concret : la vidéo brute devient des franchissements, les franchissements deviennent des messages
+    Kafka, puis des tables Silver et Gold, puis un dashboard.
+
+    Piège : chaque étape a son outil. Spark lit Kafka, pas les vidéos du stockage objet.'
+  verifier:
+    question: Dans le cycle, quelle étape utilise Kafka et quelle étape utilise Spark ?
+    reponse: 'Kafka transporte les événements. Spark transforme : valider, dédupliquer, agréger et stocker.'
+- id: vid-s03
+  titre: Architecture et rôles des technologies
+  pages: AnalyticsVideo.pdf p. 6-9 ; SmartTraffic_TP.pdf p. 3
+  texte: 'Notion : Docker Compose isole les dépendances, le réseau interne et les volumes partagés, pour
+    un environnement reproductible. YOLO détecte et suit les véhicules. OpenCV décode les images, dessine
+    la ligne virtuelle et écrit la vidéo annotée. FFmpeg convertit la vidéo annotée en H.264. Le stockage
+    objet archive les fichiers, accessible par une API S3 depuis Python avec boto3. Kafka est un journal
+    d''événements partitionné. Spark Structured Streaming lit Kafka en micro-batchs. Delta Lake apporte
+    le journal transactionnel. Streamlit restitue KPI, filtres, graphiques et export CSV.
+
+    Exemple concret : le stockage objet archive les fichiers, Spark consomme Kafka, Silver et Gold résident
+    sur le disque partagé, Streamlit lit Delta ou JSONL.
+
+    Piège : l''analyse de la vidéo est effectuée préalablement en batch. Kafka simule ensuite un flux
+    continu d''événements, ce n''est pas encore une analyse vidéo en direct.'
+  verifier:
+    question: Qui archive les fichiers, qui consomme Kafka, qui restitue les KPI ?
+    reponse: Le stockage objet archive, Spark consomme Kafka, Streamlit restitue les KPI.
+- id: vid-s04
+  titre: Détection et tracking
+  pages: AnalyticsVideo.pdf p. 16 ; SmartTraffic_TP.pdf p. 3-4
+  texte: 'Notion : OpenCV décode une image, une frame. YOLO11n détecte les véhicules des classes voiture,
+    moto, bus et camion, avec un seuil de confiance de 0,6. Le tracking maintient un identifiant de suivi
+    entre les frames. L''annotation dessine les boîtes et les labels, OpenCV ajoute la ligne de franchissement.
+    Détecter répond à la question quoi et où, suivre répond à la question le même véhicule d''une image
+    à l''autre.
+
+    Exemple concret : le test de référence traite 3 000 images et produit 83 franchissements. Les résultats
+    peuvent varier selon les versions et le suivi.
+
+    Piège : un identifiant de tracking n''est pas une plaque ni une identité permanente. Une perte de
+    suivi peut fausser le comptage.'
+  verifier:
+    question: Quelle différence entre détection et tracking ?
+    reponse: La détection repère les véhicules sur une image. Le tracking maintient le même identifiant
+      d'une frame à l'autre.
+- id: vid-s05
+  titre: Détecter un franchissement
+  pages: AnalyticsVideo.pdf p. 17 ; SmartTraffic_TP.pdf p. 4
+  texte: 'Notion : la règle métier mémorise le côté précédent du centre de la boîte par rapport à la ligne
+    verticale, au milieu de l''image. Un changement de côté déclenche un événement. Un seul franchissement
+    par identifiant dans ce script. La direction du franchissement est enregistrée.
+
+    Exemple concret : le centre passe du côté gauche de la ligne au côté droit. Le script émet un événement
+    pour cet identifiant, et ne le recomptera pas.
+
+    Piège : compter toutes les détections sur toutes les frames compterait le même véhicule des dizaines
+    de fois. On compte des franchissements, un par véhicule suivi.'
+  verifier:
+    question: Pourquoi compter les franchissements plutôt que toutes les détections ?
+    reponse: Un même véhicule est détecté sur de nombreuses frames. Le franchissement ne le compte qu'une
+      fois, quand il change de côté.
+- id: vid-s06
+  titre: Vidéo annotée et événements JSONL
+  pages: AnalyticsVideo.pdf p. 18-19 ; SmartTraffic_TP.pdf p. 4
+  texte: 'Notion : OpenCV produit la vidéo annotée dans un codec peu compatible avec les navigateurs.
+    FFmpeg la convertit en H.264, sans relancer YOLO. En parallèle, chaque franchissement devient un événement
+    métier en JSONL, un objet JSON par ligne : caméra, identifiant de suivi, numéro de frame, horodatage,
+    type de véhicule, confiance et direction. L''identifiant d''événement est une clé SHA-256, l''identifiant
+    vidéo est l''empreinte de la source. L''horodatage est simulé à partir du numéro de frame.
+
+    Exemple concret : un événement décrit un franchissement, pas toutes les détections. Le fichier JSONL
+    représente les franchissements.
+
+    Piège : le score de confiance n''est pas une mesure de précision globale. Un événement valide peut
+    être une erreur de détection.'
+  verifier:
+    question: Que contient une ligne du fichier JSONL ?
+    reponse: 'Un événement de franchissement : caméra, identifiant de suivi, frame, horodatage simulé,
+      type de véhicule, confiance et direction.'
+- id: vid-s07
+  titre: Contrôle qualité et archivage
+  pages: AnalyticsVideo.pdf p. 20-21 ; SmartTraffic_TP.pdf p. 4-5
+  texte: 'Notion : le contrôle qualité valide les champs, la classe, la date, la confiance et la direction.
+    La confiance doit rester entre le seuil de détection et 1. La déduplication garde un identifiant d''événement
+    unique. Le dashboard local lit le JSONL avec pandas et Streamlit. L''archivage copie la vidéo brute,
+    la vidéo annotée et les événements dans le stockage objet compatible S3, en trois zones : brute, traitée
+    et événements.
+
+    Exemple concret : le test de référence donne 83 événements valides et 0 rejeté. Le mode local permet
+    de vérifier la sortie vidéo indépendamment de Kafka.
+
+    Piège : un événement valide n''est pas nécessairement une détection exacte. La validation contrôle
+    la forme, pas la vérité du comptage.'
+  verifier:
+    question: Que vérifie le contrôle qualité, et que ne vérifie-t-il pas ?
+    reponse: Il vérifie les champs, la classe, la date, la confiance et la direction, et déduplique. Il
+      ne prouve pas que la détection est exacte.
+- id: vid-s08
+  titre: Kafka, journal partitionné
+  pages: AnalyticsVideo.pdf p. 22 ; SmartTraffic_TP.pdf p. 5-6
+  texte: 'Notion : Kafka conserve les messages dans des partitions. Un offset identifie une position dans
+    une partition, pas dans le topic entier. Le producteur publie chaque événement JSON avec l''identifiant
+    d''événement comme clé. La clé influence la partition mais ne supprime pas les doublons. Le rejeu
+    relit des événements déjà publiés, avec un délai entre messages.
+
+    Exemple concret : le topic de référence a 3 partitions qui reçoivent 26, 24 et 33 messages. La somme
+    des offsets de fin égale le nombre de messages publiés, 83.
+
+    Piège : un seul broker et une réplication de 1 ne donnent aucune haute disponibilité. Le TP illustre
+    les mécanismes, pas un cluster de production.'
+  verifier:
+    question: La clé Kafka supprime-t-elle les doublons ?
+    reponse: Non. La clé influence la partition. La déduplication se fait plus tard, sur l'identifiant
+      d'événement.
+- id: vid-s09
+  titre: Spark Structured Streaming et architecture médaillon
+  pages: AnalyticsVideo.pdf p. 23-25 ; SmartTraffic_TP.pdf p. 6
+  texte: 'Notion : Spark lit le topic en flux, transforme la valeur JSON en colonnes typées, puis traite
+    par micro-batchs déclenchés à intervalle régulier, avec un checkpoint de progression. À chaque lot,
+    il filtre, déduplique dans le lot, puis fusionne dans Silver sur l''identifiant d''événement : insertion
+    si absent. Gold est recalculée depuis Silver à chaque lot, par fenêtre d''une minute, caméra et catégorie.
+    Bronze contient les archives brutes, Silver les événements validés, Gold les agrégations. Delta Lake
+    stocke des fichiers Parquet et un journal transactionnel qui donne une version logique cohérente.
+
+    Exemple concret : 83 lignes Silver de référence et 7 lignes Gold. Spark tourne en local, pas sur un
+    cluster distribué.
+
+    Piège : lis la table via Delta, pas tous les fichiers Parquet indistinctement. Certains fichiers peuvent
+    être obsolètes. Et il n''existe pas encore de table Delta Bronze.'
+  verifier:
+    question: Comment Silver évite-t-elle les doublons lors d'un rejeu ?
+    reponse: 'Par une fusion sur l''identifiant d''événement : seuls les événements absents sont insérés.'
+- id: vid-s10
+  titre: Résultats, restitution, idempotence et limites
+  pages: AnalyticsVideo.pdf p. 26-29 ; SmartTraffic_TP.pdf p. 6-7
+  texte: 'Notion : les résultats de référence comptent 83 franchissements, 79 voitures, 3 bus et 1 camion,
+    répartis par minute. Streamlit lit deux sources : le JSONL local pour vérifier la sortie vidéo, et
+    les tables Delta pour les KPI et le détail. L''idempotence se teste en republiant le même fichier
+    : les messages Kafka doublent, Silver et Gold restent constants grâce à la fusion. Les limites sont
+    assumées : vidéo enregistrée, un seul broker, Spark local, pas de table Bronze ni de quarantaine.
+    Les extensions visent l''orchestration, le multicaméra, la réplication et le stockage Delta sur S3.
+
+    Exemple concret : 83 messages republiés donnent 166 messages au total, mais toujours 83 événements
+    uniques et 83 franchissements.
+
+    Piège : un résultat inchangé avant la consommation effective du rejeu ne prouve rien. Et le débit
+    de franchissements seul ne mesure pas la congestion.'
+  verifier:
+    question: Que doit-il se passer quand tu republies exactement le même fichier d'événements ?
+    reponse: Kafka accepte les messages à nouveau et les offsets doublent, mais Silver et le total Gold
+      restent constants.
