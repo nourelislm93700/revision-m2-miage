@@ -1,0 +1,191 @@
+id: dl03
+titre: 'Cours 3 : le clustering, avec scikit-learn'
+source:
+  fichier: Cours3 Clustering.pdf
+resume: 'Principe et qualité du clustering, mesures de similarité, méthodes hiérarchiques, K-means et ses limites,
+  DBSCAN, métriques internes, et la démarche scikit-learn : données, préparation, fit, predict, validation croisée
+  et sauvegarde.'
+sections:
+- id: dl03-s01
+  titre: 'Principe : regrouper ce qui se ressemble'
+  pages: 5-9 (Clustering)
+  texte: 'Notion : le clustering regroupe tout ce qui se ressemble et éloigne tout ce qui est différent. C''est
+    un partitionnement logique de la base en clusters, groupes d''instances ayant les mêmes caractéristiques, en
+    apprentissage non supervisé puisque les classes sont inconnues. Pour N instances à k attributs, on cherche un
+    partitionnement en c clusters ayant un sens ; c peut être donné ou découvert. Une bonne méthode produit une
+    similarité intra-classe importante et une similarité inter-classe faible.
+
+
+    Exemple concret : segmentation de marchés, détection de communautés.
+
+
+    Piège : la difficulté principale est l''interprétation des clusters identifiés. Les numéros rendus ne sont pas
+    des classes connues, et c''est plus difficile que la classification car les classes ne sont pas connues à l''avance.'
+  verifier:
+    question: Quelles sont les deux qualités d'un bon clustering ?
+    reponse: Similarité intra-classe importante et similarité inter-classe faible.
+- id: dl03-s02
+  titre: 'Mesurer la similarité : les distances'
+  pages: 10-13 (Clustering)
+  texte: 'Notion : il n''y a pas de définition unique de la similarité entre objets ; elle dépend du type des données
+    et du type de similarité recherchée. Pour un champ numérique, distance absolue ou normalisée par la distance
+    maximale. En combinant les champs, q = 1 donne la distance de Manhattan et q = 2 la distance euclidienne. Pour
+    des données binaires ou énumératives, distance 0 si les valeurs sont égales et 1 sinon.
+
+
+    Exemple concret : entre (0,0) et (3,4), la distance euclidienne vaut 5 et Manhattan vaut 7.
+
+
+    Piège : les attributs énumératifs ou mixtes rendent la distance difficile à définir, et pour textes, images
+    ou données génétiques, le cours laisse la question ouverte.'
+  verifier:
+    question: Entre (0,0) et (3,4), que valent Manhattan et euclidienne ?
+    reponse: Manhattan vaut 7, euclidienne vaut 5.
+- id: dl03-s03
+  titre: Les approches de clustering
+  pages: 14 (Clustering)
+  texte: 'Notion : le cours distingue les algorithmes de partitionnement, qui construisent plusieurs partitions
+    puis les évaluent ; les algorithmes hiérarchiques, qui créent une décomposition hiérarchique ; les algorithmes
+    basés sur la densité, connectivité et densité ; les algorithmes de grille, structure à multi-niveaux de granularité
+    ; et les algorithmes à modèles, un modèle supposé pour chaque cluster.
+
+
+    Exemple concret : K-means est un partitionnement, DBSCAN est basé sur la densité.
+
+
+    Piège : choisir une approche sans regarder la forme attendue des clusters. K-means ne trouve que des clusters
+    sphériques, dit le cours plus loin.'
+  verifier:
+    question: DBSCAN appartient à quelle famille d'approches ?
+    reponse: Aux algorithmes basés sur la densité.
+- id: dl03-s04
+  titre: Méthode hiérarchique et dendrogramme
+  pages: 15-20 (Clustering)
+  texte: 'Notion : une méthode hiérarchique construit une hiérarchie de clusters, pas seulement une partition unique.
+    Le nombre de clusters k n''est pas exigé comme donnée, on utilise une matrice de distances, et une condition
+    de terminaison peut être utilisée. On commence avec m clusters d''un enregistrement, on groupe les deux plus
+    proches, et on recommence jusqu''à un seul groupe. Le résultat est un dendrogramme, arbre dont les feuilles
+    sont les objets et les nœuds intermédiaires les clusters, coupable à un niveau de dissimilarité pour former
+    une partition. Distances entre clusters : centres, minimale, maximale ou moyenne entre paires.
+
+
+    Exemple concret : couper le dendrogramme du cours à l''étape 3 donne 3 clusters.
+
+
+    Piège : quand les clusters sont groupés, la décision est définitive ; une erreur est impossible à modifier ensuite,
+    et la méthode n''est pas extensible aux très grands ensembles.'
+  verifier:
+    question: Que représentent les feuilles et les nœuds du dendrogramme ?
+    reponse: Les feuilles sont les objets, les nœuds intermédiaires sont les clusters.
+- id: dl03-s05
+  titre: K-means, pas à pas, et ses limites
+  pages: 21-22, 26-27 (Clustering)
+  texte: 'Notion : les algorithmes de partitionnement construisent une partition à k clusters qui optimise le critère
+    choisi ; K-means représente chaque cluster par son centre, K-medoids par un de ses objets. K-means choisit k
+    centres initiaux, répartit chaque enregistrement dans le groupe dont le centre est le plus proche, recalcule
+    chaque centre comme moyenne de son groupe, et recommence jusqu''à ce qu''aucun élément ne change de groupe.
+
+
+    Exemple concret : sur 8 points en 2D avec k = 2, deux centres tirés au hasard donnent après clustering deux
+    nouveaux centres.
+
+
+    Piège : il faut spécifier k, les clusters sont construits par rapport à des objets inexistants, les milieux,
+    et K-means ne trouve que des clusters sphériques.'
+  verifier:
+    question: Quand K-means s'arrête-t-il ?
+    reponse: Quand aucun élément ne change de groupe entre deux répartitions.
+- id: dl03-s06
+  titre: 'DBSCAN : densité, epsilon et MinPts'
+  pages: 28-31 (Clustering)
+  texte: 'Notion : DBSCAN regroupe les points étroitement rapprochés, sans spécifier le nombre de clusters à l''avance.
+    Les clusters sont des régions denses séparées par des régions de densité plus faible, de forme arbitraire, et
+    les valeurs aberrantes sont identifiées comme bruit. Un point essentiel a au moins MinPts voisins à distance
+    epsilon, un point frontalier est à distance epsilon d''un point central sans avoir lui-même assez de voisins,
+    un point de bruit n''est ni l''un ni l''autre. L''algorithme s''étend de voisin en voisin tant que la densité
+    est suffisante ; les points restants sont marqués Noise, étiquette -1.
+
+
+    Exemple concret : avec eps = 0,15 et min_samples = 5 sur les données en forme de lunes du cours.
+
+
+    Piège : K-means force tous les points dans un cluster et est sensible au bruit, DBSCAN exclut le bruit. En échange,
+    epsilon et MinPts sont à régler.'
+  verifier:
+    question: Que vaut l'étiquette des points de bruit en DBSCAN ?
+    reponse: -1, pour Noise.
+- id: dl03-s07
+  titre: 'Métriques internes : silhouette, Davies-Bouldin, Calinski-Harabasz'
+  pages: 32-34, 37-38, 42-43 (Clustering)
+  texte: 'Notion : le coefficient de silhouette compare, pour chaque échantillon, la distance moyenne intra-cluster
+    a et la distance moyenne au cluster voisin le plus proche b, avec (b - a) / max(a, b) ; meilleure valeur 1,
+    pire -1, valeurs proches de 0 pour des clusters qui se recouvrent. L''indice de Davies-Bouldin va de 0, meilleur,
+    à l''infini, pire : faible veut dire compacts et bien séparés. Calinski-Harabasz est le ratio entre dispersion
+    inter-cluster et dispersion intra-cluster : plus le score est haut, meilleur est le clustering. Sur Iris avec
+    K-means, le cours obtient une silhouette de 0,60 environ et un Davies-Bouldin de 0,66 environ. Sur les lunes,
+    les trois méthodes donnent des classements différents selon la métrique.
+
+
+    Exemple concret : silhouette 0,48 pour K-Means contre 0,33 pour DBSCAN sur les lunes, alors que les formes favorisent
+    DBSCAN.
+
+
+    Piège : une métrique interne favorise souvent les clusters compacts et sphériques. Elle ne dit pas si les clusters
+    ont un sens métier.'
+  verifier:
+    question: Pour Davies-Bouldin, petit ou grand score est-il meilleur ?
+    reponse: 'Petit : 0 est le meilleur clustering, l''indice monte vers l''infini pour le pire.'
+- id: dl03-s08
+  titre: 'scikit-learn : données, estimateur, fit et predict'
+  pages: 2, 5-7, 17-18 (scikit-learn)
+  texte: 'Notion : scikit-learn est une librairie open source couvrant l''ensemble de la discipline. Les données
+    sont des tableaux à 2 dimensions, Numpy ou Pandas : lignes pour les enregistrements, colonnes pour les attributs,
+    labels dans un tableau à une dimension. L''algorithme est une classe Python, l''estimateur ; on précise ses
+    hyperparamètres en instanciant la classe, on l''alimente avec fit, on prédit avec predict, parfois transform
+    en non supervisé, et on évalue avec metrics. fit prend au moins x_train en non supervisé et x_train, y_train
+    en supervisé.
+
+
+    Exemple concret : AgglomerativeClustering(n_clusters=3) crée l''objet de segmentation, puis fit apprend.
+
+
+    Piège : confondre hyperparamètres, réglés à la création de l''objet, et paramètres appris par fit, comme les
+    centres de K-means.'
+  verifier:
+    question: Que prend fit en supervisé et en non supervisé ?
+    reponse: x_train et y_train en supervisé, seulement x_train en non supervisé.
+- id: dl03-s09
+  titre: Préparer les données et découper train et test
+  pages: 9, 24, 31-33 (scikit-learn)
+  texte: 'Notion : la préparation est obligatoire s''il y a des valeurs manquantes, suppression ou ajout de la médiane
+    ou de la moyenne ; des valeurs qualitatives, à transformer, par exemple LabelEncoder ; des valeurs aberrantes
+    ou des échelles très différentes, à recadrer par MinMaxScaler entre 0 et 1 ou StandardScaler, variance 1 par
+    défaut. Le découpage train et test se fait avec train_test_split du module model_selection.
+
+
+    Exemple concret : sur Iris découpé moitié-moitié, data_train et data_test font chacun 75 lignes et 4 colonnes.
+
+
+    Piège : pour un clustering basé sur des distances, des échelles très différentes faussent tout si tu ne recadres
+    pas.'
+  verifier:
+    question: 'Valeurs manquantes dans une colonne : deux options du cours ?'
+    reponse: Supprimer le champ, ou ajouter une valeur comme la médiane ou la moyenne.
+- id: dl03-s10
+  titre: Valider, sauvegarder et déployer
+  pages: 19-20, 27-28 (scikit-learn)
+  texte: 'Notion : la validation croisée apprend et calcule la performance de manière itérative avec cross_val_score,
+    qui retourne un vecteur de scores dont on prend la moyenne. Avant de déployer, on sauvegarde le modèle, par
+    exemple avec joblib, pour le charger plus tard sans réentraîner ; le déploiement peut se faire dans une autre
+    application, avec une API ou sous forme de package. Sur Iris, K-means à 3 clusters croisé avec les labels connus
+    ne laisse que 5 exemplaires mal classés, les labels des classes 1 et 2 étant inversés.
+
+
+    Exemple concret : joblib.dump sauvegarde, joblib.load recharge, puis predict sur de nouvelles caractéristiques.
+
+
+    Piège : les numéros de clusters sont arbitraires. Comparer directement labels de clusters et vraies classes
+    sans croisement donne une fausse erreur.'
+  verifier:
+    question: Que retourne cross_val_score ?
+    reponse: Un vecteur avec les scores des différents plis, dont on calcule la performance moyenne.
