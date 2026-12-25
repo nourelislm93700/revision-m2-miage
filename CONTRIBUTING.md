@@ -6,7 +6,7 @@ Ce guide s'adresse à toute personne ou IA qui contribue. À lire en entier avan
 
 | | IA 1 (Claude) | IA 2 |
 | --- | --- | --- |
-| Code du site (`src/`, `scripts/`, `e2e/`, configuration) | Oui | Non |
+| Code du site (`frontend/`, `backend/`, Docker, configuration) | Oui | Non |
 | `content/tdm/td-*.yaml`, `cours-*.yaml` | Oui | Non |
 | `content/tdm/quiz-cm*.yaml` | Non | Oui |
 | `content/analyse/`, `content/dl/` | Non | Oui |

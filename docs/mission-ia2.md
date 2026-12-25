@@ -6,7 +6,7 @@ Lis d'abord [CONTRIBUTING.md](../CONTRIBUTING.md). Tu écris du contenu YAML, tu
 
 1. Clone le dépôt et lance `npm install`.
 2. Place les supports de cours dans `cours/` (dossier ignoré par Git). Vérifie avec `git status` qu'aucun n'apparaît.
-3. Lis `src/contenu/schema.ts` : c'est le format exact, champ par champ.
+3. Lis `frontend/src/contenu/schema.ts` : c'est le format exact, champ par champ.
 4. Prends `content/tdm/quiz-revision.yaml` comme modèle de quiz.
 5. `npm run verifier` doit réussir avant chaque commit.
 

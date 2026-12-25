@@ -17,6 +17,8 @@ export interface Erreur {
 
 export interface Etat {
   version: 1
+  /** Date du dernier changement, en millisecondes. Départage le navigateur et l'API. */
+  maj: number
   /** Ateliers : morceau > niveau > réussite. */
   niveaux: Record<string, Record<number, Reussite>>
   questions: Record<string, { le: string; juste: boolean }>
@@ -30,7 +32,7 @@ export interface Etat {
 }
 
 export const etatVide = (): Etat => ({
-  version: 1, niveaux: {}, questions: {}, sections: {}, cartes: {}, reponses: {}, brouillons: {}, aides: {}, erreurs: [], examens: [],
+  version: 1, maj: 0, niveaux: {}, questions: {}, sections: {}, cartes: {}, reponses: {}, brouillons: {}, aides: {}, erreurs: [], examens: [],
 })
 
 /** Une réussite sans aide n'est jamais remplacée par une réussite avec aide. */
@@ -80,7 +82,7 @@ export function lireImport(texte: string): Etat {
   if (!o || typeof o !== 'object' || o.version !== 1) throw new Error('Ce fichier n’est pas un export de progression de ce site.')
   const vide = etatVide()
   for (const cle of Object.keys(vide) as (keyof Etat)[]) {
-    if (cle === 'version') continue
+    if (cle === 'version' || cle === 'maj') continue
     const v = o[cle]
     if (v === undefined) continue
     if (typeof v !== 'object' || v === null || Array.isArray(v) !== Array.isArray(vide[cle])) throw new Error(`Le champ « ${cle} » est abîmé.`)

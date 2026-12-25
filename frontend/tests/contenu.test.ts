@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { validerFichier, type Quiz } from '../src/contenu/schema.ts'
 
-const fichiers = globSync('content/**/*.yaml').sort()
+const fichiers = globSync('../content/**/*.yaml').sort()
 const lire = (f: string) => validerFichier(f, parse(readFileSync(f, 'utf8')))
 
 describe('contenu', () => {

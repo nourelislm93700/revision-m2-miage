@@ -9,7 +9,7 @@ import { graines, remplir } from '../src/moteurs/jeux-sql.ts'
 let SQL: SqlJsStatic
 beforeAll(async () => void (SQL = await initSqlJs()))
 
-const tds = globSync('content/**/td-*.yaml').map((f) => validerFichier(f, parse(readFileSync(f, 'utf8'))) as Td).filter((t) => t.langage === 'sql')
+const tds = globSync('../content/**/td-*.yaml').map((f) => validerFichier(f, parse(readFileSync(f, 'utf8'))) as Td).filter((t) => t.langage === 'sql')
 const exercices: [string, Exercice][] = tds.flatMap((t) => [
   ...t.parties.flatMap((p) => p.questions).filter((q) => q.code).map((q): [string, Exercice] => [`${t.id} ${q.num}`, q.code!]),
   ...t.morceaux.flatMap((m): [string, Exercice][] => [[`${m.id} écrire`, m.ecrire], [`${m.id} refaire`, m.refaire]]),

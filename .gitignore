@@ -25,4 +25,12 @@ data/brut/
 *.log
 
 # Moteurs copiés depuis node_modules
-public/moteurs/
+frontend/public/moteurs/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+
+# Progression enregistrée par l’API
+backend/donnees/
