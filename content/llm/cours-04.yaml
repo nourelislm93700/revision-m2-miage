@@ -1,0 +1,218 @@
+id: llm04
+titre: 'Graphes de connaissance : modéliser un graphe métier'
+source:
+  fichier: session4.pdf
+resume: 'La réponse est un chemin, pas un document : ticket, commande, produit, catégorie, règle, décision,
+  comité. Tu modélises en triples, tu choisis ce qui mérite d''être un noeud, tu extrais depuis les tables,
+  les logs et la prose, tu attaches la provenance et tu interroges en SPARQL.'
+sections:
+- id: llm04-s01
+  titre: La réponse est un chemin, pas un document
+  pages: session4.pdf p. 4-5
+  texte: 'La question qui a tué tous les moteurs de la session 3 : quel comité a pris la décision qui
+    s''applique au produit du ticket T-9188 ? BM25 trouve le ticket, un morceau, pas la chaîne. Le dense
+    trouve la page des retours, des vibrations de comité et de décision, mauvais saut. RRF fusionne deux
+    mauvaises réponses, qui reste fausse. Aucun filtre de métadonnées n''exprime « lié à T-9188 ». Le
+    comité est dans la prose, pas dans une table. La réponse existe dans le corpus, mais chaque moteur
+    récupère des morceaux indépendants alors que la question porte sur les relations entre morceaux.
+
+
+    **Exemple.** Le chemin fait sept sauts à travers quatre sources : ticket concerne commande, commande
+    contient produit, produit dans catégorie, règle gouverne catégorie, règle fait partie de la politique,
+    décision amende la politique, décision prise par le comité. Chaque saut est trivial, la séquence est
+    ce qu''aucun retriever ne représente. En SQL ce seraient des jointures, mais la moitié des faits n''est
+    pas en SQL.
+
+
+    **Piège.** Le geste du jour : rendre chaque lien une donnée de première classe, inspectable, un triple
+    dans un graphe de connaissance. La question devient alors une expression de chemin d''une ligne.'
+  verifier:
+    question: Pourquoi la fusion RRF ne sauve-t-elle pas la question du comité ?
+    reponse: Fusionner deux morceaux indépendants ne crée pas les relations entre eux ; la réponse est
+      une chaîne de sept sauts.
+- id: llm04-s02
+  titre: Tout est un triple
+  pages: session4.pdf p. 9
+  texte: 'Un graphe de connaissance est un ensemble d''énoncés (sujet, prédicat, objet). Le sujet et le
+    prédicat sont des URI, identifiants globaux sans ambiguïté. L''objet est une URI, ce qui fait une
+    arête vers un autre noeud, ou un littéral, ce qui fait un attribut : chaîne, nombre, date, avec son
+    type. Un ensemble de triples est un graphe orienté étiqueté.
+
+
+    **Exemple.** Le ticket T-9188 a pour type Ticket, concerne la commande NM-2025-77031 ; le produit
+    SW-X3-BLK a pour prix 129,0 en décimal typé et pour étiquette « SoundWave X3 (black) ». Même forme
+    pour un fait de structure et pour un attribut.
+
+
+    **Piège.** Modéliser, c''est décider ce qui mérite d''être un noeud. Cette décision est là où vivent
+    toute la valeur et tout le coût du graphe.'
+  verifier:
+    question: Quelle différence entre un objet URI et un objet littéral dans un triple ?
+    reponse: 'URI : une arête vers un autre noeud. Littéral : un attribut typé, chaîne, nombre ou date.'
+- id: llm04-s03
+  titre: 'L''identité : des choses, pas des chaînes'
+  pages: session4.pdf p. 10
+  texte: 'En chaînes, le même produit apparaît sous trois orthographes dans trois documents, sans aucune
+    connexion ; la récupération espère que les embeddings les mettront près. En choses, un seul noeud
+    porte le produit, toutes les mentions y sont résolues, c''est la résolution d''entités, et étiquettes,
+    SKU et alias deviennent des attributs du noeud. Chaque fait sur le produit s''accumule au même endroit.
+
+
+    **Exemple.** Wikidata fait cela à grande échelle : un identifiant unique pour Paris, les noms dans
+    toutes les langues comme étiquettes. La partie difficile est de décider quand deux mentions sont la
+    même chose ; le lien d''identité existe et est fameusement abusé, car « même que » n''est pas toujours
+    le même.
+
+
+    **Piège.** Dans le lab, on esquive la résolution d''entités : les SKU et identifiants de tickets donnent
+    l''identité gratuitement. Les corpus réels ne sont pas aussi gentils.'
+  verifier:
+    question: Que change le passage des chaînes aux choses pour un produit ?
+    reponse: Un seul noeud, mentions résolues vers lui, alias en attributs, et tous les faits accumulés
+      au même endroit.
+- id: llm04-s04
+  titre: 'Colonne chaîne ou noeud : la décision de conception'
+  pages: session4.pdf p. 11
+  texte: 'La table SQL dit category = « Electronics », une chaîne. Le graphe doit choisir : littéral bon
+    marché mais cul-de-sac, car on ne peut pas accrocher d''arêtes à une chaîne ; ou noeud catégorie,
+    qui peut alors être gouverné par des règles, appartenir à des départements et se lier à des décisions.
+
+
+    **Exemple.** Heuristique du cours : si tu poseras un jour une question dessus, fais-en un noeud. La
+    chaîne du ticket T-9188 passe par le noeud catégorie ; en littéral, la chaîne se casse exactement
+    là.
+
+
+    **Piège.** Les pièges de conception à débattre : une décision est-elle un noeud ou du texte dans un
+    document ; commande et produit fusionnés en un saut cassent dès qu''une commande contient trois produits
+    ; où vit « 30 jours », attribut de catégorie ou noeud règle que l''extension vacances amende ; la
+    direction des relations, à choisir une fois et tenir.'
+  verifier:
+    question: Quelle heuristique décide entre littéral et noeud ?
+    reponse: Si tu poseras un jour une question dessus, fais-en un noeud ; un littéral est un cul-de-sac
+      sans arêtes.
+- id: llm04-s05
+  titre: Schéma léger et questions de compétence
+  pages: session4.pdf p. 12
+  texte: 'Le vocabulaire NovaMart, une ontologie minimale : des classes, Ticket, Order, Product, Category,
+    ReturnWindowRule, Decision, Committee, Incident, Document ; des relations, concernsOrder, containsProduct,
+    inCategory, governsCategory, partOf, amends, decidedBy, recordedIn, pendingOn, causedBy, wasDerivedFrom
+    ; des attributs, sku, price, orderDate, amount, windowDays, label.
+
+
+    **Exemple.** Le schéma est validé par les questions de compétence qu''il doit pouvoir répondre, écrites
+    avant de modéliser : quel comité a décidé la règle s''appliquant au ticket X ; quels tickets ont été
+    causés par l''incident Y ; quelles décisions sont bloquées, et sur quoi. Une machinerie plus lourde
+    existe, domaines et portées, contraintes, formes de validation ; les systèmes réels l''utilisent,
+    le cours reste léger exprès.
+
+
+    **Piège.** Un schéma que personne ne valide pourrit en silence. Les contrôles d''hygiène, comme les
+    noeuds sans type, font partie du travail, pas de la décoration.'
+  verifier:
+    question: À quoi servent les questions de compétence, écrites avant de modéliser ?
+    reponse: 'À valider le schéma : le graphe doit pouvoir y répondre en suivant les arêtes, sinon la
+      modélisation est à refaire.'
+- id: llm04-s06
+  titre: Deux familles de modèles de graphe
+  pages: session4.pdf p. 13
+  texte: 'RDF, le standard W3C : atome triple, identité par URI globales, attributs sur les arêtes par
+    réification, graphes nommés ou RDF-star, langage SPARQL standardisé, écosystème Wikidata, DBpedia,
+    schema.org, super-pouvoir l''interopérabilité et la fédération. Graphe de propriétés étiqueté : noeuds
+    et arêtes avec cartes de propriétés, identifiants locaux, attributs sur les arêtes natifs, langages
+    de requête de fait, super-pouvoir l''ergonomie et les algorithmes de chemin.
+
+
+    **Exemple.** Même vision du monde en graphe, compromis d''ingénierie différents. Le cours utilise
+    RDF via rdflib : Python pur, SPARQL standard, zéro infrastructure, idéal en salle machine.
+
+
+    **Piège.** Tout ce que tu modélises dans une famille se transfère à l''autre en un après-midi. Le
+    choix du modèle compte moins que les décisions de modélisation elles-mêmes.'
+  verifier:
+    question: Quel est le super-pouvoir de RDF, et celui du graphe de propriétés ?
+    reponse: 'RDF : interopérabilité et fédération, URI globales et SPARQL standard. Propriétés : ergonomie
+      et algorithmes de chemin.'
+- id: llm04-s07
+  titre: Monde ouvert contre monde fermé
+  pages: session4.pdf p. 14-15
+  texte: 'SQL vit en monde fermé : absent de la table donc faux ou inexistant, comptages exacts, schéma
+    imposé à l''écriture. Un graphe de connaissance vit en monde ouvert : absent du graphe donc inconnu,
+    l''absence d''une arête de cause ne veut pas dire « pas de cause », n''importe qui peut ajouter des
+    triples et la validation est un acte séparé et explicite.
+
+
+    **Exemple.** Pour les systèmes LLM, c''est décisif : ancrer un générateur dans un graphe rend honnête
+    la réponse à une arête manquante, « le graphe ne le dit pas », exactement le comportement d''abstention
+    impossible à forcer en session 2. Ne pas savoir devient un état interrogeable. Les graphes réels sont
+    toujours incomplets, au point qu''un sous-domaine entier devine les arêtes manquantes.
+
+
+    **Piège.** Ne lis jamais une absence dans le graphe comme une négation. En monde ouvert, pas d''arête
+    veut dire inconnu, pas faux.'
+  verifier:
+    question: Que signifie l'absence d'une arête dans un graphe de connaissance ?
+    reponse: 'Inconnu, pas faux : monde ouvert, contre le monde fermé de SQL où absent veut dire inexistant.'
+- id: llm04-s08
+  titre: 'D''où viennent les triples : trois routes d''extraction'
+  pages: session4.pdf p. 20-21
+  texte: "Trois routes, un spectre de confiance. Tables SQL par mapping direct : déterministe, ligne vers\
+    \ entité, colonne vers prédicat, clé étrangère vers arête, le graphe devient une vue sur la base,\
+    \ standardisé en R2RML. Texte régulier par règles et regex : fiable mais fragile, les règles n'hallucinent\
+    \ pas, elles sautent en silence ce qui dérive de format. Prose libre par humain, NLP classique ou\
+    \ extraction LLM : puissante et probabiliste.\n\n**Exemple.** Le mapping direct en code : pour chaque\
+    \ commande, créer l'URI, typer en Order, relier au produit par containsProduct, la clé étrangère devient\
+    \ l'arête, et poser date et montant en littéraux typés. Quatre cents commandes fois cinq triples en\
+    \ millisecondes : la route structurée n'est jamais le goulot, les décisions le sont.\n\n```python\n\
+    for order_id, sku, order_date, amount in cur.execute(\"SELECT * FROM orders\"):\n    o = uri(\"order\"\
+    , order_id)\n    KG.add((o, RDF.type, NM.Order))\n    KG.add((o, NM.containsProduct, uri(\"product\"\
+    , sku)))  # clé étrangère -> arête\n    KG.add((o, NM.orderDate, Literal(order_date, datatype=XSD.date)))\n\
+    \    KG.add((o, NM.amount, Literal(amount, datatype=XSD.decimal)))\n```\n\n**Piège.** Le mapping décide\
+    \ : la colonne sku disparaît dans une arête, la catégorie devient un noeud. Mapper, c'est modéliser.\
+    \ Et une regex dont le format dérive ne crie pas, elle se tait : prévois l'alarme."
+  verifier:
+    question: Quelles sont les trois routes d'extraction et leur fiabilité ?
+    reponse: Tables en mapping direct, déterministe ; texte régulier en règles, fiable mais fragile ;
+      prose en humain, NLP ou LLM, variable.
+- id: llm04-s09
+  titre: 'Provenance : chaque triple répond « qui le dit ? »'
+  pages: session4.pdf p. 22
+  texte: 'Provenance minimale viable : une arête de chaque entité vers sa source, wasDerivedFrom vers
+    le document. Versions industrielles : graphes nommés, un graphe par source, provenance sur le contenant
+    ; vocabulaire PROV, qui, quand, comment ; RDF-star, métadonnées directement sur un triple. Wikidata
+    attache des références aux énoncés individuels, provenance à la granularité du fait.
+
+
+    **Exemple.** Pourquoi insister maintenant : la session 5 donnera les faits du graphe à un générateur.
+    « Le système l''a dit » n''est pas une réponse ; « la politique de retours, amendée par la décision
+    1 des minutes du 2026-01-12, le dit » en est une. Les arêtes de provenance rendent cette phrase calculable.
+
+
+    **Piège.** Sans provenance, un graphe propre et une hallucination propre se ressemblent. La source
+    de chaque fait doit être une donnée, pas un souvenir.'
+  verifier:
+    question: Quelle est la provenance minimale viable dans le lab ?
+    reponse: Une arête wasDerivedFrom de chaque entité vers son document source.
+- id: llm04-s10
+  titre: SPARQL, chemins de propriétés, et ce que le graphe coûte
+  pages: session4.pdf p. 24-25, 30
+  texte: "Une requête SPARQL est un motif de graphe : chaque motif de triple partageant une variable est\
+    \ une jointure, l'adjacence remplace la jointure explicite. Lis-la comme un sous-graphe avec des trous\
+    \ : trouver toutes les façons de remplir les trous. Le point-virgule continue le même sujet, a abrège\
+    \ rdf:type. Les chemins de propriétés chaînent les sauts avec /, marchent une arête à rebours avec\
+    \ ^, et offrent fermeture transitive et alternatives, ce que SQL fait avec des CTE récursives.\n\n\
+    ```python\n# chemin de proprietes, en SPARQL : sept sauts, une ligne\nrequete = \"\"\"\nSELECT ?committee\
+    \ WHERE {\n  nm:ticket_T_9188\n    nm:concernsOrder / nm:containsProduct / nm:inCategory /\n    ^nm:governsCategory\
+    \ / nm:partOf / ^nm:amends / nm:decidedBy\n    ?committee .\n}\n\"\"\"\n```\n\nIntuition de coût :\
+    \ les requêtes de chemin sont locales, on part du ticket et on touche une douzaine de noeuds, contre\
+    \ noter chaque chunk à chaque question en dense. Les graphes paient à la construction, la récupération\
+    \ paie à la question.\n\n**Exemple.** Le bilan du lab : 20 à 40 décisions humaines par binôme, schéma,\
+    \ mappings, faits encodés à la main. La route base produit la plupart des triples, environ 410 entités,\
+    \ contre 3 décisions encodées à la main, et pourtant ce sont les décisions qui portent la réponse.\
+    \ Ce que le graphe ne sait toujours pas : la nuance de prose, comme des clients mécontents, meurt\
+    \ à l'extraction ; et aucun utilisateur n'écrira SPARQL, il faudra traduire la question et phraser\
+    \ la réponse avec citations, c'est la session 5.\n\n**Piège.** Un graphe ne remplace pas les documents\
+    \ : il en est une projection curatée. Garde les sources, la prose contient ce que les arêtes ont perdu."
+  verifier:
+    question: Que font / et ^ dans un chemin de propriétés SPARQL ?
+    reponse: / chaîne les sauts d'arête en arête ; ^ marche une arête à rebours, contre son sens de modélisation.

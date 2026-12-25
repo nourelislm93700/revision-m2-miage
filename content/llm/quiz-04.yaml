@@ -1,0 +1,361 @@
+id: llm04-quiz
+titre: 'Session 4 : graphes de connaissance'
+source:
+  fichier: session4.pdf
+etiquette: Entraînement créé
+questions:
+- id: llm04-q01
+  type: unique
+  titre: Pourquoi les moteurs échouent
+  enonce: Pourquoi RRF ne répond-il pas à la question du comité du ticket T-9188 ?
+  choix:
+  - texte: Les scores BM25 et dense sont trop proches pour trancher
+    juste: false
+    pourquoi: Le problème n'est pas un écart de score, c'est l'absence de relations.
+  - texte: Fusionner des morceaux ne crée pas la chaîne entre eux
+    juste: true
+    pourquoi: Chaque moteur ramène des pièces ; la réponse est le chemin.
+  - texte: Le ticket T-9188 est absent du corpus de documents
+    juste: false
+    pourquoi: BM25 le trouve très bien, c'est un identifiant rare.
+  - texte: Le comité n'est mentionné dans aucun document source
+    juste: false
+    pourquoi: Il est dans les minutes, en prose, hors des tables.
+  aRetenir: 'Sept sauts, quatre sources : la séquence est ce qu''aucun retriever ne représente.'
+  source:
+    fichier: session4.pdf
+    page: 4-5
+- id: llm04-q02
+  type: unique
+  titre: Lire un triple
+  enonce: Dans (produit, prix, « 129,0 » typé décimal), que sont le sujet, le prédicat et l'objet ?
+  choix:
+  - texte: Sujet littéral, prédicat URI, objet URI vers un noeud
+    juste: false
+    pourquoi: Le sujet est une URI, et l'objet ici est un littéral.
+  - texte: Sujet URI, prédicat URI, objet littéral typé
+    juste: true
+    pourquoi: 'Un attribut : nombre typé accroché au noeud produit.'
+  - texte: Sujet URI, prédicat littéral, objet URI vers un noeud
+    juste: false
+    pourquoi: Le prédicat est toujours une URI, jamais un littéral.
+  - texte: Trois littéraux, car le prix est une simple valeur
+    juste: false
+    pourquoi: Sujet et prédicat restent des URI identifiantes.
+  aRetenir: Objet URI = arête ; objet littéral = attribut typé.
+  source:
+    fichier: session4.pdf
+    page: 9
+- id: llm04-q03
+  type: unique
+  titre: Choses, pas chaînes
+  enonce: Le même produit apparaît sous trois orthographes dans trois documents. Que fait le graphe ?
+  choix:
+  - texte: Il crée trois noeuds, un par orthographe rencontrée
+    juste: false
+    pourquoi: Ce serait garder les chaînes, sans aucune connexion.
+  - texte: Un seul noeud, mentions résolues, alias en attributs
+    juste: true
+    pourquoi: 'Résolution d''entités : les faits s''accumulent au même endroit.'
+  - texte: Il garde la première orthographe et jette les autres
+    juste: false
+    pourquoi: Les alias deviennent des attributs, pas des déchets.
+  - texte: Il laisse les embeddings rapprocher les trois formes
+    juste: false
+    pourquoi: C'est l'espoir des sessions 1 à 3, pas le graphe.
+  aRetenir: 'Identité d''abord : étiquettes et SKU sont des attributs du noeud.'
+  source:
+    fichier: session4.pdf
+    page: 10
+- id: llm04-q04
+  type: unique
+  titre: Littéral ou noeud
+  enonce: La catégorie Electronics doit être gouvernée par une règle de retour. Comment la modéliser ?
+  choix:
+  - texte: En littéral chaîne accroché au produit, plus simple
+    juste: false
+    pourquoi: On ne peut pas accrocher d'arêtes à une chaîne.
+  - texte: En noeud, pour porter règle, département et décisions
+    juste: true
+    pourquoi: Si tu questionnes dessus un jour, fais-en un noeud.
+  - texte: En prédicat, entre le produit et la règle de retour
+    juste: false
+    pourquoi: Le prédicat nomme la relation, il ne porte pas la catégorie.
+  - texte: En double, littéral et noeud sans lien entre eux
+    juste: false
+    pourquoi: Deux représentations déconnectées cassent la chaîne.
+  aRetenir: En littéral, la chaîne du ticket se casse à la catégorie.
+  source:
+    fichier: session4.pdf
+    page: 11
+- id: llm04-q05
+  type: unique
+  titre: Questions de compétence
+  enonce: À quoi servent les questions de compétence écrites avant de modéliser ?
+  choix:
+  - texte: À générer automatiquement le schéma du graphe
+    juste: false
+    pourquoi: Elles valident le schéma, elles ne le génèrent pas.
+  - texte: À valider que le graphe peut répondre en suivant les arêtes
+    juste: true
+    pourquoi: Le schéma est jugé sur les questions qu'il doit servir.
+  - texte: À remplacer les contrôles d'hygiène sur les noeuds
+    juste: false
+    pourquoi: Les contrôles restent nécessaires, schéma non validé pourrit.
+  - texte: À documenter les questions des utilisateurs finaux
+    juste: false
+    pourquoi: Ce sont des tests de conception, pas un journal d'usage.
+  aRetenir: 'Pas de graphe unique juste : des graphes qui répondent, ou non.'
+  source:
+    fichier: session4.pdf
+    page: 12
+- id: llm04-q06
+  type: unique
+  titre: Monde ouvert
+  enonce: Aucune arête causedBy ne part d'un ticket. Que conclure ?
+  choix:
+  - texte: Le ticket n'a aucune cause, c'est un fait établi
+    juste: false
+    pourquoi: 'Monde ouvert : absence ne veut pas dire négation.'
+  - texte: La cause est inconnue, le graphe ne le dit pas
+    juste: true
+    pourquoi: Absent du graphe donc inconnu, abstention honnête.
+  - texte: Le triple a été supprimé par un contrôle d'hygiène
+    juste: false
+    pourquoi: Rien ne dit qu'il a existé puis disparu.
+  - texte: La requête SPARQL utilisée est forcément fausse
+    juste: false
+    pourquoi: Une requête juste peut ne rien trouver en monde ouvert.
+  aRetenir: 'SQL ferme le monde, le graphe l''ouvre : inconnu n''est pas faux.'
+  source:
+    fichier: session4.pdf
+    page: 14
+- id: llm04-q07
+  type: associer
+  titre: Routes d'extraction
+  enonce: Associe chaque source à sa route d'extraction et sa fiabilité.
+  options:
+  - Mapping direct, déterministe
+  - Règles et regex, fiable mais fragile
+  - Humain, NLP ou LLM, variable
+  - Embeddings seuls, sans extraction
+  paires:
+  - gauche: Tables SQL produits et commandes
+    droite: Mapping direct, déterministe
+  - gauche: Lignes régulières du journal de tickets
+    droite: Règles et regex, fiable mais fragile
+  - gauche: Minutes de réunion en prose libre
+    droite: Humain, NLP ou LLM, variable
+  aRetenir: Tables déterministes, règles fragiles mais sans hallucination, prose variable.
+  source:
+    fichier: session4.pdf
+    page: 20
+- id: llm04-q08
+  type: unique
+  titre: Compter les triples
+  enonce: 400 commandes, 5 triples par commande dans le mapping direct. Combien de triples, environ ?
+  code: triples = 400 * 5
+  choix:
+  - texte: 400 triples, un par commande traitée
+    juste: false
+    pourquoi: Chaque commande produit plusieurs triples, pas un seul.
+  - texte: 2 000 triples, cinq par commande en millisecondes
+    juste: true
+    pourquoi: '400 fois 5 : la route structurée n''est pas le goulot.'
+  - texte: 80 triples, cinq commandes par triple produit
+    juste: false
+    pourquoi: 'Le rapport est inversé : cinq triples par commande.'
+  - texte: 20 000 triples, cinquante par commande traitée
+    juste: false
+    pourquoi: Cinquante par commande ne correspond à aucun mapping du cours.
+  aRetenir: Les décisions sont le goulot, pas la mécanique du mapping.
+  source:
+    fichier: session4.pdf
+    page: 21
+- id: llm04-q09
+  type: unique
+  titre: Lire le mapping
+  enonce: Dans la boucle de mapping, que devient la clé étrangère sku de la table orders ?
+  code: 'o = uri("order", order_id)
+
+    KG.add((o, RDF.type, NM.Order))
+
+    KG.add((o, NM.containsProduct, uri("product", sku)))
+
+    KG.add((o, NM.amount, Literal(amount, datatype=XSD.decimal)))'
+  choix:
+  - texte: Un littéral chaîne accroché au noeud commande
+    juste: false
+    pourquoi: sku disparaît dans une arête, pas dans un attribut.
+  - texte: Une arête containsProduct vers le noeud produit
+    juste: true
+    pourquoi: 'Clé étrangère vers arête : le coeur du mapping direct.'
+  - texte: Le prédicat du triple de montant de la commande
+    juste: false
+    pourquoi: Le prédicat du montant est NM.amount, pas le sku.
+  - texte: Un noeud séparé portant uniquement le code sku
+    juste: false
+    pourquoi: L'URI visée est celle du produit, pas un noeud sku.
+  aRetenir: La clé étrangère devient une arête containsProduct vers le noeud produit.
+  source:
+    fichier: session4.pdf
+    page: 21
+- id: llm04-q10
+  type: unique
+  titre: Regex qui dérive
+  enonce: Une ligne de ticket change de format et la regex ne la reconnaît plus. Que se passe-t-il ?
+  choix:
+  - texte: Une erreur explicite arrête toute l'extraction
+    juste: false
+    pourquoi: 'Les règles ne crient pas : elles sautent en silence.'
+  - texte: La ligne est sautée en silence, sans aucun signal
+    juste: true
+    pourquoi: 'Fiable mais fragile : prévois l''alarme qui détecte le silence.'
+  - texte: La regex hallucine un couple ticket-commande plausible
+    juste: false
+    pourquoi: Les règles n'hallucinent pas, contrairement à l'extraction LLM.
+  - texte: Le graphe crée un noeud d'erreur typé automatiquement
+    juste: false
+    pourquoi: 'Rien d''automatique : sans alarme, personne ne le voit.'
+  aRetenir: Les règles n'hallucinent pas ; elles taisent ce qui dérive.
+  source:
+    fichier: session4.pdf
+    page: 20, 28
+- id: llm04-q11
+  type: unique
+  titre: Chemin de propriétés
+  enonce: Dans le chemin SPARQL du comité, que fait le symbole ^ devant governsCategory ?
+  code: "SELECT ?committee WHERE {\n  nm:ticket_T_9188 nm:concernsOrder / nm:containsProduct /\n    nm:inCategory\
+    \ / ^nm:governsCategory / nm:partOf /\n    ^nm:amends / nm:decidedBy ?committee .\n}"
+  choix:
+  - texte: Il rend la relation facultative dans le chemin
+    juste: false
+    pourquoi: Facultatif serait une autre construction SPARQL.
+  - texte: Il marche l'arête à rebours, de la catégorie vers la règle
+    juste: true
+    pourquoi: Modélisée règle vers catégorie, la requête la remonte.
+  - texte: Il répète l'arête un nombre quelconque de fois
+    juste: false
+    pourquoi: La répétition transitive, c'est l'étoile, pas le chapeau.
+  - texte: Il nie la relation, en excluant les règles connues
+    juste: false
+    pourquoi: 'Aucune négation ici : juste un sens de parcours.'
+  aRetenir: / chaîne les sauts, ^ les remonte à rebours.
+  source:
+    fichier: session4.pdf
+    page: 25
+- id: llm04-q12
+  type: unique
+  titre: Volume contre valeur
+  enonce: Le graphe compte environ 2 100 triples, dont 3 décisions encodées à la main. Que dit le cours
+    ?
+  code: 'part_main = 3 / 2100 * 100  # pour cent des triples'
+  choix:
+  - texte: Les 3 décisions sont négligeables, le volume fait la valeur
+    juste: false
+    pourquoi: 'C''est l''inverse : elles portent la réponse du comité.'
+  - texte: Valeur et volume sont des axes différents
+    juste: true
+    pourquoi: La route base fait le volume, les décisions portent la réponse.
+  - texte: Il faut encoder les 2 100 triples à la main pour être sûr
+    juste: false
+    pourquoi: La route mécanique est déterministe et fiable.
+  - texte: Les triples de la base sont les moins dignes de confiance
+    juste: false
+    pourquoi: 'Mapping direct déterministe : ce sont les plus sûrs.'
+  aRetenir: '410 entités de la base contre 3 décisions : les décisions portent la réponse.'
+  source:
+    fichier: session4.pdf
+    page: 30
+cartes:
+- id: llm04-c01
+  recto: La réponse est un chemin ?
+  verso: 'Ticket, commande, produit, catégorie, règle, décision, comité : sept sauts, quatre sources.'
+  source:
+    fichier: session4.pdf
+    page: 4-5
+- id: llm04-c02
+  recto: Triple ?
+  verso: Énoncé (sujet, prédicat, objet) ; sujet et prédicat en URI, objet URI ou littéral typé.
+  source:
+    fichier: session4.pdf
+    page: 9
+- id: llm04-c03
+  recto: Modéliser, c'est décider quoi ?
+  verso: 'Ce qui mérite d''être un noeud : là vivent la valeur et le coût du graphe.'
+  source:
+    fichier: session4.pdf
+    page: 9
+- id: llm04-c04
+  recto: Choses, pas chaînes ?
+  verso: Un noeud par entité, mentions résolues, étiquettes et alias en attributs.
+  source:
+    fichier: session4.pdf
+    page: 10
+- id: llm04-c05
+  recto: Littéral ou noeud ?
+  verso: Si tu questionneras dessus un jour, noeud ; un littéral est un cul-de-sac.
+  source:
+    fichier: session4.pdf
+    page: 11
+- id: llm04-c06
+  recto: Questions de compétence ?
+  verso: Les questions que le graphe doit pouvoir répondre, écrites avant de modéliser pour valider le
+    schéma.
+  source:
+    fichier: session4.pdf
+    page: 12
+- id: llm04-c07
+  recto: RDF contre graphe de propriétés ?
+  verso: 'RDF : URI globales, SPARQL, interopérabilité. Propriétés : identifiants locaux, ergonomie, chemins.'
+  source:
+    fichier: session4.pdf
+    page: 13
+- id: llm04-c08
+  recto: Monde ouvert ?
+  verso: Absent du graphe donc inconnu, pas faux ; l'abstention devient interrogeable.
+  source:
+    fichier: session4.pdf
+    page: 14
+- id: llm04-c09
+  recto: Trois routes d'extraction ?
+  verso: Mapping direct déterministe, règles fiables mais fragiles, prose humaine, NLP ou LLM variable.
+  source:
+    fichier: session4.pdf
+    page: 20
+- id: llm04-c10
+  recto: Mapping direct ?
+  verso: Ligne vers entité, colonne vers prédicat, clé étrangère vers arête ; standardisé en R2RML.
+  source:
+    fichier: session4.pdf
+    page: 20
+- id: llm04-c11
+  recto: Provenance minimale ?
+  verso: Une arête wasDerivedFrom de chaque entité vers son document source.
+  source:
+    fichier: session4.pdf
+    page: 22
+- id: llm04-c12
+  recto: Motif de graphe SPARQL ?
+  verso: 'Des motifs de triples partageant des variables : l''adjacence remplace les jointures.'
+  source:
+    fichier: session4.pdf
+    page: 24
+- id: llm04-c13
+  recto: Chemin de propriétés ?
+  verso: / chaîne les sauts, ^ marche à rebours, étoile pour la fermeture transitive.
+  source:
+    fichier: session4.pdf
+    page: 25
+- id: llm04-c14
+  recto: Coût des requêtes de chemin ?
+  verso: 'Locales : une douzaine de noeuds touchés. Les graphes paient à la construction.'
+  source:
+    fichier: session4.pdf
+    page: 25
+- id: llm04-c15
+  recto: Limite du graphe seul ?
+  verso: 'La nuance de prose meurt à l''extraction, et personne n''écrit SPARQL : garder les documents.'
+  source:
+    fichier: session4.pdf
+    page: 30

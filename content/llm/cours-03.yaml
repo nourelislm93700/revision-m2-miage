@@ -1,0 +1,248 @@
+id: llm03
+titre: 'Recherche hybride : BM25, vecteurs, métadonnées et SQL'
+source:
+  fichier: session3.pdf
+resume: 'Aucun moteur ne gagne seul : BM25 pour les identifiants, le dense pour les paraphrases, les métadonnées
+  pour la fraîcheur, SQL pour les calculs. Tu sais lire la formule BM25, fusionner des classements par
+  RRF, filtrer avant ou après, router les questions et chiffrer les coûts.'
+sections:
+- id: llm03-s01
+  titre: Trois questions que le RAG ne savait pas traiter
+  pages: session3.pdf p. 4-5
+  texte: 'Trois questions mettent le pipeline de la session 2 en échec. Retrouver tout ce qui concerne
+    une commande par son identifiant : le dense classe par sujet, pas par identifiant, et une commande
+    inexistante obtient le même top-3. La fenêtre de retour actuelle pour l''électronique : la politique
+    2024 archivée à 14 jours et la politique 2026 à 30 jours sont des quasi-paraphrases, l''archivée score
+    à 0,01 de l''actuelle et entre dans le top-3. La catégorie au taux de retour le plus élevé : aucun
+    passage ne contient la réponse, elle n''existe que comme lignes jointes entre commandes et retours.
+
+
+    **Exemple.** Vocabulaire : sparse, une dimension par terme du vocabulaire, presque toutes nulles,
+    TF-IDF et BM25 ; dense, quelques centaines de dimensions apprises, toutes non nulles ; hybride, toute
+    combinaison de sparse, dense, métadonnées et structuré SQL. C''est le défaut industriel : Elasticsearch
+    et OpenSearch ont BM25 natif, vecteurs denses et RRF intégré, et les bases vectorielles gèrent l''hybride
+    car le dense pur échouait sur noms, codes et fraîcheur.
+
+
+    **Piège.** Précision honnête du cours : une moyenne sur un tableau de 4 lignes tient dans un chunk,
+    le LLM peut calculer. SQL devient nécessaire quand les données ne tiennent pas dans le prompt, 400
+    commandes et 63 retours.'
+  verifier:
+    question: Quels moteurs répondent aux trois questions en échec, respectivement ?
+    reponse: 'Identifiant : BM25 lexical. Politique actuelle : filtre de métadonnées status = current.
+      Taux par catégorie : SQL sur les données structurées.'
+- id: llm03-s02
+  titre: L'index inversé
+  pages: session3.pdf p. 9
+  texte: 'Au lieu de demander « que contient ce document », on stocke l''inverse : pour chaque terme,
+    quels documents le contiennent, une liste de postings avec les fréquences. À la question, on ne touche
+    que les postings des termes de la question : la majeure partie du corpus n''est jamais regardée, ce
+    qui compte pour le coût.
+
+
+    **Exemple.** Les termes rares ont des listes courtes et une grande valeur d''information : un identifiant
+    comme 88412 pointe vers un seul document. L''IDF transforme cette intuition en nombre. C''est le moteur
+    dans Lucene, donc dans Elasticsearch, donc dans la moitié des boîtes de recherche du web.
+
+
+    **Piège.** L''index inversé ne connaît que les termes exacts : un synonyme absent du document ne le
+    fera jamais remonter. C''est la cécité symétrique du dense sur les identifiants.'
+  verifier:
+    question: Pourquoi l'index inversé est-il bon marché à la question ?
+    reponse: On ne touche que les postings des termes de la question ; la majeure partie du corpus n'est
+      jamais regardée.
+- id: llm03-s03
+  titre: BM25, la formule terme à terme
+  pages: session3.pdf p. 10
+  texte: 'BM25(q, d) somme sur chaque mot t de la question : l''IDF de t, qui mesure sa rareté, multiplié
+    par un facteur de fréquence saturée. IDF du cours : ln((N - n_t + 0,5) / (n_t + 0,5)) + 1, le +1
+    hors du logarithme, avec N documents et n_t documents contenant t. La variante +1 dedans,
+    ln(1 + (N - n_t + 0,5) / (n_t + 0,5)), est celle de Lucene. Facteur TF : f(t, d) (k1 + 1) / (f(t, d)
+    + k1 (1 - b + b |d| / avgdl)), où f est le nombre d''occurrences dans le chunk, |d| sa longueur en
+    mots, avgdl la longueur moyenne, k1 le bouton de saturation, typiquement 1,2 à 2, et b le bouton de
+    correction de longueur, entre 0 et 1, typiquement 0,75.
+
+
+    **Exemple.** Lecture : pour chaque mot de la question, rareté fois usage dans ce document, puis on
+    additionne sur les mots de la question. Deux idées corrigent le comptage brut : la saturation, chaque
+    occurrence supplémentaire apporte moins de preuve, et la normalisation de longueur, les longs chunks
+    correspondent à plus de termes par hasard.
+
+
+    **Piège.** b = 0 désactive la correction de longueur, b = 1 l''applique pleinement. Et k1 règle la
+    vitesse de saturation : sans elle, un document qui répète un mot 10 fois écrase les autres.'
+  verifier:
+    question: Que règlent les paramètres k1 et b de BM25 ?
+    reponse: k1 la saturation de la fréquence, typiquement 1,2 à 2 ; b la correction de longueur, entre
+      0 et 1, typiquement 0,75.
+- id: llm03-s04
+  titre: 'BM25 en chiffres : rareté, saturation, longueur'
+  pages: session3.pdf p. 11
+  texte: 'Rareté, avec N = 15 chunks : un identifiant présent dans 1 chunk, n_t = 1, contribue 3,27 ; un
+    mot présent dans 6 chunks, n_t = 6, contribue 1,38 ; un mot présent dans 14 chunks, n_t = 14, tombe
+    à −1,27, les mots très communs passent en négatif. Saturation, k1 = 1,5 et chunk de longueur
+    moyenne : f = 1 donne 1,0, f = 4 donne 1,8, f = 10 donne 2,2. Dix fois les occurrences, à peine deux
+    fois le score. La normalisation de longueur, b = 0,75, divise l''avantage des longs chunks qui
+    correspondent à plus de termes par hasard.
+
+
+    **Exemple.** Le calcul, IDF = ln((N - n_t + 0,5) / (n_t + 0,5)) + 1 avec N = 15. Pour n_t = 1 :
+    ln(14,5 / 1,5) + 1 = 3,27. Pour n_t = 6 : ln(9,5 / 6,5) + 1 = 1,38. Pour n_t = 14 : ln(1,5 / 14,5)
+    + 1 = −1,27. C''est aussi ce qui sauve du document qui répète « return » partout : le comptage brut le
+    classerait absurdement haut, BM25 plafonne l''apport de la répétition.
+
+
+    **Piège.** Ne confonds pas avec Lucene : sa forme ln(1 + (N - n_t + 0,5) / (n_t + 0,5)), +1 dedans,
+    reste toujours positive, alors que la forme du cours, +1 dehors, passe en négatif pour les mots très
+    communs. La rareté domine : un seul terme très rare bien placé vaut plus que beaucoup de termes
+    communs, c''est pour cela que les identifiants sont un cadeau pour BM25.'
+  verifier:
+    question: Avec k1 = 1,5, que donne le passage de f = 1 à f = 10 occurrences ?
+    reponse: 'Le facteur passe de 1,0 à 2,2 : dix fois les occurrences, à peine deux fois le score,
+      c''est la saturation.'
+- id: llm03-s05
+  titre: Pourquoi les embeddings échouent sur les identifiants
+  pages: session3.pdf p. 12-13
+  texte: 'Trois raisons. Le tokenizer déchiquette l''identifiant en morceaux, l''identifiant comme unité
+    n''atteint jamais le modèle. Même intact, le modèle n''a aucun signal d''entraînement pour des codes
+    arbitraires : ils tombent dans des directions quasi aléatoires de l''espace d''embedding. Le cosinus
+    récompense alors le vocabulaire environnant, « commande », « trouver », qui correspond également à
+    tous les chunks de commandes. Pour BM25, la même chaîne est un cadeau : présente dans un seul chunk,
+    IDF maximal, top-1 instantané et explicable.
+
+
+    **Exemple.** L''échec symétrique : le dense gagne où le lexical est aveugle, une question sur le remboursement
+    sur la carte payée ne partage aucun mot de contenu avec la phrase sur le moyen de paiement d''origine.
+    Comparaison honnête : sparse excellent sur identifiants et noms, aveugle aux paraphrases, explicable
+    terme à terme, index petit et incrémental, robuste au changement de domaine ; dense excellent en paraphrase,
+    faible sur identifiants, explicabilité faible, index en N fois d flottants à ré-embedder au changement
+    de modèle, peut dégrader en silence.
+
+
+    **Piège.** En production, BM25 simple plus dense simple plus RRF reste la base standard difficile
+    à battre. SPLADE et ColBERT sont des ponts de recherche, pas le point de départ.'
+  verifier:
+    question: Pourquoi un identifiant exact est-il un cadeau pour BM25 et un piège pour le dense ?
+    reponse: 'BM25 : un seul chunk le contient, IDF maximal. Dense : tokenizer qui déchiquette, aucun
+      signal d''entraînement, cosinus sur le vocabulaire environnant.'
+- id: llm03-s06
+  titre: Router la question vers le bon moteur
+  pages: session3.pdf p. 15-16
+  texte: 'L''activité de routage classe dix questions entre BM25, dense, filtre de métadonnées et SQL,
+    avec une justification d''une ligne. Un code d''erreur ou un numéro de ticket part en BM25. Un remboursement
+    de taxi formulé autrement que la politique part en dense. La catégorie la plus retournée et le total
+    des remboursements partent en SQL. L''exigence actuelle de longueur de mot de passe et les politiques
+    mises à jour après un incident exigent un filtre de métadonnées, éventuellement combiné.
+
+
+    **Exemple.** Le BM25 à la main sur trois chunks et la question « electronics return window », avec
+    k1 = 1,5, b = 0 et l''IDF du cours, fait prédire le vainqueur puis calculer : le chunk qui contient
+    les trois termes une fois chacun bat celui qui répète « return » six fois, parce que la saturation
+    plafonne la répétition et que « window », rare, pèse lourd.
+
+
+    **Piège.** Le routeur se trompera : une question de durée en semaines peut partir en SQL à tort. Savoir
+    router, c''est aussi savoir quelle question ton routeur rate et pourquoi.'
+  verifier:
+    question: Quel moteur pour un numéro de ticket, et quel moteur pour un total de remboursements ?
+    reponse: 'Numéro de ticket : BM25, identifiant rare à IDF maximal. Total de remboursements : SQL,
+      c''est un calcul sur des lignes.'
+- id: llm03-s07
+  titre: 'Fusionner des scores incomparables : RRF'
+  pages: session3.pdf p. 18-19
+  texte: 'Les scores des deux moteurs sont incomparables : BM25 vit dans [0, infini), dépendant du corpus,
+    somme de poids de termes ; le cosinus dense vit dans [-1, 1], dépendant du modèle, angle entre vecteurs.
+    Les additionner n''a pas de sens, les pondérer exige une calibration par corpus qui dérive, et normaliser
+    en min-max par question est instable, un outlier remodèle toute l''échelle. Le geste RRF : jeter les
+    scores, garder les rangs. RRF(d) = somme sur les systèmes de 1 / (k + rang(d)), avec k = 60.
+
+
+    **Exemple.** Exemple du cours, k = 60 : rang 1 contribue 1/61, environ 0,0164 ; rang 10 contribue
+    1/70, environ 0,0143. La courbe est douce : être premier dans un système n''écrase pas un document
+    troisième dans les deux. Document A rangs 1 et 9 : 0,0309. B rangs 3 et 2 : 0,0320. C rangs 2 et 30
+    : 0,0272. B gagne : le consensus bat une seule première place. Un document absent d''une liste ne
+    contribue simplement rien, aucune imputation.
+
+
+    **Piège.** RRF te protège de ton pire moteur mais ne bat pas toujours le meilleur : cela dépend de
+    la différence entre moteurs. Mesure sur tes données, par type de question.'
+  verifier:
+    question: Pourquoi RRF n'a-t-il besoin d'aucune calibration entre systèmes ?
+    reponse: 'Il ne garde que les rangs, sans échelle : 1 / (k + rang) est comparable par construction,
+      les scores bruts sont jetés.'
+- id: llm03-s08
+  titre: Filtrer par métadonnées, avant ou après
+  pages: session3.pdf p. 20
+  texte: 'Les chunks portent des métadonnées : identifiant de document, section, date, département, statut,
+    type. Pré-filtrer, filtrer puis chercher, garantit un top-k correct parmi les chunks éligibles, mais
+    exige un support d''index, et avec ANN des filtres agressifs peuvent coincer la recherche dans le
+    graphe. Post-filtrer, chercher puis filtrer, est trivial sur tout moteur, mais peut renvoyer moins
+    de k résultats, voire zéro quand le filtre est sélectif, en gaspillant du calcul sur des chunks inéligibles.
+
+
+    **Exemple.** Le piège du document périmé : la politique archivée 2024 dit 14 jours pour l''électronique,
+    l''actuelle dit 30. Quasi-paraphrases, la similarité les note presque pareil et la morte entre dans
+    le top-3 envoyé au LLM. status = current est un seul booléen : la fraîcheur est une métadonnée, pas
+    de la sémantique.
+
+
+    **Piège.** Les filtres de métadonnées sont la correction la moins chère que tu puisses acheter. Un
+    booléen a battu tous les trucs neuronaux sur ce piège.'
+  verifier:
+    question: Quel risque propre au post-filtrage avec un filtre très sélectif ?
+    reponse: Renvoyer moins de k résultats, voire zéro, après avoir calculé sur des chunks inéligibles.
+- id: llm03-s09
+  titre: SQL, un moteur de récupération aussi
+  pages: session3.pdf p. 21-22
+  texte: 'La récupération ramène des affirmations ; SQL ramène des agrégats, des jointures et des ensembles
+    exacts. Aucun passage ne contient le taux de retour par catégorie : la réponse se calcule sur des
+    centaines de lignes. Trois usages : les agrégats, moyenne des fenêtres de retour ; les recherches
+    ponctuelles exactes par identifiant, microsecondes, indexées, sans ambiguïté ; les questions inter-entités,
+    taux de retour par catégorie en joignant produits, commandes et retours.
+
+
+    ```sql
+
+    SELECT AVG(window_days) FROM return_windows;
+
+    SELECT * FROM orders WHERE order_id = ''NM-2024-88412'';
+
+    ```
+
+
+    **Exemple.** Dans l''architecture hybride assemblée, un routeur envoie la question vers BM25, l''index
+    vectoriel, SQL et le filtre de métadonnées ; RRF fusionne les classements, le re-ranker décide, le
+    LLM répond avec un prompt ancré. Les résultats SQL contournent la fusion : un agrégat est une réponse,
+    pas un passage candidat.
+
+
+    **Piège.** Quelqu''un doit écrire le SQL : toi aujourd''hui, avec un routeur à règles ; un LLM en
+    session 7, en text-to-SQL. L''écrire toi-même d''abord est ce qui te permettra de vérifier le sien.'
+  verifier:
+    question: Pourquoi les résultats SQL contournent-ils la fusion RRF ?
+    reponse: Un agrégat est une réponse calculée, pas un passage candidat à classer parmi d'autres.
+- id: llm03-s10
+  titre: Ce que coûte chaque moteur, et les règles de décision
+  pages: session3.pdf p. 24-26
+  texte: 'Mémoire d''un index dense : N chunks fois d dimensions fois 4 octets en fp32. Un million de
+    chunks en d = 384 font environ 1,5 Go, 4,1 Go en d = 1024, et le graphe HNSW multiplie par environ
+    1,5. C''est de la RAM, pas du disque. On réduit par fp16 divisé par 2, int8 par 4, binaire par 32,
+    ou moins de dimensions, chaque pas échangeant un peu de qualité contre de la mémoire. Coût caché :
+    changer de modèle d''embedding impose de tout ré-embedder.
+
+
+    **Exemple.** Latence par question : BM25 ne touche que les postings des termes, sous-linéaire ; dense
+    exact en O(Nd), linéaire, correct jusqu''à environ un million sur CPU ; ANN HNSW en marche de graphe
+    quasi logarithmique, au prix d''un recall réglable par M, voisins liés à la construction, et ef, candidats
+    gardés par question ; SQL en micro à millisecondes ; cross-encoder, un passage de transformer par
+    candidat, garder N petit. Un recall@10 de 0,95 en ANN signifie que l''index manque silencieusement
+    5 % des vrais plus proches voisins, avant tout classement.
+
+
+    **Piège.** Le vrai coût est opérationnel : l''hybride, c''est deux ou trois index à construire, stocker,
+    surveiller et garder synchronisés. Règles : commence par BM25 ; ajoute le dense quand le gold set
+    montre des échecs de paraphrase chiffrés ; métadonnées d''abord ; SQL pour les calculs ; RRF d''abord,
+    pondérer seulement si une mesure l''exige ; re-mesurer par type de question après chaque changement.'
+  verifier:
+    question: Combien de mémoire pour un million de chunks en d = 384, fp32, sans graphe ?
+    reponse: 'Environ 1,5 Go de RAM : 10^6 fois 384 fois 4 octets. Le graphe HNSW ajoute environ la moitié.'

@@ -1,0 +1,355 @@
+id: llm05-quiz
+titre: 'Session 5 : KG-RAG, robustesse et explicabilité'
+source:
+  fichier: session5.pdf
+etiquette: Entraînement créé
+questions:
+- id: llm05-q01
+  type: unique
+  titre: Trois écarts
+  enonce: Pourquoi le graphe seul ne suffit-il pas à faire un système ?
+  code: 'triples = 2100
+
+    part_base = 0.96 * triples'
+  choix:
+  - texte: Il est trop petit, environ 2 100 triples seulement
+    juste: false
+    pourquoi: 'La taille n''est pas l''écart : traduction, prose, génération le sont.'
+  - texte: Langage naturel, prose absente, génération libre
+    juste: true
+    pourquoi: Personne ne parle SPARQL, la nuance vit en prose, le LLM peut ignorer.
+  - texte: Il n'a pas d'index vectoriel pour les embeddings
+    juste: false
+    pourquoi: Le KG-RAG ne repose pas sur la similarité de chunks.
+  - texte: Ses triples ne sont pas triés par pertinence
+    juste: false
+    pourquoi: Le tri n'est pas le problème, l'adjacence remplace le classement.
+  aRetenir: Projection curatée des sources, jamais leur remplacement.
+  source:
+    fichier: session5.pdf
+    page: 4-5
+- id: llm05-q02
+  type: ordre
+  titre: Quatre étapes
+  enonce: Remets la boucle KG-RAG dans l'ordre, de la question à la réponse.
+  etapes:
+  - 'ANCHOR : lier les mentions aux noeuds du graphe'
+  - 'SELECT : prendre un sous-graphe ou un chemin'
+  - 'VERBALIZE : transformer les triples en phrases sourcées'
+  - 'GENERATE : répondre depuis le prompt ancré'
+  aRetenir: 'Anchor, Select, Verbalize, Generate : quatre étapes, quatre échecs propres.'
+  source:
+    fichier: session5.pdf
+    page: 9
+- id: llm05-q03
+  type: unique
+  titre: Ambiguïté et NIL
+  enonce: « The SoundWave X3 » pointe vers deux SKU, et un code d'erreur vers aucun noeud. Bon comportement
+    ?
+  choix:
+  - texte: Deviner le SKU le plus fréquent et ignorer le code
+    juste: false
+    pourquoi: Deviner en silence fait commencer le non-sens confiant.
+  - texte: Garder l'ambiguïté explicite et déclarer le NIL
+    juste: true
+    pourquoi: 'Deux moments qui définissent le système : trancher ou dire pas à moi.'
+  - texte: Créer un nouveau noeud pour le code d'erreur inconnu
+    juste: false
+    pourquoi: Inventer un noeud fabrique un fait sans provenance.
+  - texte: Rejeter toute la question dès la première ambiguïté
+    juste: false
+    pourquoi: On peut garder les candidats ou demander, pas tout jeter.
+  aRetenir: Le graphe doit pouvoir dire « pas à moi ».
+  source:
+    fichier: session5.pdf
+    page: 10
+- id: llm05-q04
+  type: unique
+  titre: Rayon en sauts
+  enonce: La chaîne du comité fait 5 sauts. Que donne un rayon de sélection de 2 sauts ?
+  code: 'chaine = [''ticket'', ''commande'', ''produit'', ''categorie'', ''decision'', ''comite'']
+
+    sauts = len(chaine) - 1'
+  choix:
+  - texte: La réponse complète, car 2 sauts suffisent en pratique
+    juste: false
+    pourquoi: 'Ticket vers commande vers produit : le comité est à 5 sauts.'
+  - texte: Réponse inatteignable, le rayon est trop petit
+    juste: true
+    pourquoi: 'Trop petit inatteignable, trop grand noie : le rayon est le nouveau k.'
+  - texte: Une inondation de 78 arêtes autour du produit
+    juste: false
+    pourquoi: 78 arêtes, c'est le voisinage brut à 2 sauts d'un SKU, autre mesure.
+  - texte: Le chemin le plus court, automatiquement optimal
+    juste: false
+    pourquoi: Un rayon BFS n'est pas un plus court chemin entre ancres.
+  aRetenir: 'Les gens sous-comptent les sauts : la chaîne en fait cinq.'
+  source:
+    fichier: session5.pdf
+    page: 11
+- id: llm05-q05
+  type: unique
+  titre: Élagage calculé
+  enonce: Un produit a 40 commandes entrantes, max_fan garde 4 arêtes de ce prédicat. Que note le système
+    ?
+  code: 'gardees = 4
+
+    omises = 40 - gardees'
+  choix:
+  - texte: « +40 omises », toutes les commandes sont écartées
+    juste: false
+    pourquoi: 4 sont gardées, donc 36 sont omises, pas 40.
+  - texte: « +36 omises », 4 gardées sur 40 entrantes
+    juste: true
+    pourquoi: max_fan par prédicat et par noeud, en notant ce qu'on jette.
+  - texte: Rien, l'élagage doit rester invisible pour l'utilisateur
+    juste: false
+    pourquoi: Noter ce qu'on jette fait partie du mécanisme.
+  - texte: « +4 omises », seules les gardées sont signalées
+    juste: false
+    pourquoi: 'C''est l''inverse : on signale les écartées, 36.'
+  aRetenir: Élaguer en silence ressemble à un graphe incomplet.
+  source:
+    fichier: session5.pdf
+    page: 12
+- id: llm05-q06
+  type: unique
+  titre: Verbalisation
+  enonce: Pourquoi les gabarits plutôt qu'un LLM pour verbaliser les triples, sous audit ?
+  choix:
+  - texte: Les gabarits produisent des phrases plus fluides
+    juste: false
+    pourquoi: Ils sont ennuyeux exprès ; la fluidité est côté LLM.
+  - texte: Déterministes et auditables, sans génération cachée
+    juste: true
+    pourquoi: Un LLM verbaliseur peut empoisonner le contexte lui-même.
+  - texte: Les gabarits gèrent mieux les prédicats jamais vus
+    juste: false
+    pourquoi: C'est la force du LLM verbaliseur, pas des gabarits.
+  - texte: Les gabarits attachent la provenance automatiquement
+    juste: false
+    pourquoi: La provenance vient des arêtes source, pas du gabarit seul.
+  aRetenir: 'Chaque phrase porte sa source : la provenance ne se perd pas.'
+  source:
+    fichier: session5.pdf
+    page: 13
+- id: llm05-q07
+  type: associer
+  titre: Trois architectures
+  enonce: Associe chaque place du graphe à son mécanisme.
+  options:
+  - Lier, sous-graphe, verbaliser, prompt
+  - Le graphe étend ou filtre la recherche de chunks
+  - Générer puis vérifier contre les arêtes
+  - Remplacer le LLM par des requêtes SPARQL
+  paires:
+  - gauche: Graphe comme source de contexte
+    droite: Lier, sous-graphe, verbaliser, prompt
+  - gauche: Récupération guidée par le graphe
+    droite: Le graphe étend ou filtre la recherche de chunks
+  - gauche: Graphe comme vérificateur
+    droite: Générer puis vérifier contre les arêtes
+  aRetenir: 'Contexte, guide de récupération, vérificateur : combinables en production.'
+  source:
+    fichier: session5.pdf
+    page: 14
+- id: llm05-q08
+  type: unique
+  titre: Échec silencieux
+  enonce: Le système répond « faits insuffisants » alors qu'une arête devrait exister. Quel échec, et
+    qui l'attrape ?
+  choix:
+  - texte: NIL bruyant, attrapé par le pipeline lui-même
+    juste: false
+    pourquoi: Le NIL est bruyant et honnête, pas silencieux.
+  - texte: Arête manquante silencieuse, vue par un connaisseur
+    juste: true
+    pourquoi: 'Aucun indice que l''arête devrait exister : le plus silencieux.'
+  - texte: Mauvais lien confiant, vu en lisant la chaîne
+    juste: false
+    pourquoi: Le mauvais lien produit une réponse fluide et fausse, pas un refus.
+  - texte: Perte de verbalisation, vue par l'audit des gabarits
+    juste: false
+    pourquoi: Elle affaiblit des affirmations, elle ne vide pas les faits.
+  aRetenir: 'Du bruyant au silencieux : concevoir les refus fait partie du système.'
+  source:
+    fichier: session5.pdf
+    page: 21
+- id: llm05-q09
+  type: unique
+  titre: Explicabilité précise
+  enonce: La réponse sabotée du lab est entièrement expliquée et fausse. Que prouve l'explicabilité ?
+  choix:
+  - texte: Que le système sait quand il a raison ou tort
+    juste: false
+    pourquoi: C'est exactement ce qu'elle ne veut pas dire.
+  - texte: Qu'un humain peut auditer la chaîne et voir le mauvais lien
+    juste: true
+    pourquoi: Les reçus permettent l'audit, ils ne le remplacent pas.
+  - texte: Que la provenance garantit la vérité des faits cités
+    juste: false
+    pourquoi: Un mauvais lien porte aussi ses étiquettes de provenance.
+  - texte: Que le RAG hybride explique mieux ses classements
+    juste: false
+    pourquoi: Scores sans explication, jointure invisible dans le LLM.
+  aRetenir: Le chemin est le reçu ; la jointure s'est faite dans les données.
+  source:
+    fichier: session5.pdf
+    page: 22
+- id: llm05-q10
+  type: unique
+  titre: Fraîcheur déplacée
+  enonce: La politique de retours change demain et personne ne relance le chargeur du graphe. Que se passe-t-il
+    ?
+  choix:
+  - texte: Rien, le graphe se met à jour tout seul depuis les sources
+    juste: false
+    pourquoi: 'Aucune magie : la fraîcheur est due au chargement.'
+  - texte: Le graphe devient le document périmé, provenance comprise
+    juste: true
+    pourquoi: 'Meilleures étiquettes sur des faits faux : le piège a déménagé.'
+  - texte: Le filtre status = current corrige les faits automatiquement
+    juste: false
+    pourquoi: Le filtre trie des chunks, il ne recharge pas le graphe.
+  - texte: Le système bascule seul sur le RAG hybride à jour
+    juste: false
+    pourquoi: Aucune bascule automatique n'est décrite dans le cours.
+  aRetenir: Aucune architecture ne supprime la fraîcheur ; elle choisit où la payer.
+  source:
+    fichier: session5.pdf
+    page: 23
+- id: llm05-q11
+  type: unique
+  titre: Question globale
+  enonce: '« Principaux problèmes récurrents des opérations » : pourquoi les deux outils échouent-ils
+    ?'
+  choix:
+  - texte: La question est trop longue pour la fenêtre de contexte
+    juste: false
+    pourquoi: Le problème est structurel, pas une longueur de prompt.
+  - texte: Aucune ancre à lier, et des chunks arbitraires en retour
+    juste: true
+    pourquoi: 'Question de corpus entier : communautés et résumés, pas ancres.'
+  - texte: Le graphe n'a pas assez de triples pour y répondre
+    juste: false
+    pourquoi: Plus de triples ne crée pas d'ancre pour une question globale.
+  - texte: Les embeddings de la question sont de mauvaise qualité
+    juste: false
+    pourquoi: Même parfaits, ils ramènent des passages, pas des thèmes.
+  aRetenir: 'GraphRAG : communautés hors ligne, résumés, map-reduce sur les résumés.'
+  source:
+    fichier: session5.pdf
+    page: 25
+- id: llm05-q12
+  type: unique
+  titre: Bilan des coûts
+  enonce: Que le graphe a-t-il acheté, et que n'a-t-il pas acheté, selon le bilan du cours ?
+  code: 'part_main = 3 / 2100 * 100  # pour cent des triples'
+  choix:
+  - texte: Acheté la paraphrase, pas acheté le multi-sauts
+    juste: false
+    pourquoi: C'est l'inverse exact du bilan chiffré du cours.
+  - texte: Acheté le multi-sauts et l'audit, pas la paraphrase
+    juste: true
+    pourquoi: La prose exige toujours le moteur hybride de la session 3.
+  - texte: Acheté la fraîcheur définitive, pas acheté l'audit
+    juste: false
+    pourquoi: La fraîcheur a déménagé au chargement, pas disparu.
+  - texte: Acheté le volume, pas acheté les décisions du comité
+    juste: false
+    pourquoi: 3 décisions, 0,1 % des triples, portent la réponse qui tue.
+  aRetenir: 'Les deux, routés : graphe pour les jointures, hybride pour la prose.'
+  source:
+    fichier: session5.pdf
+    page: 31
+cartes:
+- id: llm05-c01
+  recto: Trois écarts graphe vers système ?
+  verso: Traduction du langage naturel, prose absente, génération qui peut ignorer les faits.
+  source:
+    fichier: session5.pdf
+    page: 4-5
+- id: llm05-c02
+  recto: Boucle KG-RAG ?
+  verso: 'Anchor, Select, Verbalize, Generate : quatre étapes, quatre surfaces d''échec.'
+  source:
+    fichier: session5.pdf
+    page: 9
+- id: llm05-c03
+  recto: Similarité contre adjacence ?
+  verso: RAG récupère un chunk similaire ; KG-RAG un sous-graphe de faits connectés.
+  source:
+    fichier: session5.pdf
+    page: 9
+- id: llm05-c04
+  recto: ANCHOR ?
+  verso: 'Liaison d''entités : motifs d''identifiants par regex, étiquettes et alias, plus longue d''abord.'
+  source:
+    fichier: session5.pdf
+    page: 10
+- id: llm05-c05
+  recto: Ambiguïté et NIL ?
+  verso: Deux candidats à trancher explicitement ; aucun noeud, dire « pas à moi » sans deviner.
+  source:
+    fichier: session5.pdf
+    page: 10
+- id: llm05-c06
+  recto: Rayon en sauts ?
+  verso: 'Le k du KG-RAG : trop petit inatteignable, trop grand noie le contexte.'
+  source:
+    fichier: session5.pdf
+    page: 11
+- id: llm05-c07
+  recto: Trois boutons d'élagage ?
+  verso: max_fan par prédicat, prédicats rares d'abord, budget global max_triples.
+  source:
+    fichier: session5.pdf
+    page: 12
+- id: llm05-c08
+  recto: Verbalisation par gabarits ?
+  verso: Un motif par prédicat, déterministe et auditable, chaque phrase avec sa source.
+  source:
+    fichier: session5.pdf
+    page: 13
+- id: llm05-c09
+  recto: Trois architectures du graphe ?
+  verso: Source de contexte, guide de récupération, vérificateur après génération.
+  source:
+    fichier: session5.pdf
+    page: 14
+- id: llm05-c10
+  recto: Échec le plus silencieux ?
+  verso: 'L''arête manquante : faits insuffisants sans indice, vue seulement par un connaisseur.'
+  source:
+    fichier: session5.pdf
+    page: 21
+- id: llm05-c11
+  recto: Explicabilité, précisément ?
+  verso: Un humain peut auditer la chaîne ; pas que le système sait qu'il a raison.
+  source:
+    fichier: session5.pdf
+    page: 22
+- id: llm05-c12
+  recto: Fraîcheur dans le graphe ?
+  verso: 'Déplacée de la question au chargement : curater chaque mise à jour ou périmer.'
+  source:
+    fichier: session5.pdf
+    page: 23
+- id: llm05-c13
+  recto: Questions globales ?
+  verso: 'Aucune ancre : communautés détectées hors ligne, résumées, map-reduce sur les résumés.'
+  source:
+    fichier: session5.pdf
+    page: 25
+- id: llm05-c14
+  recto: Ce que le graphe achète ?
+  verso: Multi-sauts, chaînes auditables, piège périmé dissous, structure globale.
+  source:
+    fichier: session5.pdf
+    page: 31
+- id: llm05-c15
+  recto: Architecture à livrer ?
+  verso: 'Les deux routés : KG-RAG identifiants et jointures, hybride prose et paraphrase.'
+  source:
+    fichier: session5.pdf
+    page: 31

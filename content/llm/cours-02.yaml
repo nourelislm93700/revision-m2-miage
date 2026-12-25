@@ -1,0 +1,230 @@
+id: llm02
+titre: 'Le pipeline RAG : chunking, indexation, évaluation, re-ranking'
+source:
+  fichier: session2.pdf
+resume: 'Le RAG naïf trichait : petits documents, corpus minuscule, questions faciles, rien de mesuré.
+  Tu passes au vrai pipeline : découper en chunks sans diluer ni décapiter, indexer en approximatif, mesurer
+  avec un gold set, re-classer en deux étapes et classer les échecs par étage.'
+sections:
+- id: llm02-s01
+  titre: Du RAG naïf au vrai pipeline
+  pages: session2.pdf p. 4-5
+  texte: 'La session 1 a construit le chemin mince : embedder, récupérer, prompt. Il marchait parce qu''on
+    trichait : documents courts représentés par un seul embedding, corpus minuscule cherché exactement,
+    questions écrites pour coller au corpus, et rien de mesuré, « ça a l''air juste » comme métrique.
+    Les corpus réels sont hostiles : PDF de 200 pages, wikis, contrats, tickets, tableaux, de 10^5 à 10^8
+    passages candidats, et des questions formulées autrement que les documents.
+
+
+    **Exemple.** Le pipeline complet a deux moitiés. Hors ligne, l''ingestion : sources, parsing et nettoyage,
+    chunking, embedding, index avec métadonnées. En ligne, à la question : embedder, récupérer le top-N,
+    re-classer de N vers k, construire le prompt, générer avec les sources. Chaque choix de conception,
+    taille de chunk, k, re-ranker, devient une expérience avec un nombre attaché.
+
+
+    **Piège.** Chaque étage peut échouer indépendamment. Sans mesure par étage, tu ne sais pas où le système
+    est mort, et tu règles au hasard.'
+  verifier:
+    question: Quelles sont les deux moitiés du pipeline RAG complet ?
+    reponse: 'Hors ligne : parser, nettoyer, chunker, embedder, indexer. En ligne : embedder la question,
+      récupérer, re-classer, prompter, générer avec sources.'
+- id: llm02-s02
+  titre: Ce que les deux articles imposent
+  pages: session2.pdf p. 8
+  texte: 'Lewis et al. (2020) découplent la connaissance, un index échangeable et mettable à jour, de
+    la compétence, le modèle. La pratique moderne gèle le LLM : moins cher, pas d''entraînement conjoint
+    du retriever et du générateur, mais ils ne sont plus optimisés l''un pour l''autre. La qualité de
+    la récupération devient ton travail.
+
+
+    **Exemple.** Liu et al. (2023) : plus de contexte n''est pas un meilleur contexte. Les passages pertinents
+    au milieu d''un long prompt sont effectivement invisibles. Donc k petit, l''ordre compte avec les
+    meilleurs passages en premier ou en dernier, et le re-ranking n''est pas un luxe, il décide ce que
+    le LLM voit réellement.
+
+
+    **Piège.** La fenêtre de contexte n''est pas une base de données : c''est un budget rare et sensible
+    à la position. La récupération et le classement décident comment le dépenser.'
+  verifier:
+    question: Qu'a-t-on abandonné et gagné en gelant le LLM, par rapport à Lewis et al. ?
+    reponse: 'Gagné : coût moindre, pas d''entraînement conjoint. Abandonné : l''optimisation mutuelle
+      du retriever et du générateur ; la récupération devient ton problème.'
+- id: llm02-s03
+  titre: Le chunk, unité de tout, et le dilemme de taille
+  pages: session2.pdf p. 10
+  texte: 'Le chunk est l''unité qui reçoit un embedding, une entrée d''index et une citation. Trois raisons
+    de découper : la dilution d''embedding, un seul vecteur pour un long document moyenne tous ses sujets
+    ; le budget de contexte, quelques milliers de tokens récupérés par question ; et la granularité de
+    provenance, citer un manuel de 300 pages n''est pas une citation, citer la section 4.2 mise à jour
+    en 2025-03 en est une.
+
+
+    **Exemple.** Le dilemme : les petits chunks donnent des embeddings précis et des citations précises,
+    mais les réponses sont décapitées, la phrase récupérée a perdu son contexte. Les grands chunks sont
+    autonomes, mais leurs embeddings sont dilués et ils gaspillent le budget de contexte.
+
+
+    **Piège.** Un bon chunk est une affirmation autonome. Tout ce qui casse, tableaux, pronoms, références
+    croisées, casse parce que la découpe a détruit un contexte que le lecteur utilisait en silence.'
+  verifier:
+    question: Pourquoi découper en chunks, en trois raisons ?
+    reponse: Éviter la dilution d'embedding, respecter le budget de contexte, et citer à la bonne granularité
+      avec provenance.
+- id: llm02-s04
+  titre: La dilution d'embedding, en calcul
+  pages: session2.pdf p. 11
+  texte: 'L''encodeur renvoie un vecteur par entrée. Lis le vecteur d''un document comme un mélange des
+    n directions de sujets qu''il couvre, et la question comme pointant sur une seule de ces directions.
+    Dans le modèle idéalisé du cours, cos(v_doc, s_i) = 1 / racine de n : la longueur du mélange croît
+    en racine de n car des directions à angle droit ne se renforcent pas, alors que la projection sur
+    la question ne croît pas, seul le bon sujet se projette.
+
+
+    **Exemple.** Un sujet : cosinus 1,00. Deux sujets : 0,71, soit 45 degrés. Dix sujets : environ 0,32.
+    Chaque sujet ajouté gonfle la longueur, jamais la projection : c''est la dilution, et c''est pour
+    cela que le chunking aide le classement.
+
+
+    **Piège.** Ce calcul est un modèle idéalisé, directions orthogonales et poids égaux. Il explique le
+    mécanisme et l''ordre de grandeur, pas le score exact de ton corpus.'
+  verifier:
+    question: Un document couvre 4 sujets orthogonaux. Que vaut le cosinus idéalisé avec une question
+      sur un seul sujet ?
+    reponse: '1 / racine de 4 = 0,50. La longueur gonfle, la projection non : c''est la dilution.'
+- id: llm02-s05
+  titre: Le budget de contexte décide de k
+  pages: session2.pdf p. 12
+  texte: 'Le contexte récupéré est renvoyé à chaque question, avec trois coûts dont un seul est de l''argent.
+    Argent : 5 chunks de 500 tokens font 2 500 tokens d''entrée par question, soit 25 millions de tokens
+    par jour à 10 000 questions. Latence : le prefill croît avec la longueur du prompt, doubler le contexte
+    double le temps avant le premier token. Attention : les passages enterrés au milieu du prompt sont
+    effectivement non lus.
+
+
+    **Exemple.** Budget environ égal à taille de chunk fois k. À budget fixe d''environ 2 000 tokens :
+    des chunks de 100 tokens permettent k = 20 mais décapités et 17 sur 20 non lus ; 200 tokens, k = 10,
+    équilibré ; 500 tokens, k = 4, autonomes mais dilués. Les petits chunks achètent plus de tentatives,
+    recall@20 supérieur à recall@4, mais seuls les premiers sont lus.
+
+
+    **Piège.** Le budget n''est pas la fenêtre de contexte. Les fenêtres font 128k à 1M de tokens, on
+    pourrait tout envoyer ; on ne le fait pas car au-delà de quelques milliers de tokens la réponse empire,
+    pas seulement le coût. Le re-ranking casse le compromis : récupérer N = 20, passer k = 3.'
+  verifier:
+    question: À budget fixe de 2 000 tokens, que donnent des chunks de 200 tokens ?
+    reponse: 'k = 10 passages, le réglage équilibré du tableau : ni décapités ni trop dilués.'
+- id: llm02-s06
+  titre: Quatre stratégies de chunking
+  pages: session2.pdf p. 13-16
+  texte: "Fenêtres de taille fixe avec chevauchement : découper tous les size caractères en avançant de\
+    \ size moins overlap. Simple, rapide, prévisible, mais coupe phrases, tableaux et code, et l'overlap\
+    \ duplique du contenu dans l'index. Découpage par structure : paragraphes, titres, éléments de liste,\
+    \ lignes de tableau, en empaquetant jusqu'à max_size ; il respecte les frontières de l'auteur mais\
+    \ exige un parseur par format, et la qualité du parsing plafonne celle du chunking. Découpage récursif\
+    \ : essayer le séparateur le plus fort d'abord, section, paragraphe, ligne, phrase, mot, et récurser\
+    \ si le morceau est encore trop gros ; c'est le défaut pragmatique des frameworks.\n\n**Exemple.**\
+    \ Le chunking sémantique embedde chaque phrase et ouvre un nouveau chunk quand la dérive d'embedding\
+    \ entre phrases consécutives dépasse un seuil : frontières sur les changements de sujet, mais un embedding\
+    \ par phrase à l'ingestion et des seuils dépendants du corpus. L'astuce bon marché qui bat le chunking\
+    \ raffiné : l'en-tête contextuel préfixé à chaque chunk, document, section, date de mise à jour, qui\
+    \ voyage dans l'embedding et dans le prompt et désambiguïse pronoms, dates et noms de produits.\n\n\
+    ```python\ndef chunk_fixed(text, size=500, overlap=100):\n    chunks, start = [], 0\n    while start\
+    \ < len(text):\n        chunks.append(text[start:start + size])\n        start += size - overlap\n\
+    \    return chunks\n```\n\n**Piège.** Règle de départ, à contester par la mesure : récursif, 300 à\
+    \ 800 caractères, peu ou pas d'overlap, puis mesurer. Ne règle jamais la taille de chunk à l'intuition."
+  verifier:
+    question: Quelle est la règle de départ recommandée pour le chunking ?
+    reponse: Récursif, 300 à 800 caractères, peu ou pas d'overlap, puis mesurer sur un gold set au lieu
+      de régler à l'intuition.
+- id: llm02-s07
+  titre: Ce que la taille de chunk fait à la récupération
+  pages: session2.pdf p. 17, 20
+  texte: 'Très petits chunks, environ 100 caractères : embedding très focalisé, rarement autonomes, beaucoup
+    de chunks par document, environ 80 tiennent dans le budget, chances de toucher la réponse maximales
+    mais seuls quelques-uns sont lus, citation à la phrase. Petits, 300 à 500 : focalisés, souvent autonomes,
+    environ 20 dans le budget. Moyens, 500 à 1 000 : bons, habituellement autonomes, environ 10. Grands,
+    2 000 et plus : dilués, autonomes, environ 4 dans le budget, chances de toucher les plus faibles mais
+    tous lus, citation au document.
+
+
+    **Exemple.** La tension est entre chances de toucher et nombre réellement lu : les petits chunks achètent
+    plus de chances mais en gaspillent la plupart sur des positions que le modèle ne lit pas. C''est le
+    trou que le re-ranking ferme : récupérer beaucoup, passer peu.
+
+
+    **Piège.** Il n''y a pas de meilleure taille universelle : elle dépend du corpus, des questions et
+    du modèle d''embedding. Tu choisis une taille parce qu''un nombre te l''a dit, sur un gold set.'
+  verifier:
+    question: Quelle tension le tableau des tailles de chunk met-il en évidence ?
+    reponse: 'Chances de toucher la réponse contre nombre de passages réellement lus : les petits chunks
+      touchent plus mais gaspillent des positions non lues.'
+- id: llm02-s08
+  titre: Similarité, indexation et ANN
+  pages: session2.pdf p. 23-25
+  texte: 'Le cosinus ne regarde que la direction, plus grand égale plus similaire. La distance L2, euclidienne,
+    est la convention inverse : plus petit égale plus similaire. Si les vecteurs sont normalisés, cosinus,
+    produit scalaire et L2 donnent le même classement, et le cosinus se réduit au produit scalaire : une
+    multiplication de matrices fait tout. Les modèles sentence-transformers sont entraînés pour le cosinus
+    : normalise et utilise le produit scalaire.
+
+
+    **Exemple.** L''index de la session 1, une matrice numpy, coûte O(n · d) par question : n = 10^6 et
+    d = 384 font environ 400 millions de multiplications par question, faisable mais lent ; n = 10^8 n''est
+    plus faisable. Les index ANN échangent un peu de recall contre des ordres de grandeur de vitesse :
+    IVF regroupe les vecteurs en cellules et ne sonde que les plus proches ; HNSW relie chaque vecteur
+    à ses voisins en couches et marche avidement depuis un point d''entrée. FAISS Flat est exact jusqu''à
+    environ 10^5 vecteurs ; les bases vectorielles ajoutent les filtres de métadonnées.
+
+
+    **Piège.** Approximatif est littéral : le vrai plus proche voisin peut être manqué. Et choisir la
+    mauvaise métrique est un bug silencieux : rien ne casse, les scores restent plausibles, le classement
+    est juste un peu pire. Seul un gold set l''attrape.'
+  verifier:
+    question: Pourquoi normaliser les vecteurs simplifie-t-il la recherche ?
+    reponse: Normalisés, cosinus, produit scalaire et L2 classent pareil, et le cosinus devient un simple
+      produit scalaire matriciel.
+- id: llm02-s09
+  titre: 'Évaluer la récupération : gold set, recall@k, MRR'
+  pages: session2.pdf p. 26, 32
+  texte: "Un gold set associe des questions aux chunks ou documents qui devraient être récupérés. Recall@k\
+    \ : fraction des questions où au moins un élément pertinent apparaît dans le top k, « avons-nous amené\
+    \ la réponse dans la fenêtre de contexte », la métrique qui conditionne tout l'aval. MRR, Mean Reciprocal\
+    \ Rank : moyenne de 1/rang du premier élément pertinent, « à quelle hauteur l'avons-nous classé »,\
+    \ car la position compte à cause de Lost in the Middle.\n\n**Exemple.** Exemple du cours : document\
+    \ pertinent classé 3e, recall@1 = 0, recall@5 = 1, rang réciproque = 1/3. Dans le lab, l'évaluation\
+    \ est par document : un chunk compte comme touché s'il vient d'un document pertinent.\n\n```python\n\
+    def recall_at_k(ranked_doc_ids, relevant, k):\n    return int(any(d in relevant for d in ranked_doc_ids[:k]))\n\
+    \ndef mrr(ranked_doc_ids, relevant):\n    for i, d in enumerate(ranked_doc_ids, start=1):\n      \
+    \  if d in relevant:\n            return 1.0 / i\n    return 0.0\n```\n\n**Piège.** Construire le\
+    \ gold set est le vrai travail : 10 à 50 questions réalistes étiquetées à la main battent toute intuition.\
+    \ Étiquette « contient la réponse », pas « mentionne les mêmes mots »."
+  verifier:
+    question: Que mesurent recall@k et MRR, respectivement ?
+    reponse: 'Recall@k : la réponse est-elle entrée dans le top k. MRR : à quelle hauteur le premier pertinent
+      est classé, en moyenne de 1/rang.'
+- id: llm02-s10
+  titre: Re-ranking en deux étapes et taxonomie des échecs
+  pages: session2.pdf p. 28-29, 35-36
+  texte: 'Récupération en deux étapes : jeter un large filet, puis être sélectif. Le bi-encoder embedde
+    question et chunk séparément, similarité par produit scalaire, vecteurs de chunks précalculés, passe
+    à des millions. Le cross-encoder reçoit la paire comme un seul texte et sort un score : interaction
+    au niveau des mots, bien plus précis, mais rien n''est précalculable, un passage avant par paire et
+    par question. On dépense le modèle cher uniquement sur les survivants du modèle bon marché : top-20
+    vers top-3 dans le lab.
+
+
+    **Exemple.** Au-delà de la pertinence : MMR pénalise les passages trop similaires à ceux déjà choisis,
+    pour la diversité ; le filtrage par métadonnées, par exemple année et département, vaut souvent plus
+    que tout truc neuronal ; le LLM comme re-ranker est précis, cher, et hallucine des classements, dernier
+    recours à évaluer comme le reste. Taxonomie des échecs par étage : corpus, contenu manquant ; chunking,
+    décapitation ; embedding, échec sémantique ; classement, enterré dans le top-N mais pas le top-k ;
+    génération, contexte ignoré ou sur-abstention.
+
+
+    **Piège.** Le pipeline d''aujourd''hui ne sait toujours pas : retrouver un identifiant exact comme
+    NM-2024-88412, imposer une contrainte de date, ni agréger des données structurées. C''est la recherche
+    hybride de la session 3 : BM25, vecteurs, métadonnées et SQL.'
+  verifier:
+    question: Pourquoi le cross-encoder ne peut-il pas remplacer le bi-encoder sur tout le corpus ?
+    reponse: 'Rien n''y est précalculable : un passage avant par paire question-chunk et par question,
+      trop cher à grande échelle.'

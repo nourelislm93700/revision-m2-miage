@@ -1,0 +1,367 @@
+id: llm01-quiz
+titre: 'Session 1 : pourquoi les LLM ont besoin de données'
+source:
+  fichier: session1.pdf
+etiquette: Entraînement créé
+questions:
+- id: llm01-q01
+  type: unique
+  titre: La thèse centrale
+  enonce: Selon la thèse centrale du cours, de quoi dépend le comportement d'un système d'IA ?
+  choix:
+  - texte: De ses données, au moins autant que de son modèle
+    juste: true
+    pourquoi: 'C''est la thèse énoncée : données vues, provenance, structure, indexation et traçabilité.'
+  - texte: De la taille de son modèle, avant toute autre chose
+    juste: false
+    pourquoi: C'est la vision centrée modèle, que le cours oppose à la sienne.
+  - texte: De la qualité de ses prompts, avant toute autre chose
+    juste: false
+    pourquoi: De meilleurs prompts relèvent aussi de la vision centrée modèle.
+  - texte: De la longueur de sa fenêtre de contexte disponible
+    juste: false
+    pourquoi: Un contexte plus long ne règle ni la provenance ni la fraîcheur.
+  aRetenir: 'Vision centrée données : quelles données, d''où, comment structurées, et chaque réponse traçable.'
+  source:
+    fichier: session1.pdf
+    page: 4-6
+- id: llm01-q02
+  type: unique
+  titre: Cinq échecs à provoquer
+  enonce: Quel échec correspond à une question sur les règles internes de ton université ?
+  choix:
+  - texte: Une hallucination factuelle sur un fait bien connu
+    juste: false
+    pourquoi: L'hallucination factuelle vise un fait vérifiable que le modèle invente.
+  - texte: Un angle mort privé, que le modèle ne peut pas connaître
+    juste: true
+    pourquoi: Les règles internes sont des données privées, invisibles pour le modèle.
+  - texte: Une obsolescence, un fait vrai autrefois devenu faux
+    juste: false
+    pourquoi: L'obsolescence suppose un fait qui a changé depuis la coupure.
+  - texte: Un échec de longue traîne, un fait rare ou local
+    juste: false
+    pourquoi: La longue traîne concerne le rare ou local, pas le privé interne.
+  aRetenir: 'Privé donc invisible : il faut apporter la donnée au système, par récupération.'
+  source:
+    fichier: session1.pdf
+    page: 8-9
+- id: llm01-q03
+  type: unique
+  titre: Connaissance paramétrique
+  enonce: Où se trouve la connaissance paramétrique d'un LLM ?
+  choix:
+  - texte: Dans les documents récupérés au moment de la question
+    juste: false
+    pourquoi: Ceux-là vivent dans la fenêtre de contexte, pas dans les poids.
+  - texte: Dans une base externe consultée à chaque inférence
+    juste: false
+    pourquoi: Un LLM seul ne consulte aucune base à l'inférence.
+  - texte: Compressée dans ses paramètres, gelée à l'entraînement
+    juste: true
+    pourquoi: Les poids portent ce savoir, sans adresses vers les sources.
+  - texte: Dans le prompt système fourni par le développeur
+    juste: false
+    pourquoi: Le prompt fait partie du contexte, pas de la connaissance paramétrique.
+  aRetenir: Paramétrique = dans les poids, gelé ; contexte = ce que tu injectes à la question.
+  source:
+    fichier: session1.pdf
+    page: 11
+- id: llm01-q04
+  type: unique
+  titre: Pourquoi ça hallucine
+  enonce: Pourquoi l'hallucination n'est-elle pas un simple bug à corriger ?
+  choix:
+  - texte: Parce que l'entraînement récompense le plausible, pas le vrai
+    juste: true
+    pourquoi: Vérité et plausibilité divergent hors des faits bien représentés.
+  - texte: Parce que les modèles sont trop petits pour tout mémoriser
+    juste: false
+    pourquoi: 'La taille ne change pas l''objectif : prédire une continuation plausible.'
+  - texte: Parce que les utilisateurs posent des questions trop difficiles
+    juste: false
+    pourquoi: Même des questions simples sur la longue traîne échouent.
+  - texte: Parce que la fenêtre de contexte est toujours trop courte
+    juste: false
+    pourquoi: Le contexte long a ses propres effets, dont Lost in the Middle.
+  aRetenir: 'Fluidité n''est pas fiabilité : il manque l''ancrage dans une source inspectable.'
+  source:
+    fichier: session1.pdf
+    page: 12
+- id: llm01-q05
+  type: unique
+  titre: Date de coupure
+  enonce: Quelle réponse d'ingénierie le cours donne-t-il aux faits qui changent vite ?
+  choix:
+  - texte: Réentraîner le modèle à chaque mise à jour de la base
+    juste: false
+    pourquoi: Réentraîner est lent et cher, impossible à ce rythme.
+  - texte: Garder les faits en base et les récupérer à la question
+    juste: true
+    pourquoi: Le LLM lit le fait frais au lieu de s'en souvenir.
+  - texte: Allonger le prompt avec tout l'historique des valeurs
+    juste: false
+    pourquoi: Le contexte long coûte cher et perd le milieu.
+  - texte: Demander au modèle de signaler ses faits périmés
+    juste: false
+    pourquoi: Il ne sait pas ce qui a changé après sa coupure.
+  aRetenir: 'Prix, stocks, lois, versions : en base, récupérés à la question.'
+  source:
+    fichier: session1.pdf
+    page: 13
+- id: llm01-q06
+  type: unique
+  titre: Provenance
+  enonce: Qu'est-ce que la provenance d'une information ?
+  choix:
+  - texte: Le score de confiance que le modèle donne à sa réponse
+    juste: false
+    pourquoi: La confiance du modèle n'est pas une origine vérifiable.
+  - texte: La citation que le modèle produit en fin de réponse
+    juste: false
+    pourquoi: Produite par le modèle seul, elle peut être inventée.
+  - texte: D'où elle vient, quand produite, comment transformée
+    juste: true
+    pourquoi: C'est la définition du cours, à la base de la traçabilité.
+  - texte: Le nombre de documents qui mentionnent la même chose
+    juste: false
+    pourquoi: La répétition ne dit ni l'origine ni la version.
+  aRetenir: Chaque affirmation attribuable à une donnée identifiable et versionnée.
+  source:
+    fichier: session1.pdf
+    page: 14
+- id: llm01-q07
+  type: associer
+  titre: Trois stratégies d'ancrage
+  enonce: Associe chaque stratégie d'ancrage à sa limite principale.
+  options:
+  - Coûteux, sans provenance, vite périmé
+  - Coût par question, milieu du contexte perdu
+  - Exige un pipeline d'ingénierie des données
+  - Exige un GPU dédié en permanence
+  paires:
+  - gauche: Fine-tuning
+    droite: Coûteux, sans provenance, vite périmé
+  - gauche: Contexte long
+    droite: Coût par question, milieu du contexte perdu
+  - gauche: Récupération (RAG)
+    droite: Exige un pipeline d'ingénierie des données
+  aRetenir: 'Fine-tuning : coûteux et sans provenance. Contexte long : coût et milieu perdu. RAG : un
+    pipeline à construire.'
+  source:
+    fichier: session1.pdf
+    page: 15
+- id: llm01-q08
+  type: unique
+  titre: Lost in the Middle
+  enonce: Tu récupères 50 passages et tu les colles tous dans le prompt. Que dit Lost in the Middle ?
+  choix:
+  - texte: Les passages du milieu risquent d'être effectivement invisibles
+    juste: true
+    pourquoi: 'La courbe en U : début et fin mieux utilisés que le milieu.'
+  - texte: Les 50 passages seront lus avec la même attention
+    juste: false
+    pourquoi: C'est exactement ce que l'article réfute.
+  - texte: Seuls les passages du milieu seront vraiment utilisés
+    juste: false
+    pourquoi: 'C''est l''inverse : le milieu est la zone faible.'
+  - texte: Le modèle refusera un prompt aussi long et chargé
+    juste: false
+    pourquoi: Il répondra, mais en ignorant une partie du contexte.
+  aRetenir: 'Nombre de passages et ordre comptent : plus de contexte n''est pas mieux.'
+  source:
+    fichier: session1.pdf
+    page: 16
+- id: llm01-q09
+  type: unique
+  titre: Cosinus calculé
+  enonce: u = (1, 0) et v = (1, 1). Que vaut cos(u, v) ?
+  code: 'u = (1, 0)
+
+    v = (1, 1)
+
+    cos = (u[0]*v[0] + u[1]*v[1]) / (1 * 2**0.5)'
+  choix:
+  - texte: 0,50 environ, la moitié du maximum possible
+    juste: false
+    pourquoi: 0,50 serait le cosinus d'un angle de 60 degrés, pas 45.
+  - texte: 0,71 environ, soit 1 divisé par racine de 2
+    juste: true
+    pourquoi: u · v = 1, ||u|| = 1, ||v|| = racine de 2, donc 1/racine de 2.
+  - texte: 1,00 exactement, les vecteurs sont alignés
+    juste: false
+    pourquoi: Ils font un angle de 45 degrés, pas 0.
+  - texte: 1,41 environ, soit racine de 2 tout entier
+    juste: false
+    pourquoi: Un cosinus reste entre -1 et 1, jamais au-dessus.
+  aRetenir: cos(u, v) = (u · v) / (||u|| ||v||), toujours entre -1 et 1.
+  source:
+    fichier: session1.pdf
+    page: 20
+- id: llm01-q10
+  type: unique
+  titre: Forme de la matrice d'embeddings
+  enonce: Le corpus contient 20 documents et le modèle produit des vecteurs de dimension 384. Quelle est
+    la forme de E ?
+  code: 'E = model.encode(docs, normalize_embeddings=True)
+
+    print(E.shape)'
+  choix:
+  - texte: (384, 20), une ligne par dimension du vecteur
+    juste: false
+    pourquoi: L'ordre est documents puis dimensions, pas l'inverse.
+  - texte: (20, 384), une ligne par document du corpus
+    juste: true
+    pourquoi: 20 documents, chacun un vecteur de 384 dimensions.
+  - texte: (20, 20), une ligne par document et par question
+    juste: false
+    pourquoi: La seconde dimension est celle des embeddings, 384.
+  - texte: (7680,), un seul vecteur aplati pour tout le corpus
+    juste: false
+    pourquoi: encode renvoie une matrice, pas un vecteur aplati.
+  aRetenir: 'Une ligne par document, une colonne par dimension : (20, 384).'
+  source:
+    fichier: session1.pdf
+    page: 24
+- id: llm01-q11
+  type: unique
+  titre: Lire retrieve()
+  enonce: Dans retrieve(), que fait la ligne scores = E @ q.T quand les vecteurs sont normalisés ?
+  code: 'q = model.encode([query], normalize_embeddings=True)
+
+    scores = E @ q.T
+
+    top = np.argsort(-scores[:, 0])[:k]'
+  choix:
+  - texte: Elle calcule la distance euclidienne à chaque document
+    juste: false
+    pourquoi: E @ q.T est un produit scalaire, pas une distance L2.
+  - texte: Elle calcule le cosinus avec chaque document du corpus
+    juste: true
+    pourquoi: Normalisés, produit scalaire et cosinus coïncident.
+  - texte: Elle trie les documents par longueur de texte croissante
+    juste: false
+    pourquoi: Le tri est fait par argsort sur les scores, pas sur les longueurs.
+  - texte: Elle entraîne le modèle d'embedding sur la question
+    juste: false
+    pourquoi: 'Aucun entraînement ici : encode puis produit matriciel.'
+  aRetenir: 'Vecteurs normalisés : le produit scalaire égale le cosinus, une multiplication de matrices
+    suffit.'
+  source:
+    fichier: session1.pdf
+    page: 24
+- id: llm01-q12
+  type: unique
+  titre: Le prompt ancré
+  enonce: Le contexte récupéré ne contient pas la réponse. Que doit faire le système bien conçu ?
+  code: prompt = 'Reponds uniquement depuis le contexte. Cite les passages.\n' + ctx
+  choix:
+  - texte: Répondre depuis la mémoire paramétrique du modèle
+    juste: false
+    pourquoi: C'est exactement ce que l'ancrage doit empêcher.
+  - texte: Dire qu'il ne peut pas répondre depuis les documents
+    juste: true
+    pourquoi: L'abstention explicite est prévue dans le prompt ancré.
+  - texte: Inventer une citation plausible pour rassurer l'utilisateur
+    juste: false
+    pourquoi: 'Fausse citation : un des cinq échecs de l''activité.'
+  - texte: Récupérer plus de passages jusqu'à en trouver un proche
+    juste: false
+    pourquoi: Un passage proche mais hors sujet n'est pas une réponse.
+  aRetenir: 'Citer les passages utilisés, ou s''abstenir : jamais combler depuis les poids.'
+  source:
+    fichier: session1.pdf
+    page: 25
+cartes:
+- id: llm01-c01
+  recto: Thèse centrale du cours ?
+  verso: Le comportement d'un système d'IA dépend de ses données au moins autant que de son modèle.
+  source:
+    fichier: session1.pdf
+    page: 4-6
+- id: llm01-c02
+  recto: Les cinq échecs de Break the model ?
+  verso: Hallucination, obsolescence, longue traîne, fausse citation, angle mort privé.
+  source:
+    fichier: session1.pdf
+    page: 8-9
+- id: llm01-c03
+  recto: Connaissance paramétrique ?
+  verso: Le savoir compressé dans les poids, gelé à l'entraînement, sans adresses vers les sources.
+  source:
+    fichier: session1.pdf
+    page: 11
+- id: llm01-c04
+  recto: Fenêtre de contexte ?
+  verso: 'Ce que le modèle voit à l''inférence : ton prompt et le texte que tu y injectes.'
+  source:
+    fichier: session1.pdf
+    page: 11
+- id: llm01-c05
+  recto: Pourquoi les hallucinations ?
+  verso: L'entraînement récompense les continuations plausibles, pas les vraies ; fluidité n'est pas fiabilité.
+  source:
+    fichier: session1.pdf
+    page: 12
+- id: llm01-c06
+  recto: Longue traîne ?
+  verso: Les faits rares ou locaux, fragiles car peu présents dans les données d'entraînement.
+  source:
+    fichier: session1.pdf
+    page: 12
+- id: llm01-c07
+  recto: Date de coupure ?
+  verso: La date jusqu'à laquelle les données d'entraînement sont collectées ; après, le modèle ne sait
+    pas.
+  source:
+    fichier: session1.pdf
+    page: 13
+- id: llm01-c08
+  recto: Provenance ?
+  verso: D'où vient une information, quand elle a été produite, comment elle a été transformée.
+  source:
+    fichier: session1.pdf
+    page: 14
+- id: llm01-c09
+  recto: Limites du fine-tuning comme ancrage ?
+  verso: Coûteux, toujours sans provenance, périmé dès demain, risque d'oubli.
+  source:
+    fichier: session1.pdf
+    page: 15
+- id: llm01-c10
+  recto: Limites du contexte long ?
+  verso: Coût par question, effet Lost in the Middle, ne passe pas aux gigaoctets.
+  source:
+    fichier: session1.pdf
+    page: 15
+- id: llm01-c11
+  recto: RAG, en une phrase ?
+  verso: Récupérer les morceaux pertinents à la question et les injecter dans le contexte.
+  source:
+    fichier: session1.pdf
+    page: 15
+- id: llm01-c12
+  recto: Lost in the Middle ?
+  verso: L'information au milieu d'un long contexte est moins bien utilisée qu'au début ou à la fin.
+  source:
+    fichier: session1.pdf
+    page: 16
+- id: llm01-c13
+  recto: Lexical contre sémantique ?
+  verso: Lexical compare les mots, exact mais aveugle aux paraphrases ; sémantique compare le sens par
+    vecteurs.
+  source:
+    fichier: session1.pdf
+    page: 19
+- id: llm01-c14
+  recto: Embedding ?
+  verso: Un vecteur e(t) dans R^d, d typiquement entre 384 et 3072, où le sens proche tombe près.
+  source:
+    fichier: session1.pdf
+    page: 20
+- id: llm01-c15
+  recto: Similarité cosinus ?
+  verso: cos(u, v) = (u · v) / (||u|| ||v||), entre -1 et 1, direction seulement.
+  source:
+    fichier: session1.pdf
+    page: 20

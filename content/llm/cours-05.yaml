@@ -1,0 +1,244 @@
+id: llm05
+titre: 'KG-RAG : graphe, récupération et génération, robustesse et explicabilité'
+source:
+  fichier: session5.pdf
+resume: 'Le graphe existe, il faut en faire un système : ancrer la question sur des noeuds, sélectionner
+  un sous-graphe sans se noyer, verbaliser avec provenance, générer sous discipline de citation. Tu sais
+  classer les échecs du bruyant au silencieux et décider ce que le graphe achète, et ce qu''il n''achète
+  pas.'
+sections:
+- id: llm05-s01
+  titre: Trois écarts entre un graphe et un système
+  pages: session5.pdf p. 4-5
+  texte: 'Le graphe NovaMart compte environ 2 100 triples de trois routes : base de données, environ 96
+    % des entités, mécanique et bon marché ; documents, regex et discipline avec provenance ; main, 3
+    décisions de comité, minuscule en volume et porteuse de la réponse qui tue. La requête du comité tombe
+    sous un seul chemin de propriétés SPARQL.
+
+
+    **Exemple.** Trois écarts restent. Personne ne parle SPARQL : la question arrive en langage naturel,
+    la réponse doit repartir en langage naturel, quelqu''un doit traduire, le pipeline. Le graphe ne contient
+    pas la prose : la nuance « électronique ouverte retournable seulement si défectueuse » vit dans la
+    page des retours, pas dans une arête ; un graphe est une projection curatée des sources, jamais leur
+    remplacement. La génération reste de la génération : un LLM devant des faits parfaits peut encore
+    les ignorer, la discipline d''ancrage, citer ou refuser, ne prend pas sa retraite.
+
+
+    **Piège.** Le contrat du jour : construire question vers graphe vers réponse ancrée, le mesurer contre
+    le moteur hybride de la session 3 sur le même gold set, puis l''attaquer, amputer une arête, saboter
+    le lieur, et regarder à quoi chaque échec ressemble de l''extérieur.'
+  verifier:
+    question: Quels sont les trois écarts entre le graphe et un système utilisable ?
+    reponse: Traduction du langage naturel, prose absente du graphe, et génération qui peut encore ignorer
+      les faits.
+- id: llm05-s02
+  titre: La boucle KG-RAG en quatre étapes
+  pages: session5.pdf p. 9
+  texte: 'La boucle a quatre étapes, quatre surfaces d''échec. ANCHOR, liaison d''entités : de la mention
+    au noeud, échec mauvais noeud. SELECT : sous-graphe ou chemin, échec réponse élaguée dehors. VERBALIZE
+    : triples vers texte, échec sens perdu. GENERATE : prompt ancré, échec faits ignorés. Structurellement,
+    c''est la même forme que RAG, récupérer un contexte puis générer dessus ; chaque étape échange son
+    mécanisme, et son mode d''échec.
+
+
+    **Exemple.** L''unité de récupération change tout : en RAG un chunk, texte similaire ; en KG-RAG un
+    sous-graphe, faits connectés. Similarité contre adjacence : ce seul mot est toute la session.
+
+
+    **Piège.** Quand le système échoue, demande d''abord à quelle étape : mauvais noeud, réponse élaguée,
+    sens perdu ou faits ignorés ne se réparent pas au même endroit.'
+  verifier:
+    question: Quelles sont les quatre étapes de la boucle KG-RAG et leur échec propre ?
+    reponse: Anchor, mauvais noeud ; Select, réponse élaguée ; Verbalize, sens perdu ; Generate, faits
+      ignorés.
+- id: llm05-s03
+  titre: 'ANCHOR : des mentions aux noeuds'
+  pages: session5.pdf p. 10
+  texte: 'La liaison d''entités est l''étape bon marché mais décisive. Les motifs d''identifiants, ticket,
+    commande, SKU, se mappent en URI par regex : les conventions de nommage sont de l''ingénierie des
+    données, pas de la bureaucratie, elles rendent la liaison gratuite. L''appariement d''étiquettes et
+    d''alias cherche les sous-chaînes égales aux labels, la plus longue d''abord : « Logistics Committee
+    » doit gagner avant « Logistics ». La production ajoute appariement flou, classement de candidats
+    par embeddings et coréférence : même travail, plus gros marteau.
+
+
+    **Exemple.** Deux moments définissent ton système. L''ambiguïté : « the SoundWave X3 » pointe vers
+    deux SKU, garder les deux, demander, deviner ? Le NIL : un code d''erreur sans noeud, le graphe doit
+    pouvoir dire « pas à moi » ; deviner en silence est ainsi que commence le non-sens confiant.
+
+
+    **Piège.** Ancrer n''est pas répondre : une question peut s''ancrer parfaitement sur un produit alors
+    que la réponse est une nuance de prose que le graphe ne contient pas.'
+  verifier:
+    question: Que doivent faire l'ambiguïté et le NIL dans un lieur bien conçu ?
+    reponse: 'Ambiguïté : garder les candidats, demander ou trancher explicitement. NIL : dire « pas à
+      moi » plutôt que deviner en silence.'
+- id: llm05-s04
+  titre: 'SELECT : que prendre du graphe'
+  pages: session5.pdf p. 11
+  texte: 'Quatre unités de sélection. Triples appariés par requête motif : recherches précises, mais contexte
+    manqué. Sous-graphe à k sauts par BFS autour des ancres : profils d''entité, mais explosion. Chemin
+    entre ancres, plus courts chemins : relations multi-sauts, mais exige au moins deux ancres. Résumé
+    de communauté précalculé : questions globales, mais résumés périmés.
+
+
+    **Exemple.** Le rayon en sauts est le k du KG-RAG : trop petit, la réponse est inatteignable ; trop
+    grand, le contexte se noie. Mesuré sur le graphe du cours : le voisinage brut à 2 sauts d''un seul
+    SKU de casque fait déjà 78 arêtes, surtout des références arrière de commandes. La chaîne qui tue
+    exige 5 sauts, ticket, commande, produit, catégorie, décision, comité : rayon 2 ne peut pas répondre,
+    rayon 5 sans élagage est une inondation. Attention au comptage selon la session : ici la chaîne compte
+    ticket, commande, produit, catégorie, décision, comité, soit 5 sauts, alors que la session 4 passe en
+    plus par la règle et la politique, d''où sept contre cinq.
+
+
+    **Piège.** Compter les sauts se trompe de façon fiable, les gens sous-comptent. Planifie le chemin
+    avant de régler le rayon.'
+  verifier:
+    question: Pourquoi le rayon 2 ne répond-il pas à la question du comité ?
+    reponse: La chaîne fait 5 sauts ; rayon 2 rend la réponse inatteignable, rayon 5 sans élagage noie
+      le contexte.
+- id: llm05-s05
+  titre: 'Élaguer sans se noyer : le BFS élagué'
+  pages: session5.pdf p. 12, 28
+  texte: 'Trois boutons d''élagage. max_fan par prédicat et par noeud : garder au plus f arêtes de chaque
+    sorte, et noter ce qu''on a jeté, un produit avec 40 commandes entrantes en garde 4 et note « +36
+    omises ». Expansion triée par éventail : étendre d''abord les prédicats rares, car un grand éventail
+    signifie en général référence de masse, un petit éventail information. max_triples, budget global
+    : la fenêtre de contexte est finie et partagée. Le budget élagué du lab garde environ 32 arêtes là
+    où le brut à 2 sauts en donne 78.
+
+
+    **Exemple.** La vérité inconfortable : aucune règle d''élagage fixe n''est juste pour toutes les questions,
+    les arêtes déchets pour l''une sont la réponse pour l''autre. La sélection sensible à la question,
+    noter les arêtes contre la requête, réimporte en douce classement, embeddings et tous les problèmes
+    de la session 2.
+
+
+    **Piège.** Élaguer, c''est récupérer avec une autre géométrie. Note toujours ce que tu jettes : un
+    élagage silencieux ressemble à un graphe incomplet.'
+  verifier:
+    question: Quels sont les trois boutons du BFS élagué du lab ?
+    reponse: max_fan par prédicat et par noeud, expansion des prédicats rares d'abord, et budget global
+      max_triples.
+- id: llm05-s06
+  titre: 'VERBALIZE : des triples aux phrases, avec provenance'
+  pages: session5.pdf p. 13
+  texte: 'Le LLM consomme du texte : quelqu''un doit dire le graphe à voix haute. Verbalisation par gabarits,
+    celle du cours : un motif de phrase par prédicat, déterministe, auditable, ennuyeuse, exactement ce
+    qu''on veut sous audit. Verbalisation par LLM : fluide, gère les prédicats jamais vus, et réintroduit
+    une étape de génération dans la récupération ; une hallucination là empoisonne le contexte lui-même.
+
+
+    **Exemple.** Chaque phrase verbalisée porte sa source, dérivée du document ou de la base : le ticket
+    concerne la commande, source journal de tickets ; la commande est pour le produit, source base ; le
+    produit appartient à la catégorie, source base ; la décision a été prise par le comité. La seule chose
+    qu''on refuse de perdre : la provenance.
+
+
+    **Piège.** Audite les gabarits : une perte de verbalisation affaiblit les affirmations en douceur,
+    et seul l''examen des gabarits l''attrape.'
+  verifier:
+    question: Pourquoi préférer les gabarits à la verbalisation par LLM sous audit ?
+    reponse: Déterministes et auditables ; le LLM verbaliseur réintroduit une génération qui peut empoisonner
+      le contexte.
+- id: llm05-s07
+  titre: 'Où le graphe peut s''asseoir : trois architectures'
+  pages: session5.pdf p. 14-15
+  texte: 'Graphe comme source de contexte, celle du jour : lier, sous-graphe, verbaliser, prompt ; force
+    les chaînes multi-sauts citables, coût la couverture limitée à ce qui a été modélisé. Récupération
+    guidée par le graphe : le graphe étend ou filtre la recherche de chunks, synonymes d''entités et documents
+    liés ; garde la nuance de prose, coût deux systèmes à synchroniser. Graphe comme vérificateur : générer
+    d''abord, vérifier les affirmations contre les arêtes ; attrape les contradictions, mais n''audite
+    que ce que le graphe couvre.
+
+
+    **Exemple.** Elles ne sont pas exclusives : la production combine la première pour les faits et la
+    deuxième pour la prose. Les prédictions à tester sur le même gold set : paraphrase forte en hybride,
+    point d''interrogation côté graphe, y a-t-il seulement quelque chose à lier ; identifiant fort des
+    deux côtés quand il a été modélisé ; filtré actuel exige le filtre en hybride, le piège périmé existe-t-il
+    même dans un graphe ; multi-sauts échoue en hybride, adjacence contre similarité ; global échoue partout
+    sans communautés.
+
+
+    **Piège.** Écris tes prédictions avant le lab : elles seront notées par la mesure, pas par ton intuition
+    après coup.'
+  verifier:
+    question: Quelles sont les trois places possibles du graphe dans l'architecture ?
+    reponse: Source de contexte, guide de la récupération de chunks, ou vérificateur après génération
+      ; combinables.
+- id: llm05-s08
+  titre: 'Modes d''échec : du bruyant au silencieux'
+  pages: session5.pdf p. 21
+  texte: 'L''échelle des échecs, du bruyant au silencieux. NIL, pas d''ancre : l''utilisateur voit « le
+    graphe ne peut pas ancrer ceci », le pipeline lui-même l''attrape, bruyant et honnête. Arête manquante,
+    graphe incomplet : « faits insuffisants », silencieux, aucune erreur ni indice que l''arête devrait
+    exister, seul quelqu''un qui connaît le domaine l''attrape. Mauvais lien, ambiguïté ou sabotage :
+    fluide, confiant, étiqueté en provenance, et faux ; un humain lisant la chaîne l''attrape. Perte de
+    verbalisation : affirmations subtilement affaiblies, attrapée par l''audit des gabarits. Génération
+    qui ignore les faits : retour à la session 1, discipline d''ancrage et contrôle des citations.
+
+
+    **Exemple.** Le lab met en scène les deux effrayants exprès : amputer une arête, mort silencieuse,
+    et saboter le lieur, non-sens confiant. Les classer par danger est une question de rédaction, avec
+    un argument défendable pour chaque ordre.
+
+
+    **Piège.** Un échec bruyant et honnête vaut souvent mieux qu''une réponse fluide et fausse. Concevoir
+    les refus fait partie du système.'
+  verifier:
+    question: Quel échec est le plus silencieux, et qui peut l'attraper ?
+    reponse: 'L''arête manquante : « faits insuffisants » sans indice ; seul quelqu''un qui connaît le
+      domaine la voit.'
+- id: llm05-s09
+  titre: 'Explicabilité : le chemin est le reçu'
+  pages: session5.pdf p. 22-23
+  texte: 'Pour la question qui tue, le RAG hybride montre quatre chunks les mieux notés, cosinus et BM25
+    sans explication, et la jointure entre chunks se fait dans le LLM, invisiblement. Le KG-RAG montre
+    le chemin, ticket, commande, produit, catégorie, décision, comité, chaque saut une affirmation inspectable
+    avec étiquette de source, et la jointure s''est faite dans les données, avant que le LLM parle.
+
+
+    **Exemple.** L''affirmation précise, à ne pas survendre : l''explicabilité veut dire qu''un humain
+    peut auditer la chaîne et attraper un mauvais lien. Elle ne veut pas dire que le système sait qu''il
+    a raison : la réponse sabotée est entièrement expliquée, et fausse. Les reçus permettent l''audit,
+    ils ne le remplacent pas. Même honnêteté sur la fraîcheur : dans le graphe, le piège périmé n''existe
+    pas car les chiffres 2024 n''ont jamais été chargés, mais le problème a déménagé du moment de la question,
+    filtrer chaque recherche, au moment du chargement, curater chaque mise à jour. Si la politique change
+    demain et que personne ne relance le chargeur, le graphe devient le document périmé, avec de meilleures
+    étiquettes de provenance sur des faits faux.
+
+
+    **Piège.** Aucune architecture ne supprime le problème de fraîcheur ; elles choisissent où tu le paies.
+    Sache pointer cet endroit dans tout design que tu analyses.'
+  verifier:
+    question: Que veut dire explicabilité ici, précisément, et que ne veut-elle pas dire ?
+    reponse: Un humain peut auditer la chaîne et attraper un mauvais lien ; pas que le système sait qu'il
+      a raison.
+- id: llm05-s10
+  titre: Questions globales, bilan des coûts, l'architecture à livrer
+  pages: session5.pdf p. 25, 30-31
+  texte: 'Les questions globales, les principaux problèmes récurrents des opérations, n''ont aucune entité
+    à ancrer : le lieur renvoie correctement rien, la récupération de chunks renvoie des passages arbitraires,
+    les deux outils sont structurellement faux. Le geste GraphRAG : détecter des communautés dans le graphe
+    hors ligne, résumer chacune avec un LLM, répondre aux questions globales sur les résumés en map-reduce.
+    Cela achète une granularité qu''aucun chunk n''a, au prix d''un passage LLM hors ligne sur tout le
+    graphe, de résumés qui périment et de citations pointant sur des résumés de résumés.
+
+
+    **Exemple.** Le bilan : payé une session de modélisation, un chargeur à maintenir, trois routes d''extraction,
+    la fraîcheur due au chargement, environ 2 100 triples dont 96 % mécaniques. Acheté toute la colonne
+    multi-sauts depuis zéro, des chaînes auditables étiquetées, le piège périmé dissous par curation,
+    la structure globale en communautés. Pas acheté une seule question de paraphrase : la prose exige
+    toujours le moteur hybride, et les 3 décisions encodées à la main, 0,1 % des triples, portent la réponse
+    qui tue.
+
+
+    **Piège.** L''architecture que NovaMart devrait livrer : les deux, routés. KG-RAG possède identifiants,
+    jointures et faits actuels ; RAG hybride possède prose et paraphrase ; le routeur possède le choix.
+    Similarité trouve du texte, adjacence trouve des réponses ; le rayon en sauts est le nouveau k ; élaguer
+    est récupérer déguisé ; et un reçu laisse un humain attraper le mensonge, il n''empêche pas le système
+    de le dire.'
+  verifier:
+    question: Quelle architecture le cours recommande-t-il de livrer pour NovaMart ?
+    reponse: 'Les deux, routés : KG-RAG pour identifiants, jointures et faits actuels ; hybride pour prose
+      et paraphrase ; le routeur choisit.'

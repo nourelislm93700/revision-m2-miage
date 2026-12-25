@@ -1,0 +1,361 @@
+id: llm03-quiz
+titre: 'Session 3 : recherche hybride'
+source:
+  fichier: session3.pdf
+etiquette: Entraînement créé
+questions:
+- id: llm03-q01
+  type: associer
+  titre: Router trois questions
+  enonce: Associe chaque question au moteur qui la réussit.
+  options:
+  - BM25 lexical
+  - Filtre de métadonnées
+  - SQL sur les lignes
+  - Dense par embeddings
+  paires:
+  - gauche: Tout sur la commande NM-2025-77031
+    droite: BM25 lexical
+  - gauche: Fenêtre de retour actuelle, électronique
+    droite: Filtre de métadonnées
+  - gauche: Catégorie au taux de retour le plus élevé
+    droite: SQL sur les lignes
+  aRetenir: Identifiant vers BM25, fraîcheur vers métadonnées, agrégat vers SQL.
+  source:
+    fichier: session3.pdf
+    page: 4
+- id: llm03-q02
+  type: unique
+  titre: Sparse et dense
+  enonce: Que signifient sparse et dense dans le vocabulaire du cours ?
+  choix:
+  - texte: 'Sparse : peu de documents ; dense : beaucoup de documents'
+    juste: false
+    pourquoi: Ce n'est pas une taille de corpus, c'est une forme de vecteur.
+  - texte: 'Sparse : une dimension par terme, presque toutes nulles'
+    juste: true
+    pourquoi: 'TF-IDF et BM25 ; dense : quelques centaines de dimensions apprises.'
+  - texte: 'Sparse : vecteurs appris ; dense : comptages de mots'
+    juste: false
+    pourquoi: 'C''est l''inverse : le sparse compte, le dense est appris.'
+  - texte: 'Sparse : recherche lente ; dense : recherche rapide'
+    juste: false
+    pourquoi: La vitesse dépend de l'index, pas de ce vocabulaire.
+  aRetenir: 'Hybride : toute combinaison de sparse, dense, métadonnées et SQL.'
+  source:
+    fichier: session3.pdf
+    page: 5
+- id: llm03-q03
+  type: unique
+  titre: IDF calculé
+  enonce: Corpus jouet N = 3 chunks, terme présent dans n_t = 1 chunk, idf = ln((N - n_t + 0,5)/(n_t +
+    0,5)) + 1. Valeur environ ?
+  code: 'import math
+
+    idf = math.log((3 - 1 + 0.5) / (1 + 0.5)) + 1'
+  choix:
+  - texte: 0,51 environ, le logarithme seul sans le plus un
+    juste: false
+    pourquoi: ln(2,5/1,5) vaut environ 0,51, mais la formule ajoute 1.
+  - texte: 1,51 environ, logarithme plus un comme dans la formule
+    juste: true
+    pourquoi: ln(2,5/1,5) + 1 vaut environ 0,51 + 1 = 1,51.
+  - texte: 2,50 environ, le rapport avant le logarithme
+    juste: false
+    pourquoi: 2,5/1,5 vaut 1,67, et il reste le logarithme à appliquer.
+  - texte: 3,00 environ, égal au nombre de chunks du corpus
+    juste: false
+    pourquoi: L'IDF est un logarithme corrigé, pas un comptage.
+  aRetenir: 'Rareté : présent dans un seul chunk sur trois, le terme pèse déjà plus que 1.'
+  source:
+    fichier: session3.pdf
+    page: 16
+- id: llm03-q04
+  type: unique
+  titre: Saturation BM25
+  enonce: k1 = 1,5, chunk de longueur moyenne. Le facteur TF passe de f = 1 à f = 10. Résultat ?
+  choix:
+  - texte: 'De 1,0 à 10,0 : proportionnel aux occurrences'
+    juste: false
+    pourquoi: Ce serait le comptage brut, sans saturation.
+  - texte: 'De 1,0 à 2,2 : à peine deux fois le score'
+    juste: true
+    pourquoi: Dix fois les occurrences, à peine deux fois le score.
+  - texte: 'De 1,0 à 0,2 : la répétition est pénalisée'
+    juste: false
+    pourquoi: La saturation plafonne, elle ne pénalise pas sous 1.
+  - texte: 'De 1,0 à 1,0 : la fréquence ne compte jamais'
+    juste: false
+    pourquoi: Elle compte, mais avec un rendement décroissant.
+  aRetenir: La saturation sauve du document qui répète un mot partout.
+  source:
+    fichier: session3.pdf
+    page: 11
+- id: llm03-q05
+  type: unique
+  titre: Identifiant et embeddings
+  enonce: Pourquoi le dense échoue-t-il sur un identifiant comme NM-2024-88412 ?
+  choix:
+  - texte: Le tokenizer le déchiquette et aucun signal ne l'ancre
+    juste: true
+    pourquoi: Morceaux sans unité, directions quasi aléatoires, cosinus sur le contexte.
+  - texte: L'identifiant est trop long pour la fenêtre de contexte
+    juste: false
+    pourquoi: Il tient en quelques tokens, ce n'est pas un problème de longueur.
+  - texte: Les embeddings ignorent tous les chiffres par construction
+    juste: false
+    pourquoi: Ils les encodent, mais sans signal pour les codes arbitraires.
+  - texte: Le cosinus est toujours négatif pour les identifiants
+    juste: false
+    pourquoi: Il récompense le vocabulaire environnant, scores plausibles.
+  aRetenir: 'Pour BM25, le même identifiant est un cadeau : IDF maximal, top-1 explicable.'
+  source:
+    fichier: session3.pdf
+    page: 12
+- id: llm03-q06
+  type: unique
+  titre: BM25 à la main
+  enonce: Question « electronics return window », k1 = 1,5, b = 0. d1 contient chaque terme une fois,
+    d2 répète return six fois. Qui gagne ?
+  choix:
+  - texte: d2, car six occurrences battent trois termes uniques
+    juste: false
+    pourquoi: C'est le comptage brut ; BM25 sature la répétition.
+  - texte: d1, car trois termes dont un rare battent la répétition
+    juste: true
+    pourquoi: 'Saturation plus rareté de window : d1 couvre toute la question.'
+  - texte: Égalité, car les deux chunks ont le même nombre de mots
+    juste: false
+    pourquoi: 'Les scores diffèrent : termes couverts et IDF comptent.'
+  - texte: Aucun, car b = 0 annule tous les scores BM25
+    juste: false
+    pourquoi: b = 0 désactive seulement la correction de longueur.
+  aRetenir: Couvrir les termes rares de la question bat répéter un terme commun.
+  source:
+    fichier: session3.pdf
+    page: 16
+- id: llm03-q07
+  type: unique
+  titre: Scores incomparables
+  enonce: Pourquoi ne pas additionner score BM25 et cosinus dense ?
+  choix:
+  - texte: Parce que les deux scores sont toujours négatifs
+    juste: false
+    pourquoi: BM25 est positif, le cosinus entre -1 et 1.
+  - texte: Échelles et sens différents, calibration qui dérive
+    juste: true
+    pourquoi: BM25 dans [0, infini) dépendant du corpus, cosinus dans [-1, 1].
+  - texte: Parce que BM25 ne produit pas de score numérique
+    juste: false
+    pourquoi: Il en produit un, simplement incomparable au cosinus.
+  - texte: Parce que l'addition exigerait un GPU dédié
+    juste: false
+    pourquoi: Le problème est statistique, pas matériel.
+  aRetenir: RRF jette les scores et ne garde que les rangs.
+  source:
+    fichier: session3.pdf
+    page: 18
+- id: llm03-q08
+  type: unique
+  titre: RRF calculé
+  enonce: k = 60. Document B classé 3e par BM25 et 2e par le dense. Son score RRF vaut environ ?
+  code: rrf_b = 1 / (60 + 3) + 1 / (60 + 2)
+  choix:
+  - texte: 0,0164, la contribution d'une première place
+    juste: false
+    pourquoi: 0,0164 est 1/61, pour un rang 1 unique.
+  - texte: 0,0320, la somme de 1/63 et de 1/62
+    juste: true
+    pourquoi: '1/63 + 1/62 vaut environ 0,0320 : le consensus gagne.'
+  - texte: 0,0640, le double de la somme des contributions
+    juste: false
+    pourquoi: Aucun facteur 2 dans la formule RRF.
+  - texte: 5,00, la somme des deux rangs obtenus
+    juste: false
+    pourquoi: RRF somme des inverses, pas des rangs.
+  aRetenir: 'Le consensus bat une seule première place : B devant A et C.'
+  source:
+    fichier: session3.pdf
+    page: 19
+- id: llm03-q09
+  type: unique
+  titre: Pré-filtrage
+  enonce: Quel est l'avantage propre du pré-filtrage par métadonnées ?
+  choix:
+  - texte: Il est trivial à implémenter sur n'importe quel moteur
+    juste: false
+    pourquoi: C'est l'avantage du post-filtrage, pas du pré-filtrage.
+  - texte: Top-k correct garanti parmi les chunks éligibles
+    juste: true
+    pourquoi: 'Filtrer puis chercher : aucun inéligible ne prend de place.'
+  - texte: Il supprime le besoin d'un index vectoriel dédié
+    juste: false
+    pourquoi: Il exige au contraire un support d'index adapté.
+  - texte: Il rend les filtres agressifs sans effet sur ANN
+    juste: false
+    pourquoi: Des filtres agressifs peuvent coincer la recherche ANN.
+  aRetenir: Post-filtrer peut renvoyer moins de k, voire zéro résultat.
+  source:
+    fichier: session3.pdf
+    page: 20
+- id: llm03-q10
+  type: unique
+  titre: Lire le SQL
+  enonce: Que renvoie cette requête, et pourquoi aucun passage ne contient-il la réponse ?
+  code: 'SELECT category, AVG(window_days)
+
+    FROM return_windows
+
+    GROUP BY category;'
+  choix:
+  - texte: Les passages parlant des fenêtres de retour par catégorie
+    juste: false
+    pourquoi: SQL ne ramène pas de passages, il calcule sur des lignes.
+  - texte: La moyenne des fenêtres par catégorie, calculée sur les lignes
+    juste: true
+    pourquoi: 'Agrégat par groupe : la réponse n''existe dans aucun passage.'
+  - texte: La catégorie unique ayant la fenêtre la plus longue
+    juste: false
+    pourquoi: 'Pas de tri ni de limite : toutes les catégories reviennent.'
+  - texte: Le nombre de catégories présentes dans la table
+    juste: false
+    pourquoi: AVG calcule une moyenne, COUNT compterait.
+  aRetenir: 'Un agrégat calculé sur les lignes : la récupération ramène des affirmations, SQL des calculs.'
+  source:
+    fichier: session3.pdf
+    page: 21
+- id: llm03-q11
+  type: unique
+  titre: Mémoire d'index dense
+  enonce: 10 millions de chunks, d = 384, fp32, sans graphe HNSW. Mémoire environ ?
+  code: 'memoire = 10_000_000 * 384 * 4  # octets, fp32'
+  choix:
+  - texte: 1,5 Go, comme pour un million de chunks
+    juste: false
+    pourquoi: Dix fois plus de chunks, dix fois plus de mémoire.
+  - texte: 15 Go de RAM pour les seuls vecteurs
+    juste: true
+    pourquoi: 10^7 fois 384 fois 4 octets, environ 15 Go.
+  - texte: 150 Mo, car les vecteurs sont très compressés
+    juste: false
+    pourquoi: En fp32 sans compression, rien n'est compressé.
+  - texte: 41 Go, la valeur pour d = 1024 à cette échelle
+    juste: false
+    pourquoi: 41 Go correspond à d = 1024, pas à 384.
+  aRetenir: N fois d fois 4 octets, en RAM ; HNSW multiplie par environ 1,5.
+  source:
+    fichier: session3.pdf
+    page: 24
+- id: llm03-q12
+  type: unique
+  titre: Règles de décision
+  enonce: Par quoi le cours recommande-t-il de commencer un système de recherche ?
+  choix:
+  - texte: Par le dense, car les embeddings comprennent le sens
+    juste: false
+    pourquoi: Le dense s'ajoute quand le gold set montre des paraphrases ratées.
+  - texte: Par BM25, zéro entraînement, explicable et fort
+    juste: true
+    pourquoi: Si personne ne paraphrase, logs et identifiants, tu as peut-être fini.
+  - texte: Par le LLM re-ranker, le plus précis des moteurs
+    juste: false
+    pourquoi: 'Précis, cher, hallucine des classements : dernier recours.'
+  - texte: Par l'hybride complet, tous les index dès le départ
+    juste: false
+    pourquoi: Chaque index ajouté est un coût opérationnel à synchroniser.
+  aRetenir: Mesurer par type de question après chaque changement, jamais en moyenne globale.
+  source:
+    fichier: session3.pdf
+    page: 26
+cartes:
+- id: llm03-c01
+  recto: Sparse ?
+  verso: 'Une dimension par terme du vocabulaire, presque toutes nulles : TF-IDF, BM25.'
+  source:
+    fichier: session3.pdf
+    page: 5
+- id: llm03-c02
+  recto: Dense ?
+  verso: Quelques centaines de dimensions apprises, toutes non nulles, par exemple MiniLM.
+  source:
+    fichier: session3.pdf
+    page: 5
+- id: llm03-c03
+  recto: Index inversé ?
+  verso: Pour chaque terme, la liste des documents qui le contiennent, avec leurs fréquences.
+  source:
+    fichier: session3.pdf
+    page: 9
+- id: llm03-c04
+  recto: IDF ?
+  verso: 'La rareté d''un terme : présent dans peu de documents, il pèse lourd.'
+  source:
+    fichier: session3.pdf
+    page: 10
+- id: llm03-c05
+  recto: k1 et b dans BM25 ?
+  verso: k1 règle la saturation de fréquence ; b la correction de longueur du chunk.
+  source:
+    fichier: session3.pdf
+    page: 10
+- id: llm03-c06
+  recto: Saturation ?
+  verso: 'Chaque occurrence supplémentaire apporte moins : f de 1 à 10, score de 1,0 à 2,2.'
+  source:
+    fichier: session3.pdf
+    page: 11
+- id: llm03-c07
+  recto: Pourquoi le dense rate les identifiants ?
+  verso: Tokenizer qui déchiquette, aucun signal d'entraînement, cosinus sur le vocabulaire autour.
+  source:
+    fichier: session3.pdf
+    page: 12
+- id: llm03-c08
+  recto: RRF ?
+  verso: 'Fusion par les rangs : somme de 1 / (k + rang), k = 60, sans calibration de scores.'
+  source:
+    fichier: session3.pdf
+    page: 18
+- id: llm03-c09
+  recto: Consensus RRF ?
+  verso: 'Troisième et deuxième bat premier et neuvième : 0,0320 contre 0,0309.'
+  source:
+    fichier: session3.pdf
+    page: 19
+- id: llm03-c10
+  recto: Pré-filtrage ?
+  verso: 'Filtrer puis chercher : top-k correct garanti parmi les éligibles, exige un index adapté.'
+  source:
+    fichier: session3.pdf
+    page: 20
+- id: llm03-c11
+  recto: Post-filtrage ?
+  verso: 'Chercher puis filtrer : trivial, mais peut renvoyer moins de k, voire zéro.'
+  source:
+    fichier: session3.pdf
+    page: 20
+- id: llm03-c12
+  recto: Piège du document périmé ?
+  verso: Politique archivée quasi-paraphrase de l'actuelle ; status = current, un booléen, la tue.
+  source:
+    fichier: session3.pdf
+    page: 20
+- id: llm03-c13
+  recto: SQL comme moteur ?
+  verso: 'Agrégats, jointures, ensembles exacts : ce qu''aucun passage ne contient.'
+  source:
+    fichier: session3.pdf
+    page: 21
+- id: llm03-c14
+  recto: Mémoire d'un index dense ?
+  verso: N fois d fois 4 octets en fp32, en RAM ; un million en d = 384 fait environ 1,5 Go.
+  source:
+    fichier: session3.pdf
+    page: 24
+- id: llm03-c15
+  recto: M et ef dans HNSW ?
+  verso: 'M : voisins liés à la construction. ef : candidats gardés par question. Plus haut, plus de recall,
+    plus lent ou plus gros.'
+  source:
+    fichier: session3.pdf
+    page: 25
