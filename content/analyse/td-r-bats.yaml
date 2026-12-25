@@ -1,0 +1,690 @@
+id: r-bats
+titre: 'TP noté de R : le cerveau des chauves-souris'
+langage: r
+source:
+  fichier: Seance2.pdf
+  question: Q1 à Q15
+etiquette: Correction générée
+but: 'Mener une analyse complète en R : lire, vérifier les types, nettoyer, résumer par groupe, et comprendre une corrélation trompeuse.'
+revoir:
+- texte: Importer, puis vérifier
+  lien: '#/cours/analyse/r/r-s04'
+- texte: Les verbes de dplyr
+  lien: '#/cours/analyse/r/r-s05'
+- texte: group_by et summarise
+  lien: '#/cours/analyse/r/r-s06'
+- texte: purrr
+  lien: '#/cours/analyse/r/r-s08'
+- texte: Corrélation
+  lien: '#/cours/analyse/r/r-s10'
+execution: 'R est réel : ton code tourne dans webR, dans ton navigateur. Les verbes dplyr et purrr du cours sont reproduits pour le site : le vrai tidyverse
+  en propose beaucoup plus. Les graphiques ggplot2 ne s’affichent pas ici : trace-les dans RStudio.'
+jeux: 'Les ateliers utilisent 60 chauves-souris créées, avec les colonnes de bats.csv. Les chiffres des réponses viennent du vrai fichier de ton Drive (63
+  espèces). Le professeur a fourni une correction du TP : les réponses ici sont reformulées et recalculées.'
+parties:
+- titre: Structure du jeu de données
+  questions:
+  - num: Q1
+    enonce: Affiche les 5 premières lignes.
+    source:
+      fichier: Seance2.pdf
+      question: Q1
+    reponse: '`head(bats, n = 5)`. Sans `n`, head en affiche 6.'
+  - num: Q2
+    enonce: Combien de chauves-souris et de variables ?
+    source:
+      fichier: Seance2.pdf
+      question: Q2
+    reponse: '**63** lignes et **8** colonnes : `nrow(bats)`, `ncol(bats)`, ou `dim(bats)` pour les deux.'
+  - num: Q3
+    enonce: Quelle est la nature des variables ? Est-ce cohérent ?
+    source:
+      fichier: Seance2.pdf
+      question: Q3
+    reponse: '`str(bats)`. BOW, BRW, AUD, MOB et HIP sont des mesures. **Diet est lue comme un nombre, mais c’est un code** : 1, 2, 3, 4 désignent des régimes.
+      Une moyenne de Diet n’a aucun sens.'
+    morceau: r-types
+  - num: Q4
+    enonce: Que donne summary sur chaque variable ?
+    source:
+      fichier: Seance2.pdf
+      question: Q4
+    reponse: Minimum, quartiles, médiane, moyenne et maximum pour un nombre. Seulement la longueur et le type pour du texte. Après conversion en facteur,
+      on obtient les **effectifs**.
+- titre: Nettoyage
+  questions:
+  - num: Q5
+    enonce: Transforme les variables non numériques en facteur.
+    source:
+      fichier: Seance2.pdf
+      question: Q5
+    reponse: '`bats$Diet <- as.factor(bats$Diet)`, pareil pour Clade. Le facteur dit à R de traiter la variable comme des catégories.'
+    morceau: r-types
+  - num: Q6
+    enonce: Combien d’espèces par régime ? Quel graphique ?
+    source:
+      fichier: Seance2.pdf
+      question: Q6
+    reponse: 'Vrai fichier : 29, 5, 27 et 2. `bats %>% group_by(Diet) %>% count()`. Graphique : `ggplot(bats, aes(x = Diet)) + geom_bar()`. geom_bar **compte**
+      tout seul, il n’a pas besoin de y.'
+  - num: Q7
+    enonce: Croise Diet et Clade avec table. Que vois-tu ?
+    source:
+      fichier: Seance2.pdf
+      question: Q7
+    reponse: Seulement 2 vampires (régime 4), une seule espèce du clade III, et plusieurs cases à 0. Avec si peu de cas, on ne peut rien conclure sur ces
+      groupes.
+  - num: Q8
+    enonce: Crée batsSV sans les vampires, avec Clade2 qui regroupe II et III.
+    source:
+      fichier: Seance2.pdf
+      question: Q8
+    reponse: '`mutate` et `replace` pour regrouper, `filter` pour retirer, `select(-Clade)` pour enlever l’ancienne colonne. Puis `droplevels` : sans lui,
+      le niveau 4 reste affiché avec 0.'
+    morceau: r-nettoyer
+- titre: Liens entre les masses et les volumes
+  questions:
+  - num: Q9a
+    enonce: Comment varie la masse du cerveau (BRW) avec la masse du corps (BOW) ?
+    source:
+      fichier: Seance2.pdf
+      question: Q9a
+    reponse: '`ggplot(batsSV, aes(x = BOW, y = BRW)) + geom_point()`. Les deux augmentent ensemble. Un point est très loin des autres.'
+    note: 'Attention au sujet : il écrit « masses du corps BRW et du cerveau BOW » dans la question 9. C’est l’inverse de sa propre présentation : **BOW**
+      est le corps, **BRW** est le cerveau.'
+  - num: Q9b
+    enonce: Colore les points par régime.
+    source:
+      fichier: Seance2.pdf
+      question: Q9b
+    reponse: Ajoute `col = Diet` **dans** aes. En dehors de aes, on donnerait une couleur fixe à tous les points.
+  - num: Q9c
+    enonce: Retire la chauve-souris très lourde.
+    source:
+      fichier: Seance2.pdf
+      question: Q9c
+    reponse: '`batsSVnew <- batsSV %>% filter(BOW < 750)`. Dans le vrai fichier, c’est la seule espèce au-dessus de 750. Il reste **60** espèces.'
+    morceau: r-nettoyer
+  - num: Q10a
+    enonce: Calcule les corrélations entre BRW, AUD, MOB et HIP.
+    source:
+      fichier: Seance2.pdf
+      question: Q10a
+    reponse: 'Toutes sont **positives**. Vrai fichier : BRW et HIP 0,953, BRW et AUD 0,607, AUD et HIP **0,396**.'
+    morceau: r-correlation
+  - num: Q10b
+    enonce: AUD et HIP sont corrélés. Pourquoi, et que faire ?
+    source:
+      fichier: Seance2.pdf
+      question: Q10b
+    reponse: 'Un grand cerveau a de grandes parties : la **taille du cerveau** explique une partie du lien. On calcule la corrélation **partielle**, à BRW
+      et MOB fixés. Vrai fichier : elle devient **−0,339**. Le signe s’inverse.'
+    morceau: r-correlation
+- titre: La partie auditive selon le régime
+  questions:
+  - num: Q11a
+    enonce: Donne la moyenne de AUD par régime.
+    source:
+      fichier: Seance2.pdf
+      question: Q11a
+    reponse: 'Vrai fichier : régime 1 : **8,00**, régime 2 : 5,20, régime 3 : 6,72.'
+    morceau: r-resumer
+  - num: Q11b
+    enonce: Que montrent les boxplots ? Est-ce attendu ?
+    source:
+      fichier: Seance2.pdf
+      question: Q11b
+    reponse: '`ggplot(batsSVnew, aes(x = Diet, y = AUD)) + geom_boxplot()`. Le régime 1 a la plus grande moyenne. C’est **contraire** à l’idée des écologues,
+      qui attendent plus d’audition chez les insectivores (régime 3).'
+  - num: Q12
+    enonce: Calcule la moyenne de BRW par régime. Que comprends-tu ?
+    source:
+      fichier: Seance2.pdf
+      question: Q12
+    reponse: 'Vrai fichier : 1 135, 384 et 432. Les espèces du régime 1 ont un cerveau bien plus gros. Leur AUD est grand parce que **tout** leur cerveau
+      est grand.'
+    morceau: r-resumer
+  - num: Q13
+    enonce: Crée AUDp = AUD / BRW. Pourquoi ?
+    source:
+      fichier: Seance2.pdf
+      question: Q13
+    reponse: Pour comparer la **part** du cerveau consacrée à l’audition, sans l’effet de la taille.
+    morceau: r-part
+  - num: Q14
+    enonce: Que montre AUDp par régime ?
+    source:
+      fichier: Seance2.pdf
+      question: Q14
+    reponse: 'Vrai fichier, moyennes : 0,0088, 0,0157 et **0,0177**. L’ordre s’inverse : les insectivores ont la plus grande part auditive. C’est cohérent
+      avec l’écholocalisation.'
+    morceau: r-part
+  - num: Q15
+    enonce: Ajoute le clade. Que peut-on dire ?
+    source:
+      fichier: Seance2.pdf
+      question: Q15
+    reponse: '`aes(x = Diet, y = AUDp, col = Clade2)`. L’effet du clade ne va pas dans le même sens selon le régime : cela suggère une **interaction**.
+      Prudence : le clade IV n’existe que dans le régime 3, et certains groupes ont 1 ou 2 espèces.'
+morceaux:
+- id: r-types
+  titre: Lire le fichier et corriger les types
+  langage: r
+  source:
+    fichier: Seance2.pdf
+    question: Q1 à Q5
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `preparer(df)`. Transforme `Diet` et `Clade` en facteurs, puis renvoie la table. `bats` est déjà chargé avec `read.table("bats.csv",
+      header = TRUE, sep = ";")`.
+    jeu: bats
+    depart: "preparer <- function(df) {\n  \n}\n"
+    solution: |
+      preparer <- function(df) {
+        df$Diet <- as.factor(df$Diet)
+        df$Clade <- as.factor(df$Clade)
+        df
+      }
+    verif:
+      tests:
+      - nom: Diet et Clade sont des facteurs
+        appel: c(class(preparer(bats)$Diet), class(preparer(bats)$Clade))
+        attendu: c("factor", "factor")
+      - nom: Les 4 régimes
+        appel: levels(preparer(bats)$Diet)
+        attendu: c("1", "2", "3", "4")
+      - nom: Aucune ligne perdue
+        appel: dim(preparer(bats))
+        attendu: c(60L, 8L)
+    indices:
+    - Une ligne par colonne à convertir.
+    - 'Le $ désigne une colonne : df$Diet.'
+    - as.factor(df$Diet), à remettre dans df$Diet.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit la table brute.
+    sans: Rien à appeler.
+    apres: 60 lignes.
+  - l: 2
+    fait: Convertit le régime en catégories.
+    pourquoi: 1, 2, 3, 4 sont des codes.
+    sans: mean(Diet) donnerait un nombre sans sens.
+    apres: 4 niveaux.
+  - l: 3
+    fait: Convertit le clade.
+    pourquoi: C’est du texte, donc des catégories.
+    sans: summary ne donnerait pas les effectifs.
+    apres: 4 niveaux.
+  - l: 4
+    fait: Renvoie la table.
+    pourquoi: En R, la dernière valeur est renvoyée.
+    sans: La fonction renverrait seulement une colonne.
+    apres: La table corrigée.
+  - l: 5
+    fait: Ferme la fonction.
+    pourquoi: Chaque { a sa }.
+    sans: unexpected end of input.
+    apres: Fonction prête.
+  predire:
+    question: Que renvoie mean(bats$Diet) avant la conversion ?
+    choix:
+    - texte: Un nombre qui ne veut rien dire
+      juste: true
+      pourquoi: R fait la moyenne des codes sans prévenir.
+    - texte: Une erreur
+      juste: false
+      pourquoi: 'Diet est numérique : R accepte.'
+    - texte: Le régime le plus fréquent
+      juste: false
+      pourquoi: Pour cela, utilise table.
+  trous:
+  - - as.factor
+    - as.factor
+  - - df$Diet)
+    - df$Clade)
+  - - df$Diet <- as.factor(df$Diet)
+    - df$Clade <- as.factor(df$Clade)
+  refaire:
+    consigne: 'Écris `effectifs(df)` : le nombre d’espèces par régime, un data.frame avec les colonnes `Diet` et `n`, avec dplyr.'
+    jeu: bats
+    depart: "effectifs <- function(df) {\n  \n}\n"
+    solution: |
+      effectifs <- function(df) {
+        df %>% count(Diet)
+      }
+    verif:
+      tests:
+      - nom: Quatre régimes
+        appel: effectifs(bats)
+        attendu: data.frame(Diet = 1:4, n = c(26L, 8L, 24L, 2L))
+  pieges:
+  - si: as\.numeric
+    alors: 'On veut des catégories, pas des nombres : as.factor.'
+- id: r-nettoyer
+  titre: Regrouper, filtrer, retirer
+  langage: r
+  source:
+    fichier: Seance2.pdf
+    question: Q8 et Q9c
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `nettoyer(df)`, avec le pipe. Crée `Clade2` (le clade III devient II), retire le régime 4, retire les espèces de plus de 750 g (`BOW`),
+      puis enlève la colonne `Clade`.
+    jeu: bats
+    depart: "nettoyer <- function(df) {\n  \n}\n"
+    solution: |
+      nettoyer <- function(df) {
+        df %>%
+          mutate(Clade2 = replace(Clade, Clade == "III", "II")) %>%
+          filter(Diet != 4, BOW < 750) %>%
+          select(-Clade)
+      }
+    verif:
+      tests:
+      - nom: 57 espèces restent
+        appel: nrow(nettoyer(bats))
+        attendu: 57L
+      - nom: Plus de clade III
+        appel: sort(unique(as.character(nettoyer(bats)$Clade2)))
+        attendu: c("I", "II", "IV")
+      - nom: Colonnes finales
+        appel: names(nettoyer(bats))
+        attendu: c("Species", "Diet", "BOW", "BRW", "AUD", "MOB", "HIP", "Clade2")
+    indices:
+    - 'Trois verbes : mutate, filter, select.'
+    - replace(x, condition, valeur) change seulement certaines valeurs.
+    - Le pipe %>% se met à la fin de la ligne. select(-Clade) enlève la colonne.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: 'df : la table des espèces.'
+    sans: Rien à appeler.
+    apres: 60 lignes.
+  - l: 2
+    fait: Envoie la table au verbe suivant.
+    pourquoi: Le pipe évite les parenthèses imbriquées.
+    sans: Il faudrait répéter df.
+    apres: La table continue.
+  - l: 3
+    fait: Crée Clade2, où III devient II.
+    pourquoi: 'Une seule espèce du clade III : on la regroupe.'
+    sans: Un groupe de 1, impossible à analyser.
+    apres: 'Clade2 : I, II, IV.'
+  - l: 4
+    fait: Garde les régimes 1 à 3 et retire le point extrême.
+    pourquoi: La virgule veut dire ET.
+    sans: 2 vampires et un point qui écrase le graphique.
+    apres: 57 lignes.
+  - l: 5
+    fait: Enlève l’ancienne colonne.
+    pourquoi: Le moins retire.
+    sans: Deux colonnes de clade à confondre.
+    apres: 8 colonnes.
+  - l: 6
+    fait: Ferme la fonction.
+    pourquoi: La dernière valeur est renvoyée.
+    sans: Erreur de syntaxe.
+    apres: Table propre.
+  predire:
+    question: Que fait filter(Diet = 4) ?
+    choix:
+    - texte: 'Une erreur : il faut =='
+      juste: true
+      pourquoi: = donne un nom à un argument, == compare.
+    - texte: Garde le régime 4
+      juste: false
+      pourquoi: Il faudrait Diet == 4.
+    - texte: Remplace Diet par 4
+      juste: false
+      pourquoi: C’est le rôle de mutate.
+  trous:
+  - - mutate
+    - filter
+    - select
+  - - replace(Clade, Clade == "III", "II")
+    - BOW < 750
+    - -Clade
+  - - mutate(Clade2 = replace(Clade, Clade == "III", "II"))
+    - filter(Diet != 4, BOW < 750)
+    - select(-Clade)
+  refaire:
+    consigne: 'Écris `insectivores(df)` : les espèces de régime 3, colonnes `Species` et `AUD` seulement, de la plus grande AUD à la plus petite.'
+    jeu: bats
+    depart: "insectivores <- function(df) {\n  \n}\n"
+    solution: |
+      insectivores <- function(df) {
+        df %>%
+          filter(Diet == 3) %>%
+          arrange(desc(AUD)) %>%
+          select(Species, AUD)
+      }
+    verif:
+      tests:
+      - nom: 24 espèces triées
+        appel: insectivores(bats)
+        attendu: solution
+      - nom: Taille
+        appel: dim(insectivores(bats))
+        attendu: c(24L, 2L)
+  pieges:
+  - si: filter\([^)]*[^=!<>]=[^=]
+    alors: filter compare avec ==, pas avec un seul =.
+  - si: ^\s*%>%
+    alors: Le pipe se met à la fin de la ligne précédente.
+- id: r-resumer
+  titre: Résumer par groupe
+  langage: r
+  source:
+    fichier: Seance2.pdf
+    question: Q11 et Q12
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `moyennes(df)`. Pour chaque régime, calcule `AUD_moy`, `BRW_moy` et `n`, le nombre d’espèces.
+    jeu: bats
+    depart: "moyennes <- function(df) {\n  \n}\n"
+    solution: |
+      moyennes <- function(df) {
+        df %>%
+          group_by(Diet) %>%
+          summarise(AUD_moy = mean(AUD), BRW_moy = mean(BRW), n = n())
+      }
+    verif:
+      tests:
+      - nom: Table complète
+        appel: moyennes(bats)
+        attendu: solution
+      - nom: Deux groupes simples
+        appel: moyennes(data.frame(Diet = c(1, 1, 2), AUD = c(2, 4, 5), BRW = c(10, 30, 50)))
+        attendu: data.frame(Diet = c(1, 2), AUD_moy = c(3, 5), BRW_moy = c(20, 50), n = c(2L, 1L))
+    indices:
+    - 'Deux verbes : grouper, puis résumer.'
+    - summarise donne une ligne par groupe.
+    - n = n() compte les lignes du groupe.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une ligne par espèce.
+    sans: Rien à appeler.
+    apres: 60 lignes.
+  - l: 2
+    fait: Envoie la table.
+    pourquoi: Début de la chaîne.
+    sans: Rien à grouper.
+    apres: La table.
+  - l: 3
+    fait: Forme un groupe par régime.
+    pourquoi: Les calculs suivants se font dans chaque groupe.
+    sans: Une seule moyenne pour tout.
+    apres: Groupes 1, 2, 3, 4.
+  - l: 4
+    fait: Calcule trois résumés.
+    pourquoi: 'Toujours donner n : une moyenne sur 2 espèces est fragile.'
+    sans: On ne sait pas sur combien d’espèces porte la moyenne.
+    apres: 4 lignes, 4 colonnes.
+  - l: 5
+    fait: Ferme la fonction.
+    pourquoi: La table est renvoyée.
+    sans: Erreur de syntaxe.
+    apres: Le résumé.
+  predire:
+    question: Quelle est la différence entre mutate et summarise après group_by ?
+    choix:
+    - texte: mutate garde toutes les lignes, summarise en garde une par groupe
+      juste: true
+      pourquoi: 60 lignes contre 4.
+    - texte: Aucune
+      juste: false
+      pourquoi: Le nombre de lignes change.
+    - texte: summarise modifie la table d’origine
+      juste: false
+      pourquoi: Il renvoie une nouvelle table.
+  trous:
+  - - group_by
+    - summarise
+  - - mean(AUD)
+    - mean(BRW)
+    - n()
+  - - group_by(Diet)
+    - summarise(AUD_moy = mean(AUD), BRW_moy = mean(BRW), n = n())
+  refaire:
+    consigne: 'Écris `mediane_clade(df)` : pour chaque couple `Diet` et `Clade`, la médiane de `HIP` (colonne `HIP_med`), triée de la plus grande à la plus
+      petite.'
+    jeu: bats
+    depart: "mediane_clade <- function(df) {\n  \n}\n"
+    solution: |
+      mediane_clade <- function(df) {
+        df %>%
+          group_by(Diet, Clade) %>%
+          summarise(HIP_med = median(HIP)) %>%
+          arrange(desc(HIP_med))
+      }
+    verif:
+      tests:
+      - nom: Tous les couples présents
+        appel: mediane_clade(bats)
+        attendu: solution
+  pieges:
+  - si: mutate\(\s*AUD_moy
+    alors: mutate garderait 60 lignes. Pour une ligne par groupe, utilise summarise.
+- id: r-correlation
+  titre: Corrélation simple et partielle
+  langage: r
+  source:
+    fichier: Seance2.pdf
+    question: Q10
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `correlations(df)`. Garde BRW, AUD, MOB et HIP. Renvoie le vecteur `c(simple, partielle)` : corrélation entre AUD et HIP, puis corrélation
+      partielle avec `pcor` (paquet ppcor), dont le résultat est dans `$estimate`.'
+    jeu: bats
+    depart: "correlations <- function(df) {\n  \n}\n"
+    solution: |
+      correlations <- function(df) {
+        cerveau <- df %>% select(BRW, AUD, MOB, HIP)
+        simple <- cor(cerveau)["AUD", "HIP"]
+        partielle <- pcor(cerveau)$estimate["AUD", "HIP"]
+        c(simple, partielle)
+      }
+    verif:
+      tests:
+      - nom: Les deux corrélations
+        appel: correlations(bats)
+        attendu: solution
+      - nom: Le signe s’inverse
+        appel: sign(correlations(bats))
+        attendu: c(1, -1)
+    indices:
+    - Garde d’abord les 4 colonnes numériques.
+    - 'cor(table) renvoie une matrice : lis une case avec ["AUD", "HIP"].'
+    - pcor(cerveau)$estimate est aussi une matrice.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: 'Species est du texte : cor le refuserait.'
+    sans: Rien à appeler.
+    apres: 60 lignes.
+  - l: 2
+    fait: Garde les 4 mesures du cerveau.
+    pourquoi: cor demande des nombres.
+    sans: '''x'' must be numeric.'
+    apres: Table 60 × 4.
+  - l: 3
+    fait: Lit la corrélation simple.
+    pourquoi: La matrice contient toutes les paires.
+    sans: On aurait 16 nombres.
+    apres: Positive.
+  - l: 4
+    fait: Lit la corrélation partielle.
+    pourquoi: À taille de cerveau fixée, le lien change.
+    sans: On croirait à un vrai lien positif.
+    apres: Négative.
+  - l: 5
+    fait: Renvoie les deux.
+    pourquoi: Les comparer est tout l’intérêt.
+    sans: Une seule valeur.
+    apres: c(positive, négative)
+  - l: 6
+    fait: Ferme la fonction.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Prêt.
+  predire:
+    question: 'AUD et HIP : corrélation simple positive, partielle négative. Que conclure ?'
+    choix:
+    - texte: Leur lien positif vient surtout de la taille du cerveau
+      juste: true
+      pourquoi: À taille égale, quand l’un est plus grand, l’autre tend à être plus petit.
+    - texte: Il y a une erreur de calcul
+      juste: false
+      pourquoi: C’est possible et fréquent.
+    - texte: L’audition réduit la mémoire
+      juste: false
+      pourquoi: Une corrélation ne prouve pas une cause.
+  trous:
+  - - select
+    - cor
+    - pcor
+  - - '["AUD", "HIP"]'
+    - $estimate
+  - - select(BRW, AUD, MOB, HIP)
+    - cor(cerveau)["AUD", "HIP"]
+    - pcor(cerveau)$estimate["AUD", "HIP"]
+  refaire:
+    consigne: 'Écris `plus_liee(df)` : parmi AUD, MOB et HIP, le **nom** de la variable la plus corrélée à BRW, en valeur absolue.'
+    jeu: bats
+    depart: "plus_liee <- function(df) {\n  \n}\n"
+    solution: |
+      plus_liee <- function(df) {
+        r <- abs(cor(df[, c("AUD", "MOB", "HIP")], df$BRW))[, 1]
+        names(r)[which.max(r)]
+      }
+    verif:
+      tests:
+      - nom: Chauves-souris du site
+        appel: plus_liee(bats)
+        attendu: solution
+      - nom: Exemple évident
+        appel: plus_liee(data.frame(BRW = 1:4, AUD = c(1, 3, 2, 4), MOB = c(-1, -2, -3, -4), HIP = c(2, 1, 1, 2)))
+        attendu: '"MOB"'
+  pieges:
+  - si: cor\(\s*df\s*\)
+    alors: La table contient du texte. Garde d’abord les colonnes numériques.
+- id: r-part
+  titre: Créer une part et comparer avec purrr
+  langage: r
+  source:
+    fichier: Seance2.pdf
+    question: Q13 et Q14
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `part_auditive(df)`. Crée `AUDp = AUD / BRW`, puis renvoie sa **moyenne par régime** sous forme de vecteur de nombres, avec `split`
+      et `map_dbl`.
+    jeu: bats
+    depart: "part_auditive <- function(df) {\n  \n}\n"
+    solution: |
+      part_auditive <- function(df) {
+        df <- df %>% mutate(AUDp = AUD / BRW)
+        par_regime <- split(df, df$Diet)
+        map_dbl(par_regime, ~ mean(.x$AUDp))
+      }
+    verif:
+      tests:
+      - nom: Une moyenne par régime
+        appel: part_auditive(bats)
+        attendu: solution
+      - nom: Calcul à la main
+        appel: part_auditive(data.frame(Diet = c(1, 1, 3), AUD = c(1, 3, 2), BRW = c(10, 10, 4)))
+        attendu: c("1" = 0.2, "3" = 0.5)
+    indices:
+    - 'Trois étapes : créer, découper, appliquer.'
+    - split(df, df$Diet) donne une liste de tables.
+    - map_dbl(liste, ~ mean(.x$AUDp)) renvoie des nombres.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une ligne par espèce.
+    sans: Rien à appeler.
+    apres: 60 lignes.
+  - l: 2
+    fait: Crée la part auditive.
+    pourquoi: On retire l’effet de la taille du cerveau.
+    sans: Le régime 1 gagne seulement par sa taille.
+    apres: Colonne AUDp.
+  - l: 3
+    fait: Découpe en une table par régime.
+    pourquoi: purrr travaille sur une liste.
+    sans: map parcourrait les colonnes.
+    apres: Liste de 4 tables.
+  - l: 4
+    fait: Calcule une moyenne par table.
+    pourquoi: .x est la table du groupe. map_dbl renvoie des nombres.
+    sans: map renverrait une liste.
+    apres: 4 moyennes nommées.
+  - l: 5
+    fait: Ferme la fonction.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Prêt.
+  predire:
+    question: Que renvoie map(1:3, ~ .x * 2) ?
+    choix:
+    - texte: Une liste de 3 éléments
+      juste: true
+      pourquoi: map renvoie toujours une liste.
+    - texte: Le vecteur 2, 4, 6
+      juste: false
+      pourquoi: Ce serait map_dbl.
+    - texte: '6'
+      juste: false
+      pourquoi: Rien n’est additionné. Ce serait reduce.
+  trous:
+  - - mutate
+    - split
+    - map_dbl
+  - - AUD / BRW
+    - df$Diet
+    - .x$AUDp
+  - - mutate(AUDp = AUD / BRW)
+    - split(df, df$Diet)
+    - map_dbl(par_regime, ~ mean(.x$AUDp))
+  refaire:
+    consigne: 'Écris `resume_colonnes(df)` : pour `BOW`, `BRW` et `AUD`, la **médiane** de chaque colonne, un vecteur nommé, avec `map_dbl`. Une table est
+      une liste de colonnes.'
+    jeu: bats
+    depart: "resume_colonnes <- function(df) {\n  \n}\n"
+    solution: |
+      resume_colonnes <- function(df) {
+        df %>% select(BOW, BRW, AUD) %>% map_dbl(median)
+      }
+    verif:
+      tests:
+      - nom: Trois médianes
+        appel: resume_colonnes(bats)
+        attendu: solution
+  pieges:
+  - si: '[^_]map\(par_regime'
+    alors: map renvoie une liste. Pour des nombres, utilise map_dbl.
+squelettes:
+- titre: Analyse en R, du fichier au résumé
+  code: |
+    library(tidyverse)
+    bats <- read.table("bats.csv", header = TRUE, sep = ";")
+    str(bats)
+    bats$Diet <- as.factor(bats$Diet)
+
+    propre <- bats %>%
+      filter(Diet != "4", BOW < 750) %>%
+      mutate(AUDp = AUD / BRW)
+
+    propre %>%
+      group_by(Diet) %>%
+      summarise(moyenne = mean(AUDp), n = n())
+
+    ggplot(propre, aes(x = Diet, y = AUDp)) + geom_boxplot()
+- titre: Corrélation simple et partielle
+  code: |
+    library(ppcor)
+    cerveau <- propre %>% dplyr::select(BRW, AUD, MOB, HIP)
+    cor(cerveau)
+    pcor(cerveau)$estimate
