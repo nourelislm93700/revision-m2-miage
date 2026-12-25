@@ -60,6 +60,11 @@ def espace(jeu="spark"):
         import mini_mapreduce as m
 
         env.update(lancer=m.lancer, lire=m.lire, nom_fichier=m.nom_fichier)
+    elif jeu == "kafka":
+        import mini_kafka as k
+
+        k.installer()
+        env.update({n: getattr(k, n) for n in ("vider", "remplir", "contenu", "commande", "consommateur", "apres_panne", "panne_avant", "creer_topic", "TOPICS", "COMMITS")})
     else:
         sc = SparkContext()
         env.update(sc=sc, chemin=chemin, mots=mots, lire_ventes=lire_ventes, lire_csv=lire_csv, lire_prets=lire_prets)
