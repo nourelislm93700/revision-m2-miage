@@ -1,0 +1,1001 @@
+id: lac-tp
+titre: 'TP Lac de données : Kafka, MinIO et tableau de bord en temps réel'
+langage: python
+source:
+  fichier: Sujet TP1.pdf (Lac de données)
+  question: Parties 1 à 4 et TODO
+etiquette: Correction générée
+but: Expliquer le chemin d’une mesure, du capteur au tableau de bord, et écrire seul le producteur, l’écriture par lots en Parquet et la moyenne mobile.
+revoir:
+- texte: Les couches d’une architecture
+  lien: '#/cours/analyse/architectures/archi-s02'
+- texte: Kafka, journal partitionné
+  lien: '#/cours/analyse/video/vid-s08'
+- texte: Bronze, Silver, Gold
+  lien: '#/cours/analyse/databricks/dbx-s08'
+execution: 'Simulation : Kafka, MinIO et Parquet sont imités dans la page, avec les mêmes noms de fonctions que kafka-python et minio. pandas est réel.
+  Pour le vrai TP : docker compose up -d, puis producer.py, datalake_writer.py et dashboard.py, dans cet ordre.'
+jeux: 'Des mesures créées, au format de producer.py : device_id, temperature, humidity, timestamp. Le sujet demande surtout de lancer les scripts fournis
+  : les questions « À expliquer » sont créées pour t’y préparer. Les corrections sont générées.'
+parties:
+- titre: Comprendre l’architecture
+  questions:
+  - num: Partie 1
+    enonce: Quel est le chemin d’une mesure, du capteur à l’écran ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: Partie 1
+    reponse: '`producer.py` → **Kafka** (topic `raw_data_stream`) → deux lecteurs indépendants :
+
+
+      1. `datalake_writer.py` → fichiers **Parquet** dans **MinIO**, bucket `bronze-lake`
+
+      2. `dashboard.py` → moyenne mobile en mémoire → **Dash**, sur le port 8050
+
+
+      C’est l’idée de **Lambda** : un chemin qui garde tout, un chemin rapide pour l’écran.'
+    note: 'Le lien avec Lambda est une lecture ajoutée ici : le sujet ne le dit pas.'
+  - num: Partie 2
+    enonce: À quoi sert chaque composant ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: Partie 2
+    reponse: '| Composant | Rôle |
+
+      |---|---|
+
+      | producer.py | simule 3 capteurs, une mesure par seconde |
+
+      | Kafka | reçoit, garde et redistribue les messages |
+
+      | MinIO | lac de données, compatible S3 |
+
+      | datalake_writer.py | regroupe en lots, écrit en Parquet |
+
+      | dashboard.py | calcule la moyenne mobile et affiche |'
+  - num: Partie 3
+    enonce: Pourquoi mettre Kafka au milieu, au lieu d’écrire directement dans MinIO ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: Partie 3
+    reponse: Kafka sert de **tampon**. Si MinIO s’arrête, les mesures attendent dans Kafka. Et **plusieurs** lecteurs lisent le même flux sans se gêner.
+      Ajouter un lecteur ne change rien au producteur.
+  - num: Partie 3
+    enonce: Pourquoi Parquet et pas JSON ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: Partie 3
+    reponse: Parquet range les données **par colonne**. Une moyenne de température lit une seule colonne, pas tout le fichier. Il compresse mieux et garde
+      les **types**.
+  - num: Partie 3
+    enonce: Pourquoi ranger par année, mois et jour ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: Partie 3
+    reponse: Pour lire **moins de fichiers**. Une question sur le 20 octobre n’ouvre que `year=2025/month=10/day=20/`. C’est le *partition pruning*.
+    morceau: lac-parquet
+- titre: Expliquer les scripts fournis
+  questions:
+  - num: À expliquer 1
+    enonce: Dans producer.py, à quoi sert value_serializer ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: À expliquer 1
+    reponse: Kafka transporte des **octets**. `json.dumps(v).encode("utf-8")` transforme le dictionnaire en texte JSON, puis en octets. Le lecteur fait
+      l’inverse avec `value_deserializer`.
+    morceau: lac-producteur
+  - num: À expliquer 2
+    enonce: Dans datalake_writer.py, que fait auto_offset_reset="earliest" ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: À expliquer 2
+    reponse: 'Si le lecteur n’a **aucune position enregistrée**, il commence au **premier** message gardé. Le tableau de bord utilise `latest` : il ne veut
+      que les nouvelles mesures.'
+    morceau: lac-lots
+    note: 'Aucun des deux scripts ne donne de `group_id`. Sans lui, kafka-python n’enregistre pas la position : à chaque relance, datalake_writer.py relit
+      **tout** depuis le début et écrit des doublons dans le lac.'
+  - num: À expliquer 3
+    enonce: Quand un lot est-il écrit ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: À expliquer 3
+    reponse: 'Quand il a **100 messages**, ou quand **10 secondes** ont passé. Avec une mesure par seconde, c’est le temps qui décide : environ 10 mesures
+      par fichier.'
+    morceau: lac-lots
+    note: Le temps est vérifié **seulement à l’arrivée d’un message**. Si le producteur s’arrête, le dernier lot reste en mémoire jusqu’à Ctrl+C.
+  - num: À expliquer 4
+    enonce: L’écriture affiche « Erreur d’upload MinIO ». Quelle cause possible ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: À expliquer 4
+    reponse: "Le bucket `bronze-lake` n’existe pas : **le script ne le crée jamais**. Crée-le dans la console, sur `http://localhost:9001`, ou en Python\
+      \ :\n\n```python\nif not minio_client.bucket_exists(\"bronze-lake\"):\n    minio_client.make_bucket(\"bronze-lake\")\n```\n\nLe script affiche l’erreur\
+      \ et continue : ces mesures sont **perdues** pour le lac."
+    morceau: lac-parquet
+  - num: À expliquer 5
+    enonce: La date du dossier vient-elle de la mesure ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: À expliquer 5
+    reponse: '**Non.** Le script prend `datetime.now()`, l’heure d’**écriture**. Une mesure de 23 h 59 min 58 s écrite à minuit passé tombe dans le mauvais
+      jour. Pour un lac fiable, on partitionne avec le `timestamp` de la mesure.'
+    morceau: lac-parquet
+  - num: À expliquer 6
+    enonce: Pourquoi deque(maxlen=60) dans dashboard.py ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: À expliquer 6
+    reponse: 'C’est une file de **60 valeurs au plus** : quand une nouvelle entre, la plus ancienne sort. La mémoire reste petite, même après des jours.'
+    morceau: lac-mobile
+  - num: À expliquer 7
+    enonce: Pourquoi lire Kafka dans un thread ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: À expliquer 7
+    reponse: La boucle `for message in consumer` **ne finit jamais**. Dans le programme principal, elle empêcherait Dash de démarrer. `daemon = True` arrête
+      ce thread avec le programme.
+- titre: Faire fonctionner (TODO 1 à 3)
+  questions:
+  - num: TODO 1
+    enonce: Installe les outils.
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: TODO 1
+    reponse: '`docker compose up -d` lance ZooKeeper, Kafka et MinIO. Puis :
+
+
+      ```
+
+      pip install kafka-python pandas pyarrow minio plotly dash
+
+      ```
+
+
+      `pyarrow` est indispensable pour `to_parquet`.'
+  - num: TODO 2 et 3
+    enonce: Dans quel ordre lancer les composants ?
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: TODO 2 et 3
+    reponse: '1. Docker : Kafka et MinIO
+
+      2. Créer le bucket `bronze-lake`
+
+      3. `python producer.py`
+
+      4. `python datalake_writer.py`
+
+      5. `python dashboard.py`, puis `http://127.0.0.1:8050`
+
+
+      Vérifie les fichiers dans la console MinIO, port **9001**. Le port 9000 est celui de l’API.'
+- titre: Aller plus loin (TODO 4)
+  questions:
+  - num: TODO 4.i
+    enonce: Ajoute des données de référence, qui changent peu, au flux rapide.
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: TODO 4.i
+    code:
+      consigne: '`enrichir(mesures, capteurs)` : ajoute à chaque mesure la `salle` de son capteur, trouvée dans la table `capteurs` (`device_id`, `salle`).
+        **Garde** les mesures dont le capteur est inconnu.'
+      jeu: outils
+      depart: "def enrichir(mesures, capteurs):\n    "
+      solution: |
+        def enrichir(mesures, capteurs):
+            return mesures.merge(capteurs, on="device_id", how="left")
+      verif:
+        tests:
+        - nom: Chaque mesure a sa salle
+          appel: 'enrichir(pd.DataFrame(mesures(6)), pd.DataFrame({"device_id": ["Sensor_1", "Sensor_2", "Sensor_3"], "salle": ["A", "B", "C"]}))["salle"].tolist()'
+          attendu: '[''A'', ''B'', ''C'', ''A'', ''B'', ''C'']'
+        - nom: Un capteur inconnu n’est pas perdu
+          appel: 'len(enrichir(pd.DataFrame(mesures(6)), pd.DataFrame({"device_id": ["Sensor_1"], "salle": ["A"]})))'
+          attendu: '6'
+    note: '`how="inner"`, la valeur par défaut, ferait disparaître les mesures d’un capteur nouveau, sans aucun message.'
+  - num: TODO 4.ii
+    enonce: Réagis à un événement critique.
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: TODO 4.ii
+    reponse: 'Une **alerte** : la température dépasse un seuil plusieurs fois de suite. Exiger plusieurs mesures évite les fausses alertes d’un capteur
+      qui se trompe une fois. Voir le niveau 6 de l’atelier.'
+    morceau: lac-mobile
+  - num: TODO 4.iii
+    enonce: Analyse par lots les fichiers du lac.
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: TODO 4.iii
+    reponse: 'Liste les fichiers d’un jour, lis chacun, réunis-les, puis calcule. C’est du **batch** : on relit ce qui est stocké, sans Kafka.'
+    morceau: lac-batch
+  - num: TODO 4.iv
+    enonce: Interroge les fichiers Parquet de MinIO en SQL avec Hive.
+    source:
+      fichier: Sujet TP1.pdf (Lac de données)
+      question: TODO 4.iv
+    reponse: "On crée une **table externe** : Hive lit les fichiers sans les déplacer.\n\n```sql\nCREATE EXTERNAL TABLE mesures (\n  device_id STRING, temperature\
+      \ DOUBLE,\n  humidity DOUBLE, `timestamp` TIMESTAMP)\nPARTITIONED BY (year STRING, month STRING, day STRING)\nSTORED AS PARQUET\nLOCATION 's3a://bronze-lake/';\n\
+      \nMSCK REPAIR TABLE mesures;\n```\n\n`MSCK REPAIR TABLE` découvre les dossiers `year=…/month=…/day=…`. Sans lui, la table paraît **vide**."
+    note: 'Non exécuté : commande réelle à tester chez toi. Hive doit être configuré avec l’adresse et les clés de MinIO. Selon la version, le type TIMESTAMP
+      écrit par pandas peut demander un réglage.'
+morceaux:
+- id: lac-producteur
+  titre: Envoyer des mesures à Kafka
+  langage: python
+  source:
+    fichier: Sujet TP1.pdf (Lac de données)
+    question: producer.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `envoyer(mesures)` : elle crée un producteur sur `localhost:9092`, envoie chaque mesure (un dictionnaire) en **JSON** dans le topic
+      `raw_data_stream`, puis attend la fin des envois et ferme.'
+    jeu: outils
+    depart: "def envoyer(mesures):\n    "
+    solution: |
+      import json
+      from kafka import KafkaProducer
+
+      def envoyer(mesures):
+          producer = KafkaProducer(
+              bootstrap_servers=["localhost:9092"],
+              value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+          )
+          for m in mesures:
+              producer.send("raw_data_stream", value=m)
+          producer.flush()
+          producer.close()
+    verif:
+      tests:
+      - nom: Un message par mesure
+        appel: len(envois("raw_data_stream", envoyer, mesures(7)))
+        attendu: '7'
+      - nom: Le contenu est du JSON
+        appel: '[__import__("json").loads(m) for m in envois("raw_data_stream", envoyer, mesures(4))]'
+        attendu: mesures(4)
+    indices:
+    - Il faut json, et KafkaProducer du paquet kafka.
+    - 'value_serializer est une fonction : dictionnaire → octets.'
+    - json.dumps(v).encode("utf-8"), puis producer.send(topic, value=m) dans une boucle.
+  lignes:
+  - l: 1
+    fait: Importe json.
+    pourquoi: Pour transformer un dictionnaire en texte.
+    sans: json n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe le producteur.
+    pourquoi: Le paquet s’appelle kafka-python, mais on importe kafka.
+    sans: KafkaProducer n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit une liste de dictionnaires.
+    sans: Rien.
+    apres: Des mesures.
+  - l: 5
+    fait: Crée le producteur.
+    pourquoi: Un seul, réutilisé pour tous les envois.
+    sans: Pas de connexion.
+    apres: Rien encore.
+  - l: 6
+    fait: Donne l’adresse de Kafka.
+    pourquoi: Le port publié par Docker.
+    sans: Connexion impossible.
+    apres: Adresse.
+  - l: 7
+    fait: Explique comment coder la valeur.
+    pourquoi: Kafka ne transporte que des octets.
+    sans: 'Erreur : un dictionnaire n’est pas des octets.'
+    apres: dict → JSON → octets.
+  - l: 8
+    fait: Ferme l’appel.
+    pourquoi: Fin des paramètres.
+    sans: Erreur de syntaxe.
+    apres: Producteur prêt.
+  - l: 9
+    fait: Parcourt les mesures.
+    pourquoi: Une mesure = un message.
+    sans: Un seul message énorme.
+    apres: Une mesure.
+  - l: 10
+    fait: Envoie dans le topic.
+    pourquoi: 'send est asynchrone : il rend la main tout de suite.'
+    sans: Rien ne part.
+    apres: Message en attente d’envoi.
+  - l: 11
+    fait: Attend que tout soit parti.
+    pourquoi: Les derniers messages sont encore en mémoire.
+    sans: Le script peut finir avant l’envoi.
+    apres: Tout est dans Kafka.
+  - l: 12
+    fait: Ferme la connexion.
+    pourquoi: Libère les ressources.
+    sans: Connexion ouverte pour rien.
+    apres: Fini.
+  predire:
+    question: Le producteur envoie 100 mesures, mais aucun lecteur ne tourne. Que deviennent-elles ?
+    choix:
+    - texte: Elles restent dans Kafka, pendant la durée de conservation prévue
+      juste: true
+      pourquoi: Kafka garde les messages, lus ou non. Un lecteur peut arriver plus tard.
+    - texte: 'Elles sont perdues : personne ne les écoute'
+      juste: false
+      pourquoi: C’est la différence avec un simple envoi réseau.
+    - texte: Le producteur s’arrête avec une erreur
+      juste: false
+      pourquoi: Il ne sait pas qui lit, et n’en a pas besoin.
+  trous:
+  - - KafkaProducer
+    - send
+    - flush
+  - - bootstrap_servers
+    - value_serializer
+    - json.dumps(v)
+    - encode("utf-8")
+    - '"raw_data_stream"'
+  - - from kafka import KafkaProducer
+    - bootstrap_servers=["localhost:9092"]
+    - 'value_serializer=lambda v: json.dumps(v).encode("utf-8")'
+    - producer.send("raw_data_stream", value=m)
+    - producer.flush()
+  refaire:
+    consigne: 'Écris `lire_temperatures()` : un **consommateur** du topic `raw_data_stream`, qui lit **depuis le début** et renvoie la liste des `temperature`.
+      (Dans la page, la lecture s’arrête au dernier message.)'
+    jeu: outils
+    depart: "def lire_temperatures():\n    "
+    solution: |
+      import json
+      from kafka import KafkaConsumer
+
+      def lire_temperatures():
+          consumer = KafkaConsumer(
+              "raw_data_stream",
+              bootstrap_servers=["localhost:9092"],
+              auto_offset_reset="earliest",
+              value_deserializer=lambda b: json.loads(b.decode("utf-8")),
+          )
+          return [message.value["temperature"] for message in consumer]
+    verif:
+      tests:
+      - nom: Toutes les températures
+        appel: (vider(), publier("raw_data_stream", mesures(6)), lire_temperatures())[-1]
+        attendu: '[m["temperature"] for m in mesures(6)]'
+      - nom: Un topic vide donne une liste vide
+        appel: (vider(), lire_temperatures())[-1]
+        attendu: '[]'
+  pieges:
+  - si: value=json\.dumps\(m\)\)
+    alors: 'Il manque encode("utf-8"), ou un value_serializer : Kafka veut des octets.'
+- id: lac-lots
+  titre: Regrouper le flux en lots
+  langage: python
+  source:
+    fichier: Sujet TP1.pdf (Lac de données)
+    question: datalake_writer.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `par_lots(consumer, ecrire, taille)` : pour chaque message, ajoute `message.value` au lot. Quand le lot atteint `taille`, appelle `ecrire(lot)`
+      et repars d’un lot vide. À la fin, écris aussi le **dernier lot** s’il n’est pas vide.'
+    jeu: outils
+    depart: "def par_lots(consumer, ecrire, taille):\n    "
+    solution: |
+      def par_lots(consumer, ecrire, taille):
+          lot = []
+          for message in consumer:
+              lot.append(message.value)
+              if len(lot) >= taille:
+                  ecrire(lot)
+                  lot = []
+          if lot:
+              ecrire(lot)
+    verif:
+      tests:
+      - nom: 10 messages par 4
+        appel: '(lambda r: (par_lots([type("M", (), {"value": i})() for i in range(10)], r.append, 4), r)[-1])([])'
+        attendu: '[[0, 1, 2, 3], [4, 5, 6, 7], [8, 9]]'
+      - nom: 'Compte juste : pas de lot vide'
+        appel: '(lambda r: (par_lots([type("M", (), {"value": i})() for i in range(6)], r.append, 3), r)[-1])([])'
+        attendu: '[[0, 1, 2], [3, 4, 5]]'
+      - nom: 'Aucun message : rien n’est écrit'
+        appel: '(lambda r: (par_lots([], r.append, 3), r)[-1])([])'
+        attendu: '[]'
+    indices:
+    - Garde une liste « lot » entre deux messages.
+    - 'Après l’écriture, recrée une liste vide : lot = [].'
+    - 'Après la boucle, teste if lot: avant d’écrire.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: 'ecrire est une fonction reçue en paramètre : on peut changer la destination.'
+    sans: Rien.
+    apres: Un flux.
+  - l: 2
+    fait: Prépare le lot.
+    pourquoi: Il vit pendant toute la lecture.
+    sans: Nulle part où ranger.
+    apres: '[].'
+  - l: 3
+    fait: Lit message par message.
+    pourquoi: Dans le vrai Kafka, cette boucle ne finit jamais.
+    sans: Rien n’est lu.
+    apres: Un message.
+  - l: 4
+    fait: Ajoute la mesure.
+    pourquoi: value contient les données, message contient aussi offset et partition.
+    sans: Lot vide.
+    apres: Un de plus.
+  - l: 5
+    fait: Teste si le lot est plein.
+    pourquoi: '>= est plus sûr que ==.'
+    sans: Un fichier par message, ou un seul fichier géant.
+    apres: Vrai une fois sur « taille ».
+  - l: 6
+    fait: Écrit le lot.
+    pourquoi: Un fichier par lot.
+    sans: Les mesures restent en mémoire.
+    apres: Un fichier.
+  - l: 7
+    fait: Repart d’un lot vide.
+    pourquoi: 'Une nouvelle liste : l’ancienne peut encore servir à ecrire.'
+    sans: Les mêmes mesures seraient réécrites.
+    apres: '[].'
+  - l: 8
+    fait: Regarde s’il reste des mesures.
+    pourquoi: Le dernier lot est souvent incomplet.
+    sans: Un fichier vide serait écrit.
+    apres: Vrai ou faux.
+  - l: 9
+    fait: Écrit le reste.
+    pourquoi: Aucune mesure perdue.
+    sans: Les dernières mesures disparaissent.
+    apres: Dernier fichier.
+  predire:
+    question: Pourquoi ne pas écrire un fichier Parquet par mesure ?
+    choix:
+    - texte: Des milliers de petits fichiers seraient lents à lister et à lire
+      juste: true
+      pourquoi: C’est le problème des petits fichiers. Un lot de 100 donne 100 fois moins de fichiers.
+    - texte: Parquet refuse les fichiers d’une ligne
+      juste: false
+      pourquoi: Il l’accepte, mais c’est inefficace.
+    - texte: Kafka envoie toujours les messages par 100
+      juste: false
+      pourquoi: 100 est un choix du script.
+  trous:
+  - - for
+    - append
+    - ecrire(lot)
+    - ecrire(lot)
+  - - lot = []
+    - message.value
+    - '>= taille'
+    - lot = []
+    - if lot
+  - - lot.append(message.value)
+    - 'if len(lot) >= taille:'
+    - lot = []
+    - 'if lot:'
+  refaire:
+    consigne: 'Ajoute le **temps**. `par_lots_ou_delai(messages, ecrire, taille, delai)` : `messages` est une liste de couples `(seconde, valeur)`. Écris
+      le lot quand il atteint `taille`, **ou** quand `delai` secondes ont passé depuis la dernière écriture (le compteur part de 0). Écris le reste à la
+      fin.'
+    jeu: outils
+    depart: "def par_lots_ou_delai(messages, ecrire, taille, delai):\n    "
+    solution: |
+      def par_lots_ou_delai(messages, ecrire, taille, delai):
+          lot, derniere = [], 0
+          for seconde, valeur in messages:
+              lot.append(valeur)
+              if len(lot) >= taille or seconde - derniere >= delai:
+                  ecrire(lot)
+                  lot, derniere = [], seconde
+          if lot:
+              ecrire(lot)
+    verif:
+      tests:
+      - nom: Le délai décide
+        appel: '(lambda r: (par_lots_ou_delai([(i, i) for i in range(1, 25)], r.append, 100, 10), r)[-1])([])'
+        attendu: '[list(range(1, 11)), list(range(11, 21)), [21, 22, 23, 24]]'
+      - nom: La taille décide
+        appel: '(lambda r: (par_lots_ou_delai([(1, "a"), (2, "b"), (3, "c")], r.append, 2, 10), r)[-1])([])'
+        attendu: '[["a", "b"], ["c"]]'
+  pieges:
+  - si: lot\.clear\(\)
+    alors: 'clear vide aussi la liste déjà donnée à ecrire. Crée une nouvelle liste : lot = [].'
+- id: lac-parquet
+  titre: Écrire un lot en Parquet dans MinIO
+  langage: python
+  source:
+    fichier: Sujet TP1.pdf (Lac de données)
+    question: datalake_writer.py
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `ecrire_lot(client, lot, nom)` : crée le bucket `bronze-lake` **s’il n’existe pas**, transforme le lot en DataFrame, puis l’envoie
+      en Parquet sous `year=AAAA/month=MM/day=JJ/<nom>.parquet`. La date vient du `timestamp` de la **première mesure**.'
+    jeu: outils
+    depart: "def ecrire_lot(client, lot, nom):\n    "
+    solution: |
+      from io import BytesIO
+
+      def ecrire_lot(client, lot, nom):
+          if not client.bucket_exists("bronze-lake"):
+              client.make_bucket("bronze-lake")
+          df = pd.DataFrame(lot)
+          df["timestamp"] = pd.to_datetime(df["timestamp"])
+          jour = df["timestamp"].iloc[0]
+          chemin = jour.strftime("year=%Y/month=%m/day=%d/") + nom + ".parquet"
+          tampon = BytesIO()
+          df.to_parquet(tampon, index=False)
+          tampon.seek(0)
+          client.put_object("bronze-lake", chemin, tampon, tampon.getbuffer().nbytes)
+    verif:
+      tests:
+      - nom: Le bon chemin
+        appel: (vider(), ecrire_lot(__import__("minio").Minio("localhost:9000"), mesures(5), "data_1"), list(BUCKETS["bronze-lake"]))[-1]
+        attendu: '[''year=2025/month=10/day=20/data_1.parquet'']'
+      - nom: Deux lots, deux jours, un seul bucket
+        appel: (vider(), [ecrire_lot(__import__("minio").Minio("localhost:9000"), mesures(3, d), "a") for d in ("2025-01-05T10:00:00", "2025-01-06T10:00:00")],
+          sorted(BUCKETS["bronze-lake"]))[-1]
+        attendu: '[''year=2025/month=01/day=05/a.parquet'', ''year=2025/month=01/day=06/a.parquet'']'
+      - nom: Le fichier se relit
+        appel: (vider(), ecrire_lot(__import__("minio").Minio("localhost:9000"), mesures(5), "b"), pd.read_parquet(BUCKETS["bronze-lake"]["year=2025/month=10/day=20/b.parquet"])["temperature"].tolist())[-1]
+        attendu: '[m["temperature"] for m in mesures(5)]'
+    indices:
+    - 'Trois temps : le bucket, le chemin, l’envoi.'
+    - strftime("year=%Y/month=%m/day=%d/") fabrique les dossiers. BytesIO est un fichier en mémoire.
+    - Après to_parquet, fais tampon.seek(0), puis put_object(bucket, chemin, tampon, taille).
+  lignes:
+  - l: 1
+    fait: Importe le tampon.
+    pourquoi: Un fichier en mémoire, sans disque.
+    sans: BytesIO n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Un appel = un fichier.
+    sans: Rien.
+    apres: Un lot.
+  - l: 4
+    fait: Vérifie le bucket.
+    pourquoi: Le script du TP oublie cette étape.
+    sans: NoSuchBucket.
+    apres: Vrai ou faux.
+  - l: 5
+    fait: Crée le bucket.
+    pourquoi: Une seule fois.
+    sans: put_object échoue.
+    apres: Bucket prêt.
+  - l: 6
+    fait: Transforme en table.
+    pourquoi: Une ligne par mesure.
+    sans: Pas de to_parquet sur une liste.
+    apres: 4 colonnes.
+  - l: 7
+    fait: Convertit la date.
+    pourquoi: Une vraie date garde son type dans Parquet.
+    sans: Une date en texte.
+    apres: Type datetime.
+  - l: 8
+    fait: Prend la date de la mesure.
+    pourquoi: Pas celle de l’écriture.
+    sans: Des mesures rangées au mauvais jour.
+    apres: Une date.
+  - l: 9
+    fait: Fabrique le chemin.
+    pourquoi: Le format cle=valeur est reconnu par Hive et Spark.
+    sans: Tous les fichiers en vrac.
+    apres: year=…/month=…/day=…
+  - l: 10
+    fait: Crée un tampon vide.
+    pourquoi: to_parquet a besoin d’un fichier.
+    sans: Il faudrait un fichier temporaire.
+    apres: 0 octet.
+  - l: 11
+    fait: Écrit le Parquet dedans.
+    pourquoi: 'index=False : le numéro de ligne n’apporte rien.'
+    sans: Une colonne d’index inutile.
+    apres: Tampon plein.
+  - l: 12
+    fait: Revient au début.
+    pourquoi: L’écriture a laissé la position à la fin.
+    sans: MinIO lirait 0 octet.
+    apres: Position 0.
+  - l: 13
+    fait: Envoie le fichier.
+    pourquoi: La taille est obligatoire.
+    sans: Rien dans le lac.
+    apres: Fichier dans MinIO.
+  predire:
+    question: On oublie tampon.seek(0). Que se passe-t-il ?
+    choix:
+    - texte: 'L’envoi échoue : MinIO lit à partir de la fin et ne trouve rien'
+      juste: true
+      pourquoi: Après l’écriture, la position est au bout du tampon.
+    - texte: Le fichier est envoyé à l’envers
+      juste: false
+      pourquoi: La lecture va toujours vers l’avant.
+    - texte: Rien de spécial, seek est facultatif
+      juste: false
+      pourquoi: La longueur annoncée ne correspond plus aux octets lus.
+  trous:
+  - - bucket_exists
+    - make_bucket
+    - to_parquet
+    - seek(0)
+    - put_object
+  - - strftime
+    - BytesIO()
+    - index=False
+    - nbytes
+  - - 'if not client.bucket_exists("bronze-lake"):'
+    - jour.strftime("year=%Y/month=%m/day=%d/")
+    - df.to_parquet(tampon, index=False)
+    - tampon.seek(0)
+    - client.put_object("bronze-lake", chemin, tampon, tampon.getbuffer().nbytes)
+  refaire:
+    consigne: 'Un lot peut contenir **deux jours**. Écris `chemins(lot)` : la liste **triée** des dossiers `year=AAAA/month=MM/day=JJ` présents dans le
+      lot, sans doublon.'
+    jeu: outils
+    depart: "def chemins(lot):\n    "
+    solution: |
+      def chemins(lot):
+          dates = pd.to_datetime(pd.DataFrame(lot)["timestamp"])
+          return sorted(dates.dt.strftime("year=%Y/month=%m/day=%d").unique())
+    verif:
+      tests:
+      - nom: Autour de minuit
+        appel: chemins(mesures(6, "2025-10-20T23:59:57"))
+        attendu: '[''year=2025/month=10/day=20'', ''year=2025/month=10/day=21'']'
+      - nom: Un seul jour
+        appel: chemins(mesures(4))
+        attendu: '[''year=2025/month=10/day=20'']'
+  pieges:
+  - si: datetime\.now\(\)
+    alors: C’est l’heure d’écriture. La consigne demande la date de la mesure.
+- id: lac-mobile
+  titre: Moyenne mobile et alerte
+  langage: python
+  source:
+    fichier: Sujet TP1.pdf (Lac de données)
+    question: dashboard.py et TODO 4.ii
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris la classe `Suivi(fenetre)`. `ajouter(t)` garde seulement les `fenetre` **dernières** températures. `moyenne()` renvoie leur moyenne,
+      ou `None` tant qu’il n’y en a pas assez.
+    jeu: outils
+    depart: "from collections import deque\n\nclass Suivi:\n    "
+    solution: |
+      from collections import deque
+
+      class Suivi:
+          def __init__(self, fenetre):
+              self.fenetre = fenetre
+              self.valeurs = deque(maxlen=fenetre)
+
+          def ajouter(self, t):
+              self.valeurs.append(t)
+
+          def moyenne(self):
+              if len(self.valeurs) < self.fenetre:
+                  return None
+              return sum(self.valeurs) / self.fenetre
+    verif:
+      tests:
+      - nom: Pas assez de valeurs
+        appel: '(lambda s: (s.ajouter(20), s.ajouter(22), s.moyenne())[-1])(Suivi(3))'
+        attendu: None
+      - nom: Trois valeurs
+        appel: '(lambda s: ([s.ajouter(t) for t in (20, 22, 24)], s.moyenne())[-1])(Suivi(3))'
+        attendu: '22.0'
+      - nom: Seules les dernières comptent
+        appel: '(lambda s: ([s.ajouter(t) for t in (0, 20, 22, 24)], s.moyenne())[-1])(Suivi(3))'
+        attendu: '22.0'
+    indices:
+    - deque est dans collections. Avec maxlen, elle oublie toute seule la plus ancienne valeur.
+    - Dans __init__, garde fenetre et crée deque(maxlen=fenetre).
+    - 'moyenne : si len(self.valeurs) < self.fenetre, renvoie None.'
+  lignes:
+  - l: 1
+    fait: Importe deque.
+    pourquoi: Une file rapide aux deux bouts.
+    sans: deque n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la classe.
+    pourquoi: Elle garde l’état entre deux mesures.
+    sans: Des variables globales.
+    apres: Rien.
+  - l: 4
+    fait: Prépare un suivi.
+    pourquoi: La fenêtre est réglable.
+    sans: Taille fixe.
+    apres: Rien encore.
+  - l: 5
+    fait: Mémorise la taille.
+    pourquoi: Utile pour la moyenne.
+    sans: moyenne ne la connaîtrait pas.
+    apres: fenetre.
+  - l: 6
+    fait: Crée la file limitée.
+    pourquoi: maxlen retire la plus ancienne valeur.
+    sans: La mémoire grossit sans fin.
+    apres: File vide.
+  - l: 7
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 8
+    fait: Déclare l’ajout.
+    pourquoi: Appelé à chaque message.
+    sans: Rien n’entre.
+    apres: Une mesure.
+  - l: 9
+    fait: Ajoute à droite.
+    pourquoi: Si la file est pleine, celle de gauche sort.
+    sans: La file reste vide.
+    apres: fenetre valeurs au plus.
+  - l: 10
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 11
+    fait: Déclare le calcul.
+    pourquoi: Appelé pour l’affichage.
+    sans: Rien à afficher.
+    apres: Rien.
+  - l: 12
+    fait: Vérifie qu’il y a assez de valeurs.
+    pourquoi: Une moyenne sur 1 valeur serait trompeuse.
+    sans: Moyenne fausse au démarrage.
+    apres: Vrai au début.
+  - l: 13
+    fait: Dit « pas encore ».
+    pourquoi: None est clair.
+    sans: Un faux nombre.
+    apres: None.
+  - l: 14
+    fait: Calcule la moyenne.
+    pourquoi: La file contient exactement fenetre valeurs.
+    sans: Rien n’est renvoyé.
+    apres: Un nombre.
+  predire:
+    question: À quoi sert la moyenne mobile sur le tableau de bord ?
+    choix:
+    - texte: À lisser les petites variations pour voir la tendance
+      juste: true
+      pourquoi: 'Elle réagit un peu en retard : c’est le prix du lissage.'
+    - texte: À prévoir la prochaine température
+      juste: false
+      pourquoi: Elle résume le passé, elle ne prévoit rien.
+    - texte: À corriger les mesures fausses
+      juste: false
+      pourquoi: Une valeur absurde reste comptée, et fausse la moyenne.
+  trous:
+  - - deque
+    - append
+    - return None
+  - - maxlen=fenetre
+    - self.valeurs.append(t)
+    - < self.fenetre
+    - sum
+  - - from collections import deque
+    - self.valeurs = deque(maxlen=fenetre)
+    - 'if len(self.valeurs) < self.fenetre:'
+    - return sum(self.valeurs) / self.fenetre
+  refaire:
+    consigne: 'Écris `alertes(temperatures, seuil, suite)` : la liste des **positions** où une alerte part. Une alerte part quand `suite` mesures **de suite**
+      sont strictement au-dessus du `seuil`. Une seule alerte par dépassement : il faut redescendre avant d’en avoir une autre.'
+    jeu: outils
+    depart: "def alertes(temperatures, seuil, suite):\n    "
+    solution: |
+      def alertes(temperatures, seuil, suite):
+          resultat, compte = [], 0
+          for i, t in enumerate(temperatures):
+              compte = compte + 1 if t > seuil else 0
+              if compte == suite:
+                  resultat.append(i)
+          return resultat
+    verif:
+      tests:
+      - nom: Un pic isolé ne compte pas
+        appel: alertes([20, 31, 20, 31, 32, 33, 34, 20], 30, 3)
+        attendu: '[5]'
+      - nom: Deux dépassements
+        appel: alertes([31, 31, 20, 31, 31, 31], 30, 2)
+        attendu: '[1, 4]'
+      - nom: Le seuil exact ne compte pas
+        appel: alertes([30, 30, 30], 30, 2)
+        attendu: '[]'
+  pieges:
+  - si: valeurs\s*=\s*\[\]
+    alors: Une liste simple grossit sans fin. deque(maxlen=fenetre) oublie les anciennes valeurs.
+- id: lac-batch
+  titre: Analyser le lac par lots
+  langage: python
+  source:
+    fichier: Sujet TP1.pdf (Lac de données)
+    question: TODO 4.iii
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `bilan(client, prefixe)` : lis **tous** les fichiers Parquet de `bronze-lake` dont le nom commence par `prefixe`, réunis-les, et renvoie
+      une table avec la température `moyenne`, `maximum` et le nombre `n` par `device_id` (en index).'
+    jeu: outils
+    depart: "def bilan(client, prefixe):\n    "
+    solution: |
+      from io import BytesIO
+
+      def bilan(client, prefixe):
+          tables = []
+          for objet in client.list_objects("bronze-lake", prefix=prefixe, recursive=True):
+              contenu = client.get_object("bronze-lake", objet.object_name).read()
+              tables.append(pd.read_parquet(BytesIO(contenu)))
+          df = pd.concat(tables)
+          return df.groupby("device_id")["temperature"].agg(moyenne="mean", maximum="max", n="count")
+    verif:
+      tests:
+      - nom: 'Un jour : deux fichiers réunis'
+        appel: '(lambda c, B: (vider(), c.make_bucket("bronze-lake"), [c.put_object("bronze-lake", k, (lambda b: (pd.DataFrame(m).to_parquet(b), b.seek(0),
+          b)[-1])(B()), -1) for k, m in (("year=2025/month=10/day=20/a.parquet", mesures(6)), ("year=2025/month=10/day=20/b.parquet", mesures(9)), ("year=2025/month=10/day=21/c.parquet",
+          mesures(3)))], bilan(c, "year=2025/month=10/day=20/"))[-1])(__import__("minio").Minio("localhost:9000"), __import__("io").BytesIO)'
+        attendu: solution
+      - nom: Tout le mois
+        appel: '(lambda c, B: (vider(), c.make_bucket("bronze-lake"), [c.put_object("bronze-lake", k, (lambda b: (pd.DataFrame(m).to_parquet(b), b.seek(0),
+          b)[-1])(B()), -1) for k, m in (("year=2025/month=10/day=20/a.parquet", mesures(6)), ("year=2025/month=10/day=20/b.parquet", mesures(9)), ("year=2025/month=10/day=21/c.parquet",
+          mesures(3)))], bilan(c, "year=2025/month=10/"))[-1])(__import__("minio").Minio("localhost:9000"), __import__("io").BytesIO)["n"].tolist()'
+        attendu: '[6, 6, 6]'
+    indices:
+    - 'Trois temps : lister, lire, réunir.'
+    - list_objects(…, recursive=True) descend dans les dossiers. get_object(…).read() donne des octets.
+    - pd.read_parquet(BytesIO(contenu)), puis pd.concat, puis groupby.
+  lignes:
+  - l: 1
+    fait: Importe le tampon.
+    pourquoi: read_parquet attend un fichier.
+    sans: BytesIO n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Le préfixe choisit la période.
+    sans: Rien.
+    apres: Un lac.
+  - l: 4
+    fait: Prépare la liste des tables.
+    pourquoi: Une table par fichier.
+    sans: Nulle part où ranger.
+    apres: '[].'
+  - l: 5
+    fait: Parcourt les fichiers du dossier.
+    pourquoi: recursive=True descend dans les sous-dossiers.
+    sans: On verrait des dossiers, pas des fichiers.
+    apres: Un fichier.
+  - l: 6
+    fait: Télécharge le contenu.
+    pourquoi: read donne tous les octets.
+    sans: Un objet réseau, pas des données.
+    apres: Des octets.
+  - l: 7
+    fait: Lit le Parquet.
+    pourquoi: BytesIO présente les octets comme un fichier.
+    sans: Une erreur de lecture.
+    apres: Une table.
+  - l: 8
+    fait: Réunit les tables.
+    pourquoi: Les lignes les unes sous les autres.
+    sans: Des résultats par fichier.
+    apres: Toutes les mesures.
+  - l: 9
+    fait: Résume par capteur.
+    pourquoi: agg calcule trois mesures d’un coup, avec leurs noms.
+    sans: Pas de bilan.
+    apres: Une ligne par capteur.
+  predire:
+    question: Le tableau de bord donne déjà une moyenne. Pourquoi relire le lac ?
+    choix:
+    - texte: Le tableau ne garde que 60 mesures en mémoire. Le lac garde tout
+      juste: true
+      pourquoi: C’est la différence entre le temps réel et le batch.
+    - texte: Le lac est toujours plus à jour
+      juste: false
+      pourquoi: 'C’est l’inverse : il reçoit les données par lots.'
+    - texte: Kafka efface un message dès qu’il est lu
+      juste: false
+      pourquoi: Kafka garde les messages, lus ou non, pendant une durée fixée.
+  trous:
+  - - list_objects
+    - get_object
+    - read_parquet
+    - concat
+    - groupby
+  - - prefix=prefixe
+    - recursive=True
+    - objet.object_name
+    - BytesIO(contenu)
+    - agg
+  - - client.list_objects("bronze-lake", prefix=prefixe, recursive=True)
+    - client.get_object("bronze-lake", objet.object_name).read()
+    - pd.read_parquet(BytesIO(contenu))
+    - pd.concat(tables)
+    - .agg(moyenne="mean", maximum="max", n="count")
+  refaire:
+    consigne: 'Écris `par_heure(df)` : à partir d’une table de mesures (`timestamp` en texte), la température moyenne par **heure** de la journée. Renvoie
+      un dictionnaire `{heure: moyenne}`, avec l’heure en nombre entier.'
+    jeu: outils
+    depart: "def par_heure(df):\n    "
+    solution: |
+      def par_heure(df):
+          heures = pd.to_datetime(df["timestamp"]).dt.hour
+          return df.groupby(heures)["temperature"].mean().to_dict()
+    verif:
+      tests:
+      - nom: Autour de 11 h
+        appel: par_heure(pd.DataFrame(mesures(10, "2025-10-20T10:59:55")))
+        attendu: solution
+      - nom: Une seule heure
+        appel: list(par_heure(pd.DataFrame(mesures(5))))
+        attendu: '[10]'
+  pieges:
+  - si: recursive=False
+    alors: Sans recursive=True, tu listes des dossiers, pas des fichiers.
+squelettes:
+- titre: Producteur Kafka
+  code: |
+    import json
+    from kafka import KafkaProducer
+
+    producer = KafkaProducer(
+        bootstrap_servers=["localhost:9092"],
+        value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+    )
+    producer.send("raw_data_stream", value={"device_id": "Sensor_1", "temperature": 21.5})
+    producer.flush()
+- titre: Consommateur Kafka
+  code: |
+    consumer = KafkaConsumer(
+        "raw_data_stream",
+        bootstrap_servers=["localhost:9092"],
+        auto_offset_reset="earliest",
+        group_id="lac",                    # garde la position : pas de relecture
+        value_deserializer=lambda b: json.loads(b.decode("utf-8")),
+    )
+    for message in consumer:
+        print(message.offset, message.value)
+- titre: Écrire en Parquet dans MinIO
+  code: |
+    client = Minio("localhost:9000", access_key="…", secret_key="…", secure=False)
+    if not client.bucket_exists("bronze-lake"):
+        client.make_bucket("bronze-lake")
+    tampon = BytesIO()
+    df.to_parquet(tampon, index=False)
+    tampon.seek(0)
+    client.put_object("bronze-lake", "year=2025/month=10/day=20/a.parquet",
+                      tampon, tampon.getbuffer().nbytes)
+- titre: Moyenne mobile
+  code: |
+    from collections import deque
+    valeurs = deque(maxlen=5)
+    valeurs.append(t)
+    moyenne = sum(valeurs) / len(valeurs)
+    # avec pandas :
+    df["mobile"] = df["temperature"].rolling(window=5).mean()
