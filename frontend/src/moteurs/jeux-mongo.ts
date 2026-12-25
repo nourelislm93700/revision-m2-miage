@@ -6,7 +6,7 @@ const fins = ['Phare', 'Désert', 'Glacier', 'Canal', 'Volcan', 'Verger', 'Port'
 
 /** Hasard reproductible (mulberry32) : les mêmes documents à chaque visite. */
 const hasard = (graine: number) => (n: number) => {
-  graine = (graine + 0x6d2b79f5) | 0
+  graine = Math.imul(graine + 0x6d2b79f5, 1)
   let t = Math.imul(graine ^ (graine >>> 15), 1 | graine)
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
   return ((t ^ (t >>> 14)) >>> 0) % n

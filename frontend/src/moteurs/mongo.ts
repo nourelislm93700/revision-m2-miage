@@ -28,6 +28,9 @@ class ObjectId {
   toString() { return this.hex }
 }
 
+/** Ordre des codes de caractères, le même sur tous les PC. */
+const parCode = (a: unknown, b: unknown) => Number(a! > b!) - Number(a! < b!)
+
 const copier = <T>(v: T): T => {
   if (Array.isArray(v)) return v.map(copier) as T
   return estObjet(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copier(x)])) as T : v
@@ -160,7 +163,7 @@ class Collection {
   estimatedDocumentCount() { return this.docs.length }
   distinct(champ: string, filtre: Doc = {}) {
     if (typeof champ !== 'string') throw new ErreurMongo('distinct attend un nom de champ', 'Écris distinct("champ").')
-    return [...new Set(this.find(filtre).toArray().flatMap((d) => valeurs(d, champ.split('.'))))].sort((a, b) => (a! < b! ? -1 : 1))
+    return [...new Set(this.find(filtre).toArray().flatMap((d) => valeurs(d, champ.split('.'))))].sort(parCode)
   }
   aggregate(pipeline: Doc[], ...reste: Doc[]) {
     const etapes = Array.isArray(pipeline) ? pipeline : [pipeline, ...reste]
@@ -240,7 +243,7 @@ class Base {
   coll(n: string) { return this.collections.get(n) ?? new Collection(this, n) }
   enregistrer(n: string, c: Collection) { this.collections.set(n, c) }
   oublier(n: string) { return this.collections.delete(n) }
-  noms() { return [...this.collections.keys()].sort() }
+  noms() { return [...this.collections.keys()].sort(parCode) }
   creer(n: string, o: { validator?: { $jsonSchema?: Doc } } = {}) {
     if (this.collections.has(n)) throw new ErreurMongo(`Collection ${n} already exists.`, `La collection existe déjà. Supprime-la avec db.${n}.drop(), ou change sa règle avec collMod.`)
     const c = new Collection(this, n)
@@ -303,7 +306,10 @@ export function afficher(v: unknown, retrait = ''): string {
 const resoudre = (v: unknown): unknown => (v instanceof Curseur || (estObjet(v) && 'estCurseur' in v) ? (v as { toArray: () => Doc[] }).toArray() : v)
 
 /** « use base » et « show collections » ne sont pas du JavaScript. */
-const nettoyer = (code: string) => code.replace(/^[ \t]*use[ \t]+\w+[ \t]*;?[ \t]*$/gm, '').replace(/^[ \t]*show collections[ \t]*;?[ \t]*$/gm, 'db.getCollectionNames()')
+const nettoyer = (code: string) => code.split('\n').map((l) => {
+  const c = l.replace(';', '').trim()
+  return /^use\s+\w+$/.test(c) ? '' : c === 'show collections' ? 'db.getCollectionNames()' : l
+}).join('\n')
 
 function executer(jeu: string, code: string, appel?: string, sortie: string[] = []) {
   const db = exposer(new Base(jeu))
@@ -330,7 +336,7 @@ export function ligneFautive(code: string): number | null {
 function expliquerErreur(e: Error & { conseil?: string }, code: string): ErreurPython {
   const m = e.message
   const cas: [RegExp, string][] = [
-    [/unknown query operator (\S+)|unregistered.*operator (\S+)|unknown (?:expression|accumulator|update|operator).*?(\$\w+)/i, 'Cet opérateur n’existe pas ici. Vérifie son orthographe.'],
+    [/unknown \w* ?operator|unregistered/i, 'Cet opérateur n’existe pas ici. Vérifie son orthographe.'],
     [/(\w+) is not defined/, 'Ce nom n’est pas connu. Un texte s’écrit entre guillemets ; une collection s’écrit db.nom.'],
     [/is not a function/, 'Cette méthode n’existe pas. Vérifie son nom et les majuscules : findOne, insertOne, createIndex.'],
     [/is not iterable|expects? (an )?array|must be an array/i, 'Un tableau est attendu ici : mets des crochets.'],
@@ -339,7 +345,7 @@ function expliquerErreur(e: Error & { conseil?: string }, code: string): ErreurP
   let ligne: number | null = null
   if (e instanceof SyntaxError) {
     ligne = ligneFautive(code)
-    conseil = /^[^"'\n]*[{,\s][A-Za-z_]\w*\.\w+\s*:/m.test(code)
+    conseil = /\b[a-z]\w*\.\w+:/i.test(code.replace(/"[^"\n]*"|'[^'\n]*'/g, '').replaceAll(' ', ''))
       ? 'Un chemin avec un point s’écrit entre guillemets : "imdb.rating".'
       : 'Vérifie la ligne indiquée et la fin de la précédente : une accolade, un crochet, une parenthèse ou une virgule manque.'
   }
@@ -348,7 +354,7 @@ function expliquerErreur(e: Error & { conseil?: string }, code: string): ErreurP
 
 const forme = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(forme).join()}]`
-  if (estObjet(v)) return `{${Object.keys(v).sort().map((k) => `${k}:${forme(v[k])}`).join()}}`
+  if (estObjet(v)) return `{${Object.keys(v).sort(parCode).map((k) => `${k}:${forme(v[k])}`).join()}}`
   if (typeof v === 'number') return String(Number(v.toPrecision(9)))
   return afficher(v)
 }
@@ -360,14 +366,14 @@ export function comparer(obtenu: unknown, attendu: unknown, ordre: boolean): str
   if (!Array.isArray(attendu) || !attendu.some(estObjet)) return ''
   if (!Array.isArray(obtenu)) return 'Une liste de documents est attendue.'
   const [a, b] = [obtenu, attendu].map((l) => l.map(forme))
-  if ([...a].sort().join('\n') === [...b].sort().join('\n')) return ordre ? 'Les bons documents, mais pas dans le bon ordre. Vérifie le tri.' : null
+  if ([...a].sort(parCode).join('\n') === [...b].sort(parCode).join('\n')) return ordre ? 'Les bons documents, mais pas dans le bon ordre. Vérifie le tri.' : null
   const champs = (l: unknown[]) => [...new Set(l.flatMap((d) => (estObjet(d) ? Object.keys(d) : [])))]
   const [ca, cb] = [champs(obtenu), champs(attendu)]
   const [trop, manque] = [ca.filter((c) => !cb.includes(c)), cb.filter((c) => !ca.includes(c))]
   if (obtenu.length !== attendu.length) return `${obtenu.length} document${obtenu.length > 1 ? 's' : ''} au lieu de ${attendu.length}. ${obtenu.length > attendu.length ? 'Une condition manque ou est trop large.' : 'Une condition est trop stricte, ou un nom de champ est faux.'}`
   if (manque.length) return `Champ manquant : ${manque.join(', ')}.`
   if (trop.length) return trop.includes('_id') ? '_id est toujours renvoyé, sauf si tu écris _id: 0.' : `Champ en trop : ${trop.join(', ')}.`
-  const faux = cb.find((c) => (obtenu as Doc[]).map((d) => forme(d[c])).sort().join() !== (attendu as Doc[]).map((d) => forme(d[c])).sort().join())
+  const faux = cb.find((c) => (obtenu as Doc[]).map((d) => forme(d[c])).sort(parCode).join() !== (attendu as Doc[]).map((d) => forme(d[c])).sort(parCode).join())
   if (faux && (obtenu as Doc[]).every((d) => d[faux] === null || d[faux] === 0)) return `${faux} est vide partout. Pour lire un champ, il faut un dollar : "$champ".`
   return faux ? `Les valeurs de ${faux} sont différentes.` : 'Les valeurs ne sont pas associées aux bons documents.'
 }
