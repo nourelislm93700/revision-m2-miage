@@ -52,7 +52,7 @@ def espace(jeu="spark"):
 
         if jeu == "outils":
             o.installer()
-            env.update({n: getattr(o, n) for n in ("ventes", "mesures", "graphique", "envois", "publier", "vider", "BUCKETS", "TOPICS")})
+            env.update({n: getattr(o, n) for n in ("ventes", "mesures", "evenements", "graphique", "envois", "publier", "vider", "BUCKETS", "TOPICS")})
         else:
             o.retirer()
         env.update(np=donnees_ml.np, pd=donnees_ml.pd, charger=donnees_ml.charger)

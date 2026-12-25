@@ -31,7 +31,10 @@ class KafkaProducer:
         k = self.cle(key) if self.cle and key is not None else key
         if not isinstance(v, (bytes, bytearray, type(None))):
             raise AssertionError("Kafka transporte des octets : ajoute value_serializer, avec json.dumps(…).encode('utf-8').")
-        TOPICS.setdefault(topic, []).append((k, bytes(v) if v is not None else None))
+        file = TOPICS.setdefault(topic, [])
+        file.append((k, bytes(v) if v is not None else None))
+        accuse = types.SimpleNamespace(topic=topic, partition=0, offset=len(file) - 1)
+        return types.SimpleNamespace(get=lambda timeout=None: accuse)
 
     def flush(self, *_, **__):
         pass
@@ -323,3 +326,11 @@ def mesures(n=12, depart="2025-10-20T10:00:00"):
     g = np.random.default_rng(7)
     t = pd.Timestamp(depart)
     return [{"device_id": f"Sensor_{i % 3 + 1}", "temperature": round(24 + float(g.uniform(-6, 6)), 2), "humidity": round(60 + float(g.uniform(-10, 15)), 2), "timestamp": (t + pd.Timedelta(seconds=i)).isoformat()} for i in range(n)]
+
+
+def evenements(n=12, defauts=False):
+    """Franchissements créés, comme fixture.py du TP SmartTraffic. Avec « defauts » : un doublon et un score trop bas."""
+    debut = pd.Timestamp("2026-01-01T08:00:00+00:00")
+    lignes = [{"event_id": f"test-{i}", "camera_id": "CAM01", "video_id": "fixture", "track_id": i, "frame_id": i * 30, "timestamp": (debut + pd.Timedelta(seconds=i * 20)).isoformat(),
+               "vehicle_type": ("car", "bus", "truck")[i % 3], "confidence": 0.9, "direction": "left" if i % 2 else "right"} for i in range(n)]
+    return lignes + [dict(lignes[0]), dict(lignes[1], event_id="bad", confidence=0.2)] if defauts else lignes
