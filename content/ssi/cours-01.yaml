@@ -1,0 +1,315 @@
+id: ssi01
+titre: "SSI 1 : concepts, types d'attaques et politiques de sécurité"
+source:
+  fichier: SSI_1_Concepts.pdf
+resume: >-
+  Pourquoi la sécurité est un problème critique, les cinq piliers de la sécurité, les grands types
+  d'attaques et les étapes d'une politique de sécurité cohérente.
+sections:
+  - id: ssi01-s01
+    titre: Pourquoi la sécurité, et quelles conséquences
+    pages: '13-19'
+    texte: |-
+      L'ordinateur tient une place croissante dans la diffusion de l'information, avec des systèmes
+      techniques de plus en plus complexes, dans des domaines et sur des terminaux de plus en plus
+      variés. Avant, on se concentrait sur les effets d'une erreur de programmation. Aujourd'hui, on
+      se concentre aussi sur le détournement possible des technologies de l'information.
+
+      Une machine peut refuser de faire quoi que ce soit, agir trop tôt ou trop tard, ou accomplir
+      des actions différentes de celles attendues : destruction de données, espionnage de ton
+      comportement, utilisation de ta machine comme relais d'attaque.
+
+      Les conséquences sont souvent bénignes pour un particulier, comme retaper un fichier perdu.
+      Pour une entreprise, elles peuvent être considérables : paralysie des serveurs Web, vol de
+      sommes considérables. Les dommages potentiels sont l'indisponibilité des systèmes et la
+      destruction ou la manipulation des données et des systèmes, avec des coûts financiers,
+      temporels, humains et matériels de remise en marche et de maintien en état.
+
+      La sécurité des machines et des réseaux doit donc être la première préoccupation de toute
+      entité utilisant l'informatique, gouvernement, entreprise, particulier ou association. Elle
+      demande des ingénieurs spécialistes, une définition des risques, un plan et une politique de
+      sécurisation, et un plan de réaction aux attaques. Les centres de préoccupation sont la
+      sécurité locale, la sécurité réseau, les utilisateurs et le cadre juridique et social.
+
+      **Exemple.** Laisser un système sans protection, c'est comme laisser ouverte ta porte
+      d'appartement : si tu ignores le problème, les ennuis financiers suivent.
+
+      **Piège.** Il n'existe aucun système sûr à 100 %. Tu dois choisir ton degré de protection en
+      fonction de tes besoins : c'est l'adéquation des moyens et des objectifs, et le cours la
+      présente comme une obligation juridique.
+    verifier:
+      question: Pourquoi aucun système n'est-il sûr à 100 %, et que dois-tu choisir à la place ?
+      reponse: >-
+        Parce que le risque zéro n'existe pas. Tu choisis ton degré de protection en fonction de tes
+        besoins, en adéquation des moyens et des objectifs.
+  - id: ssi01-s02
+    titre: Sûreté de fonctionnement et les cinq piliers
+    pages: '25-26'
+    texte: |-
+      La sûreté de fonctionnement d'un système d'information correspond au degré de confiance que
+      les utilisateurs peuvent accorder au service délivré.
+
+      Elle comprend la disponibilité, la capacité à être prêt à délivrer le service dans les
+      meilleures conditions, et la fiabilité, la continuité de service sans arrêt.
+
+      La sécurité de fonctionnement se décompose en deux thèmes. La sécurité au sens safety, c'est
+      l'évitement des situations catastrophiques, celles considérées comme inacceptables pour les
+      utilisateurs. La sécurité au sens security, c'est la préservation de la confidentialité et de
+      l'intégrité des informations, donc la lutte contre les fautes intentionnelles comme les virus,
+      les bombes logiques et les chevaux de Troie.
+
+      Avant de développer des applications sécurisées, tu dois comprendre les concepts fondamentaux.
+      Les cinq piliers de la sécurité sont l'authentification, la non-répudiation, l'intégrité, la
+      confidentialité et l'auditabilité. Le cours ajoute deux autres éléments : la vie privée et
+      l'anonymat.
+
+      **Exemple.** Un service toujours prêt et sans arrêt illustre disponibilité et fiabilité. Le
+      protéger contre une faute intentionnelle relève de la security.
+
+      **Piège.** Safety et security se traduisent tous deux par sécurité, mais ils ne visent pas la
+      même chose : situations catastrophiques d'un côté, fautes intentionnelles de l'autre.
+    verifier:
+      question: Quels sont les cinq piliers de la sécurité dans le cours ?
+      reponse: Authentification, non-répudiation, intégrité, confidentialité et auditabilité.
+  - id: ssi01-s03
+    titre: Authentification et non-répudiation
+    pages: '27-28'
+    texte: |-
+      L'authentification est la propriété qui assure la reconnaissance sûre de l'identité d'une
+      entité. Elle protège de l'usurpation d'identité. Les entités à authentifier peuvent être une
+      personne, un programme qui s'exécute, donc un processus, ou une machine dans un réseau.
+
+      La signature contient une première idée, l'authentification : le signataire est le seul à
+      pouvoir réaliser son graphisme. Elle contient aussi une seconde idée, la non-répudiation : le
+      signataire s'engage à honorer sa signature, engagement contractuel et juridique, sans retour
+      en arrière possible.
+
+      La non-répudiation est donc la propriété qui assure que l'auteur d'un acte ne peut ensuite
+      dénier l'avoir effectué. Dans les transactions électroniques, elle a deux aspects : la preuve
+      d'origine, un message ne peut pas être nié par son émetteur, et la preuve de réception, un
+      récepteur ne peut pas nier avoir reçu un ordre qu'il devait juridiquement exécuter.
+
+      **Exemple.** Un ordre boursier ou une commande : l'émetteur ne peut pas nier l'avoir envoyé,
+      et le récepteur ne peut pas nier l'avoir reçu.
+
+      **Piège.** Authentifier répond à la question qui es-tu. La non-répudiation répond à la
+      question peux-tu nier ton acte ensuite. Ne les confonds pas.
+    verifier:
+      question: Quelles sont les deux preuves de la non-répudiation en transaction électronique ?
+      reponse: La preuve d'origine, côté émetteur, et la preuve de réception, côté récepteur.
+  - id: ssi01-s04
+    titre: Intégrité et confidentialité
+    pages: '29-30'
+    texte: |-
+      L'intégrité est la propriété qui assure qu'une information n'est modifiée que par des entités
+      habilitées, selon des contraintes précises.
+
+      Une modification intempestive, même très temporaire, est à interdire sur une écriture
+      comptable validée. Le code binaire des programmes ne doit pas pouvoir être altéré. Les
+      messages de l'ingénieur système doivent pouvoir être lus et non modifiés.
+
+      La confidentialité est la propriété qui assure qu'une information ne peut être lue que par des
+      entités habilitées, selon des contraintes précises.
+
+      Un mot de passe ne doit jamais pouvoir être lu par une autre personne que son possesseur. Un
+      dossier médical ne doit pouvoir être consulté que par les malades et le personnel médical
+      habilité. On ne doit pas pouvoir intercepter le contenu d'un courrier.
+
+      **Exemple.** Lire un dossier médical sans être habilité casse la confidentialité. Modifier une
+      écriture comptable validée casse l'intégrité.
+
+      **Piège.** Intégrité parle de modification, confidentialité parle de lecture. Les deux
+      propriétés reposent sur des entités habilitées et des contraintes précises.
+    verifier:
+      question: Une information lue par une personne non habilitée, quelle propriété est touchée ?
+      reponse: La confidentialité, car elle ne doit être lue que par des entités habilitées.
+  - id: ssi01-s05
+    titre: Auditabilité, vie privée et anonymat
+    pages: '31-32'
+    texte: |-
+      L'auditabilité est la propriété qui assure la capacité à détecter et à enregistrer de façon
+      infalsifiable les tentatives de violation de la politique de sécurité. Elle garantit une
+      maîtrise complète et permanente sur le système, en particulier pouvoir retracer tous les
+      événements au cours d'une certaine période.
+
+      L'audit est un examen méthodique d'une situation, réalisé en coopération avec les intéressés,
+      pour vérifier sa conformité aux dispositions préétablies et l'adéquation de ces dispositions à
+      l'objectif recherché.
+
+      La vie privée, ou privacy, c'est le contrôle de la dissémination de tes informations
+      personnelles, celles qui permettent de t'identifier. L'anonymat, c'est l'état, dans un système
+      informatique, d'être inconnu et non identifiable. La vie privée n'implique pas l'anonymat.
+
+      Il existe différents degrés d'anonymat. L'individualisation : il ne doit pas être possible
+      d'isoler des enregistrements permettant d'identifier un individu. La corrélation : il ne doit
+      pas être possible de relier entre elles des données se rapportant à la même personne. L'inférence :
+      il ne doit pas être possible de déduire, avec une très haute probabilité, de nouvelles
+      informations sur un individu.
+
+      **Exemple.** Retracer qui a tenté de violer la politique, et quand, relève de l'auditabilité.
+      Contrôler la diffusion de tes informations personnelles relève de la vie privée.
+
+      **Piège.** Protéger ta vie privée ne veut pas dire être anonyme. Le cours le dit clairement :
+      la vie privée n'implique pas l'anonymat.
+    verifier:
+      question: La vie privée implique-t-elle l'anonymat ?
+      reponse: Non. Contrôler la diffusion de ses informations personnelles ne rend pas inconnu et non identifiable.
+  - id: ssi01-s06
+    titre: Attaques sur l'authentification et sur l'intégrité
+    pages: '34-36'
+    texte: |-
+      L'attaque sur l'authentification présentée est le déguisement, ou mascarade : pour rentrer
+      dans un système, on essaye de piéger des usagers et de se faire passer pour quelqu'un d'autre.
+      C'est une usurpation d'identité. Exemples du cours : simulation d'interface système sur écran,
+      simulation de terminal à carte bancaire. Ta défense : vérifier à qui et à quoi tu donnes ton
+      identité avant de la saisir.
+
+      Les attaques sur l'intégrité des données modifient des messages ou des données, par exemple
+      pour s'attribuer des avantages illicites en modifiant un fichier ou un message, comme les
+      données sur un serveur Web. Le plus souvent, la modification est réalisée par un programme, ce
+      qui en fait aussi une attaque sur l'intégrité des programmes.
+
+      L'attaque sur l'intégrité des protocoles est la répétition, ou replay : on capte des
+      opérations sur une voie de communication, même cryptées elles peuvent être utilisables, puis on
+      répète l'opération pour obtenir une fraude, par exemple plusieurs fois la même opération de
+      crédit d'un compte bancaire.
+
+      L'intégrité des programmes peut être attaquée à caractère frauduleux, pour s'attribuer des
+      avantages, ou de sabotage, pour détruire des systèmes ou des données. Les infections à
+      caractère unique sont la bombe logique et le cheval de Troie, avec un comportement illicite et
+      un déclencheur. Les infections auto-reproductrices sont le virus, reproduction rapide et
+      unique par fichier, et le ver, reproduction lente, unique par machine et dormant.
+
+      **Exemple.** Rejouer plusieurs fois la même opération de crédit bancaire, c'est un replay :
+      l'opération captée est répétée telle quelle.
+
+      **Piège.** Une opération cryptée captée peut quand même être rejouée. Le chiffrement seul ne
+      règle donc pas la répétition.
+    verifier:
+      question: Quelle différence le cours donne-t-il entre virus et ver ?
+      reponse: Le virus se reproduit vite, unique par fichier. Le ver se reproduit lentement, unique par machine et dormant.
+  - id: ssi01-s07
+    titre: Attaques sur la confidentialité et sur la disponibilité
+    pages: '37-38'
+    texte: |-
+      Les attaques sur la confidentialité ont pour but le vol d'informations, par exemple par
+      espionnage des transmissions de données.
+
+      L'analyse de trafic observe le trafic de messages échangés pour en déduire des informations
+      sur les décisions de quelqu'un, par exemple une augmentation des transactions sur une place
+      financière. Tu n'as pas besoin de lire le contenu pour apprendre quelque chose.
+
+      L'inférence obtient des informations confidentielles à partir d'un faisceau de questions
+      autorisées et d'un raisonnement qui fait ressortir l'information. Chaque question semble
+      permise, mais leur ensemble révèle ce qui devait rester confidentiel.
+
+      Les attaques sur la disponibilité sont de deux sortes. L'attaque par violation de protocole
+      envoie des données non prévues, trames malformées ou séquence non prévue. L'attaque par
+      saturation envoie des messages trop nombreux, ce qui provoque un écroulement des systèmes et
+      des réseaux. L'exemple du cours est le Distributed Denial Of Service.
+
+      **Exemple.** Observer une hausse des transactions sur une place financière sans lire les
+      messages, c'est de l'analyse de trafic.
+
+      **Piège.** Confidentialité ne se casse pas seulement en lisant un contenu : le trafic observé
+      et les questions autorisées peuvent suffire à déduire l'information.
+    verifier:
+      question: Quelles sont les deux attaques sur la disponibilité du cours ?
+      reponse: La violation de protocole, avec des données non prévues, et la saturation, avec des messages trop nombreux.
+  - id: ssi01-s08
+    titre: Attaques sociales, le maillon faible
+    pages: '39-40'
+    texte: |-
+      Dans la majeure partie des cas, le maillon faible est l'utilisateur lui-même. Par méconnaissance
+      ou par duperie, il va ouvrir une brèche dans le système : en donnant des informations comme son
+      mot de passe, en exécutant une pièce jointe, en discutant sur du chat, ou en insérant un
+      support ramassé dans un lecteur.
+
+      Aucun dispositif de protection ne peut protéger l'utilisateur contre les arnaques. Seuls le bon
+      sens, la raison et un peu d'information sur les différentes pratiques peuvent lui éviter de
+      tomber dans le piège. Ta défense est donc d'abord comportementale : tu vérifies, tu ralentis,
+      tu ne donnes pas ton mot de passe.
+
+      Le déroulement suit trois phases. D'abord une phase d'approche ou d'accroche, qui met
+      l'utilisateur en confiance en se faisant passer pour sa hiérarchie, son entreprise, son
+      entourage, un client, un fournisseur ou sa banque. Ensuite une mise en alerte, qui le
+      déstabilise et assure la rapidité de sa réaction, avec un prétexte de sécurité ou d'urgence.
+      Enfin une diversion optionnelle, qui rassure l'utilisateur, par exemple un remerciement ou une
+      redirection vers le site de l'entreprise.
+
+      **Exemple.** Un message urgent au nom de ta banque qui te demande ton mot de passe combine
+      approche en confiance et mise en alerte.
+
+      **Piège.** L'urgence est un signal d'alerte, pas une raison d'obéir vite. C'est elle qui sert
+      à t'empêcher de réfléchir.
+    verifier:
+      question: Quelles sont les trois phases d'une attaque sociale dans le cours ?
+      reponse: Approche ou accroche, mise en alerte, puis diversion, cette dernière étant optionnelle.
+  - id: ssi01-s09
+    titre: Les étapes d'une politique de sécurité
+    pages: '42-43'
+    texte: |-
+      La première étape est la définition de la politique : règles concernant les ressources
+      informatiques, ressources immatérielles et données, et règles concernant les ressources
+      physiques, documents papiers et accès aux bâtiments.
+
+      La deuxième étape est l'identification des vulnérabilités, en fonctionnement normal, en
+      définissant tous les points faibles, comme les arrivées et départs de personnel ou l'entrée
+      d'appareils électroniques. Elle vaut aussi en cas de défaillance, car un système fragilisé est
+      en général vulnérable : lecteur de carte hors service, contrôle biométrique inopérant. C'est
+      dans ces moments intermédiaires qu'une intrusion peut le plus facilement réussir, par exemple
+      pendant l'arrêt d'un pare-feu pour un transfert de données.
+
+      Viennent ensuite l'évaluation des probabilités associées à chacune des menaces, puis
+      l'évaluation du coût d'une intrusion réussie. Le cours illustre ce coût par le vol
+      d'information possible avec un support de grande capacité, car beaucoup de bases de données
+      tiennent sur un tel support.
+
+      Tu choisis alors les contre-mesures, par exemple interdire le démarrage sur des supports
+      externes ou décider qui peut accéder physiquement aux machines. Puis tu évalues les coûts et
+      l'adéquation des contre-mesures, y compris leurs limites légales. Enfin, décision, application
+      et mise en place des solutions.
+
+      **Exemple.** Interdire le démarrage sur supports externes est une contre-mesure, choisie après
+      avoir évalué probabilités et coûts, pas avant.
+
+      **Piège.** Une politique ne couvre pas que l'informatique : documents papiers et accès aux
+      bâtiments font partie des règles dès la définition.
+    verifier:
+      question: Que dois-tu évaluer avant de choisir les contre-mesures ?
+      reponse: Les probabilités associées à chaque menace et le coût d'une intrusion réussie.
+  - id: ssi01-s10
+    titre: Cohérence des moyens, mise en œuvre et standards
+    pages: '44-48'
+    texte: |-
+      La réalisation d'une politique de sécurité résulte de la mise en œuvre cohérente de trois
+      familles de moyens : moyens physiques, comme l'architecture des bâtiments et le contrôle
+      d'accès ; moyens informatiques, comme le contrôle des services et des machines ; règles
+      d'organisation et moyens procéduraux, les règles de fonctionnement à respecter.
+
+      Les moyens doivent être complets : dans le cadre des hypothèses considérées, quoi qu'il
+      arrive, la politique est respectée. Ils doivent être non contradictoires et raisonnablement
+      contraignants, sans empêcher les fonctions opérationnelles, car les procédures trop complexes
+      sont souvent contournées. Ils doivent être homogènes par rapport aux risques : il est inutile
+      de chiffrer tous les documents informatiques s'ils partent en clair dans les poubelles. Le
+      respect des procédures est essentiel, elles doivent être comprises et acceptées par toutes les
+      personnes concernées.
+
+      Assurer la mise en œuvre, c'est garantir qu'à chaque instant, toutes les opérations sur les
+      objets ne sont réalisables et réalisées que par les entités habilitées. La base en est le
+      confinement, les objets maintenus dans des domaines étanches avec un accès par un guichet
+      protégé, et le principe du moindre privilège : donner à chaque utilisateur exactement les
+      droits dont il a besoin pour s'exécuter, ni plus ni moins.
+
+      Pour créer des politiques, le cours cite les méthodes MEHARI et EBIOS, leur collaboration, et
+      la norme ISO/CEI 27xxx. Côté standards, il cite l'orange book du ministère de la défense des
+      États-Unis, les travaux de la NSA, et le standard de validation ISO/IEC 15408-1:2009.
+
+      **Exemple.** Chiffrer les documents mais jeter les versions papier en clair casse l'homogénéité
+      des moyens par rapport au risque.
+
+      **Piège.** Moindre privilège veut dire exactement les droits nécessaires, ni plus ni moins.
+      Trop de droits élargit la brèche, trop peu empêche de travailler.
+    verifier:
+      question: Quels sont les deux principes de base de la mise en œuvre dans le cours ?
+      reponse: Le confinement, avec des domaines étanches et un guichet protégé, et le principe du moindre privilège.

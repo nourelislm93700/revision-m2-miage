@@ -1,0 +1,334 @@
+id: ssi02-quiz
+titre: Outils de la sécurité, Kerberos et certificats
+source:
+  fichier: SSI_1_Concepts.pdf
+etiquette: Entraînement créé
+questions:
+- id: ssi02-q01
+  type: unique
+  titre: Cryptographie ou cryptanalyse
+  enonce: Quelle discipline cherche à retrouver le texte en clair sans les informations secrètes ?
+  choix:
+  - texte: La cryptographie, qui définit les codes.
+    juste: false
+    pourquoi: La cryptographie définit les codes de chiffrement.
+  - texte: La cryptanalyse, qui casse les codes.
+    juste: true
+    pourquoi: Décrypter sans le secret, c’est le travail du cryptanalyste.
+  - texte: Le hachage, qui produit une empreinte.
+    juste: false
+    pourquoi: Le hachage caractérise un bloc, il ne déchiffre rien.
+  - texte: La signature, qui authentifie un document.
+    juste: false
+    pourquoi: La signature prouve l’auteur et l’intégrité, sans déchiffrer.
+  aRetenir: Cryptographie pour définir, cryptanalyse pour casser.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 50
+- id: ssi02-q02
+  type: unique
+  titre: Nombre de couples de clefs
+  enonce: En symétrique deux à deux, combien de couples de clefs faut-il pour 12 interlocuteurs ?
+  choix:
+  - texte: 24 couples, deux par interlocuteur.
+    juste: false
+    pourquoi: Chaque couple compte une seule fois, pas deux.
+  - texte: 144 couples, soit 12 fois 12.
+    juste: false
+    pourquoi: Tu compterais chaque interlocuteur avec lui-même.
+  - texte: 66 couples, soit 12 fois 11 sur 2.
+    juste: true
+    pourquoi: La formule du support est N(N-1)/2, donc 132/2 = 66.
+  - texte: 12 couples, un par interlocuteur.
+    juste: false
+    pourquoi: Un secret symétrique n’est partagé que par deux interlocuteurs.
+  aRetenir: Pour N interlocuteurs, retiens N(N-1)/2 couples.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 55
+- id: ssi02-q03
+  type: unique
+  titre: Taille de l’espace des clefs
+  enonce: DES utilise une clef de 56 bits et IDEA une clef de 128 bits. Combien de fois l’espace des clefs d’IDEA est-il plus grand ?
+  choix:
+  - texte: Environ 2,3 fois, car 128 divisé par 56.
+    juste: false
+    pourquoi: Chaque bit ajouté double l’espace, ce n’est pas un rapport linéaire.
+  - texte: 72 fois, car 128 moins 56 vaut 72.
+    juste: false
+    pourquoi: La différence de bits donne un exposant, pas un facteur direct.
+  - texte: 2 puissance 72 fois plus grand.
+    juste: true
+    pourquoi: 2 puissance 128 divisé par 2 puissance 56 vaut 2 puissance 72.
+  - texte: 2 puissance 184 fois plus grand.
+    juste: false
+    pourquoi: Tu additionnes les exposants au lieu de les soustraire.
+  aRetenir: Un bit de clef en plus double l’espace des clefs.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 58
+- id: ssi02-q04
+  type: unique
+  titre: Calcul RSA complet
+  enonce: Avec p = 5, q = 11, e = 3 et d = 27, quel est le chiffré de M = 7, puis le déchiffré ?
+  code: |-
+    n = 5 * 11        # 55
+    C = 7**3 % 55     # chiffrement
+    M = C**27 % 55    # déchiffrement
+  choix:
+  - texte: C = 13, puis M = 7.
+    juste: true
+    pourquoi: 343 modulo 55 vaut 13, et 13 puissance 27 modulo 55 redonne 7.
+  - texte: C = 21, puis M = 7.
+    juste: false
+    pourquoi: 7 puissance 3 vaut 343, pas un multiple donnant 21.
+  - texte: C = 13, puis M = 27.
+    juste: false
+    pourquoi: Le déchiffrement doit redonner le message de départ, 7.
+  - texte: C = 343, puis M = 7.
+    juste: false
+    pourquoi: Tu as oublié le modulo n, qui borne le chiffré.
+  aRetenir: Chiffrer, c’est élever à e modulo n. Déchiffrer, élever à d modulo n.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 61
+- id: ssi02-q05
+  type: unique
+  titre: Trouver l’exposant privé
+  enonce: Pour p = 7 et q = 3, donc n = 21 et z = 12, avec e = 5, quel d convient ?
+  choix:
+  - texte: d = 7, car 5 plus 2.
+    juste: false
+    pourquoi: Il faut e fois d égal à 1 modulo z, pas une addition.
+  - texte: d = 5, car 25 = 1 mod 12.
+    juste: true
+    pourquoi: 5 fois 5 vaut 25, et 25 moins 24 vaut 1 modulo 12.
+  - texte: d = 12, car d doit égaler z exactement.
+    juste: false
+    pourquoi: 5 fois 12 vaut 60, soit 0 modulo 12, pas 1.
+  - texte: d = 2, car 5 moins 3.
+    juste: false
+    pourquoi: 5 fois 2 vaut 10 modulo 12, pas 1.
+  aRetenir: d est l’inverse de e modulo z, avec z = (p-1)(q-1). La diapositive p. 62 donne d = 17 et nous d = 5, les deux sont justes car 5 × 17 = 85 = 1 mod 12. Attention, cette diapositive inverse les étiquettes publique et privée par rapport aux définitions p. 60.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 62
+- id: ssi02-q06
+  type: multiple
+  titre: Propriétés du hachage
+  enonce: Quelles affirmations sur la fonction de hachage sont vraies ?
+  choix:
+  - texte: L’empreinte a une longueur constante.
+    juste: true
+    pourquoi: M peut être arbitrairement grand, H(M) garde sa longueur.
+  - texte: On retrouve toujours M depuis H(M) en inversant la fonction.
+    juste: false
+    pourquoi: La fonction est à sens unique et destructrice.
+  - texte: MD5 et SHA1 sont à éviter selon le support.
+    juste: true
+    pourquoi: Des paires de fichiers à empreintes identiques ont été créées.
+  - texte: CRC32 est classé sécurisé dans le support.
+    juste: false
+    pourquoi: CRC32 est classé non sécurisé, avec MD2 et MD4.
+  - texte: Une collision forte donne deux messages de même empreinte.
+    juste: true
+    pourquoi: C’est la définition de la collision forte difficile.
+  aRetenir: Empreinte courte et constante, jamais réversible, collisions difficiles.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 71
+- id: ssi02-q07
+  type: associer
+  titre: Outil et usage
+  enonce: Associe chaque besoin à l’outil du support qui y répond.
+  options:
+  - Chiffrement symétrique rapide
+  - Clef publique du destinataire
+  - Empreinte signée par l’émetteur
+  - Nonce à usage unique
+  - Gardien des clefs
+  paires:
+  - gauche: Protéger un gros volume de données
+    droite: Chiffrement symétrique rapide
+  - gauche: Écrire à Bob sans secret partagé
+    droite: Clef publique du destinataire
+  - gauche: Prouver l’auteur et l’intégrité
+    droite: Empreinte signée par l’émetteur
+  - gauche: Empêcher la réinjection d’un message
+    droite: Nonce à usage unique
+  aRetenir: Symétrique pour le volume, asymétrique pour l’échange de clef, signature pour l’auteur.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 98
+- id: ssi02-q08
+  type: ordre
+  titre: Les six étapes Kerberos
+  enonce: Remets les étapes de Kerberos dans l’ordre.
+  etapes:
+  - Le client demande un TGT au serveur Kerberos K
+  - Le client récupère le TGT et mémorise la clef KCT
+  - Le client demande un ticket de service à T avec un authentifieur
+  - Le client obtient le ticket de service et la clef KCS
+  - Le client présente requête, ticket et authentifieur au serveur S
+  - Le serveur S déchiffre le ticket et vérifie l’authentifieur
+  aRetenir: D’abord le TGT, ensuite le ticket de service, enfin l’accès au serveur S.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 88
+- id: ssi02-q09
+  type: unique
+  titre: Lire une vérification de signature
+  enonce: Que vérifie ce pseudo-code défensif, et avec quelle clef ?
+  code: |-
+    empreinte_recue = dechiffrer(signature, clef_publique_alice)
+    empreinte_calculee = hacher(message)
+    accepte = (empreinte_recue == empreinte_calculee)
+  choix:
+  - texte: La confidentialité, avec la clef privée d’Alice.
+    juste: false
+    pourquoi: Bob n’a pas la clef privée d’Alice, et rien n’est caché ici.
+  - texte: L’intégrité et l’auteur, avec la clef publique.
+    juste: true
+    pourquoi: Seule Alice a pu signer avec sa clef privée, tous vérifient avec la publique.
+  - texte: La fraîcheur du message, avec un nonce.
+    juste: false
+    pourquoi: Aucun nonce n’apparaît, le rejeu n’est pas traité ici.
+  - texte: L’identité de Bob, avec sa clef privée.
+    juste: false
+    pourquoi: La signature est celle d’Alice, pas celle de Bob.
+  aRetenir: Tu signes avec ta clef privée, on te vérifie avec ta clef publique.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 99
+- id: ssi02-q10
+  type: unique
+  titre: Lire un contrôle d’empreinte
+  enonce: Le fichier reçu donne une empreinte différente de l’empreinte attendue. Que conclure ?
+  code: |-
+    attendue = "a91f...c204"
+    recue = hacher(fichier_recu)
+    if recue != attendue:
+        rejeter("empreinte differente")
+  choix:
+  - texte: Le fichier est chiffré, il faut le déchiffrer.
+    juste: false
+    pourquoi: Une empreinte ne se déchiffre pas, elle se compare.
+  - texte: Le fichier a changé, on le rejette.
+    juste: true
+    pourquoi: L’empreinte caractérise le bloc, une différence signale une modification.
+  - texte: Le fichier est trop long pour être haché.
+    juste: false
+    pourquoi: M peut être arbitrairement grand, l’empreinte reste constante.
+  - texte: Il faut inverser le hachage pour comparer.
+    juste: false
+    pourquoi: Le hachage est à sens unique, on recalcule et on compare.
+  aRetenir: Tu recalcules l’empreinte et tu compares, tu n’inverses jamais le hachage.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 70
+- id: ssi02-q11
+  type: multiple
+  titre: Gardien et annuaire
+  enonce: Quelles affirmations sur le gardien des clefs et l’annuaire sont vraies ?
+  choix:
+  - texte: Le gardien connaît toutes les clefs des participants.
+    juste: true
+    pourquoi: C’est son rôle, et c’est aussi son point faible.
+  - texte: L’annuaire possède les clefs publiques des membres.
+    juste: true
+    pourquoi: Il les fournit dans des certificats signés.
+  - texte: L’annuaire conserve les clefs privées des membres.
+    juste: false
+    pourquoi: Chacun garde sa clef privée, l’annuaire ne détient que les publiques.
+  - texte: Un certificat contient la clef publique et des dates.
+    juste: true
+    pourquoi: Il contient aussi des informations et une signature.
+  - texte: Le gardien compromis ne menace qu’un seul participant du système.
+    juste: false
+    pourquoi: S’il est compromis, tout le monde l’est.
+  aRetenir: Gardien égale secrets partagés, annuaire égale clefs publiques certifiées.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 96
+- id: ssi02-q12
+  type: unique
+  titre: Stockage et usage des clefs
+  enonce: Quelle règle de stockage et d’usage des clefs donne le support ?
+  choix:
+  - texte: La clef privée peut être lue par l’annuaire.
+    juste: false
+    pourquoi: Elle ne doit pas pouvoir être lue, carte à puce ou fichier chiffré.
+  - texte: Plus une clef sert, plus elle est vulnérable.
+    juste: true
+    pourquoi: Le support le dit, et les données pérennes exigent une clef fiable.
+  - texte: La clef publique de l’autorité peut être modifiée.
+    juste: false
+    pourquoi: Elle ne doit pas pouvoir être modifiée, code en dur ou support fiable.
+  - texte: Un testament se signe comme un article de presse.
+    juste: false
+    pourquoi: Plus la donnée est pérenne, plus la clef doit être fiable.
+  aRetenir: Clef privée illisible, clef publique d’autorité inaltérable, usage limité.
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 102
+cartes:
+- id: ssi02-c01
+  recto: Que signifie décrypter ou casser un code ?
+  verso: Retrouver le texte en clair sans posséder au départ les informations secrètes.
+  source: {fichier: SSI_1_Concepts.pdf, page: 50}
+- id: ssi02-c02
+  recto: Que ne peut pas empêcher la cryptographie, cite deux cas.
+  verso: Elle n’empêche ni l’effacement des données, ni la lecture avant codage ou après décodage.
+  source: {fichier: SSI_1_Concepts.pdf, page: 51}
+- id: ssi02-c03
+  recto: Écris le chiffrement et la condition de déchiffrement.
+  verso: C = Ek(M), et Dk’(Ek(M)) doit valoir M.
+  source: {fichier: SSI_1_Concepts.pdf, page: 53}
+- id: ssi02-c04
+  recto: Quand un crypto-système est-il symétrique ?
+  verso: Quand k = k’, ou quand connaître une clef permet de déduire facilement l’autre.
+  source: {fichier: SSI_1_Concepts.pdf, page: 55}
+- id: ssi02-c05
+  recto: Donne les chiffres de DES dans le support.
+  verso: Blocs de 64 bits, clef de 56 bits, 19 étages, peu sécurisé malgré ses performances.
+  source: {fichier: SSI_1_Concepts.pdf, page: 57}
+- id: ssi02-c06
+  recto: Quand un crypto-système est-il asymétrique ?
+  verso: Quand connaître la clef publique k ne permet pas de déduire la clef privée k’.
+  source: {fichier: SSI_1_Concepts.pdf, page: 59}
+- id: ssi02-c07
+  recto: Donne les deux clefs RSA et leurs formules.
+  verso: Publique (e, n) avec C = M puissance e modulo n, privée (d, n) avec M = C puissance d modulo n.
+  source: {fichier: SSI_1_Concepts.pdf, page: 60}
+- id: ssi02-c08
+  recto: Comment construis-tu les clefs RSA ?
+  verso: n = p fois q, z = (p-1)(q-1), e premier avec z, puis e fois d vaut 1 modulo z.
+  source: {fichier: SSI_1_Concepts.pdf, page: 61}
+- id: ssi02-c09
+  recto: Quels conseils RSA retiens-tu ?
+  verso: Grand n, blocs complétés, pas de n commun pour un même message, clef compromise égale modulo abandonné.
+  source: {fichier: SSI_1_Concepts.pdf, page: 66}
+- id: ssi02-c10
+  recto: Définis une fonction à sens unique.
+  verso: Facile à calculer, mais extrêmement difficile à inverser pour retrouver M depuis f(M).
+  source: {fichier: SSI_1_Concepts.pdf, page: 69}
+- id: ssi02-c11
+  recto: Définis une fonction de hachage.
+  verso: Elle associe à un message de longueur quelconque une empreinte de longueur constante, non bijective.
+  source: {fichier: SSI_1_Concepts.pdf, page: 70}
+- id: ssi02-c12
+  recto: Collision faible contre collision forte ?
+  verso: Faible, trouver un message d’empreinte donnée. Forte, trouver deux messages de même empreinte.
+  source: {fichier: SSI_1_Concepts.pdf, page: 71}
+- id: ssi02-c13
+  recto: De quoi est composée une signature numérique ?
+  verso: De f inverse appliquée à l’empreinte H(M), seul le signataire sait calculer f inverse.
+  source: {fichier: SSI_1_Concepts.pdf, page: 74}
+- id: ssi02-c14
+  recto: Ticket contre authentifieur Kerberos ?
+  verso: Le ticket vaut pour la session et contient Kcs, l’authentifieur prouve le client à un instant t.
+  source: {fichier: SSI_1_Concepts.pdf, page: 86}
+- id: ssi02-c15
+  recto: Comment empêcher le rejeu d’un message ?
+  verso: Par un nonce utilisé une seule fois, séquence sur 32 ou 64 bits, horodatage ou nombre aléatoire.
+  source: {fichier: SSI_1_Concepts.pdf, page: 100}

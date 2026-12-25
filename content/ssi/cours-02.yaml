@@ -1,0 +1,211 @@
+id: ssi02
+titre: Outils de la sécurité et utilisation des crypto-systèmes
+source:
+  fichier: SSI_1_Concepts.pdf
+resume: >-
+  Tu revois le chiffrement symétrique et asymétrique, le hachage, la signature, Kerberos et les certificats d’annuaire.
+sections:
+- id: ssi02-s01
+  titre: Définitions et limites de la cryptographie
+  pages: '50-51'
+  texte: |-
+    Décrypter ou casser un code, c’est retrouver le texte en clair sans posséder au départ les informations secrètes. La cryptographie est l’art de définir des codes de chiffrement. La cryptanalyse, ou cryptologie dans le vocabulaire du support, est l’art de casser des codes.
+
+    Un crypto-système réunit les deux méthodes de chiffrement et de déchiffrement utilisables en sécurité.
+
+    La cryptographie ne peut pas tout. Elle n’empêche ni l’effacement des données, ni la lecture avant codage ou après décodage, ni un décodage par hasard, ni une attaque par force brute, ni une méthode inédite de décodage. Elle ne protège pas non plus le programme de chiffrement et son exécution contre le traçage ou le débogage.
+
+    **Exemple.** Tu chiffres un fichier, mais un pirate l’efface. Le chiffrement protégeait son contenu, pas son existence.
+
+    **Piège.** Ne sous-estime pas les autres méthodes de sécurité sous prétexte que la cryptographie serait toute-puissante.
+  verifier:
+    question: >-
+      Quelle est la différence entre cryptographie et cryptanalyse ?
+    reponse: >-
+      La cryptographie définit les codes de chiffrement, la cryptanalyse cherche à casser des codes.
+- id: ssi02-s02
+  titre: Chiffrement, déchiffrement et efficacité
+  pages: '52-54'
+  texte: |-
+    Le chiffrement transforme un texte pour en cacher le sens. Alice et Bob sont les acteurs légitimes, Estelle écoute la voie de communication. Le message en clair est M, le texte chiffré est C, avec C = Ek(M). La fonction Ek dépend d’un paramètre k, la clef ou secret de chiffrement.
+
+    Le déchiffrement est l’opération inverse. Avec la fonction Dk’, tu dois obtenir Dk’(Ek(M)) = M. Les algorithmes sont E et D, les secrets sont k et k’. On ne suppose rien, à ce stade, sur le lien entre k et k’.
+
+    Pour assurer la confidentialité entre Alice et Bob, au moins une partie des informations E, D, k et k’ doit rester ignorée du reste du monde.
+
+    L’efficacité dépend de la confidentialité des secrets, de la difficulté à les deviner ou à essayer toutes les possibilités, et de la difficulté d’inverser l’algorithme sans la clef. Un bon système n’offre pas d’alternative à l’essai de tous les secrets possibles de l’espace des secrets.
+
+    **Exemple.** Si tu connais E mais pas k, tu ne peux pas produire le bon C pour Bob, et Estelle ne peut pas retrouver M sans casser le système.
+
+    **Piège.** Le support écrit idempotence pour Dk’(Ek(M)) = M. Retiens surtout l’idée utile pour l’examen, déchiffrer après chiffrer redonne exactement M.
+  verifier:
+    question: >-
+      Que doit valoir Dk’(Ek(M)) et pourquoi ?
+    reponse: >-
+      Cela doit valoir M, car le déchiffrement est l’opération inverse du chiffrement.
+- id: ssi02-s03
+  titre: Crypto-systèmes symétriques et DES
+  pages: '55-58'
+  texte: |-
+    Un crypto-système est symétrique si k = k’, ou si connaître une des deux clefs permet de déduire facilement l’autre. Le monde se partage alors entre ceux qui détiennent le secret et les autres.
+
+    Un secret n’est partagé que par deux interlocuteurs. Pour N interlocuteurs, il faut donc N(N-1)/2 couples de clefs. C’est le problème de multiplication des clefs.
+
+    Les exemples anciens sont la substitution mono-alphabétique, les substitutions de polygrammes et la transposition. Les crypto-systèmes symétriques modernes combinent transposition et substitution sur des chaînes de bits, par blocs en ECB ou en chaîne en CBC.
+
+    DES, créé en 1978 par IBM selon le support, chiffre par blocs de 64 bits avec une clef de 56 bits, en 19 étages d’opérations de logique combinatoire. Ses performances sont excellentes, mais il est peu sécurisé car des algorithmes de cassage efficaces existent, et il ne résiste pas à la cryptanalyse différentielle.
+
+    Après DES, le support cite 3DES, IDEA avec une clef de 128 bits, Blowfish, AES, AES256 et d’autres. Leurs points communs sont des débits importants, une seule clef partagée, donc tout ou rien, et une clef de taille relativement petite.
+
+    **Exemple.** Avec N = 10 interlocuteurs, tu obtiens 10 fois 9 divisé par 2, soit 45 couples. Tu vois pourquoi le partage deux à deux devient vite lourd.
+
+    **Piège.** Une clef DES de 56 bits donne 2 puissance 56 clefs possibles. Le support le juge peu sécurisé malgré ses bonnes performances.
+  verifier:
+    question: >-
+      Combien de couples de clefs faut-il pour 10 interlocuteurs en symétrique deux à deux ?
+    reponse: >-
+      Il en faut 45, car 10 fois 9 divisé par 2 vaut 45.
+- id: ssi02-s04
+  titre: Crypto-systèmes asymétriques et clefs RSA
+  pages: '59-61'
+  texte: |-
+    Un crypto-système est asymétrique si connaître k, la clef de chiffrement, ne permet pas de déduire k’, la clef de déchiffrement. La clef k est publique, la clef k’ est privée.
+
+    Le fondement est un problème mathématique très compliqué à résoudre, mais dont une solution se vérifie. Pour RSA, déduire la clef privée depuis la clef publique revient à factoriser un grand nombre.
+
+    Dans RSA, la clef publique est le couple (e, n) et tu chiffres par C = M puissance e modulo n. La clef secrète est le couple (d, n) et tu déchiffres par M = C puissance d modulo n.
+
+    Pour construire les clefs, tu choisis deux entiers premiers très grands p et q, puis n = p fois q. Les nombres p et q restent secrets. Tu calcules z = (p-1)(q-1), tu choisis e premier avec z, puis d tel que e fois d vaille 1 modulo z.
+
+    **Exemple.** La clef publique (e, n) peut être diffusée. Sans d, et sans factoriser n, Estelle ne déduit pas la clef privée.
+
+    **Piège.** Ne confonds pas les rôles. Tu chiffres pour Bob avec sa clef publique, Bob déchiffre avec sa clef privée.
+  verifier:
+    question: >-
+      Sur quelle difficulté repose la sécurité de RSA ?
+    reponse: >-
+      Sur la difficulté de factoriser le grand entier n en ses deux facteurs premiers p et q.
+- id: ssi02-s05
+  titre: Exemple RSA, performances et conseils
+  pages: '62-68'
+  texte: |-
+    Prenons de petits nombres pour vérifier le mécanisme, avec la méthode des pages 61 et 62. Choisis p = 5 et q = 11. Alors n = 55 et z = 4 fois 10 = 40. Choisis e = 3, premier avec 40. Il faut d tel que 3 fois d vaille 1 modulo 40, donc d = 27 car 81 vaut 1 modulo 40.
+
+    Pour M = 7, tu chiffres C = 7 puissance 3 modulo 55. Or 7 puissance 3 vaut 343, et 343 moins 330 vaut 13, donc C = 13. Le déchiffrement 13 puissance 27 modulo 55 redonne 7.
+
+    Le support rappelle que la plus grosse clef RSA cassée citée faisait 768 bits en décembre 2009, et conseille 1024 ou 2048 bits selon la durée de protection recherchée. Il conseille aussi de compléter les blocs trop courts, de ne pas utiliser un même n pour plusieurs clefs chiffrant un même message, et de ne plus utiliser les autres clefs de même modulo si une clef secrète est compromise.
+
+    Côté vitesse, les crypto-systèmes symétriques sont environ 10 à 100 fois plus rapides que les asymétriques, en ordre d’idée. Le support relie aussi la cryptographie à l’hypothèse P différent de NP, et signale le risque futur des ordinateurs quantiques avec un avertissement SSH sur les échanges de clefs non post-quantiques.
+
+    **Exemple.** Tu retiens l’asymétrique pour échanger une clef de session, puis le symétrique pour le gros du trafic. C’est le principe rappelé plus loin pour SSH.
+
+    **Piège.** Un petit n d’exemple se factorise à la main. Il sert à comprendre, jamais à protéger.
+  verifier:
+    question: >-
+      Avec p = 5, q = 11 et e = 3, que valent n, z et d ?
+    reponse: >-
+      n vaut 55, z vaut 40 et d vaut 27, car 3 fois 27 vaut 81, soit 1 modulo 40.
+- id: ssi02-s06
+  titre: Fonction à sens unique et fonction de hachage
+  pages: '69-71'
+  texte: |-
+    Une fonction à sens unique f est facile à calculer, mais il est extrêmement difficile de déduire M depuis f(M).
+
+    Une fonction de hachage h associe à un message M de longueur quelconque une empreinte H(M) de longueur constante. On parle aussi de résumé, de digest ou d’empreinte digitale. Elle est non bijective et destructrice, car il n’y a pas d’équivalence entre M et H(M). Elle caractérise le bloc de données.
+
+    Une fonction de hachage sécurisée rend difficile la collision faible, trouver un message d’empreinte donnée K, et la collision forte, trouver deux messages M et M’ de même empreinte. Elle est avec clef si son calcul dépend d’une information secrète.
+
+    Le support cite MD5 avec une empreinte de 128 bits, SHA1, SHA2 en 256, 384 ou 512 bits et TIGER, mais il dit d’éviter MD5 et SHA1 car des paires de fichiers à empreintes identiques ont été créées. MD2, MD4 et CRC32 sont classés non sécurisés.
+
+    **Exemple.** Tu haches un long fichier et tu obtiens toujours une empreinte de même longueur. Si le fichier change, tu compares les empreintes pour détecter le changement.
+
+    **Piège.** Hacher n’est pas chiffrer. Tu ne récupères pas M depuis H(M), car la fonction est à sens unique et destructrice.
+  verifier:
+    question: >-
+      Quelle est la différence entre collision faible et collision forte ?
+    reponse: >-
+      La faible vise un message d’empreinte donnée, la forte vise deux messages de même empreinte.
+- id: ssi02-s07
+  titre: Intégrité et signature numérique
+  pages: '72-75'
+  texte: |-
+    Alice envoie un message à Bob. Bob doit pouvoir contrôler que le message n’a pas été modifié et qu’il a bien été créé par Alice. Chiffrer tout le message pour l’intégrité coûte cher si les données sont longues. La solution du support est de chiffrer une information courte caractéristique du message, obtenue par une fonction de hachage à sens unique.
+
+    Une signature idéale ne peut pas être imitée, authentifie le signataire, prouve qu’il a délibérément signé, appartient à un seul document, empêche sa modification et peut être contrôlée sans pouvoir être reniée.
+
+    La signature numérique combine une fonction de hachage sécuritaire H et une fonction à sens unique à brèche f. La signature est f inverse appliquée à l’empreinte H(M). Seul le signataire sait calculer f inverse, mais tout le monde peut calculer H et f pour vérifier.
+
+    Si la collision faible est difficile, on ne peut pas coller une fausse signature sur un document à créer. Si H est à collision forte difficile, Estelle ne peut pas fabriquer deux documents de même résumé, l’un signable et l’autre non, qui partageraient la même signature.
+
+    Le support termine cette partie sur les outils et la politique, avec les limitations de taille de clefs à l’exportation et les textes français cités. Retiens l’idée, la taille des clefs a aussi été un sujet de règles publiques.
+
+    **Exemple.** Tu signes l’empreinte, pas tout le document. Bob recalcule l’empreinte et la compare à celle que la signature révèle.
+
+    **Piège.** Une signature valide sur une empreinte ne sert à rien si deux documents différents donnent la même empreinte. D’où l’exigence sur les collisions.
+  verifier:
+    question: >-
+      Pourquoi signe-t-on l’empreinte plutôt que tout le message ?
+    reponse: >-
+      Parce que l’empreinte est courte et caractéristique du message, alors que chiffrer de longues données coûte cher.
+- id: ssi02-s08
+  titre: Authentification symétrique et gardien des clefs
+  pages: '77-84, 91-92'
+  texte: |-
+    Chaque échange est décrit par un type, un émetteur, un destinataire et un contenu. En symétrique, {M}SYMclef désigne le chiffrement et le déchiffrement avec la même clef.
+
+    La première solution partage les clefs privées entre participants. Alice envoie un nombre aléatoire chiffré avec sa clef, Bob répond avec le même nombre chiffré avec la sienne. Cela assure aussi confidentialité et intégrité, mais c’est peu extensible car il y a trop de clefs à échanger.
+
+    La deuxième solution utilise un gardien des clefs. Chaque participant connaît sa clef et celle du gardien, et le gardien connaît toutes les clefs. Bob prouve à Alice qu’il est Bob sans lui révéler son secret, grâce à un tiers fiable qui a authentifié Bob. Le gardien déchiffre la réponse de Bob et la rechiffre pour Alice, qui vérifie le nombre aléatoire.
+
+    Pour la confidentialité, Alice envoie au gardien le message chiffré avec sa clef, le gardien le rechiffre avec la clef de Bob. Le message peut être une clef de session, ce qui évite ensuite le gardien comme intermédiaire. Pour l’intégrité et la signature en symétrique, le gardien transforme de même la signature d’Alice en une forme vérifiable par Bob.
+
+    **Exemple.** Tu n’as qu’une clef à retenir, celle que tu partages avec le gardien. Le gardien fait le pont vers Bob.
+
+    **Piège.** Le gardien est un point faible. S’il est compromis, tout le monde l’est, car il conserve toutes les clefs.
+  verifier:
+    question: >-
+      Quel est le principal défaut du gardien des clefs ?
+    reponse: >-
+      Il connaît toutes les clefs, donc sa compromission compromet tout le monde.
+- id: ssi02-s09
+  titre: Kerberos, tickets et authentifieur
+  pages: '85-90'
+  texte: |-
+    Kerberos a été développé au MIT pour le projet Athena, pour protéger des serveurs partagés contre les accès non autorisés depuis des milliers de stations de travail. Il fonctionne en client-serveur, vérifie l’identité du client, contrôle son droit d’accès et lui fournit une clef d’accès sous forme de ticket. Chaque serveur a une clef différente, valide pour une période finie.
+
+    Un ticket caractérise une session entre un client C et un serveur S. Il contient le serveur, le client, l’adresse IP du client, l’heure de début, la durée de vie maximale et la clef de session Kcs, le tout chiffré avec la clef permanente du serveur Ks. Un authentifieur contient le client, son adresse et l’instant t, chiffrés avec la clef de session. Il est généré par le client et permet une authentification permanente par le serveur.
+
+    Le déroulement comporte six étapes. Le client demande un TGT au serveur Kerberos K, qui génère la clef de session KCT et le ticket TGT chiffré avec la clef du serveur de tickets T. Le client récupère le TGT sans pouvoir le déchiffrer et mémorise KCT. Il demande ensuite un ticket de service à T avec un authentifieur, T vérifie le TGT et le droit d’accès, puis génère la clef de session KCS et le ticket de service chiffré avec la clef du serveur S. Le client obtient ce ticket, puis présente au serveur S sa requête, le ticket et un nouvel authentifieur. S déchiffre le ticket avec sa clef, récupère KCS et vérifie l’authentifieur.
+
+    **Exemple.** Tu présentes un ticket que tu ne peux pas lire, comme un billet scellé. Le serveur, lui, peut l’ouvrir avec sa clef permanente.
+
+    **Piège.** Ne confonds pas ticket et authentifieur. Le ticket dure le temps de la session, l’authentifieur prouve qui tu es à un instant t.
+  verifier:
+    question: >-
+      Que contient un authentifieur Kerberos et avec quelle clef est-il chiffré ?
+    reponse: >-
+      Il contient le client, son adresse et l’instant t, chiffrés avec la clef de session.
+- id: ssi02-s10
+  titre: Asymétrique, annuaire, rejeu et clefs
+  pages: '94-102'
+  texte: |-
+    En asymétrique, si tu chiffres avec l’une des clefs, tu déchiffres avec l’autre. Dans les notations du support, la clef en minuscules est publique et la CLEF en majuscules est privée. La signature d’Alice est l’empreinte du message chiffrée avec sa clef privée.
+
+    L’annuaire possède les clefs publiques des membres et sa propre paire de clefs. Ses informations sont protégées en intégrité. Chaque participant connaît sa clef privée, sa clef publique et la clef publique de l’annuaire. Pour authentifier Bob, Alice demande à l’annuaire son certificat, qui contient Bob, sa clef publique b, les dates de validité, des informations et une signature. Elle contrôle le certificat, envoie un nombre aléatoire, Bob le renvoie chiffré avec sa clef privée, et Alice vérifie en déchiffrant avec b.
+
+    Pour la confidentialité, Alice obtient le certificat de Bob, contrôle, puis chiffre le message avec la clef publique b. Bob déchiffre avec sa clef privée. Le support rappelle que c’est très lent et peu utilisé tel quel. On utilise l’asymétrique pour échanger une clef de session, principe de SSH.
+
+    Pour la signature, Alice signe l’empreinte de Bob, Alice et M avec sa clef privée. Bob récupère le certificat d’Alice, contrôle, déchiffre la signature avec la clef publique a, recalcule l’empreinte et compare.
+
+    Un flot de messages de longue durée risque le rejeu. Un message dupliqué, correct en connexion, séquence et signature, peut menacer l’intégrité de l’application. Tu distingues chaque message par un nonce, utilisé une seule fois, numéro de séquence sur 32 ou 64 bits, horodatage ou nombre aléatoire.
+
+    Pour le stockage, la clef publique de l’autorité ne doit pas pouvoir être modifiée, dans le code en dur ou sur un support fiable. La clef privée ne doit pas pouvoir être lue, sur carte à puce ou dans un fichier chiffré avec un mot de passe. Plus tu utilises une clef, plus elle est vulnérable, et plus elle protège des données pérennes, plus elle doit être fiable.
+
+    **Exemple.** Tu signes un testament avec une clef plus fiable que celle d’un article de presse, car la donnée protégée dure plus longtemps.
+
+    **Piège.** Une signature correcte ne suffit pas contre le rejeu. Sans nonce, le même message valide peut être réinjecté.
+  verifier:
+    question: >-
+      Comment empêches-tu le rejeu dans un flot de messages ?
+    reponse: >-
+      Tu distingues chaque message par un nonce utilisé une seule fois, séquence, horodatage ou nombre aléatoire.

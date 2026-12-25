@@ -1,0 +1,350 @@
+id: ssi01-quiz
+titre: "Quiz SSI 1 : concepts, attaques et politiques de sécurité"
+source:
+  fichier: SSI_1_Concepts.pdf
+etiquette: Entraînement créé
+questions:
+  - id: ssi01-q01
+    type: associer
+    titre: Sûreté de fonctionnement
+    enonce: Associe chaque notion à sa définition du cours.
+    options:
+      - Disponibilité
+      - Fiabilité
+      - Safety
+      - Security
+    paires:
+      - gauche: Être prêt à délivrer le service
+        droite: Disponibilité
+      - gauche: Continuité de service, pas d'arrêt
+        droite: Fiabilité
+      - gauche: Évitement des situations catastrophiques
+        droite: Safety
+      - gauche: Lutte contre les fautes intentionnelles
+        droite: Security
+    aRetenir: Disponibilité et fiabilité décrivent le service, safety et security décrivent deux visées différentes.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 25
+  - id: ssi01-q02
+    type: unique
+    titre: Reconnaître une identité
+    enonce: "Quelle propriété assure la reconnaissance sûre de l'identité d'une entité ?"
+    choix:
+      - texte: La confidentialité des données lues
+        juste: false
+        pourquoi: Elle limite la lecture aux entités habilitées.
+      - texte: L'authentification de l'entité
+        juste: true
+        pourquoi: C'est la définition du cours, elle protège de l'usurpation.
+      - texte: L'auditabilité du système
+        juste: false
+        pourquoi: Elle détecte et enregistre les violations de politique.
+      - texte: La non-répudiation de l'acte
+        juste: false
+        pourquoi: Elle empêche l'auteur de dénier son acte ensuite.
+    aRetenir: Authentifier, c'est reconnaître sûrement une identité, personne, processus ou machine.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 27
+  - id: ssi01-q03
+    type: multiple
+    titre: Exemples d'intégrité
+    enonce: Quelles affirmations relèvent de l'intégrité dans le cours ?
+    choix:
+      - texte: Une écriture comptable validée ne doit pas être modifiée.
+        juste: true
+        pourquoi: Même une modification très temporaire est à interdire.
+      - texte: Le code binaire des programmes ne doit pas être altéré.
+        juste: true
+        pourquoi: C'est un exemple explicite du cours.
+      - texte: Un mot de passe ne doit être lu que par son seul possesseur.
+        juste: false
+        pourquoi: Lire relève de la confidentialité, pas de l'intégrité.
+      - texte: Les messages système sont lisibles mais non modifiables.
+        juste: true
+        pourquoi: Lecture permise, modification interdite, c'est l'intégrité.
+    aRetenir: Intégrité égale modification réservée aux entités habilitées, selon des contraintes précises.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 29
+  - id: ssi01-q04
+    type: unique
+    titre: Lire un contrôle d'accès défensif
+    enonce: "Entraînement créé. Que fait ce code défensif quand un utilisateur demande un droit hors de ses droits nécessaires ?"
+    code: |-
+      droits_necessaires = {"lire_rapport"}
+      def autoriser(droit_demande):
+          if droit_demande in droits_necessaires:
+              return True
+          return False
+      print(autoriser("modifier_rapport"))
+    choix:
+      - texte: Il accorde le droit demandé.
+        juste: false
+        pourquoi: Le droit demandé n'est pas dans les droits nécessaires.
+      - texte: Il refuse, car seul le nécessaire est permis.
+        juste: true
+        pourquoi: C'est le moindre privilège, exactement les droits nécessaires.
+      - texte: Il accorde tous les droits du poste utilisateur.
+        juste: false
+        pourquoi: Le code ne donne aucun droit supplémentaire.
+      - texte: Il supprime le rapport concerné.
+        juste: false
+        pourquoi: Le code contrôle un droit, il ne touche pas au fichier.
+    aRetenir: Moindre privilège, exactement les droits nécessaires pour s'exécuter, ni plus ni moins.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 46
+  - id: ssi01-q05
+    type: unique
+    titre: Lire une journalisation d'audit
+    enonce: "Entraînement créé. À quelle propriété ce code défensif sert-il ?"
+    code: |-
+      def tenter_acces(utilisateur, ressource, autorise):
+          journal.ecrire(utilisateur, ressource, autorise)
+          return autorise
+    choix:
+      - texte: À la confidentialité du contenu.
+        juste: false
+        pourquoi: Le code n'empêche aucune lecture, il enregistre la tentative.
+      - texte: À l'auditabilité du système.
+        juste: true
+        pourquoi: Détecter et enregistrer les tentatives, c'est l'auditabilité.
+      - texte: À la disponibilité du service.
+        juste: false
+        pourquoi: Rien ici ne maintient le service prêt à répondre.
+      - texte: À l'anonymat des utilisateurs.
+        juste: false
+        pourquoi: Au contraire, la tentative est retracée avec l'utilisateur.
+    aRetenir: Auditabilité, détecter et enregistrer de façon infalsifiable les tentatives de violation.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 31
+  - id: ssi01-q06
+    type: unique
+    titre: Vérifier une empreinte
+    enonce: "Entraînement créé. Que conclut ce code défensif si les deux empreintes diffèrent ?"
+    code: |-
+      empreinte_attendue = "a91f"
+      empreinte_calculee = empreinte(fichier_recu)
+      if empreinte_calculee != empreinte_attendue:
+          rejeter(fichier_recu)
+    choix:
+      - texte: Le fichier est accepté tel quel.
+        juste: false
+        pourquoi: Des empreintes différentes déclenchent le rejet.
+      - texte: Le fichier a pu être modifié.
+        juste: true
+        pourquoi: L'écart d'empreinte signale une modification possible.
+      - texte: Le fichier est devenu confidentiel.
+        juste: false
+        pourquoi: Une empreinte ne cache pas le contenu du fichier.
+      - texte: Le fichier est devenu anonyme.
+        juste: false
+        pourquoi: L'empreinte ne rend pas l'auteur non identifiable.
+    aRetenir: Vérifier une empreinte sert l'intégrité, modification réservée aux entités habilitées.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 29
+  - id: ssi01-q07
+    type: unique
+    titre: Calculer un risque simple
+    enonce: "Entraînement créé. Une menace a une probabilité de 0,2 et une intrusion réussie coûterait 50 000 euros. Quel est le produit probabilité par coût ?"
+    choix:
+      - texte: 1 000 euros de risque.
+        juste: false
+        pourquoi: 0,2 fois 50 000 ne fait pas 1 000.
+      - texte: 10 000 euros de risque.
+        juste: true
+        pourquoi: 0,2 fois 50 000 égale 10 000, probabilité fois coût.
+      - texte: 25 000 euros de risque.
+        juste: false
+        pourquoi: Ce serait une probabilité de 0,5, pas de 0,2.
+      - texte: 50 000 euros de risque total estimé.
+        juste: false
+        pourquoi: C'est le coût seul, sans la probabilité associée.
+    aRetenir: La politique évalue les probabilités des menaces et le coût d'une intrusion réussie.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 43
+  - id: ssi01-q08
+    type: ordre
+    titre: Étapes de la politique
+    enonce: Remets les étapes d'une politique de sécurité dans l'ordre du cours.
+    etapes:
+      - Définir la politique et ses règles
+      - Identifier les vulnérabilités
+      - Évaluer probabilités et coûts
+      - Choisir les contre-mesures
+      - Décider puis mettre en place
+    aRetenir: On définit, on identifie, on évalue, on choisit, puis on décide et on applique.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 42
+  - id: ssi01-q09
+    type: ordre
+    titre: Déroulement social
+    enonce: Remets les phases d'une attaque sociale dans l'ordre du cours.
+    etapes:
+      - Approche qui met en confiance
+      - Mise en alerte qui déstabilise
+      - Diversion qui rassure, optionnelle
+    aRetenir: Confiance, puis urgence, puis diversion optionnelle pour éviter la réflexion.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 40
+  - id: ssi01-q10
+    type: multiple
+    titre: Voler sans lire
+    enonce: Quelles attaques sur la confidentialité le cours présente-t-il ?
+    choix:
+      - texte: Espionnage des transmissions de données.
+        juste: true
+        pourquoi: Le but est le vol d'informations.
+      - texte: Analyse du trafic de messages échangés.
+        juste: true
+        pourquoi: On en déduit des informations sur les décisions.
+      - texte: Inférence depuis des questions autorisées.
+        juste: true
+        pourquoi: Le faisceau de questions fait ressortir l'information.
+      - texte: Saturation par des messages trop nombreux et répétés.
+        juste: false
+        pourquoi: La saturation vise la disponibilité, pas la confidentialité.
+    aRetenir: Confidentialité se casse aussi sans lire le contenu, par trafic observé ou inférence.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 37
+  - id: ssi01-q11
+    type: unique
+    titre: Répéter une opération
+    enonce: "Quelle attaque répète une opération captée, même cryptée, pour obtenir une fraude ?"
+    choix:
+      - texte: La mascarade ou déguisement.
+        juste: false
+        pourquoi: Elle se fait passer pour quelqu'un d'autre.
+      - texte: La répétition, ou replay.
+        juste: true
+        pourquoi: L'opération captée est rejouée, par exemple un crédit bancaire.
+      - texte: L'analyse de trafic observé.
+        juste: false
+        pourquoi: Elle déduit des informations sans rejouer d'opération.
+      - texte: La saturation du réseau visé.
+        juste: false
+        pourquoi: Elle écrase le système sous des messages trop nombreux.
+    aRetenir: Replay, une opération captée même cryptée peut être répétée pour frauder.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 35
+  - id: ssi01-q12
+    type: multiple
+    titre: Moyens cohérents
+    enonce: Quelles qualités les moyens d'une politique doivent-ils avoir ?
+    choix:
+      - texte: Complets dans les hypothèses considérées.
+        juste: true
+        pourquoi: Quoi qu'il arrive, la politique est respectée.
+      - texte: Non contradictoires entre eux.
+        juste: true
+        pourquoi: Des moyens contradictoires se neutralisent.
+      - texte: Homogènes par rapport aux risques.
+        juste: true
+        pourquoi: Chiffrer puis jeter en clair ne sert à rien.
+      - texte: Le plus contraignants possible pour tous les usagers.
+        juste: false
+        pourquoi: Trop complexes, les procédures sont souvent contournées.
+    aRetenir: Complets, non contradictoires, raisonnablement contraignants et homogènes aux risques.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 45
+cartes:
+  - id: ssi01-c01
+    recto: Les cinq piliers de la sécurité ?
+    verso: Authentification, non-répudiation, intégrité, confidentialité, auditabilité.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 26
+  - id: ssi01-c02
+    recto: Safety contre security ?
+    verso: Safety évite les situations catastrophiques, security lutte contre les fautes intentionnelles.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 25
+  - id: ssi01-c03
+    recto: Disponibilité contre fiabilité ?
+    verso: Disponibilité, prêt à délivrer le service. Fiabilité, continuité sans arrêt.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 25
+  - id: ssi01-c04
+    recto: Définition de l'authentification ?
+    verso: Reconnaissance sûre de l'identité d'une entité, elle protège de l'usurpation.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 27
+  - id: ssi01-c05
+    recto: Les deux preuves de non-répudiation ?
+    verso: Preuve d'origine côté émetteur, preuve de réception côté récepteur.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 28
+  - id: ssi01-c06
+    recto: Intégrité contre confidentialité ?
+    verso: Intégrité, modification par les habilités. Confidentialité, lecture par les habilités.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 29
+  - id: ssi01-c07
+    recto: Définition de l'auditabilité ?
+    verso: Détecter et enregistrer de façon infalsifiable les tentatives de violation de la politique.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 31
+  - id: ssi01-c08
+    recto: Vie privée et anonymat, le piège ?
+    verso: La vie privée n'implique pas l'anonymat, contrôler sa diffusion ne rend pas non identifiable.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 32
+  - id: ssi01-c09
+    recto: Trois degrés d'anonymat du cours ?
+    verso: Individualisation, corrélation et inférence, aucun ne doit être possible.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 32
+  - id: ssi01-c10
+    recto: Mascarade, définition et défense ?
+    verso: Se faire passer pour quelqu'un d'autre. Tu vérifies à quoi tu donnes ton identité.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 34
+  - id: ssi01-c11
+    recto: Virus contre ver ?
+    verso: Virus rapide, unique par fichier. Ver lent, unique par machine et dormant.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 36
+  - id: ssi01-c12
+    recto: Deux attaques sur la disponibilité ?
+    verso: Violation de protocole, données non prévues. Saturation, messages trop nombreux.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 38
+  - id: ssi01-c13
+    recto: Maillon faible des attaques sociales ?
+    verso: L'utilisateur lui-même, par méconnaissance ou duperie. Bon sens et information le protègent.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 39
+  - id: ssi01-c14
+    recto: Confinement et moindre privilège ?
+    verso: Domaines étanches avec guichet protégé, et exactement les droits nécessaires, ni plus ni moins.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 46
+  - id: ssi01-c15
+    recto: Méthodes et standards cités ?
+    verso: MEHARI, EBIOS, ISO/CEI 27xxx, orange book et ISO/IEC 15408-1:2009.
+    source:
+      fichier: SSI_1_Concepts.pdf
+      page: 47

@@ -1,0 +1,343 @@
+id: ssi03-quiz
+titre: 'Quiz SSI 3 : partage de secret, certificats et authentification'
+source:
+  fichier: SSI_1_Concepts.pdf
+etiquette: Entraînement créé
+questions:
+- id: ssi03-q01
+  type: unique
+  titre: Seuil et combinaisons de parts
+  enonce: 'Tu distribues 5 parts avec un seuil t+1 égal à 3. Combien de groupes différents de 3 porteurs peuvent reconstituer le secret ?'
+  choix:
+  - texte: '5 groupes différents.'
+    juste: false
+    pourquoi: '5 serait le nombre de parts, pas le nombre de groupes de 3.'
+  - texte: '10 groupes différents.'
+    juste: true
+    pourquoi: 'Le nombre de choix de 3 parmi 5 vaut 10, et 3 parts atteignent le seuil.'
+  - texte: '15 groupes différents.'
+    juste: false
+    pourquoi: '15 compterait des groupes ordonnés ou un autre tirage.'
+  - texte: '20 groupes différents.'
+    juste: false
+    pourquoi: '20 est le double du nombre de choix de 3 parmi 5.'
+  aRetenir: 'Seuil t+1 égal à 3, 5 parts, donc 10 groupes de 3 peuvent reconstituer.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 104
+- id: ssi03-q02
+  type: unique
+  titre: Lire un polynôme de Shamir
+  enonce: 'Le polynôme est P(x) = 3x + 7, avec t égal à 1. Quelle est la valeur du secret V, et que vaut la part pour x égal à 2 ?'
+  code: |-
+    P(x) = 3x + 7
+    part pour x = 2 : (2, P(2))
+  choix:
+  - texte: 'V vaut 3, la part vaut 13.'
+    juste: false
+    pourquoi: '3 est le coefficient a1, pas le terme constant.'
+  - texte: 'V vaut 7, la part vaut 13.'
+    juste: true
+    pourquoi: 'V est le terme constant, 7, et P(2) vaut 3 fois 2 plus 7, donc 13.'
+  - texte: 'V vaut 7, la part vaut 10.'
+    juste: false
+    pourquoi: 'P(2) vaut 13, pas 10.'
+  - texte: 'V vaut 13, la part vaut 7.'
+    juste: false
+    pourquoi: 'Tu inverses le secret et la valeur de la part.'
+  aRetenir: 'Dans Shamir, V est le terme constant du polynôme, une part est un point (xi, P(xi)).'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 105
+- id: ssi03-q03
+  type: ordre
+  titre: Étapes de la notarisation
+  enonce: Remets les étapes de la notarisation dans l'ordre du support.
+  etapes:
+  - A envoie au notaire la transaction signée avec sa clef secrète
+  - Le notaire date la transaction et la journalise avec A, B, M et T
+  - Le notaire signe la transaction datée et la renvoie à A comme preuve
+  - A envoie à B la transaction signée par le notaire
+  - Le notaire envoie à B la transaction chiffrée avec la clef publique de B
+  - B envoie au notaire un acquittement signé comme preuve de remise
+  aRetenir: 'Dater, journaliser et signer chez le notaire donnent la non-répudiation.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 107
+- id: ssi03-q04
+  type: unique
+  titre: Rôle de l'autorité de certification
+  enonce: 'Quelle est la solution du support au problème de confiance dans la provenance de la clef publique ?'
+  choix:
+  - texte: 'Recevoir la clef par courriel direct.'
+    juste: false
+    pourquoi: 'Un intermédiaire peut te remettre une fausse clef publique.'
+  - texte: 'Faire signer la clef par une AC.'
+    juste: true
+    pourquoi: 'Une autorité de certification signe les clefs publiques, tu ne fais confiance qu''aux clefs signées.'
+  - texte: 'Chiffrer la clef avec un mot de passe.'
+    juste: false
+    pourquoi: 'Cela ne prouve pas à qui appartient la clef publique.'
+  - texte: 'Publier la clef sur un site public.'
+    juste: false
+    pourquoi: 'La publication seule ne garantit pas la provenance.'
+  aRetenir: 'Le certificat X.509 lie le nom du titulaire à sa clef publique, sous la signature de l''AC.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 112
+- id: ssi03-q05
+  type: ordre
+  titre: Vérifier un certificat et sa révocation
+  enonce: Remets les contrôles d'un certificat dans un ordre défensif cohérent avec le support.
+  etapes:
+  - Détenir la clef publique de l'autorité de certification
+  - Vérifier la signature du certificat avec la clef publique de l'AC
+  - Vérifier que la date courante est dans la période de validité
+  - Vérifier que le certificat n'est pas dans la CRL signée par la CA
+  - Faire confiance à la clef publique du titulaire du certificat
+  aRetenir: 'Signature, validité et révocation se vérifient avant de faire confiance à la clef.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 115
+- id: ssi03-q06
+  type: associer
+  titre: Trois méthodes d'authentification
+  enonce: Associe chaque méthode d'authentification des personnes à son exemple du support.
+  options:
+  - Mot de passe
+  - Carte ou clef
+  - Méthode biométrique
+  paires:
+  - gauche: Ce que connaît l'utilisateur, le secret
+    droite: Mot de passe
+  - gauche: Ce que détient l'utilisateur, la possession
+    droite: Carte ou clef
+  - gauche: Ce qu'est l'utilisateur, l'être
+    droite: Méthode biométrique
+  aRetenir: 'Connaître, détenir, être, ce sont les trois méthodes du support.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 126
+- id: ssi03-q07
+  type: unique
+  titre: Vérifier une empreinte salée
+  enonce: 'Lis ce pseudo-code défensif. Le sel stocké est s1, la saisie donne la même empreinte que celle stockée. Que vaut acces ?'
+  code: |-
+    # H est une fonction de hachage à sens unique
+    # stocké : sel = s1, empreinte = H(s1 + mot_de_passe)
+    saisie = lire_saisie_utilisateur()
+    acces = (H(sel + saisie) == empreinte_stockee)
+  choix:
+  - texte: 'acces vaut vrai, acceptée.'
+    juste: true
+    pourquoi: 'Le système recalcule H(sel + saisie) et compare les empreintes, sans stocker le mot de passe en clair.'
+  - texte: 'acces vaut faux, saisie refusée.'
+    juste: false
+    pourquoi: 'Les empreintes sont égales dans l''énoncé, donc la comparaison réussit.'
+  - texte: 'acces déchiffre le mot de passe.'
+    juste: false
+    pourquoi: 'H est à sens unique, on ne revient pas au mot de passe.'
+  - texte: 'acces compare les mots en clair.'
+    juste: false
+    pourquoi: 'On ne stocke pas les mots de passe en clair, on compare des empreintes.'
+  aRetenir: 'Sel plus hachage à sens unique, tu compares des empreintes, jamais un mot de passe en clair.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 128
+- id: ssi03-q08
+  type: multiple
+  titre: Parades pour le mot de passe
+  enonce: Quelles parades le support cite-t-il pour l'authentification par mot de passe ?
+  choix:
+  - texte: 'Éviter login, nom et mot du dictionnaire.'
+    juste: true
+    pourquoi: 'Le support interdit login, nom, nom du chien, numéro de téléphone et mot de dictionnaire.'
+  - texte: 'Compter et afficher les tentatives illicites.'
+    juste: true
+    pourquoi: 'Surveiller les tentatives d''accès illicite par comptage fait partie des parades.'
+  - texte: 'Stocker les mots de passe en clair dans la base.'
+    juste: false
+    pourquoi: 'Le support dit au contraire de ne pas stocker les mots de passe en clair.'
+  - texte: 'Afficher la date du dernier accès.'
+    juste: true
+    pourquoi: 'Prévenir l''usager des connexions précédentes avec date et heure est cité.'
+  aRetenir: 'Mot de passe non devinable, changement régulier, comptage des tentatives et empreinte salée.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 127
+- id: ssi03-q09
+  type: unique
+  titre: Calculer un taux d'erreur biométrique
+  enonce: 'Sur 2000 tentatives de personnes non autorisées, 10 sont acceptées à tort. Quel est le taux d''acceptation à tort, False Match Rate ?'
+  choix:
+  - texte: '0,05 pour cent des tentatives.'
+    juste: false
+    pourquoi: '10 sur 2000 vaut 0,005, soit 0,5 pour cent.'
+  - texte: '0,5 pour cent des tentatives.'
+    juste: true
+    pourquoi: '10 divisé par 2000 vaut 0,005, soit 0,5 pour cent d''acceptations à tort.'
+  - texte: '5 pour cent des tentatives.'
+    juste: false
+    pourquoi: '5 pour cent de 2000 vaudrait 100 acceptations, pas 10.'
+  - texte: '10 pour cent des tentatives.'
+    juste: false
+    pourquoi: '10 est le nombre d''erreurs, pas le pourcentage.'
+  aRetenir: 'Acceptation à tort, False Match Rate, rejet à tort, False No-Match Rate, regarde les deux.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 131
+- id: ssi03-q10
+  type: associer
+  titre: Critères biométriques
+  enonce: Associe chaque critère de caractérisation biométrique à sa question du support.
+  options:
+  - Acceptation
+  - Universalité
+  - Unicité
+  - Incorruptibilité
+  paires:
+  - gauche: Les personnes acceptent-elles de présenter cet élément ?
+    droite: Acceptation
+  - gauche: Toutes les personnes possèdent-elles cet élément ?
+    droite: Universalité
+  - gauche: Plusieurs personnes peuvent-elles être confondues ?
+    droite: Unicité
+  - gauche: L'élément est-il falsifiable ou copiable ?
+    droite: Incorruptibilité
+  aRetenir: 'Acceptation, permanence, universalité, quantifiabilité, unicité, efficacité, incorruptibilité.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 132
+- id: ssi03-q11
+  type: multiple
+  titre: Comparer les techniques biométriques
+  enonce: Quelles affirmations sur les techniques biométriques sont vraies selon le support ?
+  choix:
+  - texte: 'L''iris reconnaît les vrais jumeaux.'
+    juste: true
+    pourquoi: 'Le support le dit pour l''iris, stable à partir de 2 ans.'
+  - texte: 'Le visage identifie les vrais jumeaux.'
+    juste: false
+    pourquoi: 'La reconnaissance faciale ne peut pas identifier les vrais jumeaux.'
+  - texte: 'La voix est sensible aux bruits parasites.'
+    juste: true
+    pourquoi: 'Sensibilité aux bruits de l''environnement, erreurs et grande variabilité.'
+  - texte: 'La thermographie exige une forte lumière ambiante.'
+    juste: false
+    pourquoi: 'Elle n''a pas besoin de lumière, elle cartographie la chaleur infrarouge.'
+  aRetenir: 'Compare unicité, permanence, acceptation et incorruptibilité, aucune technique ne gagne partout.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 138
+- id: ssi03-q12
+  type: unique
+  titre: Authentification bi-factuelle
+  enonce: 'Quelle combinaison correspond à l''authentification bi-factuelle décrite dans le support ?'
+  choix:
+  - texte: 'Un mot de passe et un code secret.'
+    juste: false
+    pourquoi: 'Ce sont deux secrets, donc deux fois ce que tu connais.'
+  - texte: 'Un mot de passe et un appareil.'
+    juste: true
+    pourquoi: 'Ce que tu connais, le secret, plus ce que tu as, l''appareil qui génère des clefs uniques.'
+  - texte: 'Une empreinte et une photo du visage.'
+    juste: false
+    pourquoi: 'Ce sont deux biométriques, pas connaissance plus possession.'
+  - texte: 'Une carte à puce et une clef USB.'
+    juste: false
+    pourquoi: 'Ce sont deux objets détenus, donc deux fois la possession.'
+  aRetenir: 'Bi-factuel, connaissance plus possession, multimétrique, combinaison de plusieurs techniques.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 153
+cartes:
+- id: ssi03-c01
+  recto: 'Partage de secret, quel seuil pour reconstituer V ?'
+  verso: 'Il faut t+1 parts. Avec t parts, tu ne peux pas reconstituer la clef V.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 104
+- id: ssi03-c02
+  recto: 'Shamir, où se cache le secret V dans le polynôme ?'
+  verso: 'V est le terme constant de P(x). Une part est un couple (xi, P(xi)), xi non nul.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 105
+- id: ssi03-c03
+  recto: 'Shamir, pourquoi calculer modulo un grand premier N ?'
+  verso: 'Pour éviter qu''un groupe de porteurs complète sa connaissance par essais et erreurs.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 105
+- id: ssi03-c04
+  recto: 'Notarisation, quel but et quel moyen ?'
+  verso: 'But, non-répudiation d''une action entre A et B. Moyen, un tiers de confiance, le notaire N.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 106
+- id: ssi03-c05
+  recto: 'Notarisation, que journalise le notaire ?'
+  verso: 'Il date la transaction T et enregistre A, B, M et T, puis signe avec sa clef secrète.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 107
+- id: ssi03-c06
+  recto: 'Certificats, quel problème l''AC résout-elle ?'
+  verso: 'La confiance dans la provenance de la clef publique, contre la fausse clef du Man-In-The-Middle.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 112
+- id: ssi03-c07
+  recto: 'Certificat X.509, que contient l''empreinte signée par l''AC ?'
+  verso: 'Identité du titulaire, sa clef publique et informations d''usage, validité et opérations possibles.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 113
+- id: ssi03-c08
+  recto: 'Contrôle d''un certificat, quels trois contrôles de base ?'
+  verso: 'Signature valide, date courante dans la période de validité, signature vérifiée avec la clef publique de l''AC.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 115
+- id: ssi03-c09
+  recto: 'Structure d''un certificat, sujet contre émetteur ?'
+  verso: 'Sujet, titulaire et sa clef publique. Émetteur, AC, validité, but de la clef, empreinte et signature.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 116
+- id: ssi03-c10
+  recto: 'CRL, définition et comparaison du support ?'
+  verso: 'Liste des certificats révoqués signée par la CA, comme l''opposition d''une carte bancaire volée.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 122
+- id: ssi03-c11
+  recto: 'Principe du moindre privilège ?'
+  verso: 'Un objet ne dispose que des droits strictement nécessaires à ses tâches.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 124
+- id: ssi03-c12
+  recto: 'Trois méthodes d''authentification des personnes ?'
+  verso: 'Ce que tu connais, secret, ce que tu détiens, possession, ce que tu es, biométrie.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 126
+- id: ssi03-c13
+  recto: 'Mot de passe, que stocker et à quoi sert le sel ?'
+  verso: 'Tu stockes H(password), jamais le clair. Le sel différencie les entités et bloque le pré-calcul.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 128
+- id: ssi03-c14
+  recto: 'Biométrie, deux erreurs et deux limites fortes ?'
+  verso: 'Rejet à tort et acceptation à tort. Élément non secret, non révocable ni régénérable.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 131
+- id: ssi03-c15
+  recto: 'Multimétrique contre bi-factuelle ?'
+  verso: 'Multimétrique combine plusieurs techniques. Bi-factuelle combine connaissance et possession, appareil.'
+  source:
+    fichier: SSI_1_Concepts.pdf
+    page: 152
