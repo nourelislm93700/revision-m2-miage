@@ -80,27 +80,32 @@ def _fraude():
     return d
 
 
-def _mesures():
-    """TD8, exercices 1 et 2 : 200 points normaux et 10 anomalies, en deux dimensions."""
-    r = np.random.default_rng(5)
-    X = np.vstack([r.normal([20, 50], [2, 4], (200, 2)), r.uniform([5, 20], [40, 90], (10, 2))])
-    return pd.DataFrame(X.round(2), columns=["temperature", "humidite"]).assign(anomalie=[0] * 200 + [1] * 10)
+def _transactions():
+    """TD8, exercices 1 et 2 : même tirage que l'énoncé, 1 960 points normaux et 40 fraudes, en deux dimensions."""
+    from sklearn.datasets import make_blobs
+
+    normales, _ = make_blobs(n_samples=1960, centers=[[2, 2]], cluster_std=0.5, random_state=42)
+    fraudes = np.random.RandomState(42).uniform(low=-2, high=6, size=(40, 2))
+    return pd.DataFrame(np.vstack([normales, fraudes]), columns=["x1", "x2"]).assign(fraude=[0] * 1960 + [1] * 40)
 
 
 def _avis():
-    """TP Sentiment : 90 avis créés, en français, trois classes équilibrées."""
-    debut = ["L'application", "Le virement", "Le service client", "La carte", "Le conseiller", "Cette banque", "Le compte", "Le paiement", "L'inscription", "Le support"]
+    """TP Sentiment : 90 avis créés pour le site, trois classes équilibrées."""
+    sujets = ["L'application", "Le virement", "Le service client", "La carte", "Le conseiller", "Le compte", "Le paiement", "Le support"]
     fins = {
-        "positif": ["est vraiment super, merci !", "est rapide et je recommande.", "fonctionne très bien, bravo."],
-        "neutre": ["est correct, sans plus.", "est dans la moyenne.", "fonctionne normalement, rien de spécial."],
-        "negatif": ["ne marche pas, je suis déçu.", "est nul et trop lent.", "est bloqué depuis 3 jours, arnaque !"],
+        "positif": ["est super, merci !", "est rapide et simple.", "marche très bien, je recommande.", "n'est pas mal du tout.", "est fluide, bravo.",
+                    "répond vite, je suis ravi.", "est top depuis 2 ans.", "est clair et sans frais cachés.", "m'a bien aidé.", "est excellent, rien à dire."],
+        "neutre": ["est correct, sans plus.", "est dans la moyenne.", "marche, rien de spécial.", "n'est ni bon ni mauvais.", "est acceptable.",
+                   "fait le minimum.", "est comme les autres.", "est moyen mais utile.", "convient pour un usage simple.", "est normal, délai de 3 jours."],
+        "negatif": ["ne marche pas, je suis déçu.", "est nul et trop lent.", "est bloqué, arnaque !", "n'est pas bon.", "ne répond jamais.",
+                    "a des frais cachés.", "est encore en panne.", "est une catastrophe.", "m'a coûté 40€ pour rien.", "est inadmissible, je pars."],
     }
-    l = [(f"{d} {f}", c) for c, fs in fins.items() for f in fs for d in debut]
+    l = [(f"{sujets[(7 * i + 3 * k) % 8]} {f}", c) for c, fs in fins.items() for i, f in enumerate(fs) for k in range(3)]
     return pd.DataFrame(l, columns=["text", "label"]).sample(frac=1, random_state=1).reset_index(drop=True)
 
 
 def _patients():
-    """TP5 : 300 personnes créées, avec des valeurs manquantes et aberrantes placées exprès."""
+    """TP5 : 300 personnes créées, puis dégradées comme dans l'énoncé : trous, âges impossibles, fautes de frappe, doublons."""
     r = np.random.default_rng(23)
     n = 300
     taille = r.normal(1.7, 0.09, n).round(2)
@@ -117,8 +122,20 @@ def _patients():
     d.loc[r.choice(n, 24, replace=False), "Age"] = np.nan
     d.loc[r.choice(n, 15, replace=False), "Weight"] = np.nan
     d.loc[r.choice(n, 12, replace=False), "CAEC"] = np.nan
-    d.loc[r.choice(n, 4, replace=False), "Age"] = [150.0, 180.0, 199.0, 132.0]
-    return d
+    d.loc[r.choice(n, 4, replace=False), "Age"] = [230.0, 199.0, -4.0, 560.0]
+    for i in r.choice(n, 12, replace=False):
+        d.loc[i, "Gender"] = " " + d.loc[i, "Gender"].lower()
+        d.loc[i, "MTRANS"] = d.loc[i, "MTRANS"].replace("_", " ").upper()
+    return pd.concat([d, d.sample(10, random_state=1)], ignore_index=True)
+
+
+def _patients_propres():
+    """Le même jeu, après nettoyage : fautes corrigées, âges impossibles vidés, doublons retirés. Il reste des trous."""
+    d = _patients()
+    d["Gender"] = d["Gender"].str.strip().str.capitalize()
+    d["MTRANS"] = d["MTRANS"].str.replace(" ", "_").str.lower().map({"automobile": "Automobile", "public_transportation": "Public_Transportation", "walking": "Walking"})
+    d["Age"] = d["Age"].where(d["Age"].between(10, 100))
+    return d.drop_duplicates().reset_index(drop=True)
 
 
 def _capteurs():
