@@ -57,7 +57,7 @@ export function FournisseurEtat({ children }: { children: ReactNode }) {
       ])
       api.current = distant.disponible
       if (distant.disponible) setSauvegarde('navigateur et API')
-      const recent = [local, lireCopie(), distant.etat].reduce((a, b) => ((b?.maj ?? 0) > (a?.maj ?? 0) ? b : a))
+      const recent = [local, lireCopie(), distant.etat].reduce((a, b) => ((b?.maj ?? 0) > (a?.maj ?? 0) ? b : a), undefined)
       setEtat({ ...etatVide(), ...recent })
     })()
   }, [])
