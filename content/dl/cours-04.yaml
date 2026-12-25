@@ -1,0 +1,205 @@
+id: dl04
+titre: 'Cours 4 : la classification'
+source:
+  fichier: Cours4_La_ClassificatioN.pdf
+resume: Classification binaire et multi-classes, matrice de confusion et métriques, règles de production, arbres
+  de décision CART avec Gini et entropie, Random Forest, bayésien naïf, k plus proches voisins, régression logistique
+  et SVM à marge maximale.
+sections:
+- id: dl04-s01
+  titre: 'Binaire ou multi-classes : une sortie discrète'
+  pages: 3-4
+  texte: 'Notion : en classification binaire, le nombre de classes possibles vaut 2, spam ou non-spam, malade ou
+    sain. En multi-classes, il est supérieur ou égal à 3, reconnaissance de chiffres manuscrits ou catégorisation
+    de documents. Étant donné N paires (xj, yj), la classification découvre une expression qui affecte au vecteur
+    d''entrée X une classe Y, valeur entière ou catégorielle. Contrairement à la régression, la sortie ne prend
+    qu''un nombre fini de valeurs discrètes, et le modèle est une fonction de décision construite à partir d''exemples
+    étiquetés.
+
+
+    Exemple concret : détection de spam, d''intrusion, de tumeurs ou de fraude, tous en binaire dans le cours.
+
+
+    Piège : sortie discrète en nombre fini, c''est la classification ; sortie réelle continue, c''est la régression.'
+  verifier:
+    question: Combien de classes en binaire et en multi-classes ?
+    reponse: 2 classes en binaire, 3 ou plus en multi-classes.
+- id: dl04-s02
+  titre: Matrice de confusion et métriques
+  pages: 5, 7-8
+  texte: 'Notion : en binaire, un résultat est vrai positif, vrai négatif, faux positif ou faux négatif selon la
+    classe prédite et la classe réelle. Accuracy égale (TP + TN) sur le total, rappel ou sensibilité égale TP /
+    (TP + FN), spécificité égale TN / (TN + FP), précision égale TP / (TP + FP). En multi-classes, la diagonale
+    de la matrice contient les prédictions correctes et les cellules hors diagonale montrent les confusions ; l''accuracy
+    est la somme de la diagonale divisée par le total.
+
+
+    Exemple concret : sur chat, chien, vache avec 60 exemples, la diagonale 10 + 13 + 17 donne une accuracy de 67
+    % environ, et 8 chats sont confondus avec des chiens.
+
+
+    Piège : sur des données déséquilibrées, une accuracy élevée peut cacher une classe minoritaire mal détectée.
+    Regarde au-delà de l''accuracy, dit le cours.'
+  verifier:
+    question: Dans une matrice multi-classes, où sont les prédictions correctes ?
+    reponse: Sur la diagonale ; hors diagonale, ce sont les confusions entre classes.
+- id: dl04-s03
+  titre: Classification par génération de règles
+  pages: '9'
+  texte: 'Notion : une règle de production a la forme Si prédicat Alors conclusion, le prédicat étant une conjonction
+    de descripteurs logiques du type attribut égal valeur, et la conclusion une classe. Ces méthodes ont un fort
+    pouvoir explicatif, sont non paramétriques, simples et interprétables : une forme explicite de représentation
+    des connaissances. L''objectif est un nombre minimal de règles qui généralisent correctement les exemples d''apprentissage.
+    Rechercher le sous-ensemble minimal est NP-complet : les méthodes existantes sont des heuristiques qui ne garantissent
+    pas l''optimalité.
+
+
+    Exemple concret : Si âge supérieur à 35 Alors risque faible, dans l''esprit des règles d''association du cours
+    1.
+
+
+    Piège : interprétable ne veut pas dire optimal. L''heuristique reste efficace en pratique sans garantie.'
+  verifier:
+    question: Pourquoi les méthodes à règles sont-elles des heuristiques ?
+    reponse: Parce que le sous-ensemble minimal de règles est un problème NP-complet, sans garantie d'optimalité.
+- id: dl04-s04
+  titre: Arbres de décision et algorithme CART
+  pages: 11-13
+  texte: 'Notion : un arbre de décision base sa décision sur une suite de tests associés aux attributs, organisés
+    de manière arborescente : un nœud interne est un attribut, une branche un test, une feuille une classe possible.
+    CART, l''algorithme le plus utilisé aujourd''hui et celui de scikit-learn, procède par divisions binaires successives
+    en s''appuyant sur une mesure d''impureté, Gini ou entropie, et sur le gain d''information. Un nœud terminal
+    est étiqueté avec la classe majoritaire.
+
+
+    Exemple concret : sur les 8 matchs du fil rouge, tester match à domicile puis mauvaises conditions climatiques
+    classe parfaitement les exemples, en deux nœuds attributs.
+
+
+    Piège : tout l''enjeu est le choix du meilleur attribut à chaque nœud, celui qui sépare le mieux les exemples
+    selon leur classe.'
+  verifier:
+    question: Dans un arbre, que sont nœud interne, branche et feuille ?
+    reponse: Un attribut, un test sur cet attribut, et une classe possible.
+- id: dl04-s05
+  titre: 'Impureté : Gini, entropie et gain d''information'
+  pages: 14-17
+  texte: 'Notion : à chaque nœud, l''arbre choisit le test qui rend les sous-groupes les plus purs possible, dominés
+    par une seule classe. Le Gini vaut 1 moins la somme des carrés des proportions de classes : 0 pour un nœud pur,
+    0,5 au maximum en binaire à 50/50. L''entropie de Shannon vaut moins la somme des p log2 p : 0 si le nœud est
+    pur, maximum log2 K à proportions égales. Gini est moins coûteux, sans logarithme, et c''est le critère par
+    défaut de scikit-learn ; l''entropie est plus sensible aux petites variations de pureté, avec des résultats
+    très proches en pratique. Le gain d''une division est l''impureté du parent moins l''impureté pondérée des enfants,
+    et CART retient la division qui maximise le gain.
+
+
+    Exemple concret : sur les 8 matchs équilibrés 4 gagnés et 4 perdus, le Gini racine vaut 0,5 ; le split sur match
+    à domicile donne un Gini pondéré de 0,300, soit un gain de 0,200.
+
+
+    Piège : CART est glouton et récursif. Le meilleur split local ne garantit pas l''arbre globalement optimal.'
+  verifier:
+    question: Gini d'un nœud 50/50 en binaire ?
+    reponse: 0,5, l'impureté maximale pour 2 classes.
+- id: dl04-s06
+  titre: Contrôler la complexité de l'arbre
+  pages: '18'
+  texte: 'Notion : critères d''arrêt usuels : nœud pur, Gini ou entropie à 0 ; max_depth, profondeur maximale ;
+    min_samples_split, nombre minimal d''exemples pour diviser un nœud ; min_samples_leaf, nombre minimal d''exemples
+    par feuille ; gain d''information sous un seuil. Un arbre trop peu profond sous-apprend, biais élevé et règles
+    trop grossières ; un arbre trop profond sur-apprend, variance élevée et mémorisation du bruit. Les critères
+    d''arrêt et l''élagage règlent ce compromis biais-variance.
+
+
+    Exemple concret : DecisionTreeClassifier avec criterion gini, max_depth 4, min_samples_split 10 et min_samples_leaf
+    5.
+
+
+    Piège : laisser l''arbre pousser jusqu''à des feuilles pures sur l''apprentissage, c''est souvent mémoriser
+    le bruit.'
+  verifier:
+    question: Arbre trop profond, quel risque ?
+    reponse: 'Le sur-apprentissage : variance élevée, l''arbre mémorise le bruit.'
+- id: dl04-s07
+  titre: 'Random Forest : bagging et vote majoritaire'
+  pages: 19-21
+  texte: 'Notion : la forêt aléatoire est une technique ensembliste qui s''appuie sur un ensemble d''arbres plutôt
+    qu''un seul. Chaque arbre est entraîné sur un sous-ensemble de données tiré aléatoirement, bootstrap, en sélectionnant
+    aléatoirement un sous-ensemble de variables à chaque division. Pour classer, chaque arbre vote et la forêt retient
+    la classe majoritaire. Si les erreurs des arbres sont peu corrélées, elles ont tendance à s''annuler lors du
+    vote : c''est la diversité des modèles, bagging plus sélection aléatoire de variables. n_estimators, 100 par
+    défaut, stabilise le vote au prix du temps de calcul ; max_features, sqrt par défaut en classification, contrôle
+    la diversité.
+
+
+    Exemple concret : 4 arbres votent 1, 1, 0, 1 ; la classe retenue est 1, l''erreur individuelle est corrigée
+    par le collectif.
+
+
+    Piège : la forêt est robuste mais moins interprétable qu''un arbre seul, dit la synthèse du cours.'
+  verifier:
+    question: Quels sont les deux ingrédients de diversité de la forêt ?
+    reponse: Le bootstrap des données et la sélection aléatoire de variables à chaque division.
+- id: dl04-s08
+  titre: Classifieurs bayésiens naïfs
+  pages: 22-24
+  texte: 'Notion : le bayésien naïf estime, à partir de l''apprentissage, les probabilités conditionnelles des valeurs
+    de chaque attribut connaissant la classe. L''hypothèse naïve suppose les attributs indépendants conditionnellement
+    à la classe : la règle de Bayes devient un simple produit de probabilités conditionnelles par attribut, très
+    rapide même en grande dimension. En apprentissage, on mémorise la matrice des probabilités conditionnelles ;
+    en reconnaissance, on calcule la probabilité de chaque classe et on affecte la plus forte. GaussianNB convient
+    aux attributs continus, loi normale par attribut et par classe ; MultinomialNB et CategoricalNB aux attributs
+    discrets, comptages et texte.
+
+
+    Exemple concret : jouer au tennis quand il fait soleil, P(Oui sachant Sunny) environ 0,60, on prédit qu''on
+    joue.
+
+
+    Piège : l''indépendance des attributs est une hypothèse de calcul, rarement vraie. Le modèle reste rapide et
+    performant en grande dimension.'
+  verifier:
+    question: Quelle est l'hypothèse naïve du bayésien naïf ?
+    reponse: Les attributs sont indépendants conditionnellement à la classe.
+- id: dl04-s09
+  titre: 'k plus proches voisins : apprendre par instances'
+  pages: 25-27
+  texte: 'Notion : k-NN stocke tous les cas disponibles et classe un nouveau cas à la majorité des voix de ses k
+    voisins les plus proches, au sens d''une métrique de distance à préciser, souvent euclidienne. Aucun modèle
+    n''est appris explicitement : la connaissance réside dans les exemples mémorisés, l''apprentissage est une simple
+    mémorisation et le calcul est différé à la phase de test, lazy learning. Le choix de k et de la métrique influence
+    fortement le résultat : k petit sensible au bruit, k grand frontières plus lisses. Hyperparamètres : n_neighbors,
+    5 par défaut, metric, et weights uniform ou distance.
+
+
+    Exemple concret : KNeighborsClassifier avec n_neighbors 5, metric minkowski et weights distance.
+
+
+    Piège : coûteux en mémoire et en temps de calcul, car chaque nouvel individu est comparé à tous les exemples
+    d''apprentissage.'
+  verifier:
+    question: Où réside la connaissance en k-NN ?
+    reponse: 'Dans les exemples mémorisés : aucun modèle général n''est construit.'
+- id: dl04-s10
+  titre: Régression logistique et SVM
+  pages: 28-41
+  texte: 'Notion : la régression logistique sert à la classification en estimant la probabilité d''appartenir à
+    une classe : score linéaire z égal w point x plus b, transformé par la sigmoïde en probabilité entre 0 et 1,
+    seuil 0,5 par défaut et ajustable selon le coût des erreurs. Elle minimise le log-loss, qui pénalise fortement
+    une prédiction confiante et fausse. Sa régularisation C est l''inverse de la force de régularisation : C petit
+    régularise fort, C grand ajuste davantage. Le SVM cherche l''hyperplan qui maximise la marge, distance aux points
+    les plus proches, les vecteurs support, seuls points qui déterminent w et b. La marge souple autorise des violations
+    moyennant pénalité, réglée par C ; le kernel trick trace une frontière non linéaire sans calculer explicitement
+    la transformation, avec gamma qui contrôle la portée d''influence. Aucune technique ne domine : on teste plusieurs
+    techniques et on compare en validation croisée.
+
+
+    Exemple concret : seuil abaissé en diagnostic médical pour privilégier le rappel, seuil relevé en anti-spam
+    pour privilégier la précision ; SVC avec kernel rbf, C 1,0 et gamma scale.
+
+
+    Piège : C ne veut pas dire la même chose partout. En logistique comme en SVM du cours, C grand régularise moins
+    et tolère moins de violations, risque de sur-apprentissage.'
+  verifier:
+    question: Que rend la sigmoïde à partir du score z ?
+    reponse: Une probabilité entre 0 et 1 d'appartenir à la classe positive.
