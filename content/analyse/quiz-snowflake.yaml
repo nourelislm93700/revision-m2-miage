@@ -1,0 +1,408 @@
+id: quiz-snowflake
+titre: Snowflake, architecture et pipelines
+source:
+  fichier: Snowflake_M2_MIAGE_2026.pdf
+questions:
+- id: snow-q01
+  type: unique
+  titre: Warehouse suspendu, données perdues ?
+  enonce: Tu crées ce warehouse, tu charges tes tables, puis le warehouse se suspend. Que deviennent tes données ?
+  code: |
+    CREATE OR REPLACE WAREHOUSE MIAGE_WH
+      WAREHOUSE_SIZE = 'XSMALL'
+      AUTO_SUSPEND = 60
+      AUTO_RESUME = TRUE
+      INITIALLY_SUSPENDED = TRUE;
+  choix:
+  - texte: Elles sont supprimées avec le calcul.
+    juste: false
+    pourquoi: Le stockage est séparé du calcul. Suspendre le warehouse n'efface pas les tables.
+  - texte: Elles restent stockées, seul le calcul s'arrête.
+    juste: true
+    pourquoi: Le warehouse fournit CPU et mémoire. Les données vivent dans la couche de stockage.
+  - texte: Elles passent dans le warehouse d'un autre workload.
+    juste: false
+    pourquoi: Les warehouses sont isolés, mais ils lisent le même stockage partagé. Rien ne déménage.
+  - texte: Elles ne sont plus lisibles tant que tu ne recrées pas les tables.
+    juste: false
+    pourquoi: AUTO_RESUME relance le calcul à la demande, et tes tables existent toujours.
+  aRetenir: Le warehouse est une ressource de calcul, pas un entrepôt de données physique.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 2
+- id: snow-q02
+  type: associer
+  titre: Les trois couches
+  enonce: Associe chaque rôle à sa couche.
+  options:
+  - Cloud Services
+  - Compute, Virtual Warehouses
+  - Storage
+  - Stage
+  paires:
+  - gauche: Métadonnées, optimiseur, authentification et gouvernance
+    droite: Cloud Services
+  - gauche: Exécute SQL, DML, COPY et les transformations
+    droite: Compute, Virtual Warehouses
+  - gauche: Garde les données persistantes en micro-partitions
+    droite: Storage
+  aRetenir: Stockage partagé, calcul séparé, services qui pilotent. Le stage est un emplacement de fichiers, pas une couche.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 6
+- id: snow-q03
+  type: unique
+  titre: Pruning sur les dates
+  enonce: >-
+    Ta table sales est organisée en micro-partitions par période : janvier à mars, avril à juin,
+    juillet à août, septembre. Tu lances cette requête. Quelles micro-partitions sont lues ?
+  code: |
+    SELECT SUM(amount)
+    FROM sales
+    WHERE sale_date >= '2026-09-01';
+  choix:
+  - texte: Les quatre, car SUM doit tout additionner.
+    juste: false
+    pourquoi: Le filtre écarte les périodes avant septembre grâce aux métadonnées des partitions.
+  - texte: Seulement celle de septembre.
+    juste: true
+    pourquoi: Les plages de valeurs des autres partitions sont hors du filtre, le moteur les saute.
+  - texte: Seulement celle de janvier à mars, la plus ancienne.
+    juste: false
+    pourquoi: C'est l'inverse, cette partition ne contient aucune date à partir du 1er septembre.
+  - texte: Aucune, car il manque un warehouse dans la requête.
+    juste: false
+    pourquoi: Le warehouse vient du contexte d'exécution, pas du texte de la requête.
+  aRetenir: Le pruning évite de lire les micro-partitions inutiles. Moins de lectures, moins de calcul.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 13
+- id: snow-q04
+  type: multiple
+  titre: Scale up ou scale out
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Scale up augmente la taille du warehouse pour donner plus de ressources à une requête.
+    juste: true
+    pourquoi: C'est la puissance par cluster qui augmente.
+  - texte: Scale out ajoute des clusters pour absorber davantage de concurrence.
+    juste: true
+    pourquoi: Ce sont les multi-cluster warehouses, pensés pour beaucoup d'utilisateurs en même temps.
+  - texte: Scale out augmente la taille du stockage.
+    juste: false
+    pourquoi: Le stockage est séparé du calcul, il n'est pas concerné.
+  - texte: Isoler la BI et l'ELT dans deux warehouses évite qu'ils se partagent le calcul.
+    juste: true
+    pourquoi: Même stockage, ressources de calcul indépendantes par workload.
+  aRetenir: Scale up pour la puissance, scale out pour la concurrence, isolation pour les workloads.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 14
+- id: snow-q05
+  type: ordre
+  titre: Du fichier CSV à la BI
+  enonce: Remets les étapes du pipeline dans l'ordre.
+  etapes:
+  - 'Fichiers CSV sources : clients, produits, commandes'
+  - Dépôt des fichiers dans le stage
+  - COPY INTO vers les tables RAW, avec un FILE FORMAT
+  - Transformations vers la couche CURATED
+  - Consommation par SQL, BI et analytics
+  aRetenir: Le stage reçoit les fichiers, COPY INTO charge les tables, la BI consomme plutôt les données curated.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 1
+- id: snow-q06
+  type: unique
+  titre: Lire un COPY INTO
+  enonce: Que fait ce chargement, et que devient la première ligne du fichier ?
+  code: |
+    CREATE OR REPLACE FILE FORMAT csv_format
+      TYPE = CSV
+      FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+      SKIP_HEADER = 1;
+
+    COPY INTO orders
+    FROM @miage_stage/orders.csv
+    FILE_FORMAT = (FORMAT_NAME = csv_format);
+  choix:
+  - texte: Il charge orders.csv depuis le stage dans la table orders, en sautant la ligne d'en-tête.
+    juste: true
+    pourquoi: SKIP_HEADER = 1 ignore la première ligne, qui contient les noms de colonnes.
+  - texte: Il copie la table orders vers le fichier orders.csv du stage.
+    juste: false
+    pourquoi: Ici COPY INTO charge du stage vers la table, dans ce sens.
+  - texte: Il charge le fichier en gardant l'en-tête comme une commande.
+    juste: false
+    pourquoi: SKIP_HEADER = 1 sert justement à ne pas charger l'en-tête.
+  - texte: Il crée le stage miage_stage et le fichier orders.csv.
+    juste: false
+    pourquoi: Le stage et le fichier doivent déjà exister, tu les vérifies avec LIST.
+  aRetenir: Le stage contient les fichiers, le FILE FORMAT décrit comment les lire, COPY INTO charge la table.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 3
+- id: snow-q07
+  type: unique
+  titre: Calculer le CA par canal
+  enonce: >-
+    Voici les lignes après jointure entre commandes et produits. Tu sommes quantity * unit_price
+    par canal, pour les commandes COMPLETED seulement. Quel résultat obtiens-tu ?
+  code: |
+    -- channel | quantity | unit_price | status
+    -- WEB     | 2        | 30         | COMPLETED
+    -- WEB     | 1        | 20         | COMPLETED
+    -- APP     | 3        | 10         | COMPLETED
+    -- WEB     | 5        | 30         | CANCELLED
+    SELECT o.channel, SUM(o.quantity * p.unit_price) AS revenue
+    FROM RAW.orders o
+    JOIN RAW.products p ON o.product_id = p.product_id
+    WHERE o.status = 'COMPLETED'
+    GROUP BY o.channel;
+  choix:
+  - texte: WEB 80, APP 30.
+    juste: true
+    pourquoi: WEB donne 2 fois 30 plus 1 fois 20, soit 80. APP donne 3 fois 10, soit 30.
+  - texte: WEB 230, APP 30.
+    juste: false
+    pourquoi: Tu as compté la commande annulée, 5 fois 30. Le filtre COMPLETED l'écarte.
+  - texte: WEB 50, APP 13.
+    juste: false
+    pourquoi: Tu as additionné quantités et prix au lieu de multiplier quantity par unit_price.
+  - texte: WEB 80, APP 80.
+    juste: false
+    pourquoi: APP ne contient qu'une ligne terminée, 3 fois 10, soit 30.
+  aRetenir: Montant de ligne égale quantité fois prix unitaire, et tu filtres le statut avant d'agréger.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 4
+- id: snow-q08
+  type: associer
+  titre: Stream, Task, MERGE, Dynamic Table
+  enonce: Associe chaque rôle à son objet.
+  options:
+  - Stream
+  - Task
+  - MERGE
+  - Dynamic Table
+  - Stage
+  paires:
+  - gauche: Capture les changements depuis une table source
+    droite: Stream
+  - gauche: Planifie ou déclenche une action SQL
+    droite: Task
+  - gauche: Met à jour si la clé existe, insère sinon, dans la cible
+    droite: MERGE
+  - gauche: Table analytique maintenue par Snowflake depuis un SELECT
+    droite: Dynamic Table
+  aRetenir: Stream dit ce qui a changé, Task dit quand lancer, MERGE dit comment appliquer.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 19
+- id: snow-q09
+  type: unique
+  titre: Un MERGE qui ne lit que les insertions
+  enonce: >-
+    Une commande est supprimée dans la table source. Ton pipeline exécute ce MERGE.
+    La suppression est-elle répercutée dans la table cible ?
+  code: |
+    MERGE INTO CURATED.orders_curated tgt
+    USING (
+      SELECT order_id, customer_id, product_id, order_date,
+             quantity, channel, status
+      FROM RAW.orders_stream
+      WHERE METADATA$ACTION = 'INSERT'
+    ) src
+    ON tgt.order_id = src.order_id
+    WHEN MATCHED THEN UPDATE SET quantity = src.quantity
+    WHEN NOT MATCHED THEN INSERT (order_id, quantity)
+      VALUES (src.order_id, src.quantity);
+  choix:
+  - texte: Oui, le Stream contient tous les changements, donc tout est appliqué.
+    juste: false
+    pourquoi: Le Stream capture le delta, mais ce MERGE filtre sur les seules insertions.
+  - texte: Non, le filtre METADATA$ACTION = 'INSERT' écarte la suppression.
+    juste: true
+    pourquoi: La ligne supprimée n'entre pas dans la source du MERGE, et aucune clause ne supprime dans la cible.
+  - texte: Oui, car WHEN MATCHED supprime les lignes absentes.
+    juste: false
+    pourquoi: WHEN MATCHED met à jour les clés présentes des deux côtés, il ne supprime rien.
+  - texte: Non, car un Stream ne capture jamais les suppressions.
+    juste: false
+    pourquoi: Le Stream capture les changements. C'est le script qui choisit de ne traiter que les insertions.
+  aRetenir: Lis toujours le filtre du MERGE. Ici, seules les insertions sont traitées, pas les suppressions.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 5
+- id: snow-q10
+  type: unique
+  titre: TARGET_LAG, fraîcheur ou fréquence
+  enonce: Que signifie TARGET_LAG dans cette création ?
+  code: |
+    CREATE OR REPLACE DYNAMIC TABLE CURATED.sales_by_channel
+      TARGET_LAG = '5 minutes'
+      WAREHOUSE = MIAGE_WH
+    AS
+    SELECT o.channel, COUNT(*) AS nb_orders,
+           SUM(o.quantity * p.unit_price) AS revenue
+    FROM RAW.orders o
+    JOIN RAW.products p ON o.product_id = p.product_id
+    WHERE o.status = 'COMPLETED'
+    GROUP BY o.channel;
+  choix:
+  - texte: Snowflake exécute le SELECT toutes les 5 minutes, à fréquence fixe.
+    juste: false
+    pourquoi: TARGET_LAG est un objectif de fraîcheur, pas une fréquence fixe d'exécution.
+  - texte: La table vise une fraîcheur de 5 minutes, Snowflake maintient le résultat.
+    juste: true
+    pourquoi: Tu décris le résultat et la fraîcheur visée, Snowflake automatise l'actualisation.
+  - texte: Les données sont supprimées après 5 minutes.
+    juste: false
+    pourquoi: Rien n'est supprimé, la table est maintenue à jour.
+  - texte: La requête met 5 minutes à s'exécuter.
+    juste: false
+    pourquoi: Le délai parle de la fraîcheur des données, pas de la durée du calcul.
+  aRetenir: Dynamic Table égale transformation déclarative. Tu donnes le résultat et la fraîcheur, pas les étapes.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 6
+- id: snow-q11
+  type: multiple
+  titre: Lire des GRANT
+  enonce: Après ces commandes, quelles affirmations sont vraies pour le rôle MIAGE_ANALYST ?
+  code: |
+    CREATE ROLE IF NOT EXISTS MIAGE_ANALYST;
+    GRANT USAGE ON DATABASE MIAGE_SNOWFLAKE TO ROLE MIAGE_ANALYST;
+    GRANT USAGE ON SCHEMA MIAGE_SNOWFLAKE.CURATED TO ROLE MIAGE_ANALYST;
+    GRANT USAGE ON WAREHOUSE MIAGE_WH TO ROLE MIAGE_ANALYST;
+    GRANT SELECT ON ALL TABLES IN SCHEMA MIAGE_SNOWFLAKE.CURATED TO ROLE MIAGE_ANALYST;
+    GRANT SELECT ON ALL DYNAMIC TABLES IN SCHEMA MIAGE_SNOWFLAKE.CURATED TO ROLE MIAGE_ANALYST;
+  choix:
+  - texte: Il peut lire les tables du schéma CURATED.
+    juste: true
+    pourquoi: SELECT lui est accordé sur les tables et les Dynamic Tables de CURATED.
+  - texte: Il peut aussi lire les tables RAW, car il a accès à la base.
+    juste: false
+    pourquoi: USAGE sur la base ne donne pas SELECT sur RAW. Aucun privilège RAW ne lui est accordé.
+  - texte: Il a le calcul pour lancer ses requêtes, via USAGE sur le warehouse.
+    juste: true
+    pourquoi: Le rôle contrôle les droits, le warehouse fournit le calcul.
+  - texte: Il peut créer des tables dans CURATED.
+    juste: false
+    pourquoi: Aucun privilège de création ne lui est accordé, seulement USAGE et SELECT.
+  aRetenir: RBAC égale utilisateur, rôle, privilèges, objets. Principe du moindre privilège.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 7
+- id: snow-q12
+  type: multiple
+  titre: Iceberg, Snowpark et Cortex
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Parquet stocke les données dans des fichiers, Iceberg organise ces fichiers en tables.
+    juste: true
+    pourquoi: Iceberg ajoute métadonnées, snapshots et évolution de schéma au-dessus des fichiers.
+  - texte: Avec Iceberg, seul Snowflake peut interroger les tables.
+    juste: false
+    pourquoi: C'est un format ouvert, Spark et Trino peuvent aussi travailler sur ces tables.
+  - texte: Snowpark rapproche ton code Python des données, sans les extraire massivement.
+    juste: true
+    pourquoi: Le plan est exécuté au plus près du moteur Snowflake quand c'est possible.
+  - texte: Cortex Search rédige la réponse et le modèle cherche les documents.
+    juste: false
+    pourquoi: C'est l'inverse. Search cherche l'information, le modèle génère le texte, l'agent orchestre.
+  aRetenir: Iceberg ouvre Snowflake au multi-moteurs. Snowpark et Cortex étendent la plateforme au code et à l'IA.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 23
+cartes:
+- id: snow-c01
+  recto: Quelles sont les trois couches de Snowflake ?
+  verso: Cloud Services qui pilotent, Compute avec les Virtual Warehouses, Storage qui garde les données.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 6
+- id: snow-c02
+  recto: Ton warehouse est suspendu. Tes tables existent-elles encore ?
+  verso: Oui. Le stockage est séparé du calcul, suspendre le warehouse arrête seulement le calcul.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 2
+- id: snow-c03
+  recto: Scale up ou scale out ?
+  verso: Scale up, plus de puissance par cluster. Scale out, plus de clusters pour la concurrence.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 14
+- id: snow-c04
+  recto: Qu'est-ce que le partition pruning ?
+  verso: Le moteur saute les micro-partitions hors filtre, grâce à leurs plages de valeurs en métadonnées.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 13
+- id: snow-c05
+  recto: Quelle est la hiérarchie des objets ?
+  verso: ACCOUNT, puis DATABASE, puis SCHEMA, puis TABLE, VIEW, STAGE ou FUNCTION.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 17
+- id: snow-c06
+  recto: Qu'est-ce qu'un stage ?
+  verso: Un emplacement intermédiaire de fichiers, avant chargement dans une table ou après export.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 18
+- id: snow-c07
+  recto: COPY INTO, Snowpipe ou Snowpipe Streaming ?
+  verso: COPY pour le batch de fichiers déposés, Snowpipe pour les fichiers au fil de l'eau, Streaming pour les lignes à faible latence.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 18
+- id: snow-c08
+  recto: RAW ou CURATED pour la BI ?
+  verso: Plutôt CURATED, des données préparées. RAW reste proche de la source chargée.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 4
+- id: snow-c09
+  recto: Que capture un Stream ?
+  verso: Les changements, le delta, depuis une table source. Il répond à « qu'est-ce qui a changé ? ».
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 19
+- id: snow-c10
+  recto: Que fait une Task ?
+  verso: Elle planifie ou déclenche une action SQL. Elle répond à « quand lancer le traitement ? ».
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 19
+- id: snow-c11
+  recto: Que fait un MERGE ?
+  verso: Il applique les changements à la cible, mise à jour si la clé existe, insertion sinon.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 5
+- id: snow-c12
+  recto: Dynamic Table ou Streams et Tasks ?
+  verso: Dynamic Table, déclaratif, tu décris le résultat. Streams et Tasks, procédural, tu contrôles les étapes.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 32
+- id: snow-c13
+  recto: TARGET_LAG = '5 minutes', ça veut dire quoi ?
+  verso: Un objectif de fraîcheur de 5 minutes, pas une exécution à fréquence fixe.
+  source:
+    fichier: TP_Snowflake.pdf
+    page: 6
+- id: snow-c14
+  recto: Quelle est la chaîne du RBAC ?
+  verso: Utilisateur, puis rôle, puis privilèges, puis objets. Avec le moindre privilège.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 21
+- id: snow-c15
+  recto: Parquet ou Iceberg ?
+  verso: Parquet stocke les données en fichiers. Iceberg organise ces fichiers en tables ouvertes, multi-moteurs.
+  source:
+    fichier: Snowflake_M2_MIAGE_2026.pdf
+    page: 23

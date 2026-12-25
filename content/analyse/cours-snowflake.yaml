@@ -1,0 +1,147 @@
+id: snowflake
+titre: Snowflake, architecture et pipelines
+source:
+  fichier: Snowflake_M2_MIAGE_2026.pdf
+resume: >-
+  Tu retiens d'abord le découplage stockage, calcul et services. Tu charges ensuite des fichiers
+  avec un stage et COPY INTO. Tu transformes avec SQL, Streams et Tasks ou Dynamic Tables.
+  Tu termines par la gouvernance, le partage et l'ouverture Iceberg.
+sections:
+- id: snow-s01
+  titre: Trois couches, stockage partagé et calcul séparé
+  pages: Cours p. 3, 5-6, 11-12
+  texte: |-
+    Snowflake sépare trois couches. Le stockage garde les données persistantes, en colonnes et en micro-partitions. Le calcul, ce sont les Virtual Warehouses : ils exécutent SQL, les chargements et les transformations. Les Cloud Services pilotent : métadonnées, optimisation, authentification, transactions et gouvernance.
+
+    **Exemple.** Tes commandes restent dans le même stockage. Un warehouse sert les dashboards BI. Un autre sert les transformations ELT. Un troisième sert la data science. Ils lisent les mêmes données sans se partager le calcul.
+
+    **Piège.** Snowflake est d'abord pensé pour l'analytique, les scans, les jointures et les agrégations. Il ajoute du streaming, mais il ne remplace pas automatiquement une base OLTP de commandes et de paiements.
+  verifier:
+    question: Quelles sont les trois couches, et que fait chacune ?
+    reponse: >-
+      Le stockage garde les données. Les Virtual Warehouses calculent. Les Cloud Services
+      pilotent les métadonnées, l'optimisation, la sécurité et les transactions.
+- id: snow-s02
+  titre: Virtual Warehouses, isolation, scale up et scale out
+  pages: Cours p. 4, 14-15 ; TP p. 2
+  texte: |-
+    Un Virtual Warehouse fournit CPU, mémoire et stockage temporaire. Il exécute SELECT, DML, COPY et les transformations. Tu peux l'isoler par workload : BI, ELT, data science ou requêtes ad hoc.
+
+    **Exemple.** Dans le TP, tu crées un warehouse X-SMALL avec AUTO_SUSPEND = 60 et AUTO_RESUME = TRUE. Il se suspend après l'inactivité prévue, puis redémarre à la demande. C'est adapté à un TP : tu limites le calcul allumé sans usage.
+
+    **Piège.** Le warehouse n'est pas l'entrepôt physique des données. Le suspendre arrête le calcul, il ne supprime pas les tables stockées. Scale up augmente la puissance d'un cluster. Scale out ajoute des clusters pour absorber la concurrence.
+  verifier:
+    question: Tu as beaucoup d'analystes en même temps, mais chaque requête est légère. Scale up ou scale out ?
+    reponse: >-
+      Scale out. Tu ajoutes des clusters pour la concurrence. Scale up donne plus de
+      puissance à un cluster, pour une requête ou un workload plus lourd.
+- id: snow-s03
+  titre: Micro-partitions, pruning et performance
+  pages: Cours p. 13, 22
+  texte: |-
+    Snowflake découpe automatiquement les tables en micro-partitions, en stockage colonne. Les métadonnées décrivent notamment les plages de valeurs. Si ton filtre ne concerne qu'une plage, le moteur évite de lire les partitions inutiles. C'est le partition pruning.
+
+    **Exemple.** Tu calcules SUM(amount) avec WHERE sale_date >= '2026-09-01'. Si les micro-partitions sont bien organisées par période, seules celles de septembre et après sont lues. Tu réduis les lectures et le calcul.
+
+    **Piège.** Grossir le warehouse n'est pas le seul levier. Le cours distingue warehouse, clustering, Search Optimization et Query Acceleration ou vues matérialisées. Chaque optimisation a un coût. Tu mesures avant et après, selon le workload.
+  verifier:
+    question: Pourquoi le pruning rend-il une requête plus rapide ?
+    reponse: >-
+      Les métadonnées des micro-partitions disent quelles plages de valeurs elles contiennent.
+      Le moteur saute les partitions hors filtre et lit moins de données.
+- id: snow-s04
+  titre: Objets, hiérarchie et contexte d'exécution
+  pages: Cours p. 17 ; TP p. 2
+  texte: |-
+    La hiérarchie logique est ACCOUNT, puis DATABASE, puis SCHEMA, puis les objets comme TABLE, VIEW, STAGE ou FUNCTION. Ton contexte d'exécution combine un rôle, un warehouse, une base et un schéma.
+
+    **Exemple.** Tu écris USE ROLE, USE WAREHOUSE, USE DATABASE et USE SCHEMA avant ton SELECT. Le rôle contrôle ce que tu peux faire. Le warehouse fournit le calcul. La base et le schéma disent où tu travailles.
+
+    **Piège.** Ne confonds pas DATABASE, SCHEMA et WAREHOUSE. La base et le schéma organisent les objets. Le warehouse ne contient pas tes tables, il calcule.
+  verifier:
+    question: Dans ton contexte, qui décide de tes droits, et qui fournit le calcul ?
+    reponse: Le rôle décide de tes droits. Le warehouse fournit le calcul.
+- id: snow-s05
+  titre: Stage, COPY INTO et ingestion
+  pages: Cours p. 7, 18 ; TP p. 1, 3
+  texte: |-
+    Un stage est un emplacement intermédiaire. Tu y places des fichiers avant de les charger dans une table. Tu peux aussi y déposer des fichiers exportés. COPY INTO charge un fichier du stage vers une table, avec un FILE FORMAT qui décrit le format, par exemple CSV avec SKIP_HEADER = 1 pour sauter l'en-tête.
+
+    **Exemple.** Tu déposes customers.csv, products.csv et orders.csv dans un stage interne. Tu lances un COPY INTO par table. Tu contrôles ensuite avec SELECT COUNT(*).
+
+    **Piège.** Le stage n'est pas la table. Il contient des fichiers, pas des lignes interrogeables comme une table. Pour l'ingestion, COPY INTO vise le batch de fichiers déjà déposés. Snowpipe ingère les fichiers à mesure qu'ils arrivent. Snowpipe Streaming vise les lignes et événements à faible latence, sans passer obligatoirement par des fichiers. Tu choisis selon la fraîcheur, le débit, la complexité et le coût.
+  verifier:
+    question: Tes fichiers CSV arrivent une fois par nuit et la fraîcheur au matin suffit. Que choisis-tu ?
+    reponse: >-
+      Un stage et COPY INTO en batch. Snowpipe ou Snowpipe Streaming répondent à un besoin
+      de fraîcheur plus fort, avec plus de complexité à gérer.
+- id: snow-s06
+  titre: SQL analytique, de RAW vers CURATED
+  pages: Cours p. 7 ; TP p. 3-4, 7
+  texte: |-
+    Les tables RAW reçoivent les données chargées, proches de la source. La couche CURATED prépare des données propres pour l'analyse. Dans une architecture réelle, la BI consomme plutôt les données curated que les tables RAW directement.
+
+    **Exemple.** Pour le chiffre d'affaires par canal, tu joins les commandes aux produits, tu gardes les commandes COMPLETED, puis tu sommes quantity * unit_price en regroupant par channel. Même logique par pays, en joignant les clients.
+
+    **Piège.** Oublier le filtre sur le statut fausse le chiffre d'affaires. Oublier la jointure avec les produits t'empêche de calculer le montant de ligne, car le prix unitaire est dans la table produits.
+  verifier:
+    question: Quelles trois opérations donne le CA par canal des commandes terminées ?
+    reponse: >-
+      Joindre commandes et produits, filtrer status = 'COMPLETED', puis sommer
+      quantity * unit_price avec un regroupement par channel.
+- id: snow-s07
+  titre: Stream, Task et MERGE, le pipeline incrémental impératif
+  pages: Cours p. 19 ; TP p. 4-6
+  texte: |-
+    Un Stream capture les changements, le delta, depuis une table source. Une Task planifie ou déclenche une action SQL. Le MERGE applique les changements à la table cible : mise à jour si la clé existe, insertion sinon. Le cours résume : le Stream dit ce qui a changé, la Task dit quand lancer, le MERGE dit comment appliquer.
+
+    **Exemple.** Tu insères deux commandes dans orders. Le Stream les montre. Un MERGE vers orders_curated les insère dans la cible. Une Task peut ensuite relancer ce MERGE quand le Stream contient des données, avec SYSTEM$STREAM_HAS_DATA.
+
+    **Piège.** Un simple SELECT sur le Stream ne le consomme pas. C'est le MERGE qui consomme le delta. Autre piège du TP : le MERGE ne lit que les lignes METADATA$ACTION = 'INSERT'. Une suppression dans la source n'est donc pas répercutée par ce script. La création et l'exécution d'une Task dépendent aussi des privilèges de ton rôle.
+  verifier:
+    question: Qui répond à quoi, entre Stream, Task et MERGE ?
+    reponse: >-
+      Le Stream capture ce qui a changé. La Task déclenche le traitement.
+      Le MERGE applique les changements à la table cible.
+- id: snow-s08
+  titre: Dynamic Tables, la transformation déclarative
+  pages: Cours p. 8, 30, 32 ; TP p. 6
+  texte: |-
+    Une Dynamic Table est une table analytique maintenue par Snowflake. Tu décris le résultat avec un SELECT. Snowflake automatise la transformation et l'actualisation. C'est l'approche déclarative, face au contrôle procédural de Streams et Tasks.
+
+    **Exemple.** Tu crées sales_by_channel avec TARGET_LAG = '5 minutes' et un warehouse. Le SELECT compte les commandes terminées et somme le chiffre d'affaires par canal. Snowflake maintient ce résultat.
+
+    **Piège.** TARGET_LAG exprime un objectif de fraîcheur. Ce n'est pas une fréquence fixe d'exécution. Il ne veut pas dire exactement « exécuter toutes les 5 minutes ».
+  verifier:
+    question: Pour un pipeline SQL simple, avec jointures, agrégations et objectif de fraîcheur, quelle approche est la plus naturelle ?
+    reponse: >-
+      La Dynamic Table. Tu décris le résultat et la fraîcheur visée, Snowflake maintient
+      la table. Streams et Tasks donnent plus de contrôle sur chaque étape.
+- id: snow-s09
+  titre: Gouvernance, RBAC, GRANT et partage
+  pages: Cours p. 20-21, 31-32 ; TP p. 7
+  texte: |-
+    Le RBAC contrôle l'accès par les rôles : utilisateur, puis rôle, puis privilèges, puis objets. Le principe est le moindre privilège, avec séparation des responsabilités. Le Secure Data Sharing accorde un accès gouverné aux données partagées, sans exporter, copier et resynchroniser.
+
+    **Exemple.** Tu crées un rôle analyste. Tu lui accordes USAGE sur la base, USAGE sur le schéma CURATED, USAGE sur le warehouse, puis SELECT sur les tables et les Dynamic Tables du schéma CURATED. Il peut analyser les données préparées, sans accès accordé aux tables RAW.
+
+    **Piège.** SELECT sur une table ne suffit pas seul dans ce montage : il faut aussi l'usage de la base, du schéma et du warehouse pour travailler. Ne confonds pas RBAC et Row Access Policy. Le RBAC donne des privilèges sur les objets. Une Row Access Policy filtre les lignes visibles, par exemple par région. Le cours cite aussi le masking parmi les outils de gouvernance.
+  verifier:
+    question: Pourquoi accorder les privilèges à un rôle plutôt qu'à chaque utilisateur ?
+    reponse: >-
+      Tu définis les droits une fois pour un profil, puis tu attribues le rôle aux
+      utilisateurs concernés. C'est plus simple à maintenir et à auditer.
+- id: snow-s10
+  titre: Iceberg, Snowpark et Cortex, la plateforme ouverte
+  pages: Cours p. 7, 23-28, 30
+  texte: |-
+    Apache Iceberg est un format de table ouvert au-dessus de fichiers, souvent Parquet, dans un stockage objet. Il ajoute métadonnées, snapshots, évolution de schéma et transactions. Plusieurs moteurs, Snowflake, Spark ou Trino, peuvent alors travailler sur les mêmes tables, avec un catalogue comme Horizon Catalog pour des métadonnées et une gouvernance cohérentes.
+
+    **Exemple.** Parquet stocke les données dans des fichiers. Iceberg organise ces fichiers en tables. Snowflake interroge ces tables. À côté, Snowpark rapproche ton code Python, Java ou Scala des données, avec un plan exécuté au plus près du moteur quand c'est possible. Cortex AI applique des fonctions d'IA depuis SQL ou Python, par exemple résumer un ticket client.
+
+    **Piège.** Parquet n'est pas Iceberg : l'un est un format de fichier, l'autre un format de table. Pour les fonctions d'IA, tu évalues toujours le coût, la qualité, la confidentialité et le statut de disponibilité. Cortex Search cherche l'information, le modèle génère le texte, un Cortex Agent orchestre plusieurs outils et étapes.
+  verifier:
+    question: Quelle est la différence entre Parquet et Iceberg ?
+    reponse: >-
+      Parquet stocke les données dans des fichiers en colonnes. Iceberg organise ces
+      fichiers en tables, avec métadonnées, snapshots et évolution de schéma.
