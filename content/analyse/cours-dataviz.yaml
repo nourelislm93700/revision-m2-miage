@@ -1,0 +1,177 @@
+id: dataviz
+titre: Visualisation de données avec Python
+source:
+  fichier: Data_Visualisation_Python.pdf
+resume: 'Tu pars de la question d''analyse, tu identifies la nature des variables, puis tu choisis le
+  graphique adapté : distribution, dispersion, comparaison, évolution, corrélation, intensité, proportion
+  ou répartition spatiale. Matplotlib donne le contrôle, Seaborn explore vite les relations statistiques,
+  Plotly rend le graphique interactif.'
+sections:
+- id: viz-s01
+  titre: Pourquoi visualiser
+  pages: p. 2-3
+  texte: 'Notion : la data visualization représente visuellement les données pour déceler et comprendre
+    des informations. Les données brutes sont difficilement interprétables. Elle sert à identifier des
+    tendances et des anomalies, communiquer les résultats et faciliter la prise de décision.
+
+    Exemple concret : un tableau de ventes mensuelles cache la tendance. Un graphique la montre d''un
+    coup d''œil et aide à piloter l''activité.
+
+    Piège : visualiser n''est pas décorer. Si le graphique ne répond à aucune question, il n''apporte
+    aucun insight.'
+  verifier:
+    question: Quels sont les trois objectifs de la visualisation ?
+    reponse: Identifier des tendances et des anomalies, communiquer les résultats, faciliter la prise
+      de décision.
+- id: viz-s02
+  titre: La typologie des données
+  pages: p. 4
+  texte: 'Notion : avant de tracer, tu classes chaque variable. Quantitatives continues : taille, poids,
+    revenu. Quantitatives discrètes : nombre d''articles vendus. Qualitatives nominales : sexe, couleur,
+    pays. Qualitatives ordinales : niveau de satisfaction. Temporelles : date, heure, mois. Géospatiales
+    : pays, région, coordonnées.
+
+    Exemple concret : le revenu est continu, la région est nominale et géospatiale, le mois est temporel.
+    Chacune appelle un graphique différent.
+
+    Piège : traiter une variable ordinale comme nominale fait perdre l''ordre. Un niveau de satisfaction
+    se lit de faible à élevé.'
+  verifier:
+    question: Le nombre d'articles vendus est-il continu ou discret ?
+    reponse: 'Discret : c''est un comptage, il prend des valeurs entières séparées.'
+- id: viz-s03
+  titre: Les types d'analyses visuelles
+  pages: p. 5
+  texte: 'Notion : l''analyse univariée étudie une seule variable, sa distribution et sa dispersion, avec
+    un histogramme ou un boxplot. L''analyse bivariée étudie la relation entre deux variables, par exemple
+    avec un scatter plot. L''analyse multivariée étudie plus de deux variables pour comprendre des interactions
+    ou identifier des profils. L''analyse temporelle suit une évolution avec un line chart. L''analyse
+    géospatiale montre une répartition spatiale avec une carte.
+
+    Exemple concret : la répartition des âges des clients est univariée. Taille contre poids est bivariée.
+    Revenu, niveau d''études et âge ensemble sont multivariés.
+
+    Piège : ne confonds pas le nombre de variables et le nombre de lignes. Univariée veut dire une variable,
+    même avec des milliers de clients.'
+  verifier:
+    question: Tu compares la taille et le poids d'un échantillon. Quel type d'analyse et quel graphique
+      ?
+    reponse: Analyse bivariée, avec un scatter plot qui montre la tendance entre les deux mesures.
+- id: viz-s04
+  titre: Matplotlib, Seaborn, Plotly
+  pages: p. 6
+  texte: 'Notion : Matplotlib (2003) donne un contrôle total sur les éléments graphiques. C''est le socle
+    sur lequel reposent la plupart des autres bibliothèques, dont Seaborn et le plotting de pandas. Seaborn
+    (2012) visualise des relations statistiques et des distributions en une ou deux lignes de code. Il
+    automatise la mise en forme, les couleurs et les calculs statistiques de base. Plotly (2013) crée
+    des visualisations interactives, intégrables sur le web ou dans des tableaux de bord.
+
+    Exemple concret : tu explores une distribution avec Seaborn, tu règles chaque détail avec Matplotlib,
+    tu publies une version interactive avec Plotly.
+
+    Piège : Seaborn ne remplace pas Matplotlib. Il repose dessus, donc tu peux toujours reprendre la main
+    sur les axes.'
+  verifier:
+    question: Quelle bibliothèque choisis-tu pour un graphique interactif dans un tableau de bord web
+      ?
+    reponse: 'Plotly : il crée des visualisations interactives et intégrables sur le web ou dans des dashboards.'
+- id: viz-s05
+  titre: Identifier les variables clés
+  pages: p. 7
+  texte: 'Notion : avant de créer un graphique, tu détermines les variables les plus pertinentes. Tu définis
+    l''objectif d''analyse, tu comprends la nature des variables, tu identifies les variables influentes
+    avec les corrélations et les heatmaps, puis tu sélectionnes les variables selon le type d''analyse.
+
+    Exemple concret : pour comprendre les ventes d''un magasin, la variable cible est le montant des ventes.
+    Les variables explicatives sont la catégorie, la région, la date et la remise. Tu traces alors un
+    bar chart par catégorie, un line chart dans le temps, une carte par région et un scatter plot des
+    ventes contre la remise.
+
+    Piège : tracer toutes les colonnes ne fait pas une analyse. Sans variable cible, tu ne sais pas ce
+    que le graphique doit expliquer.'
+  verifier:
+    question: Dans l'exemple des ventes, quelle est la variable cible et quelles sont les variables explicatives
+      ?
+    reponse: 'Cible : le montant des ventes. Explicatives : catégorie, région, date et remise.'
+- id: viz-s06
+  titre: Choisir le type de graphique
+  pages: p. 8
+  texte: 'Notion : chaque graphique a un contexte d''usage. Histogramme pour une distribution, boxplot
+    pour une dispersion, bar chart pour une comparaison, line chart pour une évolution, scatter plot pour
+    une corrélation, heatmap pour une intensité, pie chart pour une proportion, carte pour du spatial.
+
+    Exemple concret : comparer les ventes par catégorie demande un bar chart. Suivre les ventes par mois
+    demande un line chart. La même donnée, deux questions, deux graphiques.
+
+    Piège : pars de la question, pas du graphique que tu sais tracer. Un pie chart ne montre ni une évolution
+    ni une corrélation.'
+  verifier:
+    question: Tu veux montrer une corrélation entre deux mesures. Quel graphique ?
+    reponse: 'Un scatter plot : chaque point est une observation, les deux axes sont les deux mesures.'
+- id: viz-s07
+  titre: Histogramme et boxplot
+  pages: p. 9-10
+  texte: 'Notion : l''histogramme visualise la distribution d''une variable continue. Tu ajustes le nombre
+    de classes, les bins, pour plus de clarté. Le boxplot visualise la dispersion et détecte les valeurs
+    extrêmes. Il sert à comparer plusieurs distributions et à analyser la variabilité entre groupes.
+
+    Exemple concret : l''histogramme des âges montre si la population est jeune, adulte ou âgée. Le boxplot
+    des ventes par région compare les groupes et repère les valeurs extrêmes.
+
+    Piège : trop de bins fragmente la distribution, trop peu la lisse et cache les pics. Le choix des
+    bins change la lecture.'
+  verifier:
+    question: Que règles-tu quand un histogramme est illisible ?
+    reponse: 'Le nombre de classes, les bins : tu l''ajustes jusqu''à lire la répartition des valeurs.'
+- id: viz-s08
+  titre: Bar chart, line chart, scatter plot
+  pages: p. 11-13
+  texte: 'Notion : le bar chart compare des catégories et visualise des valeurs discrètes. Tu ordonnes
+    les barres par importance. Le line chart montre une évolution temporelle et suit une tendance, par
+    exemple les ventes mensuelles. Il est idéal pour les séries temporelles continues. Le scatter plot
+    étudie la corrélation entre deux variables. Tu peux ajouter une couleur ou une taille pour représenter
+    une troisième variable.
+
+    Exemple concret : ventes par catégorie en barres ordonnées, chiffre d''affaires mensuel en ligne,
+    ventes contre remise en nuage de points coloré par région.
+
+    Piège : relier des catégories par une ligne suggère une continuité qui n''existe pas. La ligne est
+    pour le temps, les barres pour les catégories.'
+  verifier:
+    question: Comment représenter une troisième variable dans un scatter plot ?
+    reponse: Avec la couleur ou la taille des points, en plus des deux axes.
+- id: viz-s09
+  titre: Heatmap, pie chart et carte
+  pages: p. 14-15
+  texte: 'Notion : la heatmap visualise des intensités ou des corrélations. Elle détecte les liens forts
+    ou faibles entre variables, avec une échelle de couleur pertinente. Le pie chart montre des proportions
+    entre catégories, à utiliser avec modération. La carte montre la répartition géographique des données,
+    comme les ventes ou la population.
+
+    Exemple concret : une heatmap de corrélations repère les variables liées. Une carte choroplèthe des
+    ventes par région montre les zones les plus performantes.
+
+    Piège : une échelle de couleur mal choisie inverse la lecture d''une heatmap. Et un pie chart avec
+    beaucoup de catégories devient illisible.'
+  verifier:
+    question: Pourquoi utiliser le pie chart avec modération ?
+    reponse: Il ne montre que des proportions entre catégories et devient vite illisible quand les catégories
+      se multiplient.
+- id: viz-s10
+  titre: Bonnes pratiques, workflow et storytelling
+  pages: p. 16-19
+  texte: 'Notion : un graphique égale une idée. Tu soignes la lisibilité avec des titres, des unités et
+    des axes clairs, la pertinence du graphique pour la question, et une palette de couleurs harmonieuse.
+    Le workflow suit cinq étapes : collecter et préparer les données, explorer les variables, choisir
+    le type de graphique, créer et personnaliser, interpréter et communiquer les résultats. Le storytelling
+    pose le contexte, visualise les relations dans l''analyse, puis met en évidence la conclusion, l''insight.
+
+    Exemple concret : tu prépares les ventes, tu explores catégorie et date, tu choisis un line chart,
+    tu ajoutes titre et unités, puis tu conclus sur la tendance.
+
+    Piège : un graphique juste mais sans titre ni unités ne communique rien. La conclusion doit être visible,
+    pas devinée.'
+  verifier:
+    question: Quelles sont les cinq étapes du workflow de data visualization ?
+    reponse: Collecter et préparer, explorer les variables, choisir le graphique, créer et personnaliser,
+      interpréter et communiquer.
