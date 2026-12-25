@@ -26,7 +26,8 @@ export interface Etat {
   cartes: Record<string, { boite: number; du: string }>
   reponses: Record<string, string>
   brouillons: Record<string, string>
-  aides: Record<string, boolean>
+  /** Dernier jour où un indice ou une correction a été ouvert. */
+  aides: Record<string, string>
   erreurs: Erreur[]
   examens: { le: string; note: number; sur: number; minutes: number }[]
 }

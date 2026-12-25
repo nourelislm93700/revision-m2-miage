@@ -1,0 +1,12 @@
+import { expect, test } from './outils.ts'
+
+const pages = ['', 'matiere/tdm', 'td/tdm/tp1-sql', 'td/tdm/tp1-sql/Q11', 'atelier/sql-top/1', 'atelier/sql-top/3', 'atelier/sql-top/5', 'quiz/revision', 'cartes', 'erreurs', 'examen', 'notebook', 'squelettes', 'reglages']
+
+for (const p of pages) {
+  test(`#/${p} : un titre, sans débordement horizontal`, async ({ page }) => {
+    await page.goto(`/#/${p}`)
+    await expect(page.locator('main h1, main h2').first()).toBeVisible()
+    const deborde = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+    expect(deborde).toBeLessThanOrEqual(0)
+  })
+}
