@@ -1,0 +1,214 @@
+id: llm01
+titre: Pourquoi les LLM ont besoin de données
+source:
+  fichier: session1.pdf
+resume: 'Un LLM seul hallucine, vieillit et ne cite pas ses sources. Tu retiens la vision centrée données
+  : ancrer le modèle dans des documents inspectables, avec des embeddings, une recherche des passages
+  pertinents et un RAG naïf que tu sais construire et critiquer.'
+sections:
+- id: llm01-s01
+  titre: La vision centrée données
+  pages: session1.pdf p. 4-6
+  texte: 'Les LLM sont puissants mais peu fiables seuls : hallucinations, connaissance périmée, pas de
+    provenance. La correction est rarement un plus gros modèle, c''est une meilleure architecture de données
+    : bases, documents, métadonnées, graphes de connaissance. Le cours construit et évalue des systèmes
+    qui ancrent le LLM : RAG, KG-RAG, recherche hybride SQL, embeddings et métadonnées, et LLM comme outil
+    d''ingénierie des données.
+
+
+    **Exemple.** La thèse centrale : le comportement d''un système d''IA dépend de ses données au moins
+    autant que de son modèle. La vision centrée modèle demande de meilleurs prompts et de plus gros modèles
+    ; la vision centrée données demande quelles données le système voit, d''où elles viennent, comment
+    elles sont structurées et indexées, et si une réponse se rattache à une source.
+
+
+    **Piège.** Ne réduis pas un problème de données à un problème de prompt. Si le fait n''est nulle part
+    dans ce que le système voit, aucun prompt ne le fera apparaître de façon fiable.'
+  verifier:
+    question: Que demande la vision centrée données, plutôt que de meilleurs prompts ?
+    reponse: Quelles données le système voit, d'où elles viennent, comment elles sont structurées et indexées,
+      et si chaque réponse se rattache à une source identifiable.
+- id: llm01-s02
+  titre: Cinq façons de casser le modèle
+  pages: session1.pdf p. 8-9
+  texte: 'L''activité « Break the model » fait échouer un LLM de façon reproductible, en cinq types :
+    hallucination factuelle confiante et vérifiable, obsolescence d''un fait autrefois vrai, échec sur
+    la longue traîne rare ou locale, fausse citation ou faux DOI, et angle mort privé que le modèle ne
+    peut pas connaître, comme les règles internes d''une université ou les données internes d''une entreprise.
+
+
+    **Exemple.** La taxonomie qui émerge : il ne sait pas donc il invente ; il savait donc c''est périmé
+    ; fait rare donc peu fiable ; il ne peut pas citer donc intraçable ; données privées donc invisibles.
+    Pour chaque échec, tu notes prompt, réponse, pourquoi c''est faux et comment tu as vérifié.
+
+
+    **Piège.** Un modèle signale rarement son incertitude : il peut être confiant et faux. Le style ne
+    distingue pas une réponse juste d''une réponse fausse, donc tu dois vérifier hors du modèle.'
+  verifier:
+    question: Quels sont les cinq types d'échec à provoquer dans l'activité ?
+    reponse: Hallucination factuelle, obsolescence, longue traîne, fausse citation et angle mort privé.
+- id: llm01-s03
+  titre: Connaissance paramétrique et fenêtre de contexte
+  pages: session1.pdf p. 11
+  texte: 'Un LLM est un réseau de neurones entraîné à prédire le token suivant sur un énorme corpus. Tout
+    ce qu''il « sait » est compressé dans ses paramètres, ses poids : c''est la connaissance paramétrique,
+    gelée au moment de l''entraînement. À l''inférence, il ne voit que sa fenêtre de contexte : ton prompt
+    et le texte que tu y mets.
+
+
+    **Exemple.** La réponse générée combine ces deux boîtes. Tout le cours vit dans la seconde : concevoir
+    ce qui entre dans le contexte, et d''où cela vient. Tu ne changes pas les poids, tu changes ce que
+    le modèle lit.
+
+
+    **Piège.** La connaissance paramétrique n''a pas d''adresses : le modèle ne peut pas pointer vers
+    la source d''un fait compressé dans ses poids. C''est pour cela qu''une citation demandée au modèle
+    seul peut être inventée.'
+  verifier:
+    question: Où vit le travail d'ingénierie de ce cours, dans les poids ou dans le contexte ?
+    reponse: 'Dans le contexte : concevoir ce qui y entre, d''où cela vient, et comment on le retrouve
+      au moment de la question.'
+- id: llm01-s04
+  titre: L'hallucination n'est pas un bug à corriger
+  pages: session1.pdf p. 12
+  texte: 'L''objectif d''entraînement récompense les continuations plausibles, pas les continuations vraies.
+    Vérité et plausibilité coïncident pour les faits bien représentés, et divergent pour le reste. La
+    fluidité n''est donc pas la fiabilité, et la calibration est difficile : les modèles sont souvent
+    les plus confiants là où ils interpolent.
+
+
+    **Exemple.** La fiabilité factuelle suit la fréquence d''un fait dans les données d''entraînement
+    : la connaissance de longue traîne, rare ou locale, est fragile. L''hallucination est un problème
+    de données déguisé en problème de modèle : il manque l''ancrage dans une source externe inspectable.
+
+
+    **Piège.** Ne traite pas l''hallucination comme un défaut qu''un correctif du modèle supprimera. Sans
+    source externe à consulter, le modèle continue de produire du plausible.'
+  verifier:
+    question: Pourquoi la fluidité d'une réponse ne prouve-t-elle pas sa fiabilité ?
+    reponse: 'Parce que l''entraînement récompense le plausible, pas le vrai : une réponse fausse a le
+      même style qu''une réponse juste.'
+- id: llm01-s05
+  titre: Obsolescence et date de coupure
+  pages: session1.pdf p. 13
+  texte: 'Les données d''entraînement sont collectées jusqu''à une date de coupure, et le monde continue
+    de bouger. Les prix, stocks, horaires, lois, organigrammes, versions de logiciels et API changent.
+    Réentraîner est lent et cher : impossible à chaque cycle d''actualité ou à chaque mise à jour de la
+    base de ton entreprise.
+
+
+    **Exemple.** La réponse d''ingénierie : garder les faits qui changent dans des bases et des documents,
+    les récupérer au moment de la question, et laisser le LLM lire plutôt que se souvenir.
+
+
+    **Piège.** Un fait vrai à la date de coupure peut être faux aujourd''hui sans que le modèle le signale.
+    Pour tout fait qui change vite, la mémoire paramétrique est la mauvaise source.'
+  verifier:
+    question: Quelle est la réponse d'ingénierie aux faits qui changent vite ?
+    reponse: Les garder dans des bases ou documents, les récupérer à la question, et laisser le LLM lire
+      au lieu de se souvenir.
+- id: llm01-s06
+  titre: Provenance et traçabilité
+  pages: session1.pdf p. 14
+  texte: 'Dans la plupart des contextes professionnels, une réponse sans source est inutilisable : en
+    droit, quelle clause et quelle version du contrat ; en médecine, quelle recommandation et quelle étude
+    ; en décisionnel, quelle table et quelle date d''instantané. La provenance, c''est savoir d''où vient
+    une information, quand elle a été produite et comment elle a été transformée.
+
+
+    **Exemple.** La génération paramétrique pure détruit la provenance par construction. Une architecture
+    ancrée peut renvoyer la réponse, les passages récupérés, les identifiants de documents et les horodatages.
+    Principe du cours : chaque affirmation générée doit être attribuable à une donnée identifiable et
+    versionnée.
+
+
+    **Piège.** Une citation produite par le modèle seul n''est pas une provenance : elle peut être inventée.
+    La provenance vient des passages effectivement récupérés, avec leurs identifiants.'
+  verifier:
+    question: Que doit pouvoir renvoyer une architecture ancrée, en plus de la réponse ?
+    reponse: Les passages récupérés, les identifiants des documents et leurs horodatages, pour attribuer
+      chaque affirmation à une donnée versionnée.
+- id: llm01-s07
+  titre: Trois stratégies d'ancrage, et Lost in the Middle
+  pages: session1.pdf p. 15-16
+  texte: 'Trois stratégies pour ancrer un LLM. Le fine-tuning continue l''entraînement sur tes données
+    : coûteux, toujours sans provenance, périmé dès demain, risque d''oubli. Le contexte long colle tous
+    les documents dans le prompt : coût par question, effet « lost in the middle », et ne passe pas à
+    l''échelle des gigaoctets. La récupération, le RAG, va chercher les quelques morceaux pertinents à
+    la question et les injecte dans le contexte, au prix d''un pipeline d''ingénierie des données complet.
+
+
+    **Exemple.** Le RAG de Lewis et al. (2020) découple le stockage de la connaissance, une base que tu
+    contrôles, de la compétence langagière, le modèle. Liu et al. (2023) montrent une courbe en U : l''information
+    pertinente au milieu d''un long contexte est moins bien utilisée qu''au début ou à la fin.
+
+
+    **Piège.** Coller 50 passages récupérés dans le prompt ne garantit pas qu''ils seront lus : ceux du
+    milieu peuvent être effectivement invisibles. Le nombre de passages et leur ordre comptent.'
+  verifier:
+    question: Que montre la courbe en U de Lost in the Middle ?
+    reponse: L'information pertinente placée au milieu d'un long contexte est moins bien utilisée que
+      celle du début ou de la fin.
+- id: llm01-s08
+  titre: Le problème de récupération, lexical contre sémantique
+  pages: session1.pdf p. 19
+  texte: 'Étant donné une question q et un corpus de documents D, la récupération cherche les quelques
+    documents pertinents pour q. La recherche lexicale, BM25 ou SQL LIKE, fait correspondre les mots :
+    bon marché, exacte, interprétable, mais elle échoue sur les synonymes et paraphrases. La recherche
+    sémantique par embeddings fait correspondre le sens : le texte devient un vecteur, la pertinence devient
+    une proximité de vecteurs, au prix d''un modèle et d''un index vectoriel.
+
+
+    **Exemple.** « Heart attack » et « myocardial infarction » ne partagent aucun mot utile : la recherche
+    lexicale les sépare, la recherche sémantique peut les rapprocher parce qu''ils parlent de la même
+    chose.
+
+
+    **Piège.** Aucun des deux moteurs ne gagne partout. En production, les systèmes sont le plus souvent
+    hybrides : lexical, sémantique et filtres de métadonnées, c''est la session 3.'
+  verifier:
+    question: Sur quoi échoue la recherche lexicale, et sur quoi repose la recherche sémantique ?
+    reponse: La lexicale échoue sur synonymes et paraphrases car elle compare les mots ; la sémantique
+      compare le sens via la proximité des vecteurs.
+- id: llm01-s09
+  titre: Embeddings et similarité cosinus
+  pages: session1.pdf p. 20
+  texte: 'Un modèle d''embedding envoie un texte vers un vecteur e(t) dans R^d, typiquement d entre 384
+    et 3072. Il est entraîné pour que les textes de sens proche tombent près les uns des autres. La similarité
+    se mesure souvent par le cosinus : cos(u, v) = (u · v) / (||u|| ||v||), entre -1 et 1.
+
+
+    **Exemple.** « How do I reset my password? » et « Forgot my login credentials » tombent près l''un
+    de l''autre malgré peu de mots communs, loin de « quarterly sales figures » et « Q3 revenue by region
+    », qui forment un autre voisinage.
+
+
+    **Piège.** La proximité est apprise, pas garantie : un texte proche en vecteur n''est pas forcément
+    la réponse à ta question. La récupération donne des candidats, pas des certitudes.'
+  verifier:
+    question: Comment se définit la similarité cosinus entre deux vecteurs u et v ?
+    reponse: cos(u, v) = (u · v) / (||u|| ||v||), une valeur entre -1 et 1 qui ne dépend que de la direction.
+- id: llm01-s10
+  titre: Le RAG naïf, en code, et ce qui casse à l'échelle
+  pages: session1.pdf p. 21, 24-25, 28
+  texte: "Le RAG naïf a deux phases. Hors ligne : découper les documents en chunks, les embedder, les\
+    \ indexer. En ligne : embedder la question, récupérer les top-k passages, les mettre dans le prompt,\
+    \ générer une réponse avec ses sources. Dans le lab, le corpus est une FAQ interne inventée, que le\
+    \ modèle ne peut pas connaître, avec des quasi-doublons et des distracteurs pour stresser la récupération.\n\
+    \n```python\nfrom sentence_transformers import SentenceTransformer\nimport numpy as np\n\nmodel =\
+    \ SentenceTransformer(\"all-MiniLM-L6-v2\")\nE = model.encode(docs, normalize_embeddings=True)  #\
+    \ (n_docs, 384)\n\ndef retrieve(query, k=3):\n    q = model.encode([query], normalize_embeddings=True)\n\
+    \    scores = E @ q.T  # cosinus, vecteurs normalisés\n    top = np.argsort(-scores[:, 0])[:k]\n \
+    \   return [(float(scores[i, 0]), docs[i]) for i in top]\n```\n\nLe prompt ancré demande de répondre\
+    \ uniquement depuis le contexte, de citer les numéros de passages, et de dire « je ne peux pas répondre\
+    \ depuis les documents fournis » si le contexte ne suffit pas.\n\n**Exemple.** Avec 20 documents,\
+    \ une recherche exacte suffit. À l'échelle réelle, des millions de chunks : il faut découper de vrais\
+    \ documents, indexer en approximatif (HNSW, IVF) car la recherche exacte est en O(n) par question,\
+    \ re-classer avec des cross-encoders, et évaluer la récupération au lieu de la croire bonne.\n\n**Piège.**\
+    \ « Réponds uniquement depuis le contexte » est une instruction, pas une garantie : le LLM peut l'ignorer\
+    \ et répondre depuis sa mémoire paramétrique. L'ancrage déplace le problème du modèle vers le pipeline\
+    \ de données : garbage retrieved, garbage generated."
+  verifier:
+    question: Quelles sont les deux phases du RAG naïf ?
+    reponse: 'Hors ligne : découper, embedder, indexer. En ligne : embedder la question, récupérer les
+      top-k, construire le prompt, générer avec les sources.'
