@@ -273,7 +273,7 @@ questions:
   aRetenir: coalesce ne sait que diminuer le nombre de partitions, sans shuffle. repartition redistribue. Le salage coupe une clé chaude en morceaux, l'autre table est dupliquée autant de fois.
   source:
     fichier: TDM_cm5.pdf
-    page: 49
+    page: "46, 49 et 50"
 cartes:
 - id: cm5-c01
   recto: Qu'est-ce qu'un DataFrame ?

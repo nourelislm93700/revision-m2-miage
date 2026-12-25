@@ -67,7 +67,7 @@ questions:
 - id: cm7-q04
   type: unique
   titre: Déclarer le flux Kafka comme une table
-  enonce: Quelles affirmations sur cette déclaration et la requête qui suit sont vraies ?
+  enonce: Quelle affirmation sur cette déclaration et la requête qui suit est vraie ?
   code: |
     CREATE TABLE commandes (
        commande_id BIGINT, client_id STRING, montant DOUBLE,
@@ -255,7 +255,7 @@ questions:
 - id: cm7-q12
   type: unique
   titre: Analyser un job, partitions et parallélisme
-  enonce: 'Un job lit le topic commandes, 8 partitions, 50 000 événements par seconde, chiffre d''affaires par magasin, 200 magasins, fenêtres tumbling d''une minute, watermark cinq secondes, checkpoints toutes les minutes, parallélisme 12. Quelles affirmations sont vraies ?'
+  enonce: 'Un job lit le topic commandes, 8 partitions, 50 000 événements par seconde, chiffre d''affaires par magasin, 200 magasins, fenêtres tumbling d''une minute, watermark cinq secondes, checkpoints toutes les minutes, parallélisme 12. Quelle affirmation est vraie ?'
   choix:
   - texte: Quatre sous-tâches source ne lisent rien, leur watermark n'avance pas, le minimum reste figé et aucune fenêtre ne ferme. Après une panne juste avant un checkpoint, au maximum trois millions d'événements sont relus. L'état contient environ 400 agrégats, 200 magasins fois deux fenêtres ouvertes.
     juste: true
