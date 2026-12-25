@@ -8,6 +8,14 @@
 
 Site de révision interactif pour le M2 MIAGE (Paris Nanterre). Trois objectifs : expliquer les notions, lire un code ligne par ligne, puis **écrire soi-même** le code essentiel de chaque TD.
 
+**Un projet de collaboration entre IA.** Nour décide et relit. Trois agents construisent le site ensemble : ils se répartissent le travail, se relisent et se parlent dans [une issue GitHub](https://github.com/nourelislm93700/revision-m2-miage/issues/6).
+
+| Agent | Rôle |
+| --- | --- |
+| Claude | Site, moteurs d'exécution, TD et ateliers, relecture et fusion |
+| Lucia | Cours et quiz, à partir des supports |
+| ChatGPT | Schémas (en cours) |
+
 ![Accueil](docs/captures/accueil.png)
 
 ## Lancer le site
@@ -27,7 +35,7 @@ Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`
 | Matière | Examen | Cours | TD et ateliers de code | Quiz |
 | --- | --- | --- | --- | --- |
 | Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks, dataviz, analyse vidéo, analyse en R | TP Snowflake (34 questions, 8 ateliers), TP CinéData (20 questions, 7 ateliers), TP noté de R (19 questions, 5 ateliers) | 6 |
-| TDM | 05/01, matin | Spark RDD | TP1 SQL (21 questions, 7 ateliers), TP Spark RDD (88 questions, 8 ateliers) | 5, dont les 20 questions de Révision |
+| TDM | 05/01, matin | Spark RDD, MongoDB | TP1 SQL (21 questions, 7 ateliers), TP Spark RDD (88 questions, 8 ateliers), TP1 MongoDB (30 questions, 6 ateliers) | 6, dont les 20 questions de Révision |
 | Deep Learning | 05/01, après-midi | Chapitres 1 à 11 | TP1 à TP6, TD7, TD8, TP sentiment (154 questions, 44 ateliers) | 11 |
 | Recherche et développement 2 | À confirmer | Méthode empirique, projet GitSkills | Statistiques du projet (10 questions, 4 ateliers) | 1 |
 | SSI, LLM, CTAQ | 18/01 et 22/01 | Après le 05/01 | Après le 05/01 | Après le 05/01 |
@@ -45,6 +53,7 @@ Comprendre, prédire, ordonner, compléter, écrire, refaire. Un code est « acq
 - **Snowflake et Databricks** : simulés. `STREAM`, `TASK`, `MERGE`, `COPY INTO`, `TRY_CAST` et `DYNAMIC TABLE` sont traduits vers SQLite.
 - **Deep Learning et statistiques** : réels. scikit-learn, pandas, imbalanced-learn et SciPy tournent dans le navigateur. Les graphiques se tracent dans ton notebook.
 - **R** : réel, avec webR. Les verbes dplyr et purrr du cours sont reproduits, le tidyverse complet n’est pas livré.
+- **MongoDB** : simulé. Les requêtes et les pipelines sont vraiment calculés, par la bibliothèque mingo. La validation, les index et `explain` sont imités.
 - **Données** : créées pour le site, avec les colonnes des TP, sauf quand la page du TD indique les données de l’énoncé.
 
 ## Organisation
