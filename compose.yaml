@@ -1,9 +1,11 @@
-# Lancer le site en développement :  docker compose up --build
-# Puis ouvrir http://localhost:5173
+# Lancer le projet en développement :  docker compose up --build
+# Puis ouvrir http://localhost:5173 (site) ; l'API répond sur
+# http://localhost:8000/api/sante
 services:
   site:
     build:
       context: .
+      dockerfile: frontend/Dockerfile
       target: dev
     ports:
       - "5173:5173"
@@ -14,30 +16,53 @@ services:
       # Les dépendances restent celles de l'image (Linux),
       # pas celles de l'ordinateur (Windows ou macOS).
       - /app/node_modules
+      - /app/frontend/node_modules
     environment:
       # Surveillance des fichiers par scrutation : nécessaire pour que
       # le rechargement automatique marche depuis Windows.
       CHOKIDAR_USEPOLLING: "true"
+    depends_on:
+      - api
+
+  # API de progression (FastAPI). La progression est gardée dans le
+  # volume « progression », elle survit aux redémarrages.
+  api:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - progression:/donnees
+    command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
   # Vérification (types + tests) sans rien installer sur l'ordinateur :
   #   docker compose run --rm verifier
   verifier:
     build:
       context: .
+      dockerfile: frontend/Dockerfile
       target: dev
     profiles: ["outils"]
     volumes:
       - .:/app
       - /app/node_modules
+      - /app/frontend/node_modules
     command: ["npm", "run", "verifier"]
 
-  # Site construit et servi par Nginx, comme en production :
+  # Site construit et servi par Nginx, API comprise, comme en production :
   #   docker compose --profile prod up --build prod
   # Puis ouvrir http://localhost:8080
   prod:
     build:
       context: .
+      dockerfile: frontend/Dockerfile
       target: prod
     profiles: ["prod"]
     ports:
       - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  progression:

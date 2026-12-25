@@ -12,11 +12,18 @@ cours/
 # Construction et dépendances de l'ordinateur
 .git
 node_modules
-dist
+frontend/node_modules
+frontend/dist
+frontend/public/moteurs
 coverage
 playwright-report
 test-results
-public/moteurs
+
+# Python et progression enregistrée par l'API
+__pycache__
+.venv
+.pytest_cache
+backend/donnees
 
 .DS_Store
 *.log
