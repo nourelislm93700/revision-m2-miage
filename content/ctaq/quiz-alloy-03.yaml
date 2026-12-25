@@ -1,0 +1,359 @@
+id: alloy-03-quiz
+titre: "Quiz Alloy (3) : vérifier et tester un modèle"
+source:
+  fichier: slides_03-alloy-03-verifier.pdf
+questions:
+  - id: alloy03-q01
+    type: unique
+    titre: Fact contre assert
+    enonce: "Quelle phrase distingue correctement fact et assert dans le cours ?"
+    choix:
+      - texte: Un fact prétend, un assert force dans les instances.
+        juste: false
+        pourquoi: C'est l'inverse, le fact force et l'assert prétend.
+      - texte: Un fact force, un assert prétend déjà vrai du modèle.
+        juste: true
+        pourquoi: L'assert doit découler des déclarations et des facts.
+      - texte: Un fact vérifie, un assert cherche un contre-exemple.
+        juste: false
+        pourquoi: Chercher un contre-exemple, c'est le rôle de check.
+      - texte: Un fact nomme, un assert rend le modèle lisible.
+        juste: false
+        pourquoi: Nommer pour la lisibilité concerne l'assert nommé.
+    aRetenir: Un fact force, un assert prétend, check cherche le contre-exemple.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 4
+  - id: alloy03-q02
+    type: unique
+    titre: Lire descendants et reachable
+    enonce: "Sur l'instance de référence du cours, que vaut Root.^(entries.object) ?"
+    code: |-
+      Root.entries.object
+      Root.entries.object.entries.object
+      Root.^(entries.object)
+      Root.*(entries.object)
+    choix:
+      - texte: "{(File), (Dir0)}, les objets en un seul pas."
+        juste: false
+        pourquoi: C'est la valeur de Root.entries.object, un pas.
+      - texte: "{(Dir1)}, les objets atteints en deux pas."
+        juste: false
+        pourquoi: C'est la valeur de deux compositions de entries.object.
+      - texte: "{(File), (Dir0), (Dir1)}, en un pas ou plus."
+        juste: true
+        pourquoi: La fermeture ^ atteint en un pas ou plus, toutes profondeurs.
+      - texte: "{(Root), (File), (Dir0), (Dir1)}, Root inclus."
+        juste: false
+        pourquoi: Root inclus, c'est la fermeture *, zéro pas ou plus.
+    aRetenir: ^ atteint en un pas ou plus, * en zéro pas ou plus, Root inclus seulement avec *.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 13
+  - id: alloy03-q03
+    type: unique
+    titre: Corps de reachable
+    enonce: "Lequel de ces corps pour reachable est typé, mais toujours faux ?"
+    code: |-
+      pred reachable [o : Object] {
+        // corps à choisir
+      }
+    choix:
+      - texte: "o in Root + descendants[Root]"
+        juste: false
+        pourquoi: C'est le corps du cours, le + avant le in.
+      - texte: "o in Root or o in descendants[Root]"
+        juste: false
+        pourquoi: Équivalent au corps du cours, or de formules.
+      - texte: "o in Root and o in descendants[Root]"
+        juste: true
+        pourquoi: Typé, mais toujours faux selon le cours.
+      - texte: "o in Root or descendants[Root]"
+        juste: false
+        pourquoi: Erreur de type, or relie des formules, pas un ensemble.
+    aRetenir: or et and relient des formules, répète le in ou mets le + avant le in.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 14
+  - id: alloy03-q04
+    type: multiple
+    titre: Le contre-exemple de no_partitions
+    enonce: Quelles affirmations décrivent le contre-exemple trouvé par check no_partitions ?
+    choix:
+      - texte: Deux dossiers se contiennent l'un l'autre, inaccessibles depuis Root.
+        juste: true
+        pourquoi: Dir0 et Dir1 forment une partition hors de la racine.
+      - texte: no_self_containment n'interdit que le cycle de longueur 1.
+        juste: true
+        pourquoi: Aucun des deux dossiers ne se contient directement.
+      - texte: La correction est no_indirect_containment avec descendants.
+        juste: true
+        pourquoi: Un dossier ne doit pas être parmi ses descendants.
+      - texte: Poser la propriété en fact rend le check plus fort.
+        juste: false
+        pourquoi: On force la propriété, le check n'a plus rien à vérifier.
+    aRetenir: Cycle de longueur 2, correction par descendants à quelque profondeur que ce soit.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 16
+  - id: alloy03-q05
+    type: unique
+    titre: Compter les candidates
+    enonce: "Cinq relations binaires sur 5 atomes, combien de candidates et de variables booléennes ?"
+    choix:
+      - texte: "Environ 4 × 10^37 candidates, 125 variables booléennes."
+        juste: true
+        pourquoi: (2^25)^5 candidates, une variable par tuple possible, 5 fois 25.
+      - texte: "Environ 10^150 candidates, 500 variables booléennes."
+        juste: false
+        pourquoi: 10^150, c'est le cas de 10 atomes, pas de 5 atomes.
+      - texte: "25 candidates au total, 25 variables booléennes."
+        juste: false
+        pourquoi: 25 est le nombre de couples d'une seule relation.
+      - texte: "125 candidates au total, 25 variables booléennes."
+        juste: false
+        pourquoi: 125 est le nombre de variables, pas de candidates.
+    aRetenir: Une variable booléenne par tuple possible, jamais d'énumération des candidates.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 20
+  - id: alloy03-q06
+    type: ordre
+    titre: Le pipeline d'analyse
+    enonce: Remets les étapes du pipeline de l'outil d'analyse dans l'ordre du cours.
+    etapes:
+      - Normalisation, témoins de Skolem pour les some
+      - Traduction en matrices de bits et opérations
+      - Formule booléenne, rupture de symétrie, CNF
+      - Solveur SAT qui décide la satisfiabilité
+      - Décodage en instance ou aucune instance
+    aRetenir: Normaliser, traduire en bits, mettre en CNF, résoudre, décoder.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 21
+  - id: alloy03-q07
+    type: unique
+    titre: Variables de la matrice contents
+    enonce: "Mini-système, exactement 2 Dir et 3 File. Combien de variables pour contents, et pourquoi ?"
+    code: |-
+      sig Dir extends Object { contents : set Object }
+      one sig Root extends Dir {}
+      run example {} for exactly 2 Dir, exactly 3 File
+    choix:
+      - texte: "25 variables, une par case de la matrice 5 sur 5."
+        juste: false
+        pourquoi: Hors du type, les lignes des fichiers sont des 0.
+      - texte: "10 variables, 2 lignes de dossiers fois 5 colonnes."
+        juste: true
+        pourquoi: c0 à c9, borne supérieure donnée par le type de contents.
+      - texte: "6 variables, une par couple dossier et fichier."
+        juste: false
+        pourquoi: Les colonnes couvrent aussi les deux dossiers d0 et d1.
+      - texte: "0 variable, exactly fixe toutes les cases du modèle."
+        juste: false
+        pourquoi: exactly fixe les signatures, pas les tuples de contents.
+    aRetenir: Le type donne la borne supérieure, hors du type des 0, pas des variables.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 23
+  - id: alloy03-q08
+    type: associer
+    titre: Opérateurs sur matrices
+    enonce: Associe chaque opérateur Alloy à son opération sur les matrices.
+    options:
+      - Transposée de la matrice
+      - Produit matriciel, ou de et
+      - Ou des cases de la matrice
+      - Et des formules par atome
+    paires:
+      - gauche: "~R, la transposée"
+        droite: Transposée de la matrice
+      - gauche: "A.B, la composition"
+        droite: Produit matriciel, ou de et
+      - gauche: "some A, l'existence"
+        droite: Ou des cases de la matrice
+      - gauche: "all x : A | F, le pour tout"
+        droite: Et des formules par atome
+    aRetenir: Matrice pour union, transposée, produit et fermeture, formule pour in, some et all.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 24
+  - id: alloy03-q09
+    type: multiple
+    titre: Symétries et New
+    enonce: Quelles affirmations sur les symétries et New sont vraies dans le cours ?
+    choix:
+      - texte: Échanger f0 et f1 est une symétrie, bornes inchangées.
+        juste: true
+        pourquoi: Les fichiers sont interchangeables, classe {f0, f1, f2}.
+      - texte: Échanger d0 et d1 est une symétrie du mini-système.
+        juste: false
+        pourquoi: Cela change Root = {d0}, donc ce n'en est pas une.
+      - texte: New ajoute une clause et relance en SAT incrémental.
+        juste: true
+        pourquoi: Au moins une variable change de valeur, apprentissage gardé.
+      - texte: La rupture de symétrie garde un représentant par classe.
+        juste: true
+        pourquoi: Le plus petit pour un ordre fixé, instances vraiment différentes.
+    aRetenir: Bornes inchangées égale symétrie, un représentant par classe isomorphe.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 25
+  - id: alloy03-q10
+    type: unique
+    titre: Portée trop petite
+    enonce: "Que montre l'assertion depth_at_most_2 selon la portée ?"
+    code: |-
+      check depth_at_most_2         // aucun contre-exemple
+      check depth_at_most_2 for 6   // contre-exemple
+    choix:
+      - texte: Vraie en portée 3, donc prouvée pour toutes les tailles.
+        juste: false
+        pourquoi: Aucun contre-exemple borné n'est pas une preuve.
+      - texte: Fausse, cachée en portée 3, visible dès la portée 4.
+        juste: true
+        pourquoi: 0 fausse en portée 3, 98 fausses en portée 4.
+      - texte: Vacuité, aucune instance en portée 3 ni en portée 6.
+        juste: false
+        pourquoi: 48 instances vraies en portée 3, ce n'est pas le vide.
+      - texte: Propriété faible, vraie sans quatre facts sur cinq.
+        juste: false
+        pourquoi: C'est le cas des noms uniques sous Root, autre situation.
+    aRetenir: Small scope, la plupart des bugs ont un petit contre-exemple, pas tous.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 30
+  - id: alloy03-q11
+    type: unique
+    titre: Lire expect 1 et expect 0
+    enonce: "Que signifient ces deux expect, et pourquoi sont-ils différents ?"
+    code: |-
+      check bad_containment { no_self_containment implies no_partitions } for 6 expect 1
+      check good_containment { no_indirect_containment implies no_partitions } for 6 expect 0
+    choix:
+      - texte: "expect 1 satisfiable, expect 0 non, ancien fact fautif."
+        juste: true
+        pourquoi: La case A vrai B faux a des instances avant correction, 0 après.
+      - texte: "expect 1 prouvé, expect 0 réfuté, nouveau fact fautif."
+        juste: false
+        pourquoi: expect parle de satisfiabilité de la commande, pas de preuve.
+      - texte: "expect 1 une instance, expect 0 aucune instance du modèle."
+        juste: false
+        pourquoi: Le modèle corrigé a des instances, pas de contre-exemple.
+      - texte: "expect 1 portée 1, expect 0 portée 0, simple réglage."
+        juste: false
+        pourquoi: La portée est for 6 dans les deux commandes du cours.
+    aRetenir: expect 1 satisfiable, expect 0 non satisfiable, Execute All signale les écarts.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 35
+  - id: alloy03-q12
+    type: associer
+    titre: Bilan des outils de vérification
+    enonce: Associe chaque famille d'outils à sa garantie dans le bilan du cours.
+    options:
+      - Complets, pas automatiques, pas de contre-exemple
+      - Automatiques, états et temps, structures pauvres
+      - Automatique, structures riches, analyse bornée
+    paires:
+      - gauche: "Prouveurs, Rocq, Lean, Isabelle"
+        droite: Complets, pas automatiques, pas de contre-exemple
+      - gauche: "Model checkers, TLC, SPIN, nuXmv"
+        droite: Automatiques, états et temps, structures pauvres
+      - gauche: "Alloy, analyse symbolique bornée"
+        droite: Automatique, structures riches, analyse bornée
+    aRetenir: Quelle logique, quelle garantie, quel contre-exemple en retour.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 43
+cartes:
+  - id: alloy03-c01
+    recto: Fact contre assert ?
+    verso: Un fact force dans les instances, un assert prétend déjà vrai du reste du modèle.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 4
+  - id: alloy03-c02
+    recto: Fermeture transitive, ^ contre * ?
+    verso: "^ atteint en un pas ou plus, * en zéro pas ou plus, point de départ inclus avec *."
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 13
+  - id: alloy03-c03
+    recto: descendants et reachable ?
+    verso: "descendants[o] vaut o.^(entries.object), reachable[o] vaut o in Root + descendants[Root]."
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 14
+  - id: alloy03-c04
+    recto: fun et pred à l'analyse ?
+    verso: Remplacés par leur corps par substitution, sans état ni effet, transparence référentielle.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 14
+  - id: alloy03-c05
+    recto: Contre-exemple de no_partitions ?
+    verso: Deux dossiers qui se contiennent l'un l'autre, inaccessibles depuis Root, cycle de longueur 2.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 16
+  - id: alloy03-c06
+    recto: Correction no_indirect_containment ?
+    verso: "all d : Dir | d not in descendants[d], à quelque profondeur que ce soit."
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 17
+  - id: alloy03-c07
+    recto: run et check cherchent quoi ?
+    verso: Tous deux une instance dans une portée, pour check celle de la négation, le contre-exemple.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 19
+  - id: alloy03-c08
+    recto: Correcte mais incomplète, l'analyse ?
+    verso: Toute instance rendue satisfait la spécification, mais rien en portée k ne veut pas dire rien du tout.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 19
+  - id: alloy03-c09
+    recto: Explosion combinatoire, les chiffres ?
+    verso: "5 relations sur 5 atomes, environ 4 × 10^37 candidates, 125 variables. Sur 10 atomes, environ 10^150."
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 20
+  - id: alloy03-c10
+    recto: Bornes d'une relation ?
+    verso: Tuples imposés en borne inférieure, tuples possibles en borne supérieure, une variable booléenne par case libre.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 23
+  - id: alloy03-c11
+    recto: Symétrie et rupture de symétrie ?
+    verso: Permutation qui laisse les bornes inchangées, on ne garde qu'un représentant par classe isomorphe.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 25
+  - id: alloy03-c12
+    recto: Solveur SAT et New ?
+    verso: CNF à taille linéaire par variables auxiliaires, New ajoute une clause et relance en SAT incrémental.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 26
+  - id: alloy03-c13
+    recto: Quatre lectures de aucun contre-exemple ?
+    verso: Propriété qui tient, vacuité, propriété faible, portée insuffisante. Réflexe, relancer un run.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 32
+  - id: alloy03-c14
+    recto: expect 1 et expect 0 ?
+    verso: expect 1 commande satisfiable, expect 0 non satisfiable, Execute All signale les écarts.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 35
+  - id: alloy03-c15
+    recto: Instance de test, motif some/disj ?
+    verso: Un atome par élément, signature égale ses atomes, champ égale ses tuples, expect 1 si valide, 0 si invalide.
+    source:
+      fichier: slides_03-alloy-03-verifier.pdf
+      page: 40
