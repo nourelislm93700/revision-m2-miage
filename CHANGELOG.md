@@ -1,5 +1,11 @@
 # Versions
 
+## En préparation
+
+- Analyse : TP Data Visualisation (6 ateliers) et TP Lac de données (5 ateliers), avec Kafka, MinIO et les graphiques simulés.
+- Analyse : schéma de l'architecture Lambda, par ChatGPT.
+- LLM : cours et quiz des sessions 1 à 5, par Lucia.
+
 ## v0.5.0, 25 décembre 2026
 
 Première version pour réviser. Deep Learning est complet, Analyse et TDM sont bien avancés.
