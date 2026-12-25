@@ -4,7 +4,7 @@ Relevé le 25/12/2026 dans le Google Drive. Les numéros de question sont ceux d
 
 ## 1. Analyse de données (04/01 matin)
 
-**Cours** : Architectures_BigData_2026 (27 p.), intro-DataLake (36 p.), Cours_Databricks (42 p.), Snowflake_M2_MIAGE_2026 (34 p.), Data_Visualisation_Python (26 p.), AnalyticsVideo (29 p.) ; en R : Intro (6 p.), Intro_R_tidyverse (15 p.), R_purrr (2 p.), Rappels_StatDes_Uni_Bi (23 p.).
+**Cours** : Architectures_BigData_2026 (27 p.), intro-DataLake (45 p.), Cours_Databricks (42 p.), Snowflake_M2_MIAGE_2026 (34 p.), Data_Visualisation_Python (26 p.), AnalyticsVideo (30 p.) ; en R : Intro (6 p.), Intro_R_tidyverse (15 p.), R_purrr (2 p.), Rappels_StatDes_Uni_Bi (23 p.).
 
 | TD | Questions | Code à savoir écrire | Corrigé du professeur |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Synthese_Data_Analytics est un devoir de rédaction, sans code à écrire.
 
 ## 3. Deep Learning (05/01 après-midi)
 
-**Cours** : 1 Introduction (34 p.), 2 Régression (33 p.), 3 Clustering (43 p.), 3 scikit-learn (34 p.), 4 Classification (41 p.), chapitres 5 (35 p.), 6 (24 p.), 7 (26 p.), 8 (28 p.), 9 (29 p.), 10 (33 p.) et 11 RNN/LSTM (39 p.).
+**Cours** : 1 Introduction (43 p.), 2 Régression (33 p.), 3 Clustering (43 p.), 3 scikit-learn (34 p.), 4 Classification (41 p.), chapitres 5 (35 p.), 6 (24 p.), 7 (26 p.), 8 (28 p.), 9 (29 p.), 10 (33 p.) et 11 RNN/LSTM (39 p.).
 
 | TD | Questions | Code à savoir écrire | Corrigé du professeur |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ Le petit RNN et le LSTM Keras viendront du chapitre 11.
 
 ## 4. SSI (18/01, 10h40)
 
-**Cours** : SSI_1_Concepts (145 p.), ssi_basic, 9 bulletins Security Week (vulnérabilités).
+**Cours** : SSI_1_Concepts (153 p.), ssi_basic, 9 bulletins Security Week (vulnérabilités).
 
 | TD | Questions | Code à savoir écrire | Corrigé du professeur |
 | --- | --- | --- | --- |
