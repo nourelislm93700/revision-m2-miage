@@ -1,0 +1,378 @@
+id: archi-quiz
+titre: Quiz architectures Big Data et lac de données
+source:
+  fichier: Architectures_BigData_2026.pdf et intro-DataLake.pdf
+questions:
+- id: archi-q01
+  type: multiple
+  titre: Les 5V sans les confondre
+  enonce: Quelles associations entre un V et sa définition sont justes ?
+  choix:
+  - texte: Volume, la masse de données à gérer, quotidienne et croissante.
+    juste: true
+    pourquoi: Le volume décrit la volumétrie des données générées.
+  - texte: Vélocité, la vitesse à laquelle les données sont collectées.
+    juste: true
+    pourquoi: La vélocité, ou vitesse, porte sur la collecte, pas sur la taille.
+  - texte: Variété, la qualité et la fiabilité des données.
+    juste: false
+    pourquoi: Qualité et fiabilité définissent la véracité. La variété est l'hétérogénéité des sources et des formats.
+  - texte: Véracité, l'information à valeur ajoutée que tu peux tirer des sources.
+    juste: false
+    pourquoi: Cette définition est celle de la valeur. La véracité vise la qualité et la fiabilité.
+  - texte: Valeur, intégrer des sources pour générer une information dont la valeur ajoutée est avérée.
+    juste: true
+    pourquoi: La valeur ne se mesure pas en octets, mais en usage utile.
+  aRetenir: Volume, Vélocité, Variété, Véracité, Valeur. Ne réduis jamais le Big Data au seul volume.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 10
+- id: archi-q02
+  type: associer
+  titre: Structurées, semi-structurées, non structurées
+  enonce: Associe chaque exemple à son type de données.
+  options:
+  - Structurées
+  - Semi-structurées
+  - Non structurées
+  paires:
+  - gauche: Une table de commandes dans une base relationnelle
+    droite: Structurées
+  - gauche: Un événement JSON ou un fichier XML
+    droite: Semi-structurées
+  - gauche: Une vidéo, un log ou un message
+    droite: Non structurées
+  aRetenir: JSON et XML sont semi-structurés. Vidéos, images, logs, messages et capteurs sont cités en non structurés.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 12
+- id: archi-q03
+  type: multiple
+  titre: Data Warehouse contre Data Lake
+  enonce: Quelles affirmations du tableau de comparaison sont vraies ?
+  choix:
+  - texte: Le Data Warehouse stocke des données structurées, avec un schéma on-write.
+    juste: true
+    pourquoi: Le schéma est imposé à l'écriture, côté entrepôt.
+  - texte: Le Data Lake peut stocker des données structurées, semi-structurées et non structurées, en schema on-read.
+    juste: true
+    pourquoi: Le schéma est appliqué à la lecture, côté lac.
+  - texte: L'ingestion du Data Warehouse est en ELT, celle du Data Lake en ETL.
+    juste: false
+    pourquoi: C'est l'inverse dans le tableau. Entrepôt en ETL, lac en chargement tel quel, ELT.
+  - texte: L'architecture du Data Lake est plate, chaque élément avec son propre identifiant.
+    juste: true
+    pourquoi: L'entrepôt est hiérarchique, en répertoires et fichiers. Le lac est plat.
+  - texte: Le Data Lake est moins agile, avec une configuration rigide.
+    juste: false
+    pourquoi: Le tableau dit l'inverse. Le lac est très agile et flexible, l'entrepôt moins agile.
+  aRetenir: Entrepôt, structuré, on-write, ETL. Lac, tous types, on-read, chargement tel quel puis ELT.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 26
+- id: archi-q04
+  type: multiple
+  titre: Donner une architecture à ton lac
+  enonce: Quels points dois-tu traiter pour qu'un Data Lake ne devienne pas un marais de données inaccessibles ?
+  choix:
+  - texte: Les flux entrants, leur chargement, leur fréquence de mise à jour et leur volume.
+    juste: true
+    pourquoi: Tu dois savoir comment les données arrivent au départ.
+  - texte: La sécurité, surtout pour des données confidentielles comme les données clients.
+    juste: true
+    pourquoi: La sensibilité des données impose une garantie de sécurité.
+  - texte: L'organisation, pour que les données brutes restent accessibles et utilisables.
+    juste: true
+    pourquoi: Sans structure basique, les données deviennent très difficilement utilisables, donc inutiles.
+  - texte: L'accès, qui voit les données brutes non filtrées et avec quels outils.
+    juste: true
+    pourquoi: L'accès doit être défini, pas laissé ouvert à tout le monde.
+  - texte: Aucun, un lac est un bac à sable, donc sans architecture par principe.
+    juste: false
+    pourquoi: Le cours dit l'inverse. Même bac à sable, le lac exige une architecture.
+  aRetenir: Flux entrants, sécurité, organisation, accès. Sans eux, le lac devient un marais obscur.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 29
+- id: archi-q05
+  type: associer
+  titre: Les outils du lac historique
+  enonce: 'Lis cette requête, puis associe chaque outil à son rôle.'
+  code: |
+    SELECT magasin, SUM(montant) AS ca
+    FROM ventes
+    GROUP BY magasin;
+  options:
+  - HDFS
+  - Hive
+  - Kafka
+  - Flink
+  - Spark
+  - YARN
+  paires:
+  - gauche: Système de fichiers distribué qui stocke les données
+    droite: HDFS
+  - gauche: Requêtage de type SQL sur HDFS, comme la requête ci-dessus
+    droite: Hive
+  - gauche: Système de gestion de messages distribué, développé par LinkedIn
+    droite: Kafka
+  - gauche: Traitement et ingestion temps réel, avec support du batch
+    droite: Flink
+  - gauche: Moteur de traitement distribué, batch et streaming, avec librairies SQL et ML
+    droite: Spark
+  aRetenir: HDFS stocke, Hive requête en SQL-like, Kafka transporte les messages, Flink et Spark traitent. YARN négocie les ressources.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 34
+- id: archi-q06
+  type: unique
+  titre: Centralisée ou Data Mesh
+  enonce: Tes domaines métiers veulent détenir et servir leurs données, sous une gouvernance commune, car l'équipe centrale est devenue un goulot. Quelle architecture le cours décrit-il ?
+  choix:
+  - texte: Une architecture fédérée Data Mesh.
+    juste: true
+    pourquoi: Données détenues et servies par les domaines, sous gouvernance fédérée.
+  - texte: Une architecture centralisée Data Warehouse ou Lakehouse.
+    juste: false
+    pourquoi: Elle consolide tout dans une plateforme unique gouvernée par une équipe centralisée, avec le goulot comme faiblesse.
+  - texte: Un lac sans gouvernance, chacun dépose ce qu'il veut.
+    juste: false
+    pourquoi: Data Mesh exige une discipline et une gouvernance fédérée. Sans elles, tu obtiens un marécage.
+  - texte: Un datamart unique pour toute l'entreprise.
+    juste: false
+    pourquoi: Un datamart répond à un groupe et une activité précis. Il ne donne pas une vision générale.
+  aRetenir: Centralisée, cohérence mais goulot. Data Mesh, autonomie des domaines mais discipline requise. Souvent, tu combines les deux.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 5
+- id: archi-q07
+  type: unique
+  titre: Calculer le gain du traitement incrémental
+  enonce: Ton historique fait 30 jours de 2 To par jour, soit 60 To. Un seul jour nouveau arrive. En traitement incrémental, combien lis-tu pour ce nouveau jour, et quel est le gain face à un retraitement complet ?
+  choix:
+  - texte: 2 To lus, soit 30 fois moins que les 60 To du retraitement complet.
+    juste: true
+    pourquoi: Tu découpes les entrées et tu ne traites que les nouvelles données, sans tout retraiter.
+  - texte: 60 To lus, aucun gain, le batch relit toujours tout.
+    juste: false
+    pourquoi: C'est le retraitement complet. Le traitement incrémental sert justement à l'éviter.
+  - texte: 32 To lus, car tu relis l'historique plus le nouveau jour.
+    juste: false
+    pourquoi: 30 jours et 2 To par jour donnent 60 To d'historique, pas 30 To. Et l'incrémental ne relit pas l'historique.
+  - texte: 0 To lu, le résultat est accessible pendant le traitement.
+    juste: false
+    pourquoi: En batch, le résultat n'est accessible qu'à la fin. Les nouvelles données doivent bien être lues.
+  aRetenir: Incrémental veut dire ne traiter que le nouveau. Ici, 2 To au lieu de 60 To.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 9
+- id: archi-q08
+  type: unique
+  titre: Lire un ELT en SQL
+  enonce: Les fichiers de ventes sont déjà chargés à brut dans le lac. Que fait ce code, et dans quel ordre ?
+  code: |
+    CREATE TABLE ventes_propres AS
+    SELECT magasin, SUM(montant) AS ca
+    FROM ventes_brut
+    WHERE montant > 0
+    GROUP BY magasin;
+  choix:
+  - texte: Il transforme après le chargement, en SQL, et produit une ligne par magasin. C'est l'ELT moderne.
+    juste: true
+    pourquoi: Extraire, charger à brut dans le lac, puis transformer avec des requêtes SQL.
+  - texte: Il transforme avant le chargement, donc c'est l'ETL classique.
+    juste: false
+    pourquoi: La table ventes_brut est déjà dans le lac. La transformation vient après le chargement.
+  - texte: Il ne transforme rien, ELT veut dire charger sans jamais transformer.
+    juste: false
+    pourquoi: ELT déplace la transformation après le chargement. Le WHERE et le GROUP BY transforment bien.
+  - texte: Il produit une ligne par vente, car SUM garde chaque ligne.
+    juste: false
+    pourquoi: GROUP BY magasin regroupe les ventes. Tu obtiens une ligne par magasin, avec le chiffre d'affaires.
+  aRetenir: ETL transforme avant de charger. ELT charge à brut, puis transforme en SQL versionné et testable.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 11
+- id: archi-q09
+  type: unique
+  titre: Micro-batch ou streaming pur, le calcul d'attente
+  enonce: Ton micro-batch produit un résultat toutes les 10 secondes. Un événement arrive juste après le départ d'une fenêtre. Combien attend-il au pire, et que changerait le streaming pur ?
+  choix:
+  - texte: Environ 10 secondes d'attente en micro-batch. En streaming pur, il serait traité immédiatement.
+    juste: true
+    pourquoi: Le micro-batch produit un résultat toutes les n secondes. Le streaming pur traite chaque événement immédiatement.
+  - texte: Aucune attente dans les deux cas, le temps réel est toujours instantané.
+    juste: false
+    pourquoi: Le temps réel est relatif, millisecondes, secondes ou minutes selon le contexte. Le micro-batch attend sa fenêtre.
+  - texte: 10 minutes d'attente, car le batch ne donne son résultat qu'à la fin de tout l'historique.
+    juste: false
+    pourquoi: Tu confonds micro-batch et batch complet. Ici, la fenêtre fait 10 secondes.
+  - texte: Il est perdu, car il a manqué le départ de la fenêtre.
+    juste: false
+    pourquoi: Il attend la fenêtre suivante. La perte relève de la sémantique at-most-once, pas du micro-batch.
+  aRetenir: Micro-batch, un résultat toutes les n secondes. Streaming pur, chaque événement immédiatement, comme Flink.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 12
+- id: archi-q10
+  type: unique
+  titre: Compter les doublons en at-least-once
+  enonce: Ton compteur additionne chaque paiement reçu. Tu reçois 100 paiements de 10 euros, mais 7 sont retransmis et reçus deux fois, sans idempotence. Que vaut ton total, et quelle sémantique est-ce ?
+  code: |
+    total = 0
+    for message in flux:
+        total += message.montant
+    print(total)
+  choix:
+  - texte: 1070 euros, en at-least-once, car aucun message n'est perdu mais les doublons sont comptés.
+    juste: true
+    pourquoi: 107 réceptions de 10 euros donnent 1070. At-least-once garantit zéro perte, pas zéro doublon.
+  - texte: 1000 euros, en at-least-once, car les retransmissions sont toujours éliminées.
+    juste: false
+    pourquoi: Sans idempotence ni déduplication, ton code additionne aussi les 7 doublons.
+  - texte: 930 euros, en at-most-once, car 7 paiements sont perdus.
+    juste: false
+    pourquoi: Ici, rien n'est perdu, 7 paiements arrivent deux fois. At-most-once peut perdre un message.
+  - texte: 1000 euros, en exactly-once, sans aucun mécanisme transactionnel.
+    juste: false
+    pourquoi: Exactly-once est une garantie transactionnelle, par exemple checkpoints et transactions chez Flink.
+  aRetenir: At-most-once peut perdre. At-least-once peut doubler. Exactly-once traite une fois, mais coûte cher.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 13
+- id: archi-q11
+  type: associer
+  titre: Lambda et Kappa, les couches
+  enonce: Associe chaque rôle à son élément d'architecture.
+  options:
+  - Batch Layer
+  - Speed Layer
+  - Serving Layer
+  - Log Kafka rejouable
+  - Data Mesh
+  paires:
+  - gauche: Stocke toutes les données brutes immuables et produit les vues batch pré-calculées
+    droite: Batch Layer
+  - gauche: Traite uniquement les données récentes et complète les vues batch
+    droite: Speed Layer
+  - gauche: Fusionne les vues batch et temps réel pour répondre aux requêtes
+    droite: Serving Layer
+  - gauche: Chez Kappa, conserve les messages pour retraiter en rejouant depuis le début
+    droite: Log Kafka rejouable
+  aRetenir: Lambda sépare batch et vitesse, puis fusionne au service. Kappa garde une seule filière sur un log rejouable.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 18 et 22
+- id: archi-q12
+  type: associer
+  titre: Choisir un format de table
+  enonce: Associe chaque besoin au format de table du comparatif 2026.
+  options:
+  - Iceberg
+  - Delta Lake
+  - Hudi
+  - Paimon
+  paires:
+  - gauche: Plateforme ouverte multi-outils, interopérabilité et partition evolution
+    droite: Iceberg
+  - gauche: Stack Databricks, transactions ACID avancées
+    droite: Delta Lake
+  - gauche: Ingestion CDC, upserts massifs
+    droite: Hudi
+  - gauche: Lakehouse streaming, faible latence, écosystème Flink-first
+    droite: Paimon
+  aRetenir: Iceberg pour le multi-moteurs, Delta pour Databricks, Hudi pour le CDC, Paimon pour le streaming.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 26
+cartes:
+- id: archi-c01
+  recto: Que veut dire une entreprise « data-centric » ?
+  verso: Elle est guidée par les données, avec un renversement du mode d'organisation.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 4
+- id: archi-c02
+  recto: Data Analytics ou Business Intelligence ?
+  verso: Le Data Analytics examine des données brutes massives pour en tirer du compréhensible. La BI sert les métiers et décideurs, surtout sur des données transactionnelles.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 23
+- id: archi-c03
+  recto: Qu'est-ce qu'un datamart, et sa limite ?
+  verso: Une base pour une activité et un groupe d'utilisateurs précis. Plus simple et moins coûteuse, mais sans vision générale.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 24
+- id: archi-c04
+  recto: Qu'est-ce qu'un Data Warehouse ?
+  verso: Une base relationnelle de données historiques structurées, non volatiles et orientées sujet, pour aider les décideurs.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 24
+- id: archi-c05
+  recto: Qu'est-ce qu'un Data Hub ?
+  verso: Un système qui centralise les données, assure un partage transparent et sert de point unique de vérité pour la gouvernance.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 28
+- id: archi-c06
+  recto: Schema on-read ou schema on-write ?
+  verso: On-read pour le Data Lake, schéma appliqué à la lecture. On-write pour le Data Warehouse, schéma imposé à l'écriture.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 26
+- id: archi-c07
+  recto: Quand un lac devient-il un marais ?
+  verso: Sans architecture ni gouvernance, il devient un marais obscur de données inaccessibles et non qualifiées.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 29
+- id: archi-c08
+  recto: Cite les 4 types de charges de travail Big Data.
+  verso: Analytique interactive, batch, streaming et analytique prédictive ou apprentissage. Une architecture moderne en combine souvent plusieurs.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 6
+- id: archi-c09
+  recto: Quels sont les composants transversaux d'une architecture Big Data ?
+  verso: Orchestration, catalogue, gouvernance, sécurité et FinOps, autour de sources, ingestion, stockage, traitement et consommation.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 7
+- id: archi-c10
+  recto: Pourquoi Flink est-il la référence du streaming dans le cours ?
+  verso: Traitement véritablement continu, état géré, exactly-once, fenêtrage avancé, et Table API ou SQL pour unifier batch et streaming.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 14
+- id: archi-c11
+  recto: Paimon ou Fluss, quel rôle pour chacun ?
+  verso: Paimon vise les mises à jour fréquentes et le streaming. Fluss vise la couche temps réel d'un Lakehouse.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 14
+- id: archi-c12
+  recto: Quels concepts Delta Lake ajoute-t-il au-dessus du lac ?
+  verso: Transactions ACID, journal de transactions, time travel et schema enforcement, avec complétude et conformité au schéma.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 24
+- id: archi-c13
+  recto: Quelle est la définition du Lakehouse dans le cours ?
+  verso: Une plateforme ouverte qui unifie data warehouse et data lake sur stockage objet, ouverte à tous les moteurs.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 25
+- id: archi-c14
+  recto: Pourquoi multiplier les systèmes spécialisés pose-t-il problème ?
+  verso: Cela crée de la complexité et retarde les réponses, à cause des déplacements et copies de données entre systèmes.
+  source:
+    fichier: intro-DataLake.pdf
+    page: 38
+- id: archi-c15
+  recto: Quel est le principe de Kappa ?
+  verso: Une seule couche de traitement sur un log immutable et rejouable comme Kafka. Le batch devient un rejeu du log depuis le début.
+  source:
+    fichier: Architectures_BigData_2026.pdf
+    page: 20
