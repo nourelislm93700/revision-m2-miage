@@ -1,0 +1,531 @@
+id: tp2-ridge
+titre: TP2 Régression OLS et Ridge
+langage: python
+source:
+  fichier: TP2_Exercice_Regression.ipynb
+  question: Étapes 1 à 4 et synthèse
+etiquette: Correction générée
+but: Comparer une régression sans pénalité et une régression Ridge, standardiser sans fuite, puis choisir alpha par validation croisée.
+revoir:
+- texte: Pourquoi régulariser
+  lien: '#/cours/dl/dl02/dl02-s05'
+- texte: Ridge et la pénalité L2
+  lien: '#/cours/dl/dl02/dl02-s06'
+- texte: Standardiser avant Ridge
+  lien: '#/cours/dl/dl02/dl02-s08'
+- texte: Choisir alpha
+  lien: '#/cours/dl/dl02/dl02-s10'
+execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
+  pas ici : trace-les dans ton notebook.'
+jeux: Les données California Housing se téléchargent sur internet. Ici, un jeu de 1 200 quartiers créé pour le site a les mêmes colonnes. Les scores diffèrent
+  donc du TP.
+parties:
+- titre: 'Étape 1 : préparer les données'
+  questions:
+  - num: Étape 1, séparation
+    enonce: Sépare en 80 % et 20 %, puis standardise. Dans quel ordre ?
+    source:
+      fichier: TP2_Exercice_Regression.ipynb
+      question: Étape 1, séparation
+    reponse: 'On **sépare d’abord**. Ensuite, `fit_transform` sur le train et `transform` seulement sur le test. Sinon, la moyenne du test influence l’apprentissage
+      : c’est une fuite de données.'
+    morceau: ridge-standardiser
+  - num: Étape 1, question
+    enonce: Pourquoi faut-il standardiser avant Ridge, et pas forcément avant OLS ?
+    source:
+      fichier: TP2_Exercice_Regression.ipynb
+      question: Étape 1, question
+    reponse: 'Ridge ajoute `alpha × somme des coefficients²` au coût. Une variable à petite échelle a besoin d’un grand coefficient : elle serait **plus
+      pénalisée** qu’une autre, seulement à cause de son unité. OLS n’a pas de pénalité : changer d’unité change le coefficient, mais pas la prédiction.'
+- titre: 'Étapes 2 et 3 : OLS puis Ridge'
+  questions:
+  - num: Étape 2
+    enonce: Entraîne OLS sur les données standardisées, puis calcule R² et MSE sur le test.
+    source:
+      fichier: TP2_Exercice_Regression.ipynb
+      question: Étape 2
+    reponse: 'Sur le jeu du site : R² ≈ 0,702. On garde ce score comme **référence** pour juger Ridge.'
+    morceau: ridge-comparer
+  - num: Étape 3
+    enonce: Entraîne Ridge avec alpha=100, puis calcule R² et MSE.
+    source:
+      fichier: TP2_Exercice_Regression.ipynb
+      question: Étape 3
+    reponse: 'R² ≈ 0,702 aussi : la prédiction ne change presque pas. Ce sont les **coefficients** qui changent.'
+    morceau: ridge-comparer
+  - num: Étape 3, question
+    enonce: Que constates-tu sur la taille des coefficients Ridge ?
+    source:
+      fichier: TP2_Exercice_Regression.ipynb
+      question: Étape 3, question
+    reponse: 'Ils sont **plus petits** dans l’ensemble, sans tomber exactement à zéro. L’effet est fort sur AveRooms et AveBedrms, deux variables très liées
+      : OLS leur donne −0,303 et 0,329, qui se compensent. Ridge les ramène à 0,052 et 0,082.'
+    morceau: ridge-coefficients
+- titre: 'Étape 4 : choisir alpha'
+  questions:
+  - num: Étape 4
+    enonce: Trouve le meilleur alpha avec RidgeCV, une grille logspace et 5 plis.
+    source:
+      fichier: TP2_Exercice_Regression.ipynb
+      question: Étape 4
+    reponse: '`RidgeCV(alphas=np.logspace(-2, 3, 20), cv=5)` puis `fit`. Le choix est dans `alpha_`. On n’utilise **pas** le test pour choisir.'
+    morceau: ridge-cv
+  - num: Synthèse, 1
+    enonce: Ridge optimisé améliore-t-il beaucoup le R² ? Pourquoi ?
+    source:
+      fichier: TP2_Exercice_Regression.ipynb
+      question: Synthèse, 1
+    reponse: 'Non, l’écart est très faible. Il y a beaucoup d’observations pour seulement 8 variables : OLS est déjà stable et surapprend peu.'
+  - num: Synthèse, 2
+    enonce: Quand Ridge devient-il indispensable ?
+    source:
+      fichier: TP2_Exercice_Regression.ipynb
+      question: Synthèse, 2
+    reponse: Quand il y a **plus de variables que d’observations**, ou des variables très corrélées. OLS donne alors des coefficients instables, voire une
+      infinité de solutions.
+morceaux:
+- id: ridge-standardiser
+  titre: Séparer puis standardiser sans fuite
+  langage: python
+  source:
+    fichier: TP2_Exercice_Regression.ipynb
+    question: Étape 1
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `preparer(X, y)`. Sépare (20 % de test, `random_state=42`), standardise sans fuite, puis renvoie `X_train_s, X_test_s, y_train, y_test`.
+    jeu: ml
+    depart: "def preparer(X, y):\n    "
+    solution: |
+      from sklearn.model_selection import train_test_split
+      from sklearn.preprocessing import StandardScaler
+
+      def preparer(X, y):
+          X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+          scaler = StandardScaler()
+          X_train_s = scaler.fit_transform(X_train)
+          X_test_s = scaler.transform(X_test)
+          return X_train_s, X_test_s, y_train, y_test
+    verif:
+      tests:
+      - nom: Tailles 960 et 240
+        appel: '(lambda r: [len(a) for a in r])(preparer(charger("californie").drop(columns="MedHouseVal"), charger("californie")["MedHouseVal"]))'
+        attendu: '[960, 240, 960, 240]'
+      - nom: Test standardisé avec les valeurs du train
+        appel: np.asarray(preparer(charger("californie").drop(columns="MedHouseVal"), charger("californie")["MedHouseVal"])[1])[:3].round(4)
+        attendu: solution
+    indices:
+    - Sépare avant de standardiser.
+    - Un seul StandardScaler, appris sur le train.
+    - fit_transform(X_train), puis transform(X_test).
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Importe les deux outils.
+    pourquoi: Séparation et mise à l’échelle.
+    sans: NameError.
+    apres: Deux noms.
+  - l:
+    - 3
+    - 4
+    fait: Déclare la fonction.
+    pourquoi: 'X : 8 colonnes, y : le prix.'
+    sans: Rien à appeler.
+    apres: 1 200 lignes.
+  - l: 5
+    fait: Sépare les données.
+    pourquoi: Le test doit rester à part dès le début.
+    sans: Fuite de données.
+    apres: 960 et 240 lignes.
+  - l: 6
+    fait: Crée le standardiseur.
+    pourquoi: Il retiendra moyenne et écart-type.
+    sans: Rien à appliquer.
+    apres: Vide.
+  - l: 7
+    fait: Apprend et transforme le train.
+    pourquoi: Moyenne 0, écart-type 1 sur le train.
+    sans: Échelles différentes.
+    apres: Tableau 960 × 8.
+  - l: 8
+    fait: Transforme le test avec les mêmes valeurs.
+    pourquoi: On simule des données nouvelles.
+    sans: Avec fit_transform, le test aurait sa propre échelle.
+    apres: Moyenne proche de 0, pas exactement 0.
+  - l: 9
+    fait: Renvoie les quatre morceaux.
+    pourquoi: Même ordre que train_test_split.
+    sans: None.
+    apres: Prêt pour fit.
+  predire:
+    question: Après une standardisation correcte, quelle est la moyenne du jeu de test ?
+    choix:
+    - texte: Proche de 0, mais pas exactement 0
+      juste: true
+      pourquoi: On a retiré la moyenne du train.
+    - texte: Exactement 0
+      juste: false
+      pourquoi: Ce serait le signe d’un fit sur le test.
+    - texte: La même qu’avant
+      juste: false
+      pourquoi: Le test est bien transformé.
+  trous:
+  - - StandardScaler
+    - fit_transform
+    - transform
+  - - test_size=0.2
+    - X_train)
+    - X_test)
+  - - train_test_split(X, y, test_size=0.2, random_state=42)
+    - scaler.fit_transform(X_train)
+    - scaler.transform(X_test)
+  refaire:
+    consigne: 'Sans scikit-learn : écris `standardiser(train, test)` avec Numpy. Renvoie les deux tableaux, centrés et réduits avec la moyenne et l’écart-type
+      **du train**, colonne par colonne.'
+    jeu: ml
+    depart: "def standardiser(train, test):\n    "
+    solution: |
+      def standardiser(train, test):
+          m, s = train.mean(axis=0), train.std(axis=0)
+          return (train - m) / s, (test - m) / s
+    verif:
+      tests:
+      - nom: Deux colonnes
+        appel: standardiser(np.array([[0., 10.], [2., 30.]]), np.array([[3., 20.]]))
+        attendu: ([[-1, -1], [1, 1]], [[2, 0]])
+  pieges:
+  - si: fit_transform\(\s*X_test
+    alors: 'fit_transform sur le test réapprend une échelle : c’est une fuite. Utilise transform.'
+  - si: fit(_transform)?\(\s*X\s*\)
+    alors: Le standardiseur doit apprendre sur X_train seulement.
+- id: ridge-comparer
+  titre: Comparer OLS et Ridge
+  langage: python
+  source:
+    fichier: TP2_Exercice_Regression.ipynb
+    question: Étapes 2 et 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `comparer(X_train, X_test, y_train, y_test, alpha)`. Renvoie un dictionnaire : pour `"OLS"` et `"Ridge"`, le tuple `(R2, MSE)` sur
+      le test.'
+    jeu: ml
+    depart: "def comparer(X_train, X_test, y_train, y_test, alpha):\n    "
+    solution: |
+      from sklearn.linear_model import LinearRegression, Ridge
+      from sklearn.metrics import mean_squared_error, r2_score
+
+      def comparer(X_train, X_test, y_train, y_test, alpha):
+          resultats = {}
+          for nom, model in [("OLS", LinearRegression()), ("Ridge", Ridge(alpha=alpha))]:
+              model.fit(X_train, y_train)
+              y_pred = model.predict(X_test)
+              resultats[nom] = (r2_score(y_test, y_pred), mean_squared_error(y_test, y_pred))
+          return resultats
+    verif:
+      tests:
+      - nom: Californie, alpha = 100
+        appel: '(lambda d: comparer(d.iloc[:900, :8], d.iloc[900:, :8], d["MedHouseVal"][:900], d["MedHouseVal"][900:], 100))(charger("californie"))'
+        attendu: solution
+      - nom: Avec alpha très grand, Ridge prédit la moyenne
+        appel: round(comparer([[0], [1]], [[0], [1]], [0, 2], [0, 2], 1e9)["Ridge"][1], 3)
+        attendu: '1.0'
+    indices:
+    - 'Les deux modèles se préparent de la même façon : fais une boucle.'
+    - LinearRegression() et Ridge(alpha=alpha).
+    - fit sur le train, predict sur le test, puis (r2_score, mean_squared_error).
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Importe modèles et métriques.
+    pourquoi: Les deux modèles sont dans linear_model.
+    sans: NameError.
+    apres: Quatre noms.
+  - l:
+    - 3
+    - 4
+    fait: Déclare la fonction.
+    pourquoi: alpha est réglable.
+    sans: Rien à appeler.
+    apres: Données déjà séparées.
+  - l: 5
+    fait: Prépare les résultats.
+    pourquoi: Un nom par modèle.
+    sans: KeyError.
+    apres: '{}'
+  - l: 6
+    fait: Parcourt les deux modèles.
+    pourquoi: Même traitement, donc comparaison juste.
+    sans: Du code en double.
+    apres: nom vaut OLS, puis Ridge.
+  - l: 7
+    fait: Entraîne.
+    pourquoi: Sur le train seulement.
+    sans: NotFittedError.
+    apres: Coefficients appris.
+  - l: 8
+    fait: Prédit sur le test.
+    pourquoi: On juge sur des données nouvelles.
+    sans: Pas de mesure.
+    apres: Un prix par ligne.
+  - l: 9
+    fait: Garde R² et MSE.
+    pourquoi: R² monte, MSE baisse quand le modèle est meilleur.
+    sans: Résultat perdu.
+    apres: '("OLS": (0.70, …))'
+  - l: 10
+    fait: Renvoie le dictionnaire.
+    pourquoi: On compare les deux.
+    sans: None.
+    apres: Deux entrées.
+  predire:
+    question: Que devient Ridge quand alpha = 0 ?
+    choix:
+    - texte: Une régression OLS
+      juste: true
+      pourquoi: La pénalité disparaît.
+    - texte: Tous les coefficients valent 0
+      juste: false
+      pourquoi: C’est l’effet d’un alpha très grand.
+    - texte: Une erreur
+      juste: false
+      pourquoi: alpha = 0 est permis.
+  trous:
+  - - LinearRegression
+    - Ridge
+    - fit
+  - - Ridge(alpha=alpha)
+    - X_train, y_train
+    - X_test
+  - - ("Ridge", Ridge(alpha=alpha))
+    - model.fit(X_train, y_train)
+    - r2_score(y_test, y_pred), mean_squared_error(y_test, y_pred)
+  refaire:
+    consigne: 'Écris `scores_alphas(X_train, X_test, y_train, y_test, alphas)` : la liste des R² de test de Ridge, un par alpha.'
+    jeu: ml
+    depart: "def scores_alphas(X_train, X_test, y_train, y_test, alphas):\n    "
+    solution: |
+      from sklearn.linear_model import Ridge
+
+      def scores_alphas(X_train, X_test, y_train, y_test, alphas):
+          return [Ridge(alpha=a).fit(X_train, y_train).score(X_test, y_test) for a in alphas]
+    verif:
+      tests:
+      - nom: Trois alphas
+        appel: '(lambda d: scores_alphas(d.iloc[:900, :8], d.iloc[900:, :8], d["MedHouseVal"][:900], d["MedHouseVal"][900:], [0.1, 10, 1000]))(charger("californie"))'
+        attendu: solution
+  pieges:
+  - si: Ridge\(\s*\)
+    alors: Sans argument, alpha vaut 1. Passe le paramètre alpha.
+- id: ridge-coefficients
+  titre: Mesurer l’effet sur les coefficients
+  langage: python
+  source:
+    fichier: TP2_Exercice_Regression.ipynb
+    question: Étape 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `tableau_coefs(X, y, alpha)`. `X` est un DataFrame déjà standardisé. Renvoie un DataFrame avec les colonnes `Features`, `OLS` et `Ridge`
+      : les coefficients des deux modèles.'
+    jeu: ml
+    depart: "def tableau_coefs(X, y, alpha):\n    "
+    solution: |
+      from sklearn.linear_model import LinearRegression, Ridge
+
+      def tableau_coefs(X, y, alpha):
+          ols = LinearRegression().fit(X, y)
+          ridge = Ridge(alpha=alpha).fit(X, y)
+          return pd.DataFrame({"Features": X.columns, "OLS": ols.coef_, "Ridge": ridge.coef_})
+    verif:
+      tests:
+      - nom: Californie standardisée, alpha = 100
+        appel: '(lambda X: tableau_coefs((X - X.mean()) / X.std(), charger("californie")["MedHouseVal"], 100))(charger("californie").drop(columns="MedHouseVal"))'
+        attendu: solution
+    indices:
+    - Entraîne les deux modèles sur les mêmes données.
+    - Les coefficients sont dans coef_, dans l’ordre de X.columns.
+    - 'pd.DataFrame({"Features": X.columns, "OLS": ols.coef_, "Ridge": ridge.coef_})'
+  lignes:
+  - l: 1
+    fait: Importe les deux modèles.
+    pourquoi: On compare leurs coefficients.
+    sans: NameError.
+    apres: Deux classes.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: X est déjà à la même échelle.
+    sans: Rien à appeler.
+    apres: 8 colonnes.
+  - l: 4
+    fait: Entraîne OLS.
+    pourquoi: C’est la référence sans pénalité.
+    sans: Rien à comparer.
+    apres: ols.coef_
+  - l: 5
+    fait: Entraîne Ridge.
+    pourquoi: La pénalité L2 réduit les coefficients.
+    sans: Rien à comparer.
+    apres: ridge.coef_
+  - l: 6
+    fait: Rassemble les coefficients.
+    pourquoi: Chaque coefficient est associé à sa variable.
+    sans: Des nombres sans nom.
+    apres: 8 lignes, 3 colonnes.
+  predire:
+    question: Quel modèle met certains coefficients exactement à 0 ?
+    choix:
+    - texte: Lasso (L1)
+      juste: true
+      pourquoi: La pénalité L1 peut supprimer des variables.
+    - texte: Ridge (L2)
+      juste: false
+      pourquoi: Ridge les réduit sans les annuler.
+    - texte: OLS
+      juste: false
+      pourquoi: Il n’a aucune pénalité.
+  trous:
+  - - LinearRegression
+    - Ridge
+    - coef_
+  - - fit(X, y)
+    - alpha=alpha
+    - X.columns
+  - - LinearRegression().fit(X, y)
+    - Ridge(alpha=alpha).fit(X, y)
+    - '"OLS": ols.coef_, "Ridge": ridge.coef_'
+  refaire:
+    consigne: 'Écris `norme_coefs(X, y, alphas)` : pour chaque alpha, la somme des coefficients Ridge au carré, arrondie à 4 décimales. Elle doit baisser
+      quand alpha monte.'
+    jeu: ml
+    depart: "def norme_coefs(X, y, alphas):\n    "
+    solution: |
+      from sklearn.linear_model import Ridge
+
+      def norme_coefs(X, y, alphas):
+          return [round(float(np.sum(Ridge(alpha=a).fit(X, y).coef_ ** 2)), 4) for a in alphas]
+    verif:
+      tests:
+      - nom: Trois alphas
+        appel: '(lambda X: norme_coefs((X - X.mean()) / X.std(), charger("californie")["MedHouseVal"], [0.1, 100, 10000]))(charger("californie").drop(columns="MedHouseVal"))'
+        attendu: solution
+  pieges:
+  - si: \.coef\b(?!_)
+    alors: 'L’attribut se termine par un tiret bas : coef_.'
+- id: ridge-cv
+  titre: Choisir alpha avec RidgeCV
+  langage: python
+  source:
+    fichier: TP2_Exercice_Regression.ipynb
+    question: Étape 4
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `choisir_alpha(X_train, y_train)`. Utilise `RidgeCV` avec 20 alphas de 0,01 à 1000 en échelle logarithmique et 5 plis. Renvoie le meilleur
+      alpha.
+    jeu: ml
+    depart: "def choisir_alpha(X_train, y_train):\n    "
+    solution: |
+      from sklearn.linear_model import RidgeCV
+
+      def choisir_alpha(X_train, y_train):
+          alphas = np.logspace(-2, 3, 20)
+          model = RidgeCV(alphas=alphas, cv=5)
+          model.fit(X_train, y_train)
+          return model.alpha_
+    verif:
+      tests:
+      - nom: Californie standardisée
+        appel: '(lambda X: choisir_alpha((X - X.mean()) / X.std(), charger("californie")["MedHouseVal"]))(charger("californie").drop(columns="MedHouseVal"))'
+        attendu: solution
+    indices:
+    - RidgeCV teste chaque alpha par validation croisée.
+    - np.logspace(-2, 3, 20) va de 10⁻² à 10³.
+    - Après fit, le meilleur alpha est dans model.alpha_.
+  lignes:
+  - l: 1
+    fait: Importe RidgeCV.
+    pourquoi: Il cherche alpha tout seul.
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Seul le train sert à choisir.
+    sans: Rien à appeler.
+    apres: X_train, y_train.
+  - l: 4
+    fait: Crée la grille.
+    pourquoi: alpha varie sur plusieurs ordres de grandeur.
+    sans: linspace oublierait les petites valeurs.
+    apres: 0.01 … 1000
+  - l: 5
+    fait: Prépare la recherche avec 5 plis.
+    pourquoi: Chaque alpha est noté 5 fois.
+    sans: Un choix sur un seul découpage.
+    apres: Modèle vide.
+  - l: 6
+    fait: Lance la recherche.
+    pourquoi: Le meilleur alpha est ensuite réentraîné.
+    sans: alpha_ n’existe pas.
+    apres: Modèle entraîné.
+  - l: 7
+    fait: Renvoie le choix.
+    pourquoi: Le tiret bas indique une valeur apprise.
+    sans: AttributeError sans le tiret bas.
+    apres: Un des 20 alphas.
+  predire:
+    question: Que contient np.logspace(-2, 3, 20) ?
+    choix:
+    - texte: 20 valeurs de 0,01 à 1000
+      juste: true
+      pourquoi: Les bornes sont des exposants de 10.
+    - texte: 20 valeurs de −2 à 3
+      juste: false
+      pourquoi: Ce serait linspace.
+    - texte: '5 valeurs : 0,01, 0,1, 1, 10, 100'
+      juste: false
+      pourquoi: Le troisième argument est le nombre de valeurs.
+  trous:
+  - - RidgeCV
+    - fit
+  - - logspace(-2, 3, 20)
+    - cv=5
+    - alpha_
+  - - np.logspace(-2, 3, 20)
+    - RidgeCV(alphas=alphas, cv=5)
+    - model.fit(X_train, y_train)
+  refaire:
+    consigne: 'Refais le choix à la main, avec `cross_val_score` : écris `meilleur_alpha(X, y, alphas)`. Renvoie l’alpha qui a la meilleure **moyenne**
+      de R² sur 5 plis.'
+    jeu: ml
+    depart: "def meilleur_alpha(X, y, alphas):\n    "
+    solution: |
+      from sklearn.linear_model import Ridge
+      from sklearn.model_selection import cross_val_score
+
+      def meilleur_alpha(X, y, alphas):
+          moyennes = [cross_val_score(Ridge(alpha=a), X, y, cv=5).mean() for a in alphas]
+          return alphas[int(np.argmax(moyennes))]
+    verif:
+      tests:
+      - nom: Quatre alphas
+        appel: '(lambda X: meilleur_alpha((X - X.mean()) / X.std(), charger("californie")["MedHouseVal"], [0.1, 1, 100, 10000]))(charger("californie").drop(columns="MedHouseVal"))'
+        attendu: solution
+  pieges:
+  - si: logspace\(\s*0\.01
+    alors: 'Les bornes de logspace sont des exposants : −2 pour 0,01.'
+  - si: \.alpha\b(?!_)
+    alors: Le meilleur alpha est dans alpha_, avec un tiret bas.
+squelettes:
+- titre: Ridge sans fuite, avec choix de alpha
+  code: |
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.linear_model import RidgeCV
+
+    scaler = StandardScaler()
+    X_train_s = scaler.fit_transform(X_train)
+    X_test_s = scaler.transform(X_test)
+    model = RidgeCV(alphas=np.logspace(-2, 3, 20), cv=5).fit(X_train_s, y_train)
+    model.alpha_, model.score(X_test_s, y_test)
