@@ -1,0 +1,366 @@
+id: cm7
+titre: Apache Flink, traiter les flux en continu
+source:
+  fichier: TDM_cm7.pdf
+questions:
+- id: cm7-q01
+  type: multiple
+  titre: Flux borné, flux non borné
+  enonce: Quelles affirmations sur les flux sont vraies ?
+  choix:
+  - texte: Un flux non borné, capteurs, clics, commandes, n'a pas de fin. On ne peut pas attendre toutes les données, le résultat est mis à jour en continu.
+    juste: true
+    pourquoi: On ne finit jamais. Le calcul doit produire des résultats pendant que les données arrivent.
+  - texte: Un fichier ou une table est un flux borné, début et fin connus. Le traitement par lots est un cas particulier du flux, un flux qui se termine.
+    juste: true
+    pourquoi: Flink traite aussi les flux bornés, en mode batch, avec le même programme.
+  - texte: Sur un flux non borné, on trie toutes les données puis on calcule le résultat final, comme en batch.
+    juste: false
+    pourquoi: Il n'y a pas de fin, donc pas de tri complet ni de résultat final. On découpe en fenêtres.
+  - texte: Flink stocke les événements qu'il traite, il remplace Kafka et HDFS.
+    juste: false
+    pourquoi: Flink est un moteur de calcul, pas un système de stockage. Il lit Kafka, calcule, écrit ailleurs.
+  aRetenir: Kafka transporte, Flink calcule pendant que les données arrivent, avec un état et des résultats en continu.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 6
+- id: cm7-q02
+  type: associer
+  titre: Flink, Spark, Kafka Streams
+  enonce: Associe chaque besoin à l'outil que le cours conseille.
+  options:
+  - Flink
+  - Spark Structured Streaming
+  - Kafka Streams
+  paires:
+  - gauche: Flux à faible latence et à fort état, plusieurs sources possibles
+    droite: Flink
+  - gauche: Même moteur pour le batch et le flux, déjà en place, traitement historiquement par micro-lots
+    droite: Spark Structured Streaming
+  - gauche: Petite application cent pour cent Kafka, sans cluster à part, bibliothèque Java
+    droite: Kafka Streams
+  aRetenir: Flink traite événement par événement et garde l'état en continu. En micro-lots, un événement attend la fin de son lot avant d'être pris en compte. La différence se joue surtout sur la latence et le modèle d'exécution.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 10
+- id: cm7-q03
+  type: unique
+  titre: Chaînage, slots et parallélisme
+  enonce: Un job Flink a un parallélisme de 3, avec les opérateurs source, map, filter, keyBy, fenêtre et sink. Combien de slots faut-il au minimum, et où le chaînage se coupe-t-il ?
+  choix:
+  - texte: Au moins 3 slots. Source, map et filter sont fusionnés en une tâche par chaînage, la coupure est au keyBy, redistribution par clé.
+    juste: true
+    pourquoi: Un slot peut accueillir une sous-tâche de chaque étape d'un même job, slot sharing. C'est le parallélisme maximal qui compte, pas le nombre d'opérateurs.
+  - texte: Au moins 18 slots, 6 opérateurs fois un parallélisme de 3, sans aucun partage.
+    juste: false
+    pourquoi: Le slot sharing permet à un slot d'accueillir une sous-tâche de chaque étape. Il faut au moins p slots pour un parallélisme p.
+  - texte: Un seul slot, car le chaînage fusionne tout le graphe en une tâche.
+    juste: false
+    pourquoi: Le chaînage fusionne les opérateurs sans redistribution. Au keyBy, les données sont redistribuées par clé entre sous-tâches, il y a coupure.
+  - texte: Au moins 3 slots, et le chaînage se coupe entre chaque opérateur, avec sérialisation à chaque fois.
+    juste: false
+    pourquoi: Sans chaînage, ce serait quatre tâches et des échanges. Avec le chaînage par défaut, map et filter sont des appels de fonction, sans réseau ni sérialisation.
+  aRetenir: Chaque opérateur est dupliqué selon le parallélisme, une copie égale une sous-tâche. keyBy réunit les événements de même clé sur la même sous-tâche.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 15
+- id: cm7-q04
+  type: unique
+  titre: Déclarer le flux Kafka comme une table
+  enonce: Quelles affirmations sur cette déclaration et la requête qui suit sont vraies ?
+  code: |
+    CREATE TABLE commandes (
+       commande_id BIGINT, client_id STRING, montant DOUBLE,
+       magasin STRING, ts TIMESTAMP(3),
+       WATERMARK FOR ts AS ts - INTERVAL '5' SECOND
+    ) WITH (
+       'connector' = 'kafka', 'topic' = 'commandes',
+       'properties.group.id' = 'flink-ca',
+       'scan.startup.mode' = 'earliest-offset', 'format' = 'json'
+    );
+    SELECT magasin, COUNT(*) AS nb, SUM(montant) AS ca
+    FROM commandes GROUP BY magasin;
+  choix:
+  - texte: La table est une description du flux, les données restent dans Kafka. La ligne WATERMARK déclare le temps d'événement avec cinq secondes de tolérance, et la requête ne se termine jamais, le résultat de chaque magasin est mis à jour à chaque commande.
+    juste: true
+    pourquoi: Une requête continue produit une table qui évolue. Pour envoyer le résultat ailleurs, on utilise INSERT INTO table de sortie SELECT.
+  - texte: CREATE TABLE copie le topic commandes dans Flink, qui devient le stockage de référence.
+    juste: false
+    pourquoi: Flink ne stocke pas les données. La table décrit comment lire le flux Kafka.
+  - texte: La requête se termine quand le topic est vide, puis renvoie le résultat final par magasin.
+    juste: false
+    pourquoi: Le flux est non borné. Contrairement à une base classique, on ne récupère pas un résultat, on suit un résultat qui change.
+  - texte: WATERMARK fixe la durée de rétention des commandes à cinq secondes.
+    juste: false
+    pourquoi: C'est la tolérance au désordre. Le watermark vaut plus grand ts vu moins cinq secondes.
+  aRetenir: Le connecteur Kafka est un JAR à ajouter au cluster, dans la version qui correspond à celle de Flink. Sans WATERMARK sur ts, une fenêtre ne se ferme jamais.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 20
+- id: cm7-q05
+  type: multiple
+  titre: Table dynamique et flux de changements
+  enonce: 'Entrées, Paris 60, puis Lyon 80, puis Paris 40. Requête, SELECT magasin, SUM(montant) GROUP BY magasin. Quelles affirmations sont vraies ?'
+  choix:
+  - texte: Le résultat se lit comme un journal de changements, insertion de Paris 60, insertion de Lyon 80, puis ancienne valeur de Paris retirée et nouvelle valeur Paris 100.
+    juste: true
+    pourquoi: Plus I pour insertion, moins U pour ancienne valeur retirée, plus U pour nouvelle valeur, moins D pour suppression.
+  - texte: Le système de sortie doit savoir appliquer des mises à jour, base avec clé primaire, topic Kafka compacté en upsert-kafka, ou console.
+    juste: true
+    pourquoi: Un simple ajout ne suffit pas pour un GROUP BY sans fenêtre, qui met à jour sans fin.
+  - texte: Le résultat final est émis une seule fois, quand le flux se termine.
+    juste: false
+    pourquoi: Le résultat n'est jamais final, c'est une table dynamique qui évolue à chaque événement.
+  - texte: Paris apparaît deux fois dans le résultat, 60 puis 40, sans lien entre les deux lignes.
+    juste: false
+    pourquoi: La deuxième commande de Paris met à jour l'agrégat, 60 plus 40 font 100, avec retrait de l'ancienne valeur.
+  aRetenir: Un flux est vu comme une table qui grandit, une requête continue produit une table qui évolue. Une fenêtre, elle, émet un résultat final sans mise à jour.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 22
+- id: cm7-q06
+  type: unique
+  titre: Temps d'événement ou temps de traitement
+  enonce: Une commande passée à 10h59m58 arrive dans Kafka à 11h00m03, réseau lent. Tu calcules le chiffre d'affaires par heure. Dans quelle heure compte-t-elle, en temps d'événement et en temps de traitement ?
+  choix:
+  - texte: Heure 10 en temps d'événement, la vérité métier, heure 11 en temps de traitement, l'horloge de la machine qui traite.
+    juste: true
+    pourquoi: Le temps d'événement est la date inscrite dans l'événement, le champ ts. Le résultat ne dépend que des données, on peut rejouer le flux et obtenir la même réponse.
+  - texte: Heure 11 dans les deux cas, car Flink ne connaît que l'heure d'arrivée.
+    juste: false
+    pourquoi: Le champ ts sert justement de temps d'événement. C'est le temps de traitement qui dépend de la charge, des retards réseau et des redémarrages.
+  - texte: Heure 10 dans les deux cas, car Kafka trie les événements par date avant de les livrer.
+    juste: false
+    pourquoi: Avec plusieurs partitions Kafka, aucun ordre global n'existe. Le désordre est la règle, le calcul doit suivre le temps de l'événement, pas celui de l'arrivée.
+  - texte: Elle est rejetée, car elle arrive après l'heure qu'elle concerne.
+    juste: false
+    pourquoi: Elle n'est en retard que si le watermark a déjà dépassé sa fenêtre. Tout dépend de la tolérance choisie.
+  aRetenir: Temps de traitement simple mais non reproductible. Temps d'événement reproductible, avec watermarks pour gérer le désordre.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 24
+- id: cm7-q07
+  type: unique
+  titre: Watermark, le minimum décide
+  enonce: 'Tolérance cinq secondes. Partition Kafka 0 rapide, plus grand ts vu 10h01m20, watermark 10h01m15. Partition 1 lente, plus grand ts vu 10h00m30, watermark 10h00m25. La fenêtre de 10h00 à 10h01 est-elle émise ?'
+  choix:
+  - texte: Non. L'opérateur prend le minimum des watermarks, 10h00m25. La partition lente pourrait encore livrer un événement de 10h00m50.
+    juste: true
+    pourquoi: Chaque partition a son watermark, plus grand ts vu moins cinq secondes. La fenêtre se fermera quand les deux partitions auront dépassé 10h01m00.
+  - texte: Oui, car la partition 0 a dépassé 10h01m00, la fenêtre est donc complète.
+    juste: false
+    pourquoi: Le plus en retard décide. Prendre le maximum fermerait la fenêtre trop tôt et perdrait les événements de la partition lente.
+  - texte: Oui, avec un watermark moyen de 10h00m50, arrondi à la minute.
+    juste: false
+    pourquoi: Il n'y a pas de moyenne de watermarks. Avec plusieurs entrées, le watermark de l'opérateur est le minimum.
+  - texte: Non, et elle ne se fermera jamais, car les deux partitions n'auront jamais le même watermark.
+    juste: false
+    pourquoi: Elle se fermera quand le minimum atteindra 10h01m00. Le vrai risque est une partition silencieuse, d'où withIdleness pour déclarer la source inactive.
+  aRetenir: Un watermark W de t dit, il n'arrivera plus d'événement daté d'avant t. C'est une estimation, pas une garantie. Un événement après le watermark qui le dépasse est dit tardif.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 27
+- id: cm7-q08
+  type: unique
+  titre: Une fenêtre d'une minute pas à pas
+  enonce: 'Tolérance cinq secondes, fenêtres d''une minute sur ts. Arrivées dans l''ordre, a ts 10h00m10 montant 20, b 10h00m50 montant 30, c 10h01m03 montant 10, d 10h00m55 montant 40, e 10h01m07 montant 5, f 10h00m58 montant 60. Que vaut la fenêtre de 10h00 à 10h01, et que devient f ?'
+  choix:
+  - texte: La fenêtre vaut 90, soit 20 plus 30 plus 40. d arrive dans le désordre mais encore à l'heure. f arrive après l'émission, il est en retard et ignoré par défaut.
+    juste: true
+    pourquoi: Après e, le watermark vaut 10h01m02, supérieur ou égal à 10h01m00, la fenêtre est émise. Avec allowedLateness, f aurait provoqué une nouvelle émission à 150.
+  - texte: La fenêtre vaut 150, tous les événements de la minute comptent, quel que soit leur ordre d'arrivée.
+    juste: false
+    pourquoi: On ne peut pas attendre indéfiniment. f arrive après que la fenêtre a été émise, il est ignoré par défaut.
+  - texte: La fenêtre vaut 50, car d arrive après c, donc hors d'ordre, et il est rejeté.
+    juste: false
+    pourquoi: Après c, le watermark vaut 10h00m58, encore inférieur à 10h01m00. La fenêtre reste ouverte et d est accepté.
+  - texte: La fenêtre vaut 90 et f compte dans la fenêtre suivante, de 10h01 à 10h02.
+    juste: false
+    pourquoi: La fenêtre d'un événement dépend de son ts, 10h00m58 pour f, pas de son arrivée. En retard, il est ignoré, ou récupéré par une sortie annexe.
+  aRetenir: Une fenêtre se ferme quand le watermark la dépasse, pas quand la dernière donnée arrive. Tolérance faible, faible latence mais résultats moins exacts. Tolérance forte, l'inverse.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 33
+- id: cm7-q09
+  type: associer
+  titre: Les trois types de fenêtres
+  enonce: Associe chaque besoin au type de fenêtre adapté.
+  options:
+  - Tumbling, tranches fixes sans chevauchement
+  - Sliding, taille et pas, un événement dans plusieurs fenêtres
+  - Session, ferme après une période d'inactivité
+  paires:
+  - gauche: Chiffre d'affaires par magasin et par minute, tranches de 10h00 à 10h01 puis 10h01 à 10h02
+    droite: Tumbling, tranches fixes sans chevauchement
+  - gauche: Moyenne des cinq dernières minutes, mise à jour chaque minute
+    droite: Sliding, taille et pas, un événement dans plusieurs fenêtres
+  - gauche: Visite d'un client sur le site, qui s'arrête après deux minutes de silence, taille variable
+    droite: Session, ferme après une période d'inactivité
+  aRetenir: En Flink SQL, TUMBLE pour les tranches fixes, HOP pour les glissantes avec pas et taille, CUMULATE pour un cumul croissant dans une tranche. Le résultat n'est émis qu'une fois la fenêtre fermée par le watermark.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 31
+- id: cm7-q10
+  type: multiple
+  titre: État par clé, alerte à 500 euros
+  enonce: Quelles affirmations sur cet opérateur et sur l'état sont vraies ?
+  code: |
+    public class Cumul extends KeyedProcessFunction<String, Commande, String> {
+      private ValueState<Double> total;
+      public void processElement(Commande c, Context ctx, Collector<String> out) {
+        double t = (total.value() == null ? 0.0 : total.value()) + c.montant;
+        total.update(t);
+        if (t > 500) out.collect("ALERTE " + c.clientId + " : " + t);
+      }
+    }
+    // utilisation : commandes.keyBy(c -> c.clientId).process(new Cumul())
+  choix:
+  - texte: total.value renvoie le total du client en cours. Après keyBy, chaque clé va toujours à la même sous-tâche, qui en garde l'état localement, sans accès réseau.
+    juste: true
+    pourquoi: L'état est découpé par clé et local à la sous-tâche, donc très rapide. Il est sauvegardé aux checkpoints, les totaux sont retrouvés après une panne.
+  - texte: Sans fenêtre ni TTL, un GROUP BY client_id garde une ligne d'état par client pour toujours. Dix millions de clients font dix millions d'agrégats.
+    juste: true
+    pourquoi: Ce qui compte est le nombre de clés distinctes et la durée de vie de l'état, pas le débit. Remèdes, fenêtres, TTL d'état, jointures bornées, RocksDB.
+  - texte: L'état est partagé dans une base commune à toutes les sous-tâches, interrogée à chaque événement.
+    juste: false
+    pourquoi: Pas de base partagée. L'état de travail est local, ce qui est durable, ce sont les checkpoints copiés sur HDFS ou S3.
+  - texte: Un opérateur map ou filter a le même besoin d'état, car il doit se souvenir des événements précédents.
+    juste: false
+    pourquoi: Map et filter traitent chaque événement isolément, sans état. L'état sert à cumuler, se souvenir du dernier événement, agréger une fenêtre.
+  aRetenir: État local par clé, HashMap en mémoire ou RocksDB sur disque pour les très gros états. Il doit rester borné, sinon la mémoire explose.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 37
+- id: cm7-q11
+  type: multiple
+  titre: Checkpoints et exactement une fois
+  enonce: Quelles affirmations sur la tolérance aux pannes de Flink sont vraies ?
+  choix:
+  - texte: Un checkpoint est un instantané cohérent de tout le job, état de chaque opérateur plus position de lecture dans les sources, déclenché par des barrières qui traversent le flux sans arrêter le traitement.
+    juste: true
+    pourquoi: Un opérateur à plusieurs entrées attend la barrière de chacune avant de sauvegarder, c'est l'alignement. La copie de l'état est asynchrone vers HDFS ou S3.
+  - texte: Après une panne, on recharge l'état du dernier checkpoint complet et on repositionne les sources à l'offset sauvegardé. Les événements retraités n'avaient pas été comptés dans l'état restauré, le résultat est exact.
+    juste: true
+    pourquoi: Ni l'état restauré ni la position de lecture ne contiennent ces événements. Du point de vue de l'état, ils sont traités une seule fois.
+  - texte: Activer les checkpoints suffit pour un exactement une fois de bout en bout, y compris dans le topic Kafka de sortie.
+    juste: false
+    pourquoi: Il faut trois maillons, source rejouable, état checkpointé, sink transactionnel ou idempotent. Pour Kafka en sortie, sink transactionnel, checkpoints activés et lecteurs en read_committed.
+  - texte: Comme Spark, Flink recalcule l'état perdu grâce au lignage, en rejouant toute l'histoire du flux.
+    juste: false
+    pourquoi: Un flux ne finit pas, rejouer toute l'histoire n'est plus possible. Flink sauvegarde l'état, Spark recalcule par lignage.
+  aRetenir: Exactement une fois veut dire que l'état reflète chaque événement une seule fois. Les sorties vers l'extérieur sont un autre problème, sink transactionnel en deux phases ou écriture idempotente.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 45
+- id: cm7-q12
+  type: unique
+  titre: Analyser un job, partitions et parallélisme
+  enonce: 'Un job lit le topic commandes, 8 partitions, 50 000 événements par seconde, chiffre d''affaires par magasin, 200 magasins, fenêtres tumbling d''une minute, watermark cinq secondes, checkpoints toutes les minutes, parallélisme 12. Quelles affirmations sont vraies ?'
+  choix:
+  - texte: Quatre sous-tâches source ne lisent rien, leur watermark n'avance pas, le minimum reste figé et aucune fenêtre ne ferme. Après une panne juste avant un checkpoint, au maximum trois millions d'événements sont relus. L'état contient environ 400 agrégats, 200 magasins fois deux fenêtres ouvertes.
+    juste: true
+    pourquoi: Une partition n'est lue que par une sous-tâche. Solutions, parallélisme 8 ou idleness. Rejeu maximal, 50 000 fois 60 secondes. Avec aggregate, un petit accumulateur par magasin et fenêtre, pas les 50 000 événements par seconde.
+  - texte: Les 12 sous-tâches se partagent les 8 partitions, le débit est donc mieux réparti. Après une panne, aucun événement n'est relu.
+    juste: false
+    pourquoi: Pas plus de lecteurs utiles que de partitions. Et le rejeu depuis le dernier checkpoint est le principe même de la reprise.
+  - texte: Les quatre sous-tâches en trop ferment les fenêtres plus vite, car elles n'ont rien à traiter.
+    juste: false
+    pourquoi: Sans événement, leur watermark n'avance pas. Une source inactive bloque les fenêtres de tout l'opérateur.
+  - texte: L'état contient les trois millions d'événements de la minute, car une fenêtre garde tous ses événements.
+    juste: false
+    pourquoi: En agrégation incrémentale, chaque événement met à jour un petit accumulateur. Garder tous les événements, c'est le calcul complet, pour une médiane par exemple.
+  aRetenir: Le débit n'est pas le problème, l'agrégat incrémental est minuscule. Les vrais risques sont le watermark bloqué, le déséquilibre de clé et l'état non borné.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 55
+cartes:
+- id: cm7-c01
+  recto: Flink en une définition ?
+  verso: Un moteur distribué de calcul avec état sur des flux de données bornés ou non bornés. Il ne stocke pas les données, il lit un système comme Kafka, calcule, écrit ailleurs.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 8
+- id: cm7-c02
+  recto: Reprise après panne, lignage Spark ou checkpoint Flink ?
+  verso: Spark recalcule par lignage. Un flux ne finit pas, rejouer toute l'histoire n'est plus possible, donc Flink sauvegarde l'état par checkpoints. Regroupement par clé, shuffle côté Spark, keyBy côté Flink.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 12
+- id: cm7-c03
+  recto: Les quatre couches d'API de Flink ?
+  verso: SQL, le plus déclaratif. Table API, requêtes relationnelles en code. DataStream API, map, keyBy, window, reduce. ProcessFunction, état et minuteurs, contrôle total. Toutes s'exécutent sur le même moteur et peuvent se mélanger.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 13
+- id: cm7-c04
+  recto: JobManager et TaskManager, qui fait quoi ?
+  verso: Le JobManager reçoit le job, le découpe en tâches, les place sur des slots, déclenche les checkpoints et gère les pannes. Les TaskManagers exécutent les sous-tâches dans leurs slots et échangent directement les données entre eux. Interface web sur le port 8081.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 16
+- id: cm7-c05
+  recto: Déployer Flink en mode session ou application ?
+  verso: Session, un cluster partagé qui reste allumé, plusieurs jobs, pratique en TP, isolation faible. Application, un cluster dédié à un job qui disparaît avec lui, isolation, usage en production.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 17
+- id: cm7-c06
+  recto: Quand un programme DataStream s'exécute-t-il vraiment ?
+  verso: Les lignes décrivent le graphe, rien ne se passe avant env.execute. En SQL, c'est INSERT INTO, ou SELECT dans le client, qui lance le job. Même exécution différée qu'avec Spark.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 19
+- id: cm7-c07
+  recto: Tolérance au désordre faible ou forte, quel compromis ?
+  verso: Faible, fenêtres fermées vite, faible latence, beaucoup d'événements trop tard, résultats moins exacts. Forte, peu d'événements perdus, résultats exacts, mais émission retardée et plus d'état en mémoire.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 29
+- id: cm7-c08
+  recto: Un événement en retard, quelles options ?
+  verso: Par défaut, il est ignoré. allowedLateness garde la fenêtre un peu plus longtemps et ré-émet un résultat corrigé. Une sortie annexe, side output, récupère les retardataires pour les traiter à part.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 29
+- id: cm7-c09
+  recto: Calculer dans une fenêtre, incrémental ou complet ?
+  verso: Incrémental, reduce ou aggregate met à jour un petit accumulateur, peu de mémoire, choix par défaut. Complet, process garde tous les événements de la fenêtre, pour une médiane ou un tri, mémoire proportionnelle au nombre d'événements.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 35
+- id: cm7-c10
+  recto: HashMap ou RocksDB pour l'état ?
+  verso: HashMap, objets en mémoire dans le tas Java, rapide, limité par la RAM. RocksDB, base locale sur disque, état bien plus gros que la RAM, un peu plus lent à cause de la sérialisation. Dans les deux cas, le durable, ce sont les checkpoints sur HDFS ou S3.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 38
+- id: cm7-c11
+  recto: Checkpoint ou savepoint ?
+  verso: Checkpoint, déclenché automatiquement par Flink, reprise après panne, supprimé automatiquement. Savepoint, déclenché par l'opérateur humain, arrêt volontaire, mise à jour du code, changement de parallélisme, conservé jusqu'à suppression manuelle.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 43
+- id: cm7-c12
+  recto: Sink Kafka transactionnel, que voit le lecteur en aval ?
+  verso: Les écritures restent invisibles dans une transaction ouverte, pré-validées à l'arrivée de la barrière, validées quand le checkpoint est complet. Le lecteur doit lire en read_committed, il voit donc les résultats avec environ un intervalle de checkpoint de délai.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 46
+- id: cm7-c13
+  recto: Qu'est-ce que la contre-pression ?
+  verso: Quand un étage est plus lent que celui qui l'alimente, ses tampons réseau bornés se remplissent et il ralentit l'amont. Rien n'est perdu, le débit s'aligne sur l'étage le plus lent, jusqu'à Kafka où le lag grossit. Mécanisme normal et sain.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 47
+- id: cm7-c14
+  recto: Source inactive, pourquoi les fenêtres ne ferment-elles plus ?
+  verso: Une partition sans trafic n'avance pas son watermark. Le minimum des watermarks reste figé et aucune fenêtre ne ferme. Solution, déclarer la source inactive après un délai, withIdleness ou table.exec.source.idle-timeout en SQL.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 48
+- id: cm7-c15
+  recto: Joindre des flux, quel état selon le type ?
+  verso: Jointure classique, état non borné, les deux côtés conservés pour toujours. Interval join, état borné par l'intervalle de temps. Lookup join, aucun état, une requête par événement vers une table externe, ou un cache.
+  source:
+    fichier: TDM_cm7.pdf
+    page: 51
