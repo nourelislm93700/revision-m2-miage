@@ -84,7 +84,7 @@ export function QuestionVue({ q, examen, repondu }: Props) {
         </ol>
       )}
 
-      {!valide && <div><button className="btn fort" disabled={!complet}>Valider</button></div>}
+      {!valide && <div><button type="submit" className="btn fort" disabled={!complet}>Valider</button></div>}
       {montrer && (
         <div className={`verdict ${juste ? 'juste' : ''}`} role="status">
           <p><strong>{juste ? 'Juste.' : q.type === 'ordre' ? 'Pas encore. Le bon ordre est affiché.' : 'Pas encore.'}</strong> {q.aRetenir}</p>

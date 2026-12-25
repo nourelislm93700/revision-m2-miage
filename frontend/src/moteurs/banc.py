@@ -73,8 +73,8 @@ def _egal(a, b):
     if isinstance(a, bool) or isinstance(b, bool):
         return a is b
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-        if a != a or b != b:
-            return a != a and b != b
+        if math.isnan(a) or math.isnan(b):
+            return math.isnan(a) and math.isnan(b)
         # Un résultat arrondi à 2 décimales est accepté. Deux résultats précis mais différents ne le sont pas.
         arrondi = isinstance(a, float) and isinstance(b, float) and (a == round(a, 2) or b == round(b, 2))
         return math.isclose(a, b, rel_tol=1e-6, abs_tol=0.0051 if arrondi else 1e-6)

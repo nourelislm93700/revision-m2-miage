@@ -143,7 +143,7 @@ export function PageExamen() {
         <label>Questions (de 1 à {max})<br /><input className="champ" style={{ width: '7rem' }} type="number" min={1} max={max} required value={nb} onChange={(e) => setNb(+e.target.value)} /></label>
         <label>Codes à écrire (de 0 à {maxCodes})<br /><input className="champ" style={{ width: '7rem' }} type="number" min={0} max={maxCodes} required value={codes} onChange={(e) => setCodes(+e.target.value)} /></label>
         <label>Durée en minutes<br /><input className="champ" style={{ width: '7rem' }} type="number" min={1} max={240} required value={minutes} onChange={(e) => setMinutes(+e.target.value)} /></label>
-        <div><button className="btn fort">Commencer</button></div>
+        <div><button type="submit" className="btn fort">Commencer</button></div>
       </form>
       {etat.examens.length > 0 && <section><h2>Tes derniers essais</h2><ul className="liste">{etat.examens.slice(0, 10).map((x, i) => <li key={i}><div><span>{enClair(x.le)}</span><strong>{x.note} sur {x.sur}</strong></div></li>)}</ul></section>}
     </main>

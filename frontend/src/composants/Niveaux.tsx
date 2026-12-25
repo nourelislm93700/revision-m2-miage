@@ -84,7 +84,7 @@ export function Predire({ m, fini, rate }: { m: Morceau; fini: Fini; rate: () =>
               </label>
             ))}
           </fieldset>
-          <div><button className="btn fort" disabled={c === null || valide}>Valider ma prédiction</button></div>
+          <div><button type="submit" className="btn fort" disabled={c === null || valide}>Valider ma prédiction</button></div>
         </form>
       </div>
       <Code langage={m.langage}>{m.predire.code ?? m.ecrire.solution}</Code>
@@ -180,7 +180,7 @@ function Passe({ m, passe, suite, rate }: { m: Morceau; passe: number; suite: ()
         ))}
       </div>
       <div className="rang">
-        <button className="btn fort" disabled={v.enCours || (!bon && r.some((x) => !x.trim()))}>{bon ? (passe < 2 ? 'Passage suivant' : 'Terminer ce niveau') : 'Vérifier'}</button>
+        <button type="submit" className="btn fort" disabled={v.enCours || (!bon && r.some((x) => !x.trim()))}>{bon ? (passe < 2 ? 'Passage suivant' : 'Terminer ce niveau') : 'Vérifier'}</button>
         {bon === false && <span>Les trous soulignés en rouge diffèrent de la solution prévue.</span>}
       </div>
       <VueResultat resultat={v.resultat} enCours={v.enCours} langage={m.langage} />

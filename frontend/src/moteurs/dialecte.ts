@@ -139,7 +139,7 @@ export function convertir(v: Cellule, type: string): Cellule {
     if (/^(false|0|f|no)$/i.test(String(v))) return 0
     throw refus()
   }
-  const n = typeof v === 'number' ? v : /^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i.test(v) ? Number(v) : NaN
+  const n = typeof v === 'number' ? v : /^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i.test(v) ? Number(v) : Number.NaN
   if (Number.isNaN(n)) throw refus()
   if (/^(DOUBLE|FLOAT|REAL)$/.test(nom)) return n
   if (/^(INT|INTEGER|BIGINT|SMALLINT|TINYINT|LONG)$/.test(nom)) {
