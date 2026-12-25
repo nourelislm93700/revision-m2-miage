@@ -1,0 +1,488 @@
+id: tp1-sql
+titre: TP1, partie SQL (MovieLens)
+langage: sql
+source: { fichier: TDM_tp1.pdf, page: 2-5, question: Q1 à Q21 }
+etiquette: Correction générée
+but: Interroger une base de films avec SQL. Tu dois savoir créer les tables, les joindre, compter et calculer une moyenne par groupe, puis filtrer et trier ces groupes.
+revoir:
+  - { texte: "Ordre d'écriture : SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT" }
+  - { texte: "WHERE filtre les lignes, HAVING filtre les groupes" }
+  - { texte: "Clé primaire et clé étrangère" }
+execution: "Exécuté dans ton navigateur avec SQLite. Le TP utilise PostgreSQL ou MySQL : les écarts sont signalés dans les questions concernées."
+jeux: "Données créées pour le site, au format de MovieLens 25M : 160 films, 1 600 utilisateurs, environ 48 000 notes. Les seuils du TP (100, 500 et 1 000 notes) restent valables."
+parties:
+  - titre: Exploration
+    intro: Section 1.5 du sujet.
+    questions:
+      - num: Q1
+        enonce: Affiche les 10 premiers films.
+        note: Sans ORDER BY, « les premiers » n'a pas de sens garanti. La base choisit.
+        code: { consigne: "10 lignes de movie, toutes les colonnes.", jeu: movielens, solution: "SELECT * FROM movie LIMIT 10;", verif: { echantillon: 10 } }
+      - num: Q2
+        enonce: Combien de films y a-t-il ?
+        code: { consigne: "Un seul nombre.", jeu: movielens, solution: "SELECT COUNT(*) AS nb_films FROM movie;", verif: {} }
+      - num: Q3
+        enonce: Combien d'utilisateurs différents ont donné au moins une note ?
+        note: Il n'y a pas de table des utilisateurs. On les compte dans rating.
+        code: { consigne: "Un seul nombre.", jeu: movielens, solution: "SELECT COUNT(DISTINCT userId) AS nb_utilisateurs FROM rating;", verif: {} }
+      - num: Q4
+        enonce: Combien de notes y a-t-il ?
+        code: { consigne: "Un seul nombre.", jeu: movielens, solution: "SELECT COUNT(*) AS nb_notes FROM rating;", verif: {} }
+      - num: Q5
+        enonce: Quelles sont les différentes valeurs de rating ?
+        code: { consigne: "Une ligne par valeur différente.", jeu: movielens, solution: "SELECT DISTINCT rating FROM rating ORDER BY rating;", verif: {} }
+      - num: Q6
+        enonce: Affiche les films dont le titre contient Matrix.
+        note: "LIKE distingue les majuscules dans PostgreSQL (utilise ILIKE pour les ignorer). SQLite et MySQL les ignorent par défaut."
+        code: { consigne: "Toutes les colonnes de movie.", jeu: movielens, solution: "SELECT * FROM movie WHERE title LIKE '%Matrix%';", verif: {} }
+      - num: Q7
+        enonce: Affiche les films dont genres contient Comedy.
+        note: "genres contient plusieurs genres séparés par |. Une égalité (=) ne trouverait que les films qui sont uniquement des comédies."
+        code: { consigne: "Toutes les colonnes de movie.", jeu: movielens, solution: "SELECT * FROM movie WHERE genres LIKE '%Comedy%';", verif: {} }
+      - num: Q8
+        enonce: Affiche les notes supérieures ou égales à 4.
+        code: { consigne: "Toutes les colonnes de rating.", jeu: movielens, solution: "SELECT * FROM rating WHERE rating >= 4;", verif: {} }
+      - num: Q9
+        enonce: Combien de films ont reçu au moins une note égale à 5 ?
+        morceau: sql-distinct
+        code: { consigne: "Un seul nombre.", jeu: movielens, solution: "SELECT COUNT(DISTINCT movieId) AS nb_films FROM rating WHERE rating = 5;", verif: {} }
+  - titre: Jointures et agrégations
+    intro: Section 1.6 du sujet.
+    questions:
+      - num: Q10
+        enonce: Affiche le titre du film, l'identifiant de l'utilisateur et la note.
+        morceau: sql-jointure
+        code: { consigne: "Trois colonnes : title, userId, rating.", jeu: movielens, solution: "SELECT m.title, r.userId, r.rating\nFROM movie m\nJOIN rating r ON r.movieId = m.movieId;", verif: {} }
+      - num: Q11
+        enonce: Pour chaque film, affiche son titre, le nombre de notes et sa note moyenne.
+        note: Avec JOIN, les films sans note disparaissent. L'énoncé ne tranche pas. Avec LEFT JOIN et COUNT(r.rating), ils apparaîtraient avec 0. Ici, on attend la version JOIN.
+        morceau: sql-agreger
+        code: { consigne: "Trois colonnes : titre, nombre de notes, moyenne.", jeu: movielens, solution: "SELECT m.title, COUNT(*) AS nb_notes, ROUND(AVG(r.rating), 2) AS moyenne\nFROM movie m\nJOIN rating r ON r.movieId = m.movieId\nGROUP BY m.movieId, m.title;", verif: {} }
+      - num: Q12
+        enonce: Garde seulement les films qui ont reçu au moins 1 000 notes.
+        code: { consigne: "Mêmes colonnes que Q11.", jeu: movielens, solution: "SELECT m.title, COUNT(*) AS nb_notes, ROUND(AVG(r.rating), 2) AS moyenne\nFROM movie m\nJOIN rating r ON r.movieId = m.movieId\nGROUP BY m.movieId, m.title\nHAVING COUNT(*) >= 1000;", verif: {} }
+      - num: Q13
+        enonce: Trie les résultats par nombre de notes décroissant et affiche les 20 films les plus notés.
+        morceau: sql-top
+        code: { consigne: "Mêmes colonnes, 20 lignes, du plus noté au moins noté.", jeu: movielens, solution: "SELECT m.title, COUNT(*) AS nb_notes, ROUND(AVG(r.rating), 2) AS moyenne\nFROM movie m\nJOIN rating r ON r.movieId = m.movieId\nGROUP BY m.movieId, m.title\nHAVING COUNT(*) >= 1000\nORDER BY nb_notes DESC\nLIMIT 20;", verif: { ordre: [1] } }
+  - titre: Analyse des utilisateurs et des tags
+    intro: Section 1.7 du sujet.
+    questions:
+      - num: Q14
+        enonce: Pour chaque film qui a reçu au moins 500 notes, affiche son titre, le nombre de notes et la moyenne.
+        code: { consigne: "Trois colonnes.", jeu: movielens, solution: "SELECT m.title, COUNT(*) AS nb_notes, ROUND(AVG(r.rating), 2) AS moyenne\nFROM movie m\nJOIN rating r ON r.movieId = m.movieId\nGROUP BY m.movieId, m.title\nHAVING COUNT(*) >= 500;", verif: {} }
+      - num: Q15
+        enonce: Parmi ces films, garde ceux dont la moyenne est supérieure ou égale à 4. Trie par moyenne décroissante, puis par nombre de notes décroissant.
+        note: "Le site vérifie le tri par moyenne. Relis toi-même le second critère : ORDER BY moyenne DESC, nb_notes DESC."
+        code: { consigne: "Trois colonnes, triées.", jeu: movielens, solution: "SELECT m.title, COUNT(*) AS nb_notes, ROUND(AVG(r.rating), 2) AS moyenne\nFROM movie m\nJOIN rating r ON r.movieId = m.movieId\nGROUP BY m.movieId, m.title\nHAVING COUNT(*) >= 500 AND AVG(r.rating) >= 4\nORDER BY moyenne DESC, nb_notes DESC;", verif: { ordre: [2] } }
+      - num: Q16
+        enonce: Pour chaque utilisateur, calcule le nombre de films évalués et sa note moyenne.
+        code: { consigne: "Trois colonnes : userId, nombre de films, moyenne.", jeu: movielens, solution: "SELECT userId, COUNT(*) AS nb_films, ROUND(AVG(rating), 2) AS moyenne\nFROM rating\nGROUP BY userId;", verif: {} }
+      - num: Q17
+        enonce: Affiche les utilisateurs qui ont évalué au moins 100 films.
+        code: { consigne: "Deux colonnes : userId et nombre de films.", jeu: movielens, solution: "SELECT userId, COUNT(*) AS nb_films\nFROM rating\nGROUP BY userId\nHAVING COUNT(*) >= 100;", verif: {} }
+      - num: Q18
+        enonce: Affiche les 20 tags les plus utilisés.
+        code: { consigne: "Deux colonnes : tag et nombre d'utilisations, du plus au moins utilisé.", jeu: movielens, solution: "SELECT tag, COUNT(*) AS nb\nFROM tag\nGROUP BY tag\nORDER BY nb DESC\nLIMIT 20;", verif: { ordre: [1] } }
+      - num: Q19
+        enonce: Pour un tag donné, par exemple funny, affiche les films concernés.
+        morceau: sql-tag
+        code: { consigne: "Une colonne : le titre, sans doublon.", jeu: movielens, solution: "SELECT DISTINCT m.title\nFROM movie m\nJOIN tag t ON t.movieId = m.movieId\nWHERE t.tag = 'funny';", verif: {} }
+  - titre: Défis SQL
+    intro: Section 1.8 du sujet.
+    questions:
+      - num: Q20
+        enonce: Trouve les 20 films les mieux notés parmi ceux qui ont reçu au moins 1 000 notes.
+        note: Sans le seuil, un film noté 5 par une seule personne serait premier.
+        code: { consigne: "Trois colonnes : titre, nombre de notes, moyenne. Du mieux noté au moins bien noté.", jeu: movielens, solution: "SELECT m.title, COUNT(*) AS nb_notes, ROUND(AVG(r.rating), 2) AS moyenne\nFROM movie m\nJOIN rating r ON r.movieId = m.movieId\nGROUP BY m.movieId, m.title\nHAVING COUNT(*) >= 1000\nORDER BY AVG(r.rating) DESC\nLIMIT 20;", verif: { ordre: [2] } }
+      - num: Q21
+        enonce: Trouve les utilisateurs qui ont donné au moins 100 notes et dont la moyenne est supérieure ou égale à 4.
+        morceau: sql-utilisateurs
+        code: { consigne: "Trois colonnes : userId, nombre de notes, moyenne.", jeu: movielens, solution: "SELECT userId, COUNT(*) AS nb_notes, ROUND(AVG(rating), 2) AS moyenne\nFROM rating\nGROUP BY userId\nHAVING COUNT(*) >= 100 AND AVG(rating) >= 4;", verif: {} }
+
+morceaux:
+  - id: sql-creer
+    titre: Créer deux tables liées
+    langage: sql
+    source: { fichier: TDM_tp1.pdf, page: 3, question: Section 1.3 }
+    etiquette: Corrigé du professeur
+    ecrire:
+      consigne: |
+        Crée deux tables, dans cet ordre :
+        - `movie` : movieId (clé primaire), title (obligatoire), genres ;
+        - `rating` : userId, movieId, rating et timestamp, tous obligatoires. movieId référence movie.
+      jeu: vide
+      solution: |
+        CREATE TABLE movie (
+            movieId INTEGER PRIMARY KEY,
+            title TEXT NOT NULL,
+            genres TEXT
+        );
+        CREATE TABLE rating (
+            userId INTEGER NOT NULL,
+            movieId INTEGER NOT NULL,
+            rating NUMERIC(2,1) NOT NULL,
+            timestamp BIGINT NOT NULL,
+            FOREIGN KEY (movieId) REFERENCES movie(movieId)
+        );
+      controle: |
+        SELECT 'movie' AS nom_table, name AS colonne, "notnull" AS obligatoire, pk AS cle_primaire, '' AS reference FROM pragma_table_info('movie')
+        UNION ALL
+        SELECT 'rating', name, "notnull", pk, COALESCE((SELECT f."table" || '.' || COALESCE(f."to", 'movieId') FROM pragma_foreign_key_list('rating') f WHERE f."from" = name), '') FROM pragma_table_info('rating');
+      verif: {}
+      indices:
+        - "La forme est CREATE TABLE nom ( colonne TYPE contrainte, ... );"
+        - "PRIMARY KEY se place après le type. NOT NULL rend une colonne obligatoire."
+        - "Dernière ligne de rating : FOREIGN KEY (movieId) REFERENCES movie(movieId)"
+    lignes:
+      - { l: 1, fait: "Ouvre la définition de la table movie.", pourquoi: "movie doit exister avant rating, qui la référence.", sans: "PostgreSQL refuserait la clé étrangère : la table movie n'existe pas.", apres: "Rien n'est encore créé : la parenthèse est ouverte." }
+      - { l: 2, fait: "Déclare movieId et en fait la clé primaire.", pourquoi: "Chaque film a un identifiant unique et non nul.", sans: "Deux films pourraient avoir le même identifiant, et la jointure doublerait des lignes.", apres: "Première colonne prête." }
+      - { l: [3, 4], fait: "Ajoute title, obligatoire, et genres, facultatif.", pourquoi: "Un film sans titre n'a pas de sens. Le genre peut manquer.", sans: "Sans NOT NULL, un titre vide passerait.", apres: "movie a trois colonnes." }
+      - { l: 5, fait: "Ferme la définition.", pourquoi: "Le point-virgule sépare deux instructions.", sans: "Le second CREATE provoquerait une erreur de syntaxe.", apres: "movie existe et contient 0 ligne." }
+      - { l: [6, 8], fait: "Ouvre rating et déclare qui note quoi.", pourquoi: "Une note relie un utilisateur et un film.", sans: "On ne saurait pas à qui appartient la note.", apres: "Deux colonnes déclarées." }
+      - { l: 9, fait: "Déclare la note : 2 chiffres au total, dont 1 après la virgule.", pourquoi: "Les notes vont de 0,5 à 5,0.", sans: "Avec INTEGER, 4,5 perdrait sa décimale.", apres: "Trois colonnes déclarées." }
+      - { l: 10, fait: "Ajoute la date sous forme de grand entier.", pourquoi: "MovieLens stocke des secondes depuis 1970.", sans: "L'import du CSV échouerait : il manquerait une colonne.", apres: "Quatre colonnes déclarées." }
+      - { l: [11, 12], fait: "Relie rating.movieId à movie.movieId.", pourquoi: "La base refuse une note pour un film inconnu.", sans: "Des notes orphelines pourraient entrer.", apres: "rating existe et contient 0 ligne." }
+    predire:
+      question: "On insère une note pour movieId = 999, alors que movie est vide. Que se passe-t-il dans PostgreSQL ?"
+      choix:
+        - { texte: "La ligne est insérée.", juste: false, pourquoi: "La clé étrangère l'interdit." }
+        - { texte: "La base refuse : la clé étrangère n'est pas respectée.", juste: true, pourquoi: "movieId doit exister dans movie. C'est aussi pourquoi on importe movies.csv en premier." }
+        - { texte: "Un film 999 est créé automatiquement.", juste: false, pourquoi: "Une clé étrangère contrôle, elle ne crée rien." }
+    trous:
+      - ["PRIMARY KEY", "NOT NULL"]
+      - ["CREATE TABLE movie", "FOREIGN KEY", "REFERENCES"]
+      - ["movieId INTEGER PRIMARY KEY", "CREATE TABLE rating", "FOREIGN KEY (movieId) REFERENCES movie(movieId)"]
+    refaire:
+      consigne: |
+        Crée deux tables pour une application de podcasts :
+        - `podcast` : podcastId (clé primaire), titre (obligatoire), themes ;
+        - `avis` : auditeurId, podcastId, note, tous obligatoires. podcastId référence podcast.
+      jeu: vide
+      solution: |
+        CREATE TABLE podcast (
+            podcastId INTEGER PRIMARY KEY,
+            titre TEXT NOT NULL,
+            themes TEXT
+        );
+        CREATE TABLE avis (
+            auditeurId INTEGER NOT NULL,
+            podcastId INTEGER NOT NULL,
+            note INTEGER NOT NULL,
+            FOREIGN KEY (podcastId) REFERENCES podcast(podcastId)
+        );
+      controle: |
+        SELECT 'podcast' AS nom_table, name AS colonne, "notnull" AS obligatoire, pk AS cle_primaire, '' AS reference FROM pragma_table_info('podcast')
+        UNION ALL
+        SELECT 'avis', name, "notnull", pk, COALESCE((SELECT f."table" || '.' || COALESCE(f."to", 'podcastId') FROM pragma_foreign_key_list('avis') f WHERE f."from" = name), '') FROM pragma_table_info('avis');
+      verif: {}
+    pieges:
+      - { si: ",\\s*\\)", alors: "Il y a une virgule juste avant une parenthèse fermante. La dernière colonne n'en prend pas." }
+
+  - id: sql-distinct
+    titre: Compter sans doublon
+    langage: sql
+    source: { fichier: TDM_tp1.pdf, page: 5, question: Q9 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Combien de films ont reçu au moins une note égale à 5 ? Renvoie un seul nombre."
+      jeu: movielens
+      solution: |
+        SELECT COUNT(DISTINCT movieId) AS nb_films
+        FROM rating
+        WHERE rating = 5;
+      verif: {}
+      indices:
+        - "Tout est dans rating : aucune jointure n'est nécessaire."
+        - "Un film peut avoir reçu 300 fois la note 5. Il ne doit compter qu'une fois."
+        - "COUNT(DISTINCT colonne) compte les valeurs différentes."
+    lignes:
+      - { l: 1, fait: "Compte les movieId différents.", pourquoi: "La question porte sur des films, pas sur des notes.", sans: "COUNT(*) compterait toutes les notes égales à 5.", apres: "Une seule ligne, une seule colonne." }
+      - { l: 2, fait: "Lit la table des notes.", pourquoi: "movieId et rating s'y trouvent déjà.", sans: "Sans FROM, la colonne movieId est inconnue.", apres: "Environ 48 000 lignes en entrée." }
+      - { l: 3, fait: "Garde les notes égales à 5.", pourquoi: "Le filtre s'applique avant le comptage.", sans: "On compterait tous les films notés, quelle que soit la note.", apres: "Il ne reste que les notes 5, avec beaucoup de films répétés." }
+    predire:
+      question: "rating contient (film 1, note 5), (film 1, note 5), (film 2, note 5), (film 3, note 4). Que renvoie la requête ?"
+      choix:
+        - { texte: "3", juste: false, pourquoi: "C'est le nombre de notes 5, ce que donnerait COUNT(*)." }
+        - { texte: "2", juste: true, pourquoi: "Les films 1 et 2 ont au moins une note 5. Le film 1 ne compte qu'une fois." }
+        - { texte: "4", juste: false, pourquoi: "WHERE a retiré la note 4." }
+    trous:
+      - ["DISTINCT", "WHERE"]
+      - ["COUNT(DISTINCT movieId)", "rating = 5"]
+      - ["SELECT COUNT(DISTINCT movieId) AS nb_films", "WHERE rating = 5"]
+    refaire:
+      consigne: "Table `avis(auditeurId, podcastId, note, minutes)`. Combien d'auditeurs différents ont écouté au moins 60 minutes d'un podcast ?"
+      jeu: podcasts
+      solution: |
+        SELECT COUNT(DISTINCT auditeurId) AS nb
+        FROM avis
+        WHERE minutes >= 60;
+      verif: {}
+    pieges:
+      - { si: "COUNT\\s*\\(\\s*\\*", alors: "COUNT(*) compte des lignes. Ici, un même film revient plusieurs fois : il faut COUNT(DISTINCT ...)." }
+
+  - id: sql-jointure
+    titre: Joindre deux tables
+    langage: sql
+    source: { fichier: TDM_tp1.pdf, page: 5, question: Q10 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Affiche le titre du film, l'identifiant de l'utilisateur et la note."
+      jeu: movielens
+      solution: |
+        SELECT m.title, r.userId, r.rating
+        FROM movie m
+        JOIN rating r ON r.movieId = m.movieId;
+      verif: {}
+      indices:
+        - "Le titre est dans movie, la note dans rating. Il faut les deux tables."
+        - "Les deux tables ont une colonne commune : movieId."
+        - "FROM movie m JOIN rating r ON ... relie chaque note à son film."
+    lignes:
+      - { l: 1, fait: "Choisit trois colonnes, venues de deux tables.", pourquoi: "Le préfixe dit d'où vient chaque colonne.", sans: "Avec SELECT *, movieId apparaîtrait deux fois.", apres: "Le résultat aura 3 colonnes." }
+      - { l: 2, fait: "Part de movie, abrégée en m.", pourquoi: "L'alias raccourcit la suite.", sans: "Il faudrait écrire movie.title partout.", apres: "160 films en entrée." }
+      - { l: 3, fait: "Associe chaque note au film de même movieId.", pourquoi: "ON donne la condition d'association.", sans: "Sans condition, chaque film serait associé à chaque note : plus de 7 millions de lignes.", apres: "Une ligne par note. Un film sans note disparaît." }
+    predire:
+      question: "movie contient 3 films. Le film 1 a 2 notes, le film 2 en a 1, le film 3 n'en a aucune. Combien de lignes renvoie la requête ?"
+      choix:
+        - { texte: "3", juste: true, pourquoi: "2 lignes pour le film 1, 1 pour le film 2, aucune pour le film 3." }
+        - { texte: "4", juste: false, pourquoi: "C'est le résultat d'un LEFT JOIN, qui garde le film 3 avec des NULL." }
+        - { texte: "9", juste: false, pourquoi: "C'est le produit cartésien, sans la condition ON." }
+    trous:
+      - ["JOIN", "ON"]
+      - ["movie m", "r.movieId = m.movieId"]
+      - ["m.title, r.userId, r.rating", "JOIN rating r ON r.movieId = m.movieId"]
+    refaire:
+      consigne: "Tables `podcast(podcastId, titre, themes)` et `avis(auditeurId, podcastId, note, minutes)`. Affiche l'identifiant de l'auditeur, le titre du podcast et le nombre de minutes."
+      jeu: podcasts
+      solution: |
+        SELECT a.auditeurId, p.titre, a.minutes
+        FROM podcast p
+        JOIN avis a ON a.podcastId = p.podcastId;
+      verif: {}
+    pieges:
+      - { si: "LEFT\\s+JOIN", alors: "LEFT JOIN garde aussi les films sans aucune note, avec des valeurs NULL. Ici, on veut seulement les notes existantes." }
+      - { si: "^(?![\\s\\S]*\\b(ON|USING|WHERE)\\b)", alors: "Aucune condition ne relie les deux tables : tu obtiens toutes les combinaisons." }
+
+  - id: sql-agreger
+    titre: Compter et moyenner par groupe
+    langage: sql
+    source: { fichier: TDM_tp1.pdf, page: 5, question: Q11 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Pour chaque film noté, affiche son titre, le nombre de notes et sa note moyenne."
+      jeu: movielens
+      solution: |
+        SELECT m.title,
+               COUNT(*) AS nb_notes,
+               ROUND(AVG(r.rating), 2) AS moyenne
+        FROM movie m
+        JOIN rating r ON r.movieId = m.movieId
+        GROUP BY m.movieId, m.title;
+      verif: {}
+      indices:
+        - "« Pour chaque film » annonce un GROUP BY."
+        - "Deux fonctions d'agrégation : COUNT(*) et AVG(rating)."
+        - "Regroupe par movieId et title : deux films différents peuvent porter le même titre."
+    lignes:
+      - { l: 1, fait: "Affiche le titre du groupe.", pourquoi: "C'est la seule colonne non agrégée.", sans: "On aurait des nombres sans savoir de quel film.", apres: "Une ligne par film." }
+      - { l: 2, fait: "Compte les lignes de chaque groupe.", pourquoi: "Après la jointure, une ligne vaut une note.", sans: "La moyenne n'aurait pas de contexte : sur combien de notes ?", apres: "Colonne nb_notes." }
+      - { l: 3, fait: "Calcule la moyenne, puis l'arrondit à 2 décimales.", pourquoi: "On arrondit le résultat, jamais les notes.", sans: "La moyenne s'afficherait avec 15 décimales, mais resterait juste.", apres: "Colonne moyenne." }
+      - { l: [4, 5], fait: "Associe chaque note à son film.", pourquoi: "Le titre et la note sont dans deux tables.", sans: "title ou rating serait inconnu.", apres: "Une ligne par note, avec son titre." }
+      - { l: 6, fait: "Forme un groupe par film.", pourquoi: "movieId identifie le film. title est ajouté car il est affiché.", sans: "PostgreSQL refuse : title n'est ni groupé ni agrégé. SQLite renverrait une seule ligne.", apres: "Un groupe par film noté." }
+    predire:
+      question: "Un film a reçu les notes 3, 4 et 5. Que valent nb_notes et moyenne ?"
+      choix:
+        - { texte: "3 et 4", juste: true, pourquoi: "Trois lignes dans le groupe, et (3 + 4 + 5) / 3 = 4." }
+        - { texte: "12 et 4", juste: false, pourquoi: "12 est la somme. COUNT compte les lignes." }
+        - { texte: "3 et 5", juste: false, pourquoi: "5 est le maximum, ce que donnerait MAX." }
+    trous:
+      - ["COUNT(*)", "AVG", "GROUP BY"]
+      - ["COUNT(*) AS nb_notes", "JOIN rating r", "m.movieId, m.title;"]
+      - ["ROUND(AVG(r.rating), 2) AS moyenne", "JOIN rating r ON r.movieId = m.movieId", "GROUP BY m.movieId, m.title"]
+    refaire:
+      consigne: "Tables `podcast` et `avis`. Pour chaque podcast qui a des avis, affiche son titre, le nombre d'avis et la durée moyenne d'écoute (minutes)."
+      jeu: podcasts
+      solution: |
+        SELECT p.titre, COUNT(*) AS nb_avis, ROUND(AVG(a.minutes), 2) AS duree
+        FROM podcast p
+        JOIN avis a ON a.podcastId = p.podcastId
+        GROUP BY p.podcastId, p.titre;
+      verif: {}
+    pieges:
+      - { si: "^(?![\\s\\S]*GROUP\\s+BY)", alors: "Il manque GROUP BY. Sans lui, SQLite calcule un seul total. PostgreSQL afficherait une erreur." }
+      - { si: "LEFT\\s+JOIN", alors: "Avec LEFT JOIN, les films sans note apparaissent. L'exercice demande les films notés." }
+      - { si: "SUM\\s*\\(", alors: "SUM additionne les notes. Pour les compter, utilise COUNT(*)." }
+
+  - id: sql-top
+    titre: Filtrer les groupes, trier, limiter
+    langage: sql
+    source: { fichier: TDM_tp1.pdf, page: 5, question: Q12 et Q13 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Affiche le titre, le nombre de notes et la moyenne des 20 films les plus notés, parmi ceux qui ont au moins 1 000 notes. Du plus noté au moins noté."
+      jeu: movielens
+      solution: |
+        SELECT m.title,
+               COUNT(*) AS nb_notes,
+               ROUND(AVG(r.rating), 2) AS moyenne
+        FROM movie m
+        JOIN rating r ON r.movieId = m.movieId
+        GROUP BY m.movieId, m.title
+        HAVING COUNT(*) >= 1000
+        ORDER BY nb_notes DESC
+        LIMIT 20;
+      verif: { ordre: [1] }
+      indices:
+        - "Pars de la requête précédente (une ligne par film) et ajoute trois clauses."
+        - "Le seuil porte sur un COUNT : WHERE ne convient pas, il faut HAVING."
+        - "Dans l'ordre : HAVING, ORDER BY ... DESC, LIMIT."
+    lignes:
+      - { l: [1, 3], fait: "Affiche le titre, le nombre de notes et la moyenne.", pourquoi: "Ce sont les trois informations demandées.", sans: "Sans l'alias nb_notes, il faudrait répéter COUNT(*) dans ORDER BY.", apres: "Trois colonnes." }
+      - { l: [4, 6], fait: "Joint les tables et forme un groupe par film.", pourquoi: "On ne peut compter par film qu'après avoir regroupé.", sans: "Le seuil n'aurait aucun groupe à filtrer.", apres: "154 groupes : 6 films n'ont aucune note." }
+      - { l: 7, fait: "Garde les groupes d'au moins 1 000 lignes.", pourquoi: "HAVING agit après le regroupement.", sans: "Avec WHERE COUNT(*) >= 1000, la base renvoie une erreur : le compte n'existe pas encore.", apres: "24 films restent." }
+      - { l: 8, fait: "Trie du plus grand au plus petit.", pourquoi: "DESC inverse l'ordre, croissant par défaut.", sans: "LIMIT garderait 20 films quelconques.", apres: "Les 24 films sont classés." }
+      - { l: 9, fait: "Garde les 20 premières lignes.", pourquoi: "LIMIT s'applique en dernier, après le tri.", sans: "On aurait les 24 films.", apres: "20 lignes." }
+    predire:
+      question: "Trois films ont 1 500, 900 et 1 200 notes. Quels nombres de notes affiche la requête, et dans quel ordre ?"
+      choix:
+        - { texte: "1 500, 1 200", juste: true, pourquoi: "Le film à 900 notes est écarté par HAVING, puis le tri est décroissant." }
+        - { texte: "1 200, 1 500", juste: false, pourquoi: "C'est l'ordre croissant, sans DESC." }
+        - { texte: "1 500, 1 200, 900", juste: false, pourquoi: "HAVING a retiré le film à 900 notes." }
+    trous:
+      - ["HAVING", "DESC", "LIMIT"]
+      - ["GROUP BY m.movieId, m.title", "COUNT(*) >= 1000", "ORDER BY nb_notes DESC"]
+      - ["JOIN rating r ON r.movieId = m.movieId", "GROUP BY m.movieId, m.title", "HAVING COUNT(*) >= 1000", "ORDER BY nb_notes DESC", "LIMIT 20"]
+    refaire:
+      consigne: "Tables `podcast` et `avis`. Affiche le titre et le nombre d'avis des 5 podcasts qui ont le plus d'avis, parmi ceux qui en ont au moins 50. Du plus au moins commenté."
+      jeu: podcasts
+      solution: |
+        SELECT p.titre, COUNT(*) AS nb_avis
+        FROM podcast p
+        JOIN avis a ON a.podcastId = p.podcastId
+        GROUP BY p.podcastId, p.titre
+        HAVING COUNT(*) >= 50
+        ORDER BY nb_avis DESC
+        LIMIT 5;
+      verif: { ordre: [1] }
+    pieges:
+      - { si: "WHERE[\\s\\S]*COUNT", alors: "WHERE agit avant le regroupement : COUNT(*) n'existe pas encore. Utilise HAVING." }
+      - { si: "ORDER\\s+BY(?![\\s\\S]*DESC)", alors: "Le tri est croissant par défaut. Ajoute DESC." }
+
+  - id: sql-tag
+    titre: Joindre, filtrer et dédoublonner
+    langage: sql
+    source: { fichier: TDM_tp1.pdf, page: 5, question: Q19 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Affiche le titre des films qui ont reçu le tag funny. Chaque titre apparaît une seule fois."
+      jeu: movielens
+      solution: |
+        SELECT DISTINCT m.title
+        FROM movie m
+        JOIN tag t ON t.movieId = m.movieId
+        WHERE t.tag = 'funny';
+      verif: {}
+      indices:
+        - "Le titre est dans movie, le tag dans tag."
+        - "Plusieurs personnes peuvent mettre le même tag au même film."
+        - "SELECT DISTINCT retire les lignes identiques. Le texte s'écrit entre apostrophes : 'funny'."
+    lignes:
+      - { l: 1, fait: "Affiche chaque titre une seule fois.", pourquoi: "Un film peut avoir reçu funny de plusieurs personnes.", sans: "Le même titre reviendrait autant de fois que le tag.", apres: "Des titres tous différents." }
+      - { l: [2, 3], fait: "Associe chaque tag à son film.", pourquoi: "tag ne contient que movieId, pas le titre.", sans: "On n'aurait que des identifiants.", apres: "Une ligne par tag posé." }
+      - { l: 4, fait: "Garde les lignes dont le tag vaut funny.", pourquoi: "Le filtre porte sur des lignes : WHERE convient.", sans: "Tous les films tagués apparaîtraient.", apres: "Uniquement les tags funny." }
+    predire:
+      question: "Trois personnes ont mis funny à Toy Story, une personne à Shrek. Combien de lignes sans DISTINCT, puis avec ?"
+      choix:
+        - { texte: "4 puis 2", juste: true, pourquoi: "Une ligne par tag posé, puis une par titre différent." }
+        - { texte: "2 puis 2", juste: false, pourquoi: "Sans DISTINCT, la jointure garde une ligne par tag posé." }
+        - { texte: "4 puis 1", juste: false, pourquoi: "DISTINCT porte sur le titre : il reste Toy Story et Shrek." }
+    trous:
+      - ["DISTINCT", "'funny'"]
+      - ["JOIN tag t", "WHERE t.tag = 'funny'"]
+      - ["SELECT DISTINCT m.title", "JOIN tag t ON t.movieId = m.movieId", "WHERE t.tag = 'funny'"]
+    refaire:
+      consigne: "Tables `podcast` et `motcle(podcastId, mot)`. Affiche, sans doublon, le titre des podcasts qui ont le mot-clé space ou classic."
+      jeu: podcasts
+      solution: |
+        SELECT DISTINCT p.titre
+        FROM podcast p
+        JOIN motcle k ON k.podcastId = p.podcastId
+        WHERE k.mot IN ('space', 'classic');
+      verif: {}
+    pieges:
+      - { si: "^(?![\\s\\S]*(DISTINCT|GROUP\\s+BY|IN\\s*\\(\\s*SELECT|EXISTS))", alors: "Des titres sont répétés. Ajoute DISTINCT." }
+      - { si: "=\\s*\"", alors: "Écris le texte entre apostrophes. Les guillemets doubles désignent des colonnes en SQL standard." }
+
+  - id: sql-utilisateurs
+    titre: Deux conditions sur un groupe
+    langage: sql
+    source: { fichier: TDM_tp1.pdf, page: 5, question: Q21 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Trouve les utilisateurs qui ont donné au moins 100 notes et dont la moyenne est supérieure ou égale à 4. Affiche userId, le nombre de notes et la moyenne."
+      jeu: movielens
+      solution: |
+        SELECT userId,
+               COUNT(*) AS nb_notes,
+               ROUND(AVG(rating), 2) AS moyenne
+        FROM rating
+        GROUP BY userId
+        HAVING COUNT(*) >= 100
+           AND AVG(rating) >= 4;
+      verif: {}
+      indices:
+        - "Le groupe est maintenant l'utilisateur, et tout se trouve dans rating."
+        - "Les deux conditions portent sur des agrégats."
+        - "HAVING accepte plusieurs conditions reliées par AND."
+    lignes:
+      - { l: [1, 3], fait: "Affiche l'utilisateur, son nombre de notes et sa moyenne.", pourquoi: "On décrit un groupe, donc userId et deux agrégats.", sans: "Sans userId, on ne saurait pas qui est qui.", apres: "Trois colonnes." }
+      - { l: 4, fait: "Lit rating, sans jointure.", pourquoi: "Aucune information sur les films n'est demandée.", sans: "Une jointure donnerait le même résultat, en plus lent.", apres: "Toutes les notes." }
+      - { l: 5, fait: "Forme un groupe par utilisateur.", pourquoi: "« Les utilisateurs qui... » : une ligne par personne.", sans: "Le compte porterait sur toute la table.", apres: "Un groupe par utilisateur." }
+      - { l: 6, fait: "Garde les utilisateurs d'au moins 100 notes.", pourquoi: "Une moyenne sur trois notes ne veut pas dire grand-chose.", sans: "Des utilisateurs très peu actifs apparaîtraient.", apres: "Les utilisateurs actifs." }
+      - { l: 7, fait: "Garde les moyennes d'au moins 4, sans arrondi.", pourquoi: "On compare la vraie moyenne.", sans: "Avec la moyenne arrondie, 3,996 passerait pour 4,00.", apres: "Les utilisateurs actifs et généreux." }
+    predire:
+      question: "Alice a donné 150 notes (moyenne 4,2), Bob 90 notes (moyenne 4,8), Chloé 200 notes (moyenne 3,9). Qui apparaît ?"
+      choix:
+        - { texte: "Alice", juste: true, pourquoi: "Elle seule respecte les deux conditions." }
+        - { texte: "Alice et Bob", juste: false, pourquoi: "Bob n'a que 90 notes." }
+        - { texte: "Alice, Bob et Chloé", juste: false, pourquoi: "AND exige les deux conditions, pas une seule." }
+    trous:
+      - ["GROUP BY", "HAVING", "AND"]
+      - ["COUNT(*) AS nb_notes", "GROUP BY userId", "AVG(rating) >= 4"]
+      - ["ROUND(AVG(rating), 2) AS moyenne", "GROUP BY userId", "HAVING COUNT(*) >= 100", "AND AVG(rating) >= 4"]
+    refaire:
+      consigne: "Table `avis(auditeurId, podcastId, note, minutes)`. Trouve les auditeurs qui ont donné au moins 8 avis et dont la durée moyenne d'écoute dépasse 45 minutes. Affiche auditeurId, le nombre d'avis et la durée moyenne."
+      jeu: podcasts
+      solution: |
+        SELECT auditeurId, COUNT(*) AS nb, ROUND(AVG(minutes), 2) AS duree
+        FROM avis
+        GROUP BY auditeurId
+        HAVING COUNT(*) >= 8 AND AVG(minutes) > 45;
+      verif: {}
+    pieges:
+      - { si: "WHERE\\s+(AVG|COUNT|rating\\s*>=\\s*4)", alors: "Le filtre porte sur la moyenne du groupe, pas sur chaque note. Utilise HAVING AVG(rating) >= 4." }
+
+squelettes:
+  - titre: Une ligne par groupe, filtrée et triée
+    code: |
+      SELECT colonne_du_groupe, COUNT(*) AS nb, AVG(valeur) AS moyenne
+      FROM table1 a
+      JOIN table2 b ON b.cle = a.cle
+      WHERE condition_sur_les_lignes
+      GROUP BY cle_du_groupe, colonne_du_groupe
+      HAVING COUNT(*) >= seuil
+      ORDER BY nb DESC
+      LIMIT 20;
+  - titre: Compter des éléments différents
+    code: |
+      SELECT COUNT(DISTINCT colonne)
+      FROM table1
+      WHERE condition;
+  - titre: Table avec clé étrangère
+    code: |
+      CREATE TABLE enfant (
+          id INTEGER PRIMARY KEY,
+          parentId INTEGER NOT NULL,
+          FOREIGN KEY (parentId) REFERENCES parent(id)
+      );
