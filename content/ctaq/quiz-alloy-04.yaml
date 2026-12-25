@@ -1,0 +1,366 @@
+id: alloy-04-quiz
+titre: "Quiz Alloy 4 : modéliser un comportement"
+source:
+  fichier: slides_03-alloy-04-comportement.pdf
+questions:
+  - id: alloy04-q01
+    type: unique
+    titre: De la structure au comportement
+    enonce: "Qu'est-ce qu'une instance, quand tu modélises un comportement ?"
+    choix:
+      - texte: Un état figé du système, à un instant donné.
+        juste: false
+        pourquoi: C'était le cas pour la structure, plus ici.
+      - texte: Une trace, suite infinie d'états du système.
+        juste: true
+        pourquoi: Une valeur des var par état, sans fin.
+      - texte: Un graphe de tous les états possibles du système.
+        juste: false
+        pourquoi: Un comportement est un chemin, pas le graphe entier.
+      - texte: Une action avec sa garde et son effet complet.
+        juste: false
+        pourquoi: Une action décrit un pas, pas une exécution.
+    aRetenir: Comportement égale trace infinie d'états, plus un état figé.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 14
+  - id: alloy04-q02
+    type: multiple
+    titre: Ce qui est en var
+    enonce: Dans le modèle de partage, quelles déclarations portent var ?
+    choix:
+      - texte: "Le champ shared, les jetons de chaque fichier."
+        juste: true
+        pourquoi: Ils changent avec share et download.
+      - texte: "La signature File, les atomes disponibles."
+        juste: false
+        pourquoi: Les mêmes atomes tout au long de l'exécution.
+      - texte: "Les signatures uploaded et trashed, en var sig."
+        juste: true
+        pourquoi: Fichiers téléversés et à la corbeille changent.
+      - texte: "La signature Token, les jetons disponibles."
+        juste: false
+        pourquoi: Configuration immuable, comme File.
+    aRetenir: var pour l'état qui change, rien pour la configuration immuable.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 13
+  - id: alloy04-q03
+    type: unique
+    titre: Lire un upload sans frame condition
+    enonce: "Entraînement créé. On retire la ligne shared' = shared de ce pred. Que peut-il arriver pendant un upload ?"
+    code: |-
+      pred upload [f : File] {
+        f not in uploaded
+        uploaded' = uploaded + f
+        trashed' = trashed
+      }
+    choix:
+      - texte: Rien, shared reste forcément inchangé.
+        juste: false
+        pourquoi: Non contraint, shared peut changer librement.
+      - texte: Des jetons apparaissent ou disparaissent.
+        juste: true
+        pourquoi: C'est le résultat de l'exercice du cours.
+      - texte: Le fichier f passe à la corbeille tout seul.
+        juste: false
+        pourquoi: trashed' = trashed garde la corbeille inchangée.
+      - texte: Aucune trace ne contient plus d'upload possible.
+        juste: false
+        pourquoi: Au contraire, plus de comportements sont permis.
+    aRetenir: Frame condition oubliée, l'élément var change librement. Ne rien dire, c'est tout permettre.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 22
+  - id: alloy04-q04
+    type: associer
+    titre: Garde, effet, frame conditions
+    enonce: Associe chaque ligne de delete à son rôle.
+    options:
+      - Garde
+      - Effet
+      - Frame condition
+    paires:
+      - gauche: "f in uploaded - trashed"
+        droite: Garde
+      - gauche: "trashed' = trashed + f"
+        droite: Effet
+      - gauche: "shared' = shared - f->Token"
+        droite: Effet
+      - gauche: "uploaded' = uploaded"
+        droite: Frame condition
+    aRetenir: Garde quand c'est possible, effet ce qui change, frame ce qui ne change pas.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 17
+  - id: alloy04-q05
+    type: unique
+    titre: Lire la garde de share
+    enonce: "Que garantit la ligne historically t not in File.shared dans share ?"
+    code: |-
+      pred share [f : File, t : Token] {
+        f in uploaded - trashed
+        historically t not in File.shared
+        shared'   = shared + f->t
+        uploaded' = uploaded
+        trashed'  = trashed
+      }
+    choix:
+      - texte: Le jeton t servira plus tard, dans un état futur.
+        juste: false
+        pourquoi: historically regarde le passé, pas le futur.
+      - texte: Le jeton t n'a jamais servi jusqu'ici, inclus.
+        juste: true
+        pourquoi: Vrai dans tous les états passés, courant compris.
+      - texte: Le fichier f n'a jamais été partagé jusqu'ici.
+        juste: false
+        pourquoi: La garde parle du jeton t, pas du fichier f.
+      - texte: Le jeton t est déjà associé au fichier f ici.
+        juste: false
+        pourquoi: L'association vient de l'effet, shared + f->t.
+    aRetenir: historically, vrai dans tous les états passés, état courant compris. Jeton jamais servi.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 19
+  - id: alloy04-q06
+    type: unique
+    titre: Pourquoi le bégaiement
+    enonce: Pourquoi le cours recommande-t-il toujours d'autoriser le bégaiement ?
+    choix:
+      - texte: Pour rendre les traces finies et plus courtes.
+        juste: false
+        pourquoi: Les traces restent infinies, en lassos.
+      - texte: Pour qu'une exécution arrêtée ait une trace.
+        juste: true
+        pourquoi: Elle bégaie indéfiniment, rien ne change.
+      - texte: Pour permettre deux actions dans le même pas.
+        juste: false
+        pourquoi: Une action par pas, avec ses frame conditions.
+      - texte: Pour vider la corbeille sans action empty.
+        juste: false
+        pourquoi: Le bégaiement ne change rien du tout.
+    aRetenir: Trace infinie obligatoire, donc bégaiement toujours autorisé.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 24
+  - id: alloy04-q07
+    type: unique
+    titre: Calculer sur une trace, le futur
+    enonce: "Trace du cours, états 0 à 7 : upload f1, upload f0, share f1 t0, share f0 t1, delete f0, download t0, empty, stutter. Évaluée dans l'état 0, quelle formule est fausse ?"
+    choix:
+      - texte: "after some uploaded, car l'état 1 a bien un fichier."
+        juste: false
+        pourquoi: Vraie, l'état 1 a un fichier téléversé.
+      - texte: "eventually some trashed, car l'état 5 en a un."
+        juste: false
+        pourquoi: Vraie, l'état 5 a un fichier à la corbeille.
+      - texte: "always some trashed, car la corbeille se remplit."
+        juste: true
+        pourquoi: Fausse, corbeille vide de l'état 0 à l'état 4.
+      - texte: "after after some shared, dès l'état 2 partagé."
+        juste: false
+        pourquoi: Vraie, en 2 le partage de f1 a eu lieu.
+    aRetenir: after état suivant, eventually un état à venir, always tous les états à venir, courant inclus.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 44
+  - id: alloy04-q08
+    type: ordre
+    titre: Enchaîner un scénario
+    enonce: Remets le scénario du cours dans l'ordre, avec l'opérateur point-virgule.
+    etapes:
+      - "upload[f]"
+      - "share[f, t0]"
+      - "share[f, t1]"
+      - "download[t0]"
+      - "delete[f]"
+      - "empty"
+      - "always stutter"
+    aRetenir: "p ; q vaut p and after q. Sans always stutter final, seul le début est fixé."
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 32
+  - id: alloy04-q09
+    type: unique
+    titre: Lire le jeton à usage unique
+    enonce: "Pourquoi faut-il after devant le second always dans cette assertion ?"
+    code: |-
+      assert one_download_per_token {
+        all t : Token | always (
+          download[t] implies
+          after always not download[t]
+        )
+      }
+    choix:
+      - texte: Sans after, always ne porterait que sur l'état 0.
+        juste: false
+        pourquoi: always porte déjà sur tous les états à venir.
+      - texte: Sans after, download et not download au même état.
+        juste: true
+        pourquoi: On exigerait les deux dans l'état du téléchargement.
+      - texte: Sans after, le jeton t sortirait du quantificateur.
+        juste: false
+        pourquoi: t reste lié par all t, avec ou sans after.
+      - texte: Sans after, la propriété deviendrait de la vivacité.
+        juste: false
+        pourquoi: Elle resterait une propriété de sûreté.
+    aRetenir: Après un download avec t, plus aucun download avec t, dans aucun état suivant.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 66
+  - id: alloy04-q10
+    type: multiple
+    titre: Sûreté ou vivacité
+    enonce: Quelles affirmations sont vraies dans le cours ?
+    choix:
+      - texte: "always P est une propriété de sûreté, P sans temporel."
+        juste: true
+        pourquoi: Rien de mauvais n'arrive, violation sur préfixe fini.
+      - texte: "eventually P est une propriété de vivacité."
+        juste: true
+        pourquoi: Quelque chose de bon finit par arriver.
+      - texte: "Une violation de vivacité se voit sur un préfixe fini."
+        juste: false
+        pourquoi: Seule la trace infinie entière la montre.
+      - texte: "Une violation de sûreté peut être surveillée."
+        juste: true
+        pourquoi: Un moniteur détecte la violation sur le préfixe.
+    aRetenir: Sûreté, préfixe fini et moniteur. Vivacité, lasso entier, pas de surveillance.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 73
+  - id: alloy04-q11
+    type: unique
+    titre: Calculer une équité sur une trace
+    enonce: "Trace : l'utilisateur hésite sans fin entre supprimer et restaurer, la corbeille n'est jamais vidée. Quelles équités sur empty cette trace respecte-t-elle ?"
+    choix:
+      - texte: "uf_empty et sf_empty, mais pas du tout wf_empty."
+        juste: false
+        pourquoi: C'est l'inverse, seule la faible est respectée.
+      - texte: "wf_empty seulement, ni uf_empty ni sf_empty."
+        juste: true
+        pourquoi: empty possible souvent, jamais en permanence.
+      - texte: "Les trois équités, uf, sf et wf ensemble."
+        juste: false
+        pourquoi: empty n'a jamais lieu, uf et sf échouent.
+      - texte: "Aucune des trois équités sur empty ici."
+        juste: false
+        pourquoi: La faible passe, empty n'est pas toujours possible.
+    aRetenir: Équité plus forte élimine plus de traces. uf implique sf, qui implique wf.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 88
+  - id: alloy04-q12
+    type: unique
+    titre: Lire les bornes d'un check
+    enonce: "Que borne exactement cette commande, et que vaut un résultat sans contre-exemple ?"
+    code: |-
+      check shared_are_accessible for 4 but 1.. steps
+    choix:
+      - texte: "Portée 4, longueur libre, preuve pour cette portée."
+        juste: true
+        pourquoi: nuXmv, toute longueur, portée toujours bornée.
+      - texte: "Portée libre, 4 états seulement, preuve pour toute portée."
+        juste: false
+        pourquoi: 4 est la portée, les atomes, pas les états.
+      - texte: "Portée 4, 10 états, preuve pour toute longueur."
+        juste: false
+        pourquoi: 1.. steps lève la borne de longueur, pas 10.
+      - texte: "Portée 4, longueur libre, preuve sans aucune borne."
+        juste: false
+        pourquoi: La portée reste bornée, may be valid toujours.
+    aRetenir: Deux bornes, portée et steps. Sans borne de longueur, preuve pour cette portée seulement.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 92
+cartes:
+  - id: alloy04-c01
+    recto: Structure contre comportement, l'instance ?
+    verso: Structure, état figé. Comportement, trace infinie d'états, valeur des var par état.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 14
+  - id: alloy04-c02
+    recto: Les six actions du partage de fichiers ?
+    verso: "upload, delete, restore avec un fichier, empty sans paramètre, share fichier et jeton, download jeton."
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 5
+  - id: alloy04-c03
+    recto: var, configuration et état ?
+    verso: Par défaut immuable. var change d'un état à l'autre. Configuration immuable, état en var.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 13
+  - id: alloy04-c04
+    recto: L'état initial, comment l'écrire ?
+    verso: Un fact sans opérateur temporel, évalué dans le premier état seulement. Pas de mot-clé initial.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 16
+  - id: alloy04-c05
+    recto: Garde, effet, frame conditions ?
+    verso: Garde quand c'est possible, effet ce qui change, frame ce qui reste inchangé, une par var non modifié.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 17
+  - id: alloy04-c06
+    recto: "shared - f->Token, que fait cette différence ?"
+    verso: f->Token, tous les couples (f, t). La différence détache f de tous ses jetons.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 18
+  - id: alloy04-c07
+    recto: Le bégaiement, pourquoi toujours l'autoriser ?
+    verso: Trace infinie obligatoire. Exécution arrêtée ou utilisateur ailleurs, rien ne change, stutter.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 24
+  - id: alloy04-c08
+    recto: New Config, New Trace, New Init, New Fork ?
+    verso: Config la configuration, Trace l'exécution, Init l'état initial, Fork la transition courante.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 28
+  - id: alloy04-c09
+    recto: "L'opérateur point-virgule et les événements enum ?"
+    verso: "p ; q vaut p and after q, priorité la plus faible. Événement noté dans l'état de départ."
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 33
+  - id: alloy04-c10
+    recto: Connecteurs du futur et du passé ?
+    verso: "Futur after, eventually, always, until, releases. Passé before, once, historically, since, triggered. Courant inclus."
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 44
+  - id: alloy04-c11
+    recto: Valide, prime contre after, lasso ?
+    verso: Valide si toutes les traces satisfont en l'état 0. Prime sur expression, after sur formule. Lasso, préfixe puis boucle.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 59
+  - id: alloy04-c12
+    recto: Invariant et contre-exemple trace ?
+    verso: Invariant sans temporel sous always, tous états toutes traces. Contre-exemple le plus court, longueurs essayées dans l'ordre.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 62
+  - id: alloy04-c13
+    recto: Sûreté contre vivacité ?
+    verso: Sûreté rien de mauvais, préfixe fini, surveillable. Vivacité du bon finit par arriver, lasso entier.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 73
+  - id: alloy04-c14
+    recto: Équité inconditionnelle, forte, faible ?
+    verso: "uf always eventually A. sf possible infiniment souvent implique A infiniment souvent. wf possible en permanence implique pareil. Choisir la plus faible qui suffit."
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 81
+  - id: alloy04-c15
+    recto: Portée, steps, model finding et model checking bornés ?
+    verso: Portée atomes, steps préfixe avant boucle, 10 par défaut. Finding borner l'univers, checking borner aussi les traces. Pas de contre-exemple, pas une preuve.
+    source:
+      fichier: slides_03-alloy-04-comportement.pdf
+      page: 95
