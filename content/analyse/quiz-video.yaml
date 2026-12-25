@@ -1,0 +1,381 @@
+id: video
+titre: Analyse vidéo SmartTraffic
+source:
+  fichier: AnalyticsVideo.pdf
+questions:
+- id: vid-q01
+  type: multiple
+  titre: Volume, variété, vélocité
+  enonce: Quelles affirmations sur la donnée vidéo sont vraies ?
+  choix:
+  - texte: Une vidéo contient des milliers d'images, et le stockage augmente avec le nombre de caméras.
+    juste: true
+    pourquoi: C'est le volume.
+  - texte: On manipule des MP4, des événements JSONL, des tables Parquet et des indicateurs.
+    juste: true
+    pourquoi: C'est la variété des formats.
+  - texte: Les événements peuvent arriver continuellement, il faut découpler production et consommation.
+    juste: true
+    pourquoi: C'est la vélocité, le rôle de Kafka.
+  - texte: Une vidéo contient directement une table de véhicules.
+    juste: false
+    pourquoi: 'C''est une donnée non structurée : la table se construit par détection et tracking.'
+  - texte: Le TP traite un flux vidéo en direct.
+    juste: false
+    pourquoi: Le TP analyse une vidéo enregistrée, puis rejoue les événements vers Kafka.
+  aRetenir: 'Volume, variété, vélocité : la vidéo est un cas Big Data, reproduit ici à petite échelle.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 2
+- id: vid-q02
+  type: ordre
+  titre: Le cycle de valorisation
+  enonce: Remets les étapes du cycle de valorisation dans l'ordre.
+  etapes:
+  - 'Acquérir : récupérer la vidéo brute'
+  - 'Extraire : détecter, suivre et compter les véhicules'
+  - 'Transporter : transmettre les événements avec Kafka'
+  - 'Transformer : valider, dédupliquer, agréger et stocker'
+  - 'Restituer : visualiser les indicateurs dans Streamlit'
+  aRetenir: Acquérir, extraire, transporter, transformer, restituer.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 4
+- id: vid-q03
+  type: associer
+  titre: Rôles des technologies d'extraction
+  enonce: Associe chaque rôle à sa technologie.
+  options:
+  - Docker Compose
+  - YOLO et OpenCV
+  - FFmpeg
+  - Stockage objet
+  paires:
+  - gauche: Conteneurs, réseau interne, volumes partagés, environnement reproductible
+    droite: Docker Compose
+  - gauche: Détection et suivi des véhicules, lecture et annotation des images
+    droite: YOLO et OpenCV
+  - gauche: Conversion de la vidéo annotée en H.264
+    droite: FFmpeg
+  - gauche: Archivage des vidéos et des événements, accès par API S3
+    droite: Stockage objet
+  aRetenir: Docker isole, YOLO détecte, OpenCV annote, FFmpeg convertit, le stockage objet archive.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 7
+- id: vid-q04
+  type: unique
+  titre: Franchissement ou non
+  enonce: L'image fait 1 280 pixels de large. La ligne est au milieu. Le centre de la boîte d'un véhicule
+    passe de x = 620 à x = 660, puis à x = 700. Combien d'événements le script émet-il pour ce véhicule
+    ?
+  choix:
+  - texte: Aucun, le véhicule n'a pas franchi la ligne.
+    juste: false
+    pourquoi: 'La ligne est à x = 640. Le centre passe de 620 à 660 : il change de côté.'
+  - texte: Un seul, au passage de 620 à 660.
+    juste: true
+    pourquoi: Le changement de côté déclenche un événement, et un seul franchissement par identifiant
+      dans ce script. Le passage à 700 reste du même côté.
+  - texte: Deux, un à chaque déplacement.
+    juste: false
+    pourquoi: On ne compte pas les déplacements, on compte le changement de côté, une fois par identifiant.
+  - texte: Trois, un par frame observée.
+    juste: false
+    pourquoi: Compter chaque frame compterait le même véhicule plusieurs fois.
+  aRetenir: Ligne à largeur divisée par 2, événement au changement de côté, un par identifiant.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 17
+- id: vid-q05
+  type: multiple
+  titre: Lire un événement JSONL
+  enonce: Quelles affirmations sur cet événement sont vraies ? Le seuil de confiance du cours est 0,6.
+  code: "{\"camera_id\": \"CAM01\", \"track_id\": 5, \"frame_id\": 42,\n \"vehicle_type\": \"car\", \"\
+    confidence\": 0.6462, \"direction\": \"left\"}\n"
+  choix:
+  - texte: La confiance dépasse le seuil de 0,6, la détection est conservée.
+    juste: true
+    pourquoi: 0,6462 est supérieur ou égal à 0,6, le seuil de détection du cours.
+  - texte: Cet événement représente toutes les détections du véhicule 5.
+    juste: false
+    pourquoi: Il représente un franchissement. Le fichier JSONL contient les franchissements, pas toutes
+      les détections.
+  - texte: La confiance de 0,6462 mesure la précision globale du comptage.
+    juste: false
+    pourquoi: Le score de confiance n'est pas une mesure de précision globale.
+  - texte: L'horodatage de l'événement est simulé à partir du numéro de frame.
+    juste: true
+    pourquoi: 'Le cours le dit : horodatage simulé à partir du numéro de frame.'
+  - texte: track_id identifie le véhicule de façon permanente, comme une plaque.
+    juste: false
+    pourquoi: Un identifiant de tracking n'est pas une identité permanente.
+  aRetenir: Un événement égale un franchissement. Confiance au-dessus du seuil, horodatage simulé, identifiant
+    de suivi temporaire.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 19
+- id: vid-q06
+  type: unique
+  titre: Résultats de référence
+  enonce: Le cours annonce 79 voitures, 3 bus et 1 camion. Combien de franchissements au total, et que
+    vaut la part des voitures ?
+  choix:
+  - texte: 83 franchissements, environ 95 % de voitures.
+    juste: true
+    pourquoi: 79 + 3 + 1 = 83, le total de référence. 79 divisé par 83 donne environ 95 %.
+  - texte: 82 franchissements, environ 96 % de voitures.
+    juste: false
+    pourquoi: 79 + 3 + 1 font 83, pas 82.
+  - texte: 83 franchissements, environ 79 % de voitures.
+    juste: false
+    pourquoi: 79 est le nombre de voitures, pas le pourcentage. Il faut diviser par 83.
+  - texte: 300 franchissements, un par tranche de 10 frames.
+    juste: false
+    pourquoi: 3 000 frames traitées donnent 83 franchissements dans le test de référence.
+  aRetenir: '83 franchissements de référence : 79 voitures, 3 bus, 1 camion.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 26
+- id: vid-q07
+  type: associer
+  titre: Les trois zones d'archivage
+  enonce: Associe chaque zone du stockage objet à son contenu.
+  options:
+  - Zone brute
+  - Zone traitée
+  - Zone événements
+  paires:
+  - gauche: La vidéo originale
+    droite: Zone brute
+  - gauche: La vidéo annotée en H.264
+    droite: Zone traitée
+  - gauche: Le fichier des franchissements en JSONL
+    droite: Zone événements
+  aRetenir: 'Brut, traité, événements : l''archivage copie les fichiers locaux dans le stockage objet
+    compatible S3.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 21
+- id: vid-q08
+  type: unique
+  titre: Offsets Kafka
+  enonce: Sur un topic neuf à 3 partitions, les offsets de fin valent 26, 24 et 33. Combien de messages
+    ont été publiés ?
+  choix:
+  - texte: 33, le maximum des trois partitions.
+    juste: false
+    pourquoi: Chaque partition a ses propres offsets. Il faut les additionner.
+  - texte: 83, la somme des offsets de fin.
+    juste: true
+    pourquoi: 26 + 24 + 33 = 83. Sur un topic neuf, la somme des offsets de fin égale le nombre de messages
+      publiés.
+  - texte: On ne peut pas le savoir sans lire les messages.
+    juste: false
+    pourquoi: Les offsets de fin donnent le nombre de messages par partition.
+  - texte: 249, car chaque message est répliqué 3 fois.
+    juste: false
+    pourquoi: Il y a 3 partitions, pas 3 réplicas. La réplication vaut 1.
+  aRetenir: Un offset est une position dans une partition. La somme des offsets de fin donne le total
+    publié.
+  source:
+    fichier: SmartTraffic_TP.pdf
+    page: 6
+- id: vid-q09
+  type: unique
+  titre: Agrégation Gold
+  enonce: Que calcule ce code, dans l'esprit du TP ?
+  code: "gold = (silver.groupBy(window(\"timestamp\", \"1 minute\"),\n                       \"camera_id\"\
+    , \"vehicle_type\")\n              .count())\n"
+  choix:
+  - texte: Le nombre de franchissements par minute, par caméra et par catégorie de véhicule.
+    juste: true
+    pourquoi: Gold agrège Silver par fenêtre d'une minute, caméra et catégorie. Elle est recalculée depuis
+      Silver à chaque lot.
+  - texte: La liste des événements valides, dédupliqués.
+    juste: false
+    pourquoi: C'est Silver qui contient les événements validés, pas une agrégation.
+  - texte: La vidéo annotée, image par image.
+    juste: false
+    pourquoi: Aucun traitement d'image ici, c'est une agrégation de table.
+  - texte: Les offsets de chaque partition Kafka.
+    juste: false
+    pourquoi: Les offsets se lisent dans Kafka, pas dans une agrégation Spark.
+  aRetenir: 'Gold égale agrégations : fenêtre d''une minute, caméra, catégorie, comptage.'
+  source:
+    fichier: SmartTraffic_TP.pdf
+    page: 6
+- id: vid-q10
+  type: multiple
+  titre: Architecture médaillon
+  enonce: Quelles affirmations sur Bronze, Silver et Gold sont vraies dans ce projet ?
+  choix:
+  - texte: 'Bronze contient les archives : vidéo brute, vidéo annotée et JSONL.'
+    juste: true
+    pourquoi: C'est l'état réel du projet décrit par le cours.
+  - texte: Silver contient les événements validés, fusionnés sur l'identifiant d'événement.
+    juste: true
+    pourquoi: Insertion si absent, 83 lignes de référence.
+  - texte: Gold contient les agrégations par minute, caméra et catégorie.
+    juste: true
+    pourquoi: 7 lignes de référence, recalcul complet à chaque lot.
+  - texte: Bronze est déjà une table Delta transactionnelle.
+    juste: false
+    pourquoi: Pas encore de table Delta Bronze dans ce projet.
+  - texte: On lit Gold en ouvrant tous les fichiers Parquet du dossier.
+    juste: false
+    pourquoi: On lit la table via Delta et son journal, pas les Parquet indistinctement.
+  aRetenir: Bronze archives, Silver événements validés, Gold agrégations. Lecture via Delta, jamais Parquet
+    brut.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 24
+- id: vid-q11
+  type: unique
+  titre: Tester l'idempotence
+  enonce: Tu republies exactement le même fichier de 83 événements, sans relancer YOLO ni supprimer les
+    checkpoints. Après consommation effective du rejeu, quel est l'état attendu ?
+  choix:
+  - texte: 166 messages Kafka, 166 événements Silver, 166 franchissements Gold.
+    juste: false
+    pourquoi: Kafka accepte les messages, mais la fusion sur l'identifiant d'événement bloque les doublons
+      dans Silver.
+  - texte: 166 messages Kafka, 83 événements Silver, 83 franchissements Gold.
+    juste: true
+    pourquoi: 'Les offsets doublent, Silver et Gold restent constants : c''est le test d''idempotence
+      du cours.'
+  - texte: 83 messages Kafka, car la clé supprime les doublons à la publication.
+    juste: false
+    pourquoi: La clé influence la partition, elle ne déduplique pas les messages.
+  - texte: Un résultat inchangé suffit à prouver l'idempotence, même avant consommation.
+    juste: false
+    pourquoi: Un résultat inchangé avant consommation effective ne prouve rien. Il faut attendre et vérifier
+      les checkpoints.
+  aRetenir: 'Rejeu : messages doublés, Silver et Gold constants. Pas de garantie exactly-once universelle.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 28
+- id: vid-q12
+  type: multiple
+  titre: Limites du projet
+  enonce: Quelles limites le cours assume-t-il ?
+  choix:
+  - texte: 'Un seul broker Kafka, réplication 1 : aucune haute disponibilité.'
+    juste: true
+    pourquoi: Le cours le dit explicitement pour le topic de référence.
+  - texte: Spark tourne en local, pas sur un cluster distribué.
+    juste: true
+    pourquoi: Le cours précise Spark local, pas de cluster distribué.
+  - texte: L'analyse vidéo se fait en batch, Kafka simule ensuite le flux.
+    juste: true
+    pourquoi: Ce n'est pas encore une analyse vidéo en direct.
+  - texte: Le débit de franchissements mesure à lui seul la congestion.
+    juste: false
+    pourquoi: 'Le cours prévient : le débit seul ne mesure pas la congestion.'
+  - texte: Les résultats sont garantis identiques à chaque exécution.
+    juste: false
+    pourquoi: Ils peuvent varier selon le tracking et les versions.
+  aRetenir: 'Petite échelle assumée : vidéo enregistrée, un broker, Spark local, résultats variables selon
+    le tracking.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 22
+cartes:
+- id: vid-c01
+  recto: Volume, variété, vélocité pour la vidéo ?
+  verso: 'Volume : des milliers d''images. Variété : MP4, JSONL, Parquet, indicateurs. Vélocité : événements
+    continus, découpler production et consommation.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 2
+- id: vid-c02
+  recto: Les cinq étapes du cycle de valorisation ?
+  verso: Acquérir, extraire, transporter, transformer, restituer.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 4
+- id: vid-c03
+  recto: Qui archive, qui consomme Kafka, qui restitue ?
+  verso: Le stockage objet archive, Spark consomme Kafka, Streamlit restitue les KPI.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 6
+- id: vid-c04
+  recto: Détection contre tracking ?
+  verso: 'Détecter : quoi et où sur une image. Suivre : le même identifiant d''une frame à l''autre.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 16
+- id: vid-c05
+  recto: Seuil de confiance et classes détectées ?
+  verso: 'Seuil 0,6. Classes : voiture, moto, bus, camion.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 16
+- id: vid-c06
+  recto: Règle de franchissement ?
+  verso: 'Mémoriser le côté précédent du centre de la boîte. Changement de côté : événement. Un seul par
+    identifiant.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 17
+- id: vid-c07
+  recto: Pourquoi convertir la vidéo annotée en H.264 ?
+  verso: Compatibilité des lecteurs. La conversion ne relance pas YOLO.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 18
+- id: vid-c08
+  recto: Que contient le JSONL ?
+  verso: 'Un objet JSON par ligne, un franchissement par événement : caméra, suivi, frame, horodatage
+    simulé, type, confiance, direction.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 19
+- id: vid-c09
+  recto: Un événement valide est-il une détection exacte ?
+  verso: Non. La validation contrôle la forme, pas la vérité du comptage.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 20
+- id: vid-c10
+  recto: Les trois zones d'archivage ?
+  verso: 'Brute : vidéo originale. Traitée : vidéo annotée. Événements : le JSONL.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 21
+- id: vid-c11
+  recto: Offset, topic, clé Kafka ?
+  verso: 'Offset : position dans une partition. Topic : canal logique d''événements de même nature. Clé
+    : influence la partition, ne déduplique pas.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 22
+- id: vid-c12
+  recto: Spark Structured Streaming dans le TP ?
+  verso: Lecture du topic, parsing JSON, micro-batchs à intervalle régulier, checkpoint de progression,
+    fusion dans Silver puis Gold.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 23
+- id: vid-c13
+  recto: Bronze, Silver, Gold ?
+  verso: 'Bronze : archives. Silver : événements validés fusionnés sur l''identifiant. Gold : agrégations
+    par minute, caméra, catégorie.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 24
+- id: vid-c14
+  recto: Delta Lake en une phrase ?
+  verso: Des fichiers Parquet plus un journal transactionnel qui donne une version logique cohérente de
+    la table.
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 25
+- id: vid-c15
+  recto: 'Idempotence : le test et son résultat ?'
+  verso: 'Republier le même fichier : 166 messages Kafka, mais 83 événements Silver et 83 franchissements
+    Gold.'
+  source:
+    fichier: AnalyticsVideo.pdf
+    page: 28
