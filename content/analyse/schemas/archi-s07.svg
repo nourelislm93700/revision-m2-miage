@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" font-family="Overpass, Segoe UI, Arial, sans-serif">
+<title>Architecture Lambda : deux traitements en parallèle</title>
+<desc>Les données brutes sont conservées sans modification. Elles alimentent deux chemins parallèles : le Batch Layer traite tout l'historique et produit les vues batch, tandis que le Speed Layer traite les données récentes et produit les vues temps réel. La Serving Layer fusionne ces deux vues pour répondre aux requêtes.</desc>
+<defs>
+  <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0 0L10 5L0 10z" fill="#0f3442"/>
+  </marker>
+</defs>
+<rect width="1200" height="760" fill="#fff"/>
+
+<!-- Source commune -->
+<rect x="30" y="300" width="240" height="160" rx="8" fill="#fff8e8" stroke="#c98a12" stroke-width="3"/>
+<text x="150" y="345" text-anchor="middle" font-size="22" font-weight="700" fill="#0f3442">Données brutes</text>
+<text x="150" y="382" text-anchor="middle" font-size="18" fill="#2b4a57">insérées et conservées</text>
+<text x="150" y="410" text-anchor="middle" font-size="18" fill="#2b4a57">sans mise à jour</text>
+
+<!-- Chemin batch -->
+<rect x="340" y="105" width="270" height="190" rx="8" fill="#eefaf3" stroke="#2f9a63" stroke-width="3"/>
+<text x="475" y="155" text-anchor="middle" font-size="23" font-weight="700" fill="#0f3442">Batch Layer</text>
+<text x="475" y="198" text-anchor="middle" font-size="18" fill="#2b4a57">tout l’historique</text>
+<text x="475" y="228" text-anchor="middle" font-size="18" fill="#2b4a57">traitements réguliers</text>
+
+<rect x="650" y="105" width="240" height="190" rx="8" fill="#edf6fd" stroke="#3f9bd8" stroke-width="3"/>
+<text x="770" y="155" text-anchor="middle" font-size="23" font-weight="700" fill="#0f3442">Vues batch</text>
+<text x="770" y="198" text-anchor="middle" font-size="18" fill="#2b4a57">résultats calculés</text>
+<text x="770" y="228" text-anchor="middle" font-size="18" fill="#2b4a57">à l’avance</text>
+
+<!-- Chemin temps réel -->
+<rect x="340" y="465" width="270" height="190" rx="8" fill="#fff4ed" stroke="#bd3d18" stroke-width="3"/>
+<text x="475" y="515" text-anchor="middle" font-size="23" font-weight="700" fill="#0f3442">Speed Layer</text>
+<text x="475" y="558" text-anchor="middle" font-size="18" fill="#2b4a57">données récentes</text>
+<text x="475" y="588" text-anchor="middle" font-size="18" fill="#2b4a57">traitement du flux</text>
+
+<rect x="650" y="465" width="240" height="190" rx="8" fill="#f5f1fd" stroke="#9478d6" stroke-width="3"/>
+<text x="770" y="515" text-anchor="middle" font-size="23" font-weight="700" fill="#0f3442">Vues temps réel</text>
+<text x="770" y="558" text-anchor="middle" font-size="18" fill="#2b4a57">résultats récents</text>
+<text x="770" y="588" text-anchor="middle" font-size="18" fill="#2b4a57">complémentaires</text>
+
+<!-- Fusion -->
+<rect x="930" y="300" width="240" height="160" rx="8" fill="#f2f5f6" stroke="#0f3442" stroke-width="3"/>
+<text x="1050" y="350" text-anchor="middle" font-size="23" font-weight="700" fill="#0f3442">Serving Layer</text>
+<text x="1050" y="390" text-anchor="middle" font-size="18" fill="#2b4a57">fusionne les deux vues</text>
+<text x="1050" y="420" text-anchor="middle" font-size="18" fill="#2b4a57">répond aux requêtes</text>
+
+<!-- Flux : données brutes vers les deux couches -->
+<path d="M270 345H305V200H336" fill="none" stroke="#0f3442" stroke-width="3" marker-end="url(#f)"/>
+<path d="M270 415H305V560H336" fill="none" stroke="#0f3442" stroke-width="3" marker-end="url(#f)"/>
+
+<!-- Traitements vers leurs vues -->
+<path d="M610 200H646" fill="none" stroke="#0f3442" stroke-width="3" marker-end="url(#f)"/>
+<path d="M610 560H646" fill="none" stroke="#0f3442" stroke-width="3" marker-end="url(#f)"/>
+
+<!-- Les deux vues rejoignent le service -->
+<path d="M890 200H910V350H926" fill="none" stroke="#0f3442" stroke-width="3" marker-end="url(#f)"/>
+<path d="M890 560H910V410H926" fill="none" stroke="#0f3442" stroke-width="3" marker-end="url(#f)"/>
+
+<text x="600" y="720" text-anchor="middle" font-size="20" font-weight="700" fill="#bd3d18">Piège : la logique métier est écrite deux fois.</text>
+</svg>
