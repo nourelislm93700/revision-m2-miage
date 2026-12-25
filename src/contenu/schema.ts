@@ -41,6 +41,8 @@ const exercice = z.strictObject({
   jeu: z.string(),
   depart: z.string().default(''),
   solution: z.string(),
+  /** SQL seulement : requête ajoutée après le code pour observer son effet (CREATE, INSERT). */
+  controle: z.string().optional(),
   verif: verification,
 })
 
