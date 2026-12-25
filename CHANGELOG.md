@@ -6,6 +6,7 @@
 - Analyse : TP SmartTraffic (6 ateliers) et fiche de synthèse de tout le cours. Tous les TP d'Analyse sont couverts.
 - Analyse : schéma de l'architecture Lambda, par ChatGPT.
 - TDM : cours Hadoop (11 parties) et TP Hadoop (49 questions, 8 ateliers).
+- TDM : cours Kafka (10 parties) et TP Kafka (29 questions, 7 ateliers), avec partitions, offsets, commits et pannes simulés.
 - LLM : cours et quiz des sessions 1 à 5, par Lucia.
 
 ## v0.5.0, 25 décembre 2026

@@ -35,7 +35,7 @@ Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`
 | Matière | Examen | Cours | TD et ateliers de code | Quiz |
 | --- | --- | --- | --- | --- |
 | Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks, dataviz, analyse vidéo, analyse en R, fiche de synthèse | TP Snowflake (34 questions, 8 ateliers), TP CinéData (20 questions, 7 ateliers), TP noté de R (19 questions, 5 ateliers), TP Dataviz (15 questions, 6 ateliers), TP Lac de données (18 questions, 5 ateliers), TP SmartTraffic (23 questions, 6 ateliers) | 7 |
-| TDM | 05/01, matin | Hadoop, Spark RDD, MongoDB | TP1 SQL (21 questions, 7 ateliers), TP Spark RDD (88 questions, 8 ateliers), TP Hadoop (49 questions, 8 ateliers), TP1 et TP2 MongoDB (91 questions, 12 ateliers) | 6, dont les 20 questions de Révision |
+| TDM | 05/01, matin | Hadoop, Spark RDD, MongoDB, Kafka | TP1 SQL (21 questions, 7 ateliers), TP Spark RDD (88 questions, 8 ateliers), TP Hadoop (49 questions, 8 ateliers), TP Kafka (29 questions, 7 ateliers), TP1 et TP2 MongoDB (91 questions, 12 ateliers) | 6, dont les 20 questions de Révision |
 | Deep Learning | 05/01, après-midi | Chapitres 1 à 11 | TP1 à TP6, TD7, TD8, TP sentiment (154 questions, 44 ateliers) | 11 |
 | Recherche et développement 2 | À confirmer | Méthode empirique, projet GitSkills | Statistiques du projet (10 questions, 4 ateliers) | 1 |
 | SSI | 18/01 | 3 cours | Après le 05/01 | 3 |
@@ -57,6 +57,7 @@ Comprendre, prédire, ordonner, compléter, écrire, refaire. Un code est « acq
 - **R** : réel, avec webR. Les verbes dplyr et purrr du cours sont reproduits, le tidyverse complet n’est pas livré.
 - **Hadoop** : simulé. Un petit moteur MapReduce en Python applique les règles du TP : texte entre le map et le reduce, tri, combiner, partition par `crc32`.
 - **MongoDB** : simulé. Les requêtes et les pipelines sont vraiment calculés, par la bibliothèque mingo. La validation, les index et `explain` sont imités.
+- **Kafka** (TP Kafka) : simulé. Clés, partitions, offsets, commits et pannes suivent les règles de confluent-kafka. Il n'y a pas de serveur. SQLite est réel.
 - **Kafka, MinIO et graphiques** (TP Lac et Dataviz) : simulés, avec les mêmes noms de fonctions que les vraies bibliothèques.
 - **Données** : créées pour le site, avec les colonnes des TP, sauf quand la page du TD indique les données de l’énoncé.
 

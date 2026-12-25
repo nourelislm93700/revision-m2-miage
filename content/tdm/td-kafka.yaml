@@ -1,0 +1,1622 @@
+id: kafka-tp
+titre: 'TP Kafka : clés, offsets, groupes et tableau de bord'
+langage: python
+source:
+  fichier: TP_Kafka.pdf
+  question: Q1.1 à Q6.3
+etiquette: Correction générée
+but: Écrire seul un producteur et un consommateur fiables, prévoir ce qui se passe après une panne, et rendre un traitement idempotent.
+revoir:
+- texte: Topic, partition, offset
+  lien: '#/cours/tdm/kafka/kaf-s03'
+- texte: La clé et l’ordre
+  lien: '#/cours/tdm/kafka/kaf-s04'
+- texte: Le producteur
+  lien: '#/cours/tdm/kafka/kaf-s05'
+- texte: Offsets, commit et garanties
+  lien: '#/cours/tdm/kafka/kaf-s06'
+- texte: Groupes et lag
+  lien: '#/cours/tdm/kafka/kaf-s07'
+- texte: Réplication
+  lien: '#/cours/tdm/kafka/kaf-s08'
+execution: 'Simulation : pas de serveur Kafka. Producer et Consumer sont imités en mémoire, avec les noms de confluent-kafka, les partitions, les offsets
+  et les commits. Ton code marche tel quel dans le TP. Pour les groupes, les rééquilibrages et les pannes de broker, lance le TP avec Docker. SQLite est
+  réel.'
+jeux: 'Les commandes sont exactement celles du TP : le générateur donne toujours la même commande pour un même numéro. Les chiffres des réponses sont donc
+  ceux que tu dois voir. Aucun corrigé du professeur n’a été trouvé : les corrections sont générées.'
+parties:
+- titre: 'Partie 1 : premier contact'
+  questions:
+  - num: Q1.1
+    enonce: 'Leader, Replicas et Isr : pourquoi identiques pour les trois partitions ?'
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q1.1
+    reponse: 'Il n’y a **qu’un broker** : il est leader de tout, et seule copie. Le facteur de réplication ne peut pas dépasser le **nombre de brokers**
+      : deux copies sur la même machine ne protégeraient de rien.'
+  - num: Q1.2
+    enonce: Les messages arrivent-ils dans l’ordre ? Et ceux d’alice ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q1.2
+    reponse: 'L’ordre est garanti **dans une partition**, jamais entre partitions. Tous les messages d’**alice** ont la même clé : même partition, donc
+      1, 3, 6 dans l’ordre.
+
+
+      Avec 3 partitions, tu dois voir **alice et bob dans la partition 0**, **carol dans la partition 2**, et la partition 1 vide. Ce n’est pas un bug :
+      3 clés ne remplissent pas forcément 3 partitions.'
+    morceau: kf-cle
+    note: Ces numéros sont calculés avec murmur2, le hachage de l’outil en ligne de commande. Vérifie-les sur ton écran.
+  - num: Q1.3
+    enonce: 'Sans --from-beginning, puis avec : que vois-tu ?'
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q1.3
+    reponse: '**Sans** : rien. Un nouveau lecteur commence à la **fin**. **Avec** : tous les anciens messages.
+
+
+      Conclusion : Kafka **garde** les messages après leur lecture. Ils partent seulement avec la rétention, 7 jours par défaut.'
+  - num: Q1.4
+    enonce: Le topic essai existe-t-il ? Quel risque en production ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q1.4
+    reponse: '**Oui**, créé tout seul, avec **1 partition** par défaut. Risque : une **faute de frappe** dans un nom crée un topic que personne ne lit,
+      sans aucune erreur. Et une seule partition interdit le parallélisme. En production, on désactive `auto.create.topics.enable`.'
+- titre: 'Partie 2 : un producteur en Python'
+  questions:
+  - num: Exercice 1
+    enonce: 'Envoie 20 commandes : valeur en JSON, clé client_id, avec un rapport de livraison.'
+    source:
+      fichier: TP_Kafka.pdf
+      question: Exercice 1
+    reponse: 'Fais l’atelier. Avec les 20 commandes du TP, tu dois voir : c01, c04, c06 dans la partition **0** (9 messages) ; c02, c03 dans la **1** (4
+      messages) ; c07, c08 dans la **2** (7 messages). c05 n’apparaît pas.'
+    morceau: kf-producteur
+  - num: Q2.1
+    enonce: produce envoie-t-il tout de suite ? À quoi servent poll(0) et flush() ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q2.1
+    reponse: '**Non.** `produce` met le message dans un **tampon** : l’envoi se fait par lots, en arrière-plan.
+
+
+      `poll(0)` laisse le programme recevoir les **confirmations** (appel de `rapport`). `flush()` **attend** que tout soit parti.
+
+
+      Sans `flush()`, le programme peut finir avant : les derniers messages sont **perdus**, sans erreur.'
+    morceau: kf-producteur
+  - num: Q2.2
+    enonce: Un client va-t-il toujours dans la même partition ? Deux clients peuvent-ils la partager ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q2.2
+    reponse: '**Oui**, et à chaque exécution : `hachage(clé) mod 3` donne toujours le même résultat. **Oui** aussi, deux clients peuvent la partager : 8
+      clients, 3 partitions. Sans importance : on veut l’ordre **par client**, et chacun garde le sien.'
+    morceau: kf-cle
+    note: Le même client peut changer de partition si tu **ajoutes** des partitions. Avec 4 au lieu de 3, 7 clients sur 8 changent.
+  - num: Q2.3
+    enonce: Sans clé, comment sont répartis les messages ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q2.3
+    reponse: 'Les messages sont dispersés entre les partitions, pour équilibrer. On perd l’ordre **par client** : une annulation peut être lue avant la
+      commande.'
+  - num: Q2.4
+    enonce: Une situation avec clé, une sans clé ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q2.4
+    reponse: '**Avec** : « commande passée » puis « commande annulée » d’un même client. L’ordre compte. **Sans** : des mesures indépendantes, comme des
+      clics que l’on additionne. L’ordre ne change pas le total, et la charge est mieux répartie.'
+- titre: 'Partie 3 : un consommateur en Python'
+  questions:
+  - num: Exercice 3
+    enonce: Lis les commandes, affiche-les, puis commite.
+    source:
+      fichier: TP_Kafka.pdf
+      question: Exercice 3
+    reponse: 'Fais l’atelier. L’ordre : `poll`, vérifier `None`, vérifier `error()`, traiter, **puis** commiter.'
+    morceau: kf-consommateur
+    note: 'Piège du TP : à la partie 1, tu as envoyé des textes comme « commande 1 » dans le topic **commandes**. Ce n’est pas du JSON : ton consommateur
+      plante avec `JSONDecodeError`. Supprime et recrée le topic, ou ignore ces messages (niveau 6 de l’atelier).'
+  - num: Q3.1
+    enonce: Pourquoi affiche-t-il d’abord les messages déjà présents ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q3.1
+    reponse: 'Le groupe est **nouveau** : aucun offset enregistré. `auto.offset.reset = earliest` dit alors de commencer au **début**. Avec `latest`, il
+      ne verrait que les nouveaux.'
+  - num: Q3.2
+    enonce: Tu relances sans rien envoyer. Que se passe-t-il ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q3.2
+    reponse: '**Rien ne s’affiche.** Le consommateur retrouve sa position dans Kafka, dans le topic interne `__consumer_offsets`. `commit` y écrit : « ce
+      groupe a traité jusqu’ici ». `earliest` ne sert plus.'
+    morceau: kf-consommateur
+  - num: Q3.3
+    enonce: 'Complète le tableau de l’expérience : panne au 5e message.'
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q3.3
+    reponse: '| Mode | En double | Perdu | Garantie |
+
+      |---|---|---|---|
+
+      | commit **après** | le 5e message (offset 4) | aucun | au moins une fois |
+
+      | commit **avant** | aucun | le 5e message (offset 4) | au plus une fois |
+
+
+      **Après** : traité, puis panne, donc pas de commit : il est relu.
+
+      **Avant** : noté comme lu, puis panne : il n’est **jamais** traité.'
+    morceau: kf-garanties
+    note: 'La première commande a l’offset 0 : le 5e message a donc l’offset **4**.'
+  - num: Q3.4
+    enonce: Pour un paiement, quelle option ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q3.4
+    reponse: '**Commit après** : on ne perd aucun paiement. Mais il peut être relu, donc payé deux fois. Il faut ajouter un traitement **idempotent** :
+      reconnaître l’identifiant du paiement et ignorer le second.'
+    morceau: kf-tableau
+- titre: 'Partie 4 : groupes, lag et rejeu'
+  questions:
+  - num: Q4.1
+    enonce: Partitions de chaque consommateur, de 1 à 4. Que fait le quatrième ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q4.1
+    reponse: '| Consommateurs | Répartition |
+
+      |---|---|
+
+      | 1 | 3 partitions |
+
+      | 2 | 2 et 1 |
+
+      | 3 | 1 chacun |
+
+      | 4 | 1, 1, 1 et **0** |
+
+
+      Le quatrième **attend** : une partition n’a qu’un lecteur par groupe. Il sert de secours.'
+    morceau: kf-groupe
+  - num: Q4.2
+    enonce: 'Arrêt propre ou panne brutale : quelle différence ?'
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q4.2
+    reponse: '**Propre** : `close()` prévient Kafka, les partitions sont redonnées **tout de suite**. **Brutale** : Kafka attend l’absence de heartbeat
+      pendant `session.timeout.ms`, ici **6 secondes**.'
+    note: 6 secondes est un réglage du TP. La valeur habituelle est de 45 secondes (complément hors cours).
+  - num: Q4.3
+    enonce: Combien de consommateurs en parallèle au maximum ? Comment faire plus ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q4.3
+    reponse: '**3**, le nombre de partitions. Pour plus : ajouter des partitions avec `--alter --partitions 6`. Attention, des clés changent alors de partition.'
+    morceau: kf-groupe
+  - num: Q4.4
+    enonce: Les groupes tableau-de-bord et archivage reçoivent-ils les mêmes commandes ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q4.4
+    reponse: '**Oui, toutes, chacun de son côté.** Dans **un** groupe : le travail est partagé, comme une **file**. Entre **deux** groupes : chacun reçoit
+      tout, c’est la **publication-abonnement**.'
+  - num: Q4.5
+    enonce: 'CURRENT-OFFSET, LOG-END-OFFSET, LAG : que valent-ils, et comment évolue le lag ?'
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q4.5
+    reponse: '**CURRENT-OFFSET** : prochain message à lire pour le groupe. **LOG-END-OFFSET** : fin du journal. **LAG** : la différence.
+
+
+      **1 consommateur** : il traite 5/s, il en arrive 12. Le lag monte de **7 par seconde**.
+
+      **3 consommateurs** : 3 × 5 = 15/s, plus que 12. On attend donc une baisse. **Regarde pourtant la partition 0** : elle reçoit la **moitié** des commandes,
+      soit 6/s, pour un seul lecteur à 5/s. Son lag continue de monter d’environ 1/s, pendant que les deux autres rattrapent leur retard.'
+    morceau: kf-groupe
+    note: 'Quatre clients sur huit (c01, c04, c05, c06) tombent dans la partition 0. C’est le déséquilibre de clé (*skew*) du cours : le total suffit, mais
+      pas la répartition.'
+  - num: Q4.6
+    enonce: Que se passe-t-il après le reset ? Un cas réel ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q4.6
+    reponse: 'Le groupe repart de l’offset 0 et relit **tout**. C’est possible car Kafka garde les messages, et parce que la position appartient au **groupe**,
+      pas au message. Cas réel : un bug dans un calcul. On corrige, puis on rejoue.'
+    note: Le groupe doit être **arrêté** avant le reset, sinon Kafka refuse.
+- titre: 'Partie 5 : le tableau de bord idempotent'
+  questions:
+  - num: Exercice 8
+    enonce: Écris la classe Tableau et la boucle, puis envoie les commandes 1000 à 1011.
+    source:
+      fichier: TP_Kafka.pdf
+      question: Exercice 8
+    reponse: 'Fais l’atelier.
+
+
+      Si le topic ne contient **que** ces 12 commandes : chiffre d’affaires **1 169,30**, moyenne **97,44** ; Lille 68,29, Lyon 361,77, Nantes 519,27, Paris
+      219,97.
+
+
+      Avec aussi les 20 premières (exercice 1) : **32** commandes, **3 688,88**, moyenne 115,28.'
+    morceau: kf-tableau
+  - num: Q5.1
+    enonce: Tu rejoues tout sans --reset. Les totaux changent-ils ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q5.1
+    reponse: '**Non.** Les messages sont bien relus, mais chaque `commande_id` est déjà dans la table : `INSERT OR IGNORE` ne fait rien.'
+    morceau: kf-tableau
+  - num: Q5.2
+    enonce: Et avec total += montant en mémoire ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q5.2
+    reponse: 'Chaque relecture **ajoute** une deuxième fois : le total serait faux. La propriété qui protège est l’**idempotence** : refaire ne change pas
+      le résultat.
+
+
+      Et la variable serait perdue à chaque arrêt du programme.'
+    morceau: kf-tableau
+  - num: Q5.3
+    enonce: Le programme tombe entre l’affichage et le commit. Que se passe-t-il ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q5.3
+    reponse: 'Le message est relu au redémarrage. `ajouter` renvoie **False** : le total reste juste. Seul effet possible : l’affichage peut apparaître
+      une deuxième fois. C’est « au moins une fois », sans conséquence.'
+- titre: 'Partie 6 : réplication et panne (bonus)'
+  questions:
+  - num: Q6.1
+    enonce: Avec 3 brokers, les leaders sont-ils tous au même endroit ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q6.1
+    reponse: 'En général **non** : Kafka répartit les leaders pour équilibrer la charge. `Replicas` contient les trois brokers, `Isr` aussi si tout est
+      à jour. Relève les tiens.'
+  - num: Q6.2
+    enonce: Un broker tombe. Qui devient leader ? Pourquoi rien n’est perdu ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q6.2
+    reponse: Un **follower de l’ISR**, choisi par le contrôleur. Il est à jour, donc il a tous les messages **confirmés**. Avec `acks=all`, un message n’est
+      confirmé que quand toutes les copies à jour l’ont.
+  - num: Q6.3
+    enonce: Deux brokers tombent. Pourquoi l’écriture est-elle bloquée ?
+    source:
+      fichier: TP_Kafka.pdf
+      question: Q6.3
+    reponse: 'Il reste **1** copie à jour. `min.insync.replicas=2` en demande 2, et `acks=all` applique cette règle : l’écriture est **refusée**. Kafka
+      choisit la **cohérence** plutôt que la disponibilité.'
+    note: Avec 2 machines sur 3 arrêtées, les contrôleurs aussi perdent leur majorité si ces machines jouaient les deux rôles, comme dans ce TP.
+- titre: Bilan et dimensionnement
+  questions:
+  - num: Bilan
+    enonce: Réponds aux quatre questions du bilan, en une phrase chacune.
+    source:
+      fichier: TP_Kafka.pdf
+      question: Bilan
+    reponse: '1. `produce` ajoute à la fin d’une partition ; la **clé** choisit laquelle.
+
+      2. `poll` lit à la position du groupe ; `commit` l’enregistre dans Kafka.
+
+      3. Dans un groupe, une partition = un lecteur. Chaque groupe reçoit **tout**.
+
+      4. On remet l’offset en arrière. Comme des messages reviennent, le traitement doit être **idempotent**.'
+  - num: Cours p. 41
+    enonce: 20 000 commandes/s de 1 Ko, un consommateur traite 5 000/s, rétention 7 jours, 3 copies. Dimensionne le topic.
+    source:
+      fichier: TP_Kafka.pdf
+      question: Cours p. 41
+    reponse: '**Débit** : 20 000 × 1 Ko = **20 Mo/s**.
+
+      **Partitions** : 20 000 ÷ 5 000 = **4** au minimum, 8 à 12 avec une marge.
+
+      **Disque** : 20 Mo/s × 86 400 s × 7 jours ≈ 12 To, × 3 copies ≈ **36 To**.
+
+      **Clé** : client_id, pour l’ordre par client. Risque : un très gros client.
+
+      **Sûreté** : `acks=all`, `min.insync.replicas=2`, 3 copies.'
+    morceau: kf-dimension
+morceaux:
+- id: kf-producteur
+  titre: Un producteur avec clé et confirmation
+  langage: python
+  source:
+    fichier: TP_Kafka.pdf
+    question: Exercice 1
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `envoyer(commandes)` : envoie chaque commande (un dictionnaire) dans le topic `commandes`, en **JSON**, avec la clé `client_id` et
+      `acks` à `all`. `rapport` note la partition de chaque client. Renvoie `partitions_de` : `{client: {partitions}}`. N’oublie aucun message.'
+    jeu: kafka
+    depart: "def envoyer(commandes):\n    "
+    solution: |
+      import json
+      from confluent_kafka import Producer
+
+      def envoyer(commandes):
+          partitions_de = {}
+
+          def rapport(err, msg):
+              if err is not None:
+                  print("Échec :", err)
+                  return
+              cle = msg.key().decode()
+              partitions_de.setdefault(cle, set()).add(msg.partition())
+
+          p = Producer({"bootstrap.servers": "localhost:9092", "acks": "all"})
+          for c in commandes:
+              p.produce("commandes", key=c["client_id"], value=json.dumps(c), on_delivery=rapport)
+              p.poll(0)
+          p.flush()
+          return partitions_de
+    verif:
+      tests:
+      - nom: Les partitions des 20 commandes du TP
+        appel: (vider(), envoyer([commande(i) for i in range(20)]))[-1]
+        attendu: '{''c01'': {0}, ''c02'': {1}, ''c03'': {1}, ''c04'': {0}, ''c06'': {0}, ''c07'': {2}, ''c08'': {2}}'
+      - nom: 20 messages dans le topic
+        appel: (vider(), envoyer([commande(i) for i in range(20)]), sum(len(p) for p in contenu("commandes")))[-1]
+        attendu: '20'
+      - nom: Le contenu est la commande en JSON
+        appel: (vider(), envoyer([commande(7)]), [__import__("json").loads(v) for p in contenu("commandes") for k, v in p])[-1]
+        attendu: '[commande(7)]'
+    indices:
+    - 'Trois parties : la fonction rapport, la boucle d’envoi, l’attente finale.'
+    - p.produce("commandes", key=…, value=json.dumps(c), on_delivery=rapport), puis p.poll(0).
+    - 'p.flush() avant return : sinon les derniers messages ne partent pas.'
+  lignes:
+  - l: 1
+    fait: Importe json.
+    pourquoi: Pour coder la commande.
+    sans: json n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe le producteur.
+    pourquoi: Bibliothèque confluent-kafka.
+    sans: Producer n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: Une liste de commandes.
+    sans: Rien.
+    apres: 20 commandes.
+  - l: 5
+    fait: Prépare le bilan.
+    pourquoi: Un ensemble par client.
+    sans: Nulle part où noter.
+    apres: '{}.'
+  - l: 6
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 7
+    fait: Déclare le rapport.
+    pourquoi: Kafka l’appelle quand un message est confirmé, ou a échoué.
+    sans: Une erreur passerait inaperçue.
+    apres: Pas encore appelé.
+  - l: 8
+    fait: Teste l’échec.
+    pourquoi: err est None si tout va bien.
+    sans: On lirait un message non écrit.
+    apres: Vrai ou faux.
+  - l: 9
+    fait: Affiche l’erreur.
+    pourquoi: Il faut la voir.
+    sans: Perte silencieuse.
+    apres: Un texte.
+  - l: 10
+    fait: Sort de la fonction.
+    pourquoi: Rien à noter.
+    sans: La suite serait fausse.
+    apres: Rien.
+  - l: 11
+    fait: Lit la clé.
+    pourquoi: 'Kafka rend des octets : decode donne du texte.'
+    sans: b"c01" au lieu de "c01".
+    apres: '"c01".'
+  - l: 12
+    fait: Note la partition.
+    pourquoi: Un ensemble ignore les répétitions.
+    sans: Pas de bilan.
+    apres: '{0}.'
+  - l: 13
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 14
+    fait: Crée le producteur.
+    pourquoi: 'acks=all : toutes les copies à jour confirment.'
+    sans: Un message pourrait être perdu.
+    apres: Connexion.
+  - l: 15
+    fait: Parcourt les commandes.
+    pourquoi: Un message par commande.
+    sans: Rien n’est envoyé.
+    apres: Une commande.
+  - l: 16
+    fait: Met le message dans le tampon.
+    pourquoi: La clé garde l’ordre par client.
+    sans: Pas de message.
+    apres: Dans le tampon.
+  - l: 17
+    fait: Laisse Kafka appeler le rapport.
+    pourquoi: 0 = sans attendre.
+    sans: Les rapports s’accumulent.
+    apres: Rapports reçus.
+  - l: 18
+    fait: Attend la fin des envois.
+    pourquoi: Le tampon doit être vide.
+    sans: Les derniers messages sont perdus.
+    apres: 20 confirmés.
+  - l: 19
+    fait: Renvoie le bilan.
+    pourquoi: Après flush, il est complet.
+    sans: None.
+    apres: Les partitions.
+  predire:
+    question: Tu oublies p.flush(). Que se passe-t-il ?
+    choix:
+    - texte: Les derniers messages peuvent ne jamais partir, sans erreur
+      juste: true
+      pourquoi: Ils sont encore dans le tampon quand le programme s’arrête.
+    - texte: 'Rien : produce envoie tout de suite'
+      juste: false
+      pourquoi: produce remplit seulement un tampon.
+    - texte: Kafka renvoie une erreur au prochain lancement
+      juste: false
+      pourquoi: Il n’a jamais vu ces messages.
+  trous:
+  - - Producer
+    - produce
+    - poll
+    - flush
+  - - .decode()
+    - '"acks": "all"'
+    - key=c["client_id"]
+    - json.dumps(c)
+    - on_delivery=rapport
+  - - partitions_de.setdefault(cle, set()).add(msg.partition())
+    - 'Producer({"bootstrap.servers": "localhost:9092", "acks": "all"})'
+    - p.produce("commandes", key=c["client_id"], value=json.dumps(c), on_delivery=rapport)
+    - p.flush()
+  refaire:
+    consigne: 'Écris `envoyer_annulations(ids, clients)` : pour chaque numéro de commande et son client (deux listes de même longueur), envoie `{"commande_id":
+      …, "type": "annulation"}` dans `commandes`, avec le **client** comme clé. Renvoie la **liste** des `(partition, offset)` confirmés, dans l’ordre.'
+    jeu: kafka
+    depart: "def envoyer_annulations(ids, clients):\n    "
+    solution: |
+      import json
+      from confluent_kafka import Producer
+
+      def envoyer_annulations(ids, clients):
+          confirmes = []
+
+          def rapport(err, msg):
+              if err is None:
+                  confirmes.append((msg.partition(), msg.offset()))
+
+          p = Producer({"bootstrap.servers": "localhost:9092", "acks": "all"})
+          for i, client in zip(ids, clients):
+              p.produce("commandes", key=client, value=json.dumps({"commande_id": i, "type": "annulation"}), on_delivery=rapport)
+              p.poll(0)
+          p.flush()
+          return confirmes
+    verif:
+      tests:
+      - nom: Partitions et offsets
+        appel: (vider(), envoyer_annulations([1, 2, 3, 4], ["c01", "c02", "c01", "c07"]))[-1]
+        attendu: '[(0, 0), (1, 0), (0, 1), (2, 0)]'
+      - nom: Le contenu
+        appel: (vider(), envoyer_annulations([5], ["c08"]), __import__("json").loads(contenu("commandes")[2][0][1]))[-1]
+        attendu: '{"commande_id": 5, "type": "annulation"}'
+  pieges:
+  - si: value=c,
+    alors: 'La valeur doit être du texte ou des octets : json.dumps(c).'
+- id: kf-cle
+  titre: La clé choisit la partition
+  langage: python
+  source:
+    fichier: TP_Kafka.pdf
+    question: Exercice 2, Q2.2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `partition(cle, n)` : `crc32` de la clé en octets, modulo `n`. Puis `repartir(cles, n)` : le nombre de messages dans chacune des `n`
+      partitions, en liste. C’est la règle de confluent-kafka.'
+    jeu: kafka
+    depart: "def partition(cle, n):\n    \n\ndef repartir(cles, n):\n    "
+    solution: |
+      from zlib import crc32
+
+      def partition(cle, n):
+          return crc32(cle.encode()) % n
+
+      def repartir(cles, n):
+          total = [0] * n
+          for cle in cles:
+              total[partition(cle, n)] += 1
+          return total
+    verif:
+      tests:
+      - nom: Les huit clients du TP
+        appel: '[partition(f"c0{i}", 3) for i in range(1, 9)]'
+        attendu: '[0, 1, 1, 0, 0, 0, 2, 2]'
+      - nom: Les 20 commandes du TP
+        appel: repartir([commande(i)["client_id"] for i in range(20)], 3)
+        attendu: '[9, 4, 7]'
+      - nom: Une partition peut rester vide
+        appel: repartir(["c01", "c04"], 3)
+        attendu: '[2, 0, 0]'
+    indices:
+    - zlib.crc32 attend des octets.
+    - crc32(cle.encode()) % n donne un numéro de 0 à n − 1.
+    - 'Pour compter : une liste de n zéros, puis += 1 à la bonne place.'
+  lignes:
+  - l: 1
+    fait: Importe crc32.
+    pourquoi: Un hachage stable, le même sur toutes les machines.
+    sans: crc32 n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la règle.
+    pourquoi: n est le nombre de partitions.
+    sans: Rien.
+    apres: Une clé.
+  - l: 4
+    fait: Calcule la partition.
+    pourquoi: 'Même clé et même n : toujours le même résultat.'
+    sans: L’ordre par client serait perdu.
+    apres: 0, 1 ou 2.
+  - l: 5
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Déclare le comptage.
+    pourquoi: Pour voir le déséquilibre.
+    sans: Rien.
+    apres: Des clés.
+  - l: 7
+    fait: Prépare n compteurs.
+    pourquoi: Une partition vide doit apparaître avec 0.
+    sans: Il manquerait des partitions.
+    apres: '[0, 0, 0].'
+  - l: 8
+    fait: Parcourt les messages.
+    pourquoi: Un message, une clé.
+    sans: Rien n’est compté.
+    apres: Une clé.
+  - l: 9
+    fait: Compte.
+    pourquoi: À la place de sa partition.
+    sans: Tout resterait à 0.
+    apres: '[1, 0, 0].'
+  - l: 10
+    fait: Renvoie la répartition.
+    pourquoi: Une liste.
+    sans: None.
+    apres: '[9, 4, 7].'
+  predire:
+    question: On passe de 3 à 4 partitions. Que devient l’ordre des messages de c01 ?
+    choix:
+    - texte: 'Il peut être cassé : les anciens et les nouveaux messages sont dans deux partitions'
+      juste: true
+      pourquoi: crc32 mod 4 ne donne pas le même numéro que mod 3.
+    - texte: 'Il est gardé : Kafka déplace les anciens messages'
+      juste: false
+      pourquoi: Kafka ne déplace jamais les messages existants.
+    - texte: 'Il est gardé : la clé n’a pas changé'
+      juste: false
+      pourquoi: La clé non, mais le modulo oui.
+  trous:
+  - - crc32
+    - return
+    - for
+    - return
+  - - cle.encode()
+    - '% n'
+    - '[0] * n'
+    - += 1
+  - - return crc32(cle.encode()) % n
+    - total = [0] * n
+    - total[partition(cle, n)] += 1
+  refaire:
+    consigne: 'Écris `cles_deplacees(cles, avant, apres)` : la liste **triée**, sans doublon, des clés qui changent de partition quand le topic passe de
+      `avant` à `apres` partitions.'
+    jeu: kafka
+    depart: "def cles_deplacees(cles, avant, apres):\n    "
+    solution: |
+      from zlib import crc32
+
+      def cles_deplacees(cles, avant, apres):
+          return sorted({c for c in cles if crc32(c.encode()) % avant != crc32(c.encode()) % apres})
+    verif:
+      tests:
+      - nom: De 3 à 4 partitions
+        appel: cles_deplacees([f"c0{i}" for i in range(1, 9)], 3, 4)
+        attendu: '[''c01'', ''c02'', ''c03'', ''c04'', ''c05'', ''c06'', ''c07'']'
+      - nom: Sans doublon
+        appel: cles_deplacees(["c02", "c02", "c08"], 3, 4)
+        attendu: '[''c02'']'
+      - nom: Aucun changement
+        appel: cles_deplacees(["c01", "c02"], 3, 3)
+        attendu: '[]'
+  pieges:
+  - si: \bhash\(
+    alors: hash() change à chaque lancement de Python. Utilise zlib.crc32.
+- id: kf-consommateur
+  titre: Lire, traiter, puis commiter
+  langage: python
+  source:
+    fichier: TP_Kafka.pdf
+    question: Exercice 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `lire(groupe)` : un consommateur du topic `commandes`, qui part du **début** pour un nouveau groupe, **sans** commit automatique. Pour
+      chaque message : décode le JSON, garde `(partition, offset, commande_id)`, **puis** commite. Arrête-toi quand `poll` renvoie `None`, ferme, et renvoie
+      la liste.'
+    jeu: kafka
+    depart: "def lire(groupe):\n    "
+    solution: |
+      import json
+      from confluent_kafka import Consumer
+
+      def lire(groupe):
+          c = Consumer({
+              "bootstrap.servers": "localhost:9092",
+              "group.id": groupe,
+              "auto.offset.reset": "earliest",
+              "enable.auto.commit": False,
+          })
+          c.subscribe(["commandes"])
+          lus = []
+          while True:
+              msg = c.poll(1.0)
+              if msg is None:
+                  break
+              if msg.error():
+                  print("Erreur :", msg.error())
+                  continue
+              cmd = json.loads(msg.value())
+              lus.append((msg.partition(), msg.offset(), cmd["commande_id"]))
+              c.commit(message=msg, asynchronous=False)
+          c.close()
+          return lus
+    verif:
+      tests:
+      - nom: Toutes les commandes
+        appel: (vider(), remplir("commandes", range(6)), lire("g1"))[-1]
+        attendu: solution
+      - nom: Une deuxième lecture ne rend rien
+        appel: (vider(), remplir("commandes", range(6)), lire("g1"), lire("g1"))[-1]
+        attendu: '[]'
+      - nom: Seulement les nouvelles
+        appel: (vider(), remplir("commandes", range(6)), lire("g1"), remplir("commandes", [6, 7]), sorted(x[2] for x in lire("g1")))[-1]
+        attendu: '[6, 7]'
+      - nom: Un autre groupe relit tout
+        appel: (vider(), remplir("commandes", range(6)), lire("g1"), len(lire("g2")))[-1]
+        attendu: '6'
+    indices:
+    - 'Quatre réglages : bootstrap.servers, group.id, auto.offset.reset, enable.auto.commit.'
+    - 'subscribe attend une liste. Dans la boucle : poll, None, error, traitement, commit.'
+    - c.commit(message=msg, asynchronous=False), après avoir ajouté à la liste.
+  lignes:
+  - l: 1
+    fait: Importe json.
+    pourquoi: Pour décoder.
+    sans: json n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe le consommateur.
+    pourquoi: Bibliothèque confluent-kafka.
+    sans: Consumer n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: Le groupe décide de la position.
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Crée le consommateur.
+    pourquoi: Une configuration, un dictionnaire.
+    sans: Pas de connexion.
+    apres: Rien encore.
+  - l: 6
+    fait: Adresse de Kafka.
+    pourquoi: Pour la première connexion.
+    sans: Connexion impossible.
+    apres: Adresse.
+  - l: 7
+    fait: Nom du groupe.
+    pourquoi: Les offsets sont rangés par groupe.
+    sans: 'Erreur : group.id est obligatoire.'
+    apres: Groupe.
+  - l: 8
+    fait: Position de départ d’un nouveau groupe.
+    pourquoi: Utilisé seulement s’il n’y a pas d’offset enregistré.
+    sans: 'latest : les anciens messages sont ignorés.'
+    apres: Le début.
+  - l: 9
+    fait: Coupe le commit automatique.
+    pourquoi: On veut commiter après le traitement.
+    sans: Un message pourrait être marqué lu sans être traité.
+    apres: Commit manuel.
+  - l: 10
+    fait: Ferme la configuration.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Consommateur prêt.
+  - l: 11
+    fait: S’abonne.
+    pourquoi: Une liste de topics.
+    sans: poll échoue.
+    apres: Partitions attribuées.
+  - l: 12
+    fait: Prépare le résultat.
+    pourquoi: Une liste.
+    sans: Rien à renvoyer.
+    apres: '[].'
+  - l: 13
+    fait: Boucle.
+    pourquoi: Un vrai consommateur ne s’arrête jamais.
+    sans: Un seul message lu.
+    apres: Un tour.
+  - l: 14
+    fait: Demande un message.
+    pourquoi: C’est le consommateur qui tire. Attend 1 seconde au plus.
+    sans: Rien n’est lu.
+    apres: Un message ou None.
+  - l: 15
+    fait: Teste s’il n’y a rien.
+    pourquoi: None = rien pour l’instant, ce n’est pas une erreur.
+    sans: msg.error() échoue sur None.
+    apres: Vrai à la fin.
+  - l: 16
+    fait: Sort de la boucle.
+    pourquoi: Demandé ici. En vrai, on écrit continue.
+    sans: Boucle sans fin.
+    apres: Fin de lecture.
+  - l: 17
+    fait: Teste une erreur.
+    pourquoi: Kafka peut livrer un message d’erreur.
+    sans: On traiterait une erreur comme une donnée.
+    apres: Vrai ou faux.
+  - l: 18
+    fait: Affiche l’erreur.
+    pourquoi: Il faut la voir.
+    sans: Problème caché.
+    apres: Un texte.
+  - l: 19
+    fait: Passe au suivant.
+    pourquoi: Rien à traiter.
+    sans: json.loads échouerait.
+    apres: Tour suivant.
+  - l: 20
+    fait: Décode la commande.
+    pourquoi: json.loads accepte les octets.
+    sans: On garderait des octets.
+    apres: Un dictionnaire.
+  - l: 21
+    fait: Traite le message.
+    pourquoi: Ici, on le garde.
+    sans: Aucun résultat.
+    apres: (0, 3, 7).
+  - l: 22
+    fait: Enregistre la position.
+    pourquoi: 'Après le traitement : au moins une fois.'
+    sans: Tout est relu à chaque lancement.
+    apres: Offset + 1.
+  - l: 23
+    fait: Quitte le groupe.
+    pourquoi: Les partitions sont redonnées tout de suite.
+    sans: Les autres attendent le délai.
+    apres: Fini.
+  - l: 24
+    fait: Renvoie la liste.
+    pourquoi: Le résultat.
+    sans: None.
+    apres: Les lectures.
+  predire:
+    question: Le groupe a déjà commité. Tu relances avec auto.offset.reset = earliest. Où commence-t-il ?
+    choix:
+    - texte: À l’offset commité
+      juste: true
+      pourquoi: earliest ne sert que si le groupe n’a aucun offset enregistré.
+    - texte: Au tout début du topic
+      juste: false
+      pourquoi: Il faudrait un reset des offsets, ou un nouveau groupe.
+    - texte: À la fin du topic
+      juste: false
+      pourquoi: Ce serait latest, et seulement sans offset enregistré.
+  trous:
+  - - Consumer
+    - subscribe
+    - poll
+    - commit
+    - close
+  - - '"group.id": groupe'
+    - '"earliest"'
+    - 'False'
+    - is None
+    - json.loads(msg.value())
+    - message=msg
+  - - '"auto.offset.reset": "earliest"'
+    - '"enable.auto.commit": False'
+    - c.subscribe(["commandes"])
+    - msg = c.poll(1.0)
+    - c.commit(message=msg, asynchronous=False)
+  refaire:
+    consigne: 'Un message illisible ne doit pas bloquer tout le groupe. Écris `lire_sans_planter(c)` : `c` est un consommateur déjà abonné. Renvoie `(commandes,
+      rejets)` : les dictionnaires décodés, et la liste des `(partition, offset)` dont la valeur n’est **pas du JSON**. Commite **dans les deux cas**. Arrête-toi
+      sur `None`.'
+    jeu: kafka
+    depart: "import json\n\ndef lire_sans_planter(c):\n    "
+    solution: |
+      import json
+
+      def lire_sans_planter(c):
+          commandes, rejets = [], []
+          while True:
+              msg = c.poll(1.0)
+              if msg is None:
+                  return commandes, rejets
+              try:
+                  commandes.append(json.loads(msg.value()))
+              except json.JSONDecodeError:
+                  rejets.append((msg.partition(), msg.offset()))
+              c.commit(message=msg, asynchronous=False)
+    verif:
+      tests:
+      - nom: Un texte au milieu des commandes
+        appel: '(vider(1), remplir("commandes", [0]), __import__("confluent_kafka").Producer({"bootstrap.servers": "x"}).__class__, (lambda p: (p.produce("commandes",
+          key="alice", value="commande 1"), p.flush()))(__import__("confluent_kafka").Producer({"bootstrap.servers": "x"})), remplir("commandes", [1]),
+          lire_sans_planter(consommateur()))[-1]'
+        attendu: ([commande(0), commande(1)], [(0, 1)])
+      - nom: Le message illisible n’est pas relu
+        appel: '(vider(1), (lambda p: (p.produce("commandes", value="abc"), p.flush()))(__import__("confluent_kafka").Producer({"bootstrap.servers": "x"})),
+          lire_sans_planter(consommateur()), lire_sans_planter(consommateur()))[-1]'
+        attendu: ([], [])
+  pieges:
+  - si: subscribe\("
+    alors: 'subscribe attend une liste : c.subscribe(["commandes"]).'
+- id: kf-garanties
+  titre: Commiter avant ou après
+  langage: python
+  source:
+    fichier: TP_Kafka.pdf
+    question: Exercice 4, Q3.3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris deux fonctions. `au_moins_une_fois(c, traiter)` : aucun message perdu, doublon possible. `au_plus_une_fois(c, traiter)` : aucun doublon,
+      perte possible. `c` est déjà abonné, `traiter(msg)` fait le travail. Commite chaque message, arrête-toi sur `None`. Le site simule une panne au 5e
+      message.'
+    jeu: kafka
+    depart: "def au_moins_une_fois(c, traiter):\n    \n\ndef au_plus_une_fois(c, traiter):\n    "
+    solution: |
+      def au_moins_une_fois(c, traiter):
+          while True:
+              msg = c.poll(1.0)
+              if msg is None:
+                  return
+              traiter(msg)
+              c.commit(message=msg, asynchronous=False)
+
+      def au_plus_une_fois(c, traiter):
+          while True:
+              msg = c.poll(1.0)
+              if msg is None:
+                  return
+              c.commit(message=msg, asynchronous=False)
+              traiter(msg)
+    verif:
+      tests:
+      - nom: 'Au moins une fois : le 5e est traité deux fois'
+        appel: apres_panne(au_moins_une_fois, 5)
+        attendu: '[0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9]'
+      - nom: 'Au plus une fois : le 5e est perdu'
+        appel: panne_avant(au_plus_une_fois, 5)
+        attendu: '[0, 1, 2, 3, 5, 6, 7, 8, 9]'
+      - nom: Sans panne, les deux donnent tout
+        appel: (apres_panne(au_moins_une_fois, 99), apres_panne(au_plus_une_fois, 99))
+        attendu: (list(range(10)), list(range(10)))
+    indices:
+    - La boucle est la même. Seul l’ordre de deux lignes change.
+    - 'Au moins une fois : le travail d’abord, le commit ensuite.'
+    - c.commit(message=msg, asynchronous=False).
+  lignes:
+  - l: 1
+    fait: Déclare la première version.
+    pourquoi: La plus utilisée.
+    sans: Rien.
+    apres: Rien.
+  - l: 2
+    fait: Boucle.
+    pourquoi: Un message à la fois.
+    sans: Un seul message.
+    apres: Un tour.
+  - l: 3
+    fait: Demande un message.
+    pourquoi: 1 seconde au plus.
+    sans: Rien n’est lu.
+    apres: Un message ou None.
+  - l: 4
+    fait: Teste la fin.
+    pourquoi: None = plus rien.
+    sans: traiter(None) échoue.
+    apres: Vrai à la fin.
+  - l: 5
+    fait: Sort.
+    pourquoi: Demandé ici.
+    sans: Boucle sans fin.
+    apres: Fini.
+  - l: 6
+    fait: Fait le travail d’abord.
+    pourquoi: 'Une panne ici : pas de commit, donc relu.'
+    sans: Rien n’est fait.
+    apres: Traité.
+  - l: 7
+    fait: Enregistre ensuite.
+    pourquoi: 'Une panne juste avant : un doublon.'
+    sans: Tout est relu.
+    apres: Offset + 1.
+  - l: 8
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 9
+    fait: Déclare la seconde version.
+    pourquoi: Rarement un bon choix.
+    sans: Rien.
+    apres: Rien.
+  - l: 10
+    fait: Boucle.
+    pourquoi: Pareil.
+    sans: Un seul message.
+    apres: Un tour.
+  - l: 11
+    fait: Demande un message.
+    pourquoi: Pareil.
+    sans: Rien n’est lu.
+    apres: Un message ou None.
+  - l: 12
+    fait: Teste la fin.
+    pourquoi: Pareil.
+    sans: Erreur sur None.
+    apres: Vrai à la fin.
+  - l: 13
+    fait: Sort.
+    pourquoi: Pareil.
+    sans: Boucle sans fin.
+    apres: Fini.
+  - l: 14
+    fait: Enregistre d’abord.
+    pourquoi: Kafka croit le message traité.
+    sans: Un doublon devient possible.
+    apres: Offset + 1.
+  - l: 15
+    fait: Fait le travail ensuite.
+    pourquoi: 'Une panne ici : le message est perdu.'
+    sans: Rien n’est fait.
+    apres: Traité, ou perdu.
+  predire:
+    question: Un capteur envoie une température par seconde. Une mesure perdue n’est pas grave, un doublon fausse la moyenne. Que choisir ?
+    choix:
+    - texte: 'Commit avant le traitement : au plus une fois'
+      juste: true
+      pourquoi: Rare cas où perdre vaut mieux que compter deux fois.
+    - texte: 'Commit après le traitement : au moins une fois'
+      juste: false
+      pourquoi: Un doublon est possible après une panne.
+    - texte: Pas de commit du tout
+      juste: false
+      pourquoi: 'Tout serait relu à chaque redémarrage : beaucoup de doublons.'
+  trous:
+  - - poll
+    - commit
+    - poll
+    - commit
+  - - is None
+    - traiter(msg)
+    - c.commit(message=msg
+    - c.commit(message=msg
+    - traiter(msg)
+  - - traiter(msg)
+    - c.commit(message=msg, asynchronous=False)
+    - c.commit(message=msg, asynchronous=False)
+    - traiter(msg)
+  refaire:
+    consigne: 'Commiter chaque message est lent. Écris `par_lots(c, traiter, taille)` : au moins une fois, mais avec **un commit tous les `taille` messages**,
+      et un dernier commit à la fin s’il reste des messages non commités. Arrête-toi sur `None`.'
+    jeu: kafka
+    depart: "def par_lots(c, traiter, taille):\n    "
+    solution: |
+      def par_lots(c, traiter, taille):
+          n = 0
+          while True:
+              msg = c.poll(1.0)
+              if msg is None:
+                  break
+              traiter(msg)
+              n += 1
+              if n % taille == 0:
+                  c.commit(asynchronous=False)
+          if n % taille != 0:
+              c.commit(asynchronous=False)
+    verif:
+      tests:
+      - nom: 'Panne au 8e message, lots de 3 : 6 et 7 sont relus'
+        appel: 'apres_panne(lambda c, f: par_lots(c, f, 3), 8)'
+        attendu: '[0, 1, 2, 3, 4, 5, 6, 7, 6, 7, 8, 9]'
+      - nom: 'Panne au 6e message, juste avant le commit : le lot entier est relu'
+        appel: 'apres_panne(lambda c, f: par_lots(c, f, 3), 6)'
+        attendu: '[0, 1, 2, 3, 4, 5, 3, 4, 5, 6, 7, 8, 9]'
+      - nom: Rien n’est relu après une fin normale
+        appel: '(apres_panne(lambda c, f: par_lots(c, f, 4), 99), consommateur(topic="test-garanties").poll(1.0))[-1]'
+        attendu: None
+      - nom: Le nombre de commits
+        appel: '(lambda n: (vider(), remplir("test-garanties", range(10)), (lambda c: (setattr(c, "commit", lambda *a, **k: n.append(1)), par_lots(c, lambda
+          m: None, 4)))(consommateur(topic="test-garanties")), len(n))[-1])([])'
+        attendu: '3'
+  pieges:
+  - si: enable\.auto\.commit
+    alors: 'Le commit automatique n’a aucun lien avec le traitement : il peut perdre ou doubler.'
+- id: kf-groupe
+  titre: Partager les partitions, mesurer le retard
+  langage: python
+  source:
+    fichier: TP_Kafka.pdf
+    question: Exercices 5 et 7
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `attribuer(n, membres)` : répartit les partitions `0` à `n − 1` entre les membres, **à tour de rôle**. Renvoie `{membre: [partitions]}`,
+      avec une liste vide pour un membre inactif. Puis `lag(fins, commits)` : le retard **total**. `fins` et `commits` sont des dictionnaires `{partition:
+      offset}` ; une partition jamais commitée compte depuis 0.'
+    jeu: kafka
+    depart: "def attribuer(n, membres):\n    \n\ndef lag(fins, commits):\n    "
+    solution: |
+      def attribuer(n, membres):
+          parts = {m: [] for m in membres}
+          for p in range(n):
+              parts[membres[p % len(membres)]].append(p)
+          return parts
+
+      def lag(fins, commits):
+          return sum(fin - commits.get(p, 0) for p, fin in fins.items())
+    verif:
+      tests:
+      - nom: Deux membres
+        appel: attribuer(3, ["A", "B"])
+        attendu: '{''A'': [0, 2], ''B'': [1]}'
+      - nom: Le quatrième n’a rien
+        appel: attribuer(3, ["A", "B", "C", "D"])
+        attendu: '{''A'': [0], ''B'': [1], ''C'': [2], ''D'': []}'
+      - nom: Le tableau du cours (p. 34)
+        appel: 'lag({0: 1250, 1: 1180, 2: 1900}, {0: 1200, 1: 1180, 2: 1215})'
+        attendu: '735'
+      - nom: Une partition jamais lue
+        appel: 'lag({0: 10, 1: 5}, {0: 10})'
+        attendu: '5'
+    indices:
+    - Prépare d’abord une liste vide pour chaque membre.
+    - 'À tour de rôle : membres[p % len(membres)].'
+    - lag = fin du journal − offset commité. commits.get(p, 0) gère l’absence.
+  lignes:
+  - l: 1
+    fait: Déclare la répartition.
+    pourquoi: Kafka fait cela à chaque rééquilibrage.
+    sans: Rien.
+    apres: Rien.
+  - l: 2
+    fait: Une liste vide par membre.
+    pourquoi: Un membre inactif doit apparaître.
+    sans: Le quatrième manquerait.
+    apres: '{A: [], B: []}.'
+  - l: 3
+    fait: Parcourt les partitions.
+    pourquoi: Chacune a un seul lecteur dans le groupe.
+    sans: Des partitions sans lecteur.
+    apres: Une partition.
+  - l: 4
+    fait: Donne la partition.
+    pourquoi: '% revient au premier membre après le dernier.'
+    sans: Erreur d’indice au-delà.
+    apres: '{A: [0], …}.'
+  - l: 5
+    fait: Renvoie le partage.
+    pourquoi: Un dictionnaire.
+    sans: None.
+    apres: Le partage.
+  - l: 6
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 7
+    fait: Déclare le retard.
+    pourquoi: La mesure à surveiller.
+    sans: Rien.
+    apres: Deux dictionnaires.
+  - l: 8
+    fait: Additionne les retards.
+    pourquoi: Fin du journal moins position du groupe.
+    sans: KeyError sans get.
+    apres: '735.'
+  predire:
+    question: Le lag total baisse, mais celui de la partition 0 monte. Que faire ?
+    choix:
+    - texte: Chercher une clé trop fréquente
+      juste: true
+      pourquoi: 'Ajouter des consommateurs n’aide pas : la partition 0 n’a qu’un lecteur.'
+    - texte: Ajouter un quatrième consommateur
+      juste: false
+      pourquoi: Avec 3 partitions, il resterait inactif.
+    - texte: Rien, le total baisse
+      juste: false
+      pourquoi: Les messages de la partition 0 seront de plus en plus en retard.
+  trous:
+  - - for
+    - append
+    - return
+    - sum
+  - - '[] for m in membres'
+    - p % len(membres)
+    - commits.get(p, 0)
+  - - 'parts = {m: [] for m in membres}'
+    - parts[membres[p % len(membres)]].append(p)
+    - sum(fin - commits.get(p, 0) for p, fin in fins.items())
+  refaire:
+    consigne: 'Écris `evolution(arrivees, vitesse)` : `arrivees` est la liste des messages par seconde reçus par **chaque partition**, avec un consommateur
+      par partition qui en traite `vitesse` par seconde. Renvoie la liste de ce que gagne le lag de chaque partition **par seconde**, négatif s’il baisse.
+      Puis `rattrapage(lag, arrivee, vitesse)` : le nombre de secondes pour vider le lag, ou `None` s’il ne baisse jamais.'
+    jeu: kafka
+    depart: "def evolution(arrivees, vitesse):\n    \n\ndef rattrapage(lag, arrivee, vitesse):\n    "
+    solution: |
+      def evolution(arrivees, vitesse):
+          return [a - vitesse for a in arrivees]
+
+      def rattrapage(lag, arrivee, vitesse):
+          if vitesse <= arrivee:
+              return None
+          return lag / (vitesse - arrivee)
+    verif:
+      tests:
+      - nom: 'Le TP : 12/s, dont la moitié sur la partition 0'
+        appel: evolution([6, 3, 3], 5)
+        attendu: '[1, -2, -2]'
+      - nom: Rattraper 600 messages
+        appel: rattrapage(600, 3, 5)
+        attendu: '300.0'
+      - nom: Jamais
+        appel: (rattrapage(100, 6, 5), rattrapage(100, 5, 5))
+        attendu: (None, None)
+  pieges:
+  - si: commits\[p\]
+    alors: 'Une partition jamais commitée n’est pas dans le dictionnaire : commits.get(p, 0).'
+- id: kf-tableau
+  titre: Un tableau de bord idempotent
+  langage: python
+  source:
+    fichier: TP_Kafka.pdf
+    question: Exercice 8
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Complète la classe `Tableau` (SQLite). `ajouter(cmd)` : insère la commande, renvoie **True** si elle est nouvelle, **False** si on la connaît
+      déjà. `chiffre_affaires()` : la somme, **0.0** si la table est vide. `par_magasin()` : `{magasin: somme}`.'
+    jeu: kafka
+    depart: "import sqlite3\n\nclass Tableau:\n    def __init__(self, fichier=\":memory:\"):\n        self.db = sqlite3.connect(fichier)\n        self.db.execute(\"\
+      \"\"CREATE TABLE IF NOT EXISTS commandes (\n            commande_id INTEGER PRIMARY KEY,\n            client_id TEXT, magasin TEXT, montant REAL)\"\
+      \"\")\n\n    "
+    solution: |
+      import sqlite3
+
+      class Tableau:
+          def __init__(self, fichier=":memory:"):
+              self.db = sqlite3.connect(fichier)
+              self.db.execute("""CREATE TABLE IF NOT EXISTS commandes (
+                  commande_id INTEGER PRIMARY KEY,
+                  client_id TEXT, magasin TEXT, montant REAL)""")
+
+          def ajouter(self, cmd):
+              cur = self.db.execute(
+                  "INSERT OR IGNORE INTO commandes VALUES (?, ?, ?, ?)",
+                  (cmd["commande_id"], cmd["client_id"], cmd["magasin"], cmd["montant"]),
+              )
+              self.db.commit()
+              return cur.rowcount == 1
+
+          def chiffre_affaires(self):
+              return self.db.execute("SELECT COALESCE(SUM(montant), 0.0) FROM commandes").fetchone()[0]
+
+          def par_magasin(self):
+              return dict(self.db.execute("SELECT magasin, SUM(montant) FROM commandes GROUP BY magasin"))
+    verif:
+      tests:
+      - nom: Table vide
+        appel: '(lambda t: (t.chiffre_affaires(), t.par_magasin()))(Tableau())'
+        attendu: (0.0, {})
+      - nom: Nouvelle, puis déjà connue
+        appel: '(lambda t: (t.ajouter(commande(0)), t.ajouter(commande(0)), t.ajouter(commande(1))))(Tableau())'
+        attendu: (True, False, True)
+      - nom: Les commandes 1000 à 1011
+        appel: '(lambda t: ([t.ajouter(commande(i)) for i in range(1000, 1012)], round(t.chiffre_affaires(), 2)))(Tableau())[1]'
+        attendu: '1169.3'
+      - nom: Un rejeu ne change rien
+        appel: '(lambda t: ([t.ajouter(commande(i)) for i in list(range(1000, 1012)) * 2], {k: round(v, 2) for k, v in t.par_magasin().items()}))(Tableau())[1]'
+        attendu: '{''Lille'': 68.29, ''Lyon'': 361.77, ''Nantes'': 519.27, ''Paris'': 219.97}'
+    indices:
+    - La clé primaire empêche deux fois la même commande.
+    - INSERT OR IGNORE ne fait rien si la clé existe. cur.rowcount vaut 1 ou 0.
+    - 'SUM sur une table vide donne NULL : COALESCE(SUM(montant), 0.0).'
+  lignes:
+  - l: 1
+    fait: Importe SQLite.
+    pourquoi: Fourni avec Python.
+    sans: sqlite3 n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la classe.
+    pourquoi: Elle garde la connexion.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Ouvre la base.
+    pourquoi: ':memory: pour tester, un fichier en vrai.'
+    sans: Rien.
+    apres: Rien encore.
+  - l: 5
+    fait: Se connecte.
+    pourquoi: Une seule connexion.
+    sans: Pas de base.
+    apres: Base ouverte.
+  - l: 6
+    fait: Crée la table une fois.
+    pourquoi: 'IF NOT EXISTS : on garde les données au redémarrage.'
+    sans: Erreur au deuxième lancement.
+    apres: Table prête.
+  - l: 7
+    fait: Clé primaire.
+    pourquoi: C’est elle qui rend le traitement idempotent.
+    sans: Les doublons entrent.
+    apres: Unicité.
+  - l: 8
+    fait: Les autres colonnes.
+    pourquoi: Ce que l’on veut additionner.
+    sans: Rien à calculer.
+    apres: 4 colonnes.
+  - l: 9
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 10
+    fait: Déclare l’ajout.
+    pourquoi: Une commande.
+    sans: Rien.
+    apres: Un dictionnaire.
+  - l: 11
+    fait: Lance la requête.
+    pourquoi: cur dira combien de lignes ont été ajoutées.
+    sans: Pas de retour possible.
+    apres: Un curseur.
+  - l: 12
+    fait: Insère, ou ignore.
+    pourquoi: 'Déjà connue : rien ne se passe, sans erreur.'
+    sans: INSERT seul lève une erreur sur un doublon.
+    apres: 0 ou 1 ligne.
+  - l: 13
+    fait: Donne les valeurs à part.
+    pourquoi: '? évite les injections SQL.'
+    sans: Requête fragile.
+    apres: 4 valeurs.
+  - l: 14
+    fait: Ferme l’appel.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Requête faite.
+  - l: 15
+    fait: Enregistre.
+    pourquoi: Avant le commit Kafka.
+    sans: Perdu en cas de panne, alors que Kafka croit le message traité.
+    apres: Sur le disque.
+  - l: 16
+    fait: Dit si elle est nouvelle.
+    pourquoi: 1 ligne ajoutée = nouvelle.
+    sans: On ne sait pas quand afficher.
+    apres: True ou False.
+  - l: 17
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 18
+    fait: Déclare le total.
+    pourquoi: Calculé depuis la table.
+    sans: Rien.
+    apres: Rien.
+  - l: 19
+    fait: Additionne.
+    pourquoi: COALESCE remplace NULL par 0.
+    sans: None sur une table vide.
+    apres: 1169.3.
+  - l: 20
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 21
+    fait: Déclare le détail.
+    pourquoi: Par magasin.
+    sans: Rien.
+    apres: Rien.
+  - l: 22
+    fait: Regroupe.
+    pourquoi: dict accepte des couples (magasin, somme).
+    sans: Une liste de tuples.
+    apres: '{Lille: 68.29, …}.'
+  predire:
+    question: Le programme tombe après l’INSERT, mais avant le commit Kafka. Le total est-il juste au redémarrage ?
+    choix:
+    - texte: 'Oui : le message revient, et INSERT OR IGNORE l’ignore'
+      juste: true
+      pourquoi: Au moins une fois + idempotent = résultat juste.
+    - texte: 'Non : la commande est comptée deux fois'
+      juste: false
+      pourquoi: La clé primaire l’empêche.
+    - texte: 'Non : la commande est perdue'
+      juste: false
+      pourquoi: Elle est déjà dans la base.
+  trous:
+  - - connect
+    - execute
+    - commit
+    - rowcount
+  - - PRIMARY KEY
+    - INSERT OR IGNORE
+    - cur.rowcount == 1
+    - COALESCE
+    - GROUP BY
+  - - commande_id INTEGER PRIMARY KEY
+    - '"INSERT OR IGNORE INTO commandes VALUES (?, ?, ?, ?)"'
+    - return cur.rowcount == 1
+    - SELECT COALESCE(SUM(montant), 0.0) FROM commandes
+    - SELECT magasin, SUM(montant) FROM commandes GROUP BY magasin
+  refaire:
+    consigne: 'Écris la boucle : `suivre(c, ajouter)`. `c` est déjà abonné, `ajouter(cmd)` renvoie True si la commande est nouvelle. Pour chaque message
+      : décode, ajoute, **puis commite**. Renvoie `(nouvelles, doublons)`. Arrête-toi sur `None`.'
+    jeu: kafka
+    depart: "import json\n\ndef suivre(c, ajouter):\n    "
+    solution: |
+      import json
+
+      def suivre(c, ajouter):
+          nouvelles, doublons = 0, 0
+          while True:
+              msg = c.poll(1.0)
+              if msg is None:
+                  return nouvelles, doublons
+              if ajouter(json.loads(msg.value())):
+                  nouvelles += 1
+              else:
+                  doublons += 1
+              c.commit(message=msg, asynchronous=False)
+    verif:
+      tests:
+      - nom: Deux envois des mêmes commandes
+        appel: '(vider(), remplir("commandes", range(5)), remplir("commandes", range(8)), (lambda vus: suivre(consommateur(), lambda c: not (c["commande_id"]
+          in vus or vus.add(c["commande_id"]))))(set()))[-1]'
+        attendu: (8, 5)
+      - nom: Tout est commité
+        appel: '(vider(), remplir("commandes", range(5)), suivre(consommateur(), lambda c: True), consommateur().poll(1.0))[-1]'
+        attendu: None
+      - nom: Une panne pendant l’ajout ne perd rien
+        appel: 'panne_avant(lambda c, f: suivre(type("C", (), {"poll": lambda s, t=None: c.poll(t), "commit": lambda s, message=None, **k: c.commit(message=message)})(),
+          lambda cmd: f(type("M", (), {"offset": lambda s: cmd["commande_id"]})()) is None), 5)'
+        attendu: list(range(10))
+  pieges:
+  - si: self\.total\s*\+=
+    alors: Un total en mémoire compte deux fois un message relu, et disparaît à l’arrêt.
+  - si: '"INSERT INTO'
+    alors: INSERT seul lève une erreur sur un doublon. Écris INSERT OR IGNORE.
+- id: kf-dimension
+  titre: Dimensionner un topic
+  langage: python
+  source:
+    fichier: TP_Kafka.pdf
+    question: Cours, p. 41 et 42
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'L’exercice du cours. Écris `dimensionner(debit, taille_ko, vitesse, jours, copies)` : `debit` en messages/s, `vitesse` d’un consommateur
+      en messages/s. Renvoie `(mo_par_seconde, partitions_minimum, disque_en_to)`. Prends 1 Mo = 1 000 Ko et 1 To = 1 000 000 Mo.'
+    jeu: kafka
+    depart: "def dimensionner(debit, taille_ko, vitesse, jours, copies):\n    "
+    solution: |
+      import math
+
+      def dimensionner(debit, taille_ko, vitesse, jours, copies):
+          mo = debit * taille_ko / 1000
+          partitions = math.ceil(debit / vitesse)
+          to = mo * 86400 * jours * copies / 1_000_000
+          return (mo, partitions, to)
+    verif:
+      tests:
+      - nom: L’énoncé du cours
+        appel: dimensionner(20000, 1, 5000, 7, 3)
+        attendu: (20.0, 4, 36.288)
+      - nom: On arrondit au-dessus
+        appel: dimensionner(11000, 1, 5000, 1, 1)[1]
+        attendu: '3'
+      - nom: Des messages de 2 Ko
+        appel: dimensionner(1000, 2, 1000, 1, 2)
+        attendu: solution
+    indices:
+    - Trois calculs séparés.
+    - 'Partitions : débit ÷ vitesse, arrondi au-dessus avec math.ceil.'
+    - 'Disque : Mo/s × 86 400 secondes × jours × copies.'
+  lignes:
+  - l: 1
+    fait: Importe math.
+    pourquoi: Pour ceil.
+    sans: math n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Les cinq données de l’énoncé.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Débit en Mo/s.
+    pourquoi: 20 000 × 1 Ko = 20 000 Ko = 20 Mo.
+    sans: Pas de base pour le disque.
+    apres: '20.'
+  - l: 5
+    fait: Nombre de partitions.
+    pourquoi: 'Un consommateur par partition. ceil : 2,2 donne 3.'
+    sans: Avec 2, le retard grandit.
+    apres: '4.'
+  - l: 6
+    fait: Disque total.
+    pourquoi: 86 400 secondes par jour, et toutes les copies.
+    sans: On oublie souvent les copies.
+    apres: 36,3 To.
+  - l: 7
+    fait: Renvoie les trois.
+    pourquoi: Un tuple.
+    sans: None.
+    apres: Le résultat.
+  predire:
+    question: Le minimum est 4 partitions. Pourquoi en prévoir 8 à 12 ?
+    choix:
+    - texte: 'Pour les pics et la croissance : en ajouter plus tard change la partition des clés'
+      juste: true
+      pourquoi: Mieux vaut prévoir une marge dès le départ.
+    - texte: Pour avoir plus de copies
+      juste: false
+      pourquoi: Les copies viennent du facteur de réplication.
+    - texte: Parce que Kafka l’exige
+      juste: false
+      pourquoi: Une seule partition suffit pour Kafka.
+  trous:
+  - - math.ceil
+    - return
+  - - debit * taille_ko
+    - debit / vitesse
+    - '86400'
+    - copies
+  - - mo = debit * taille_ko / 1000
+    - math.ceil(debit / vitesse)
+    - mo * 86400 * jours * copies / 1_000_000
+  refaire:
+    consigne: 'Le problème inverse : écris `retention_possible(disque_to, debit, taille_ko, copies)` : combien de **jours entiers** de rétention tiennent
+      sur le disque ?'
+    jeu: kafka
+    depart: "def retention_possible(disque_to, debit, taille_ko, copies):\n    "
+    solution: |
+      def retention_possible(disque_to, debit, taille_ko, copies):
+          to_par_jour = debit * taille_ko / 1000 * 86400 * copies / 1_000_000
+          return int(disque_to // to_par_jour)
+    verif:
+      tests:
+      - nom: 40 To pour le cas du cours
+        appel: retention_possible(40, 20000, 1, 3)
+        attendu: '7'
+      - nom: 10 To
+        appel: retention_possible(10, 20000, 1, 3)
+        attendu: '1'
+      - nom: Moins d’un jour
+        appel: retention_possible(1, 20000, 1, 3)
+        attendu: '0'
+  pieges:
+  - si: debit\s*//\s*vitesse
+    alors: '// arrondit en dessous : 11 000 // 5 000 donne 2, et le retard grandit. Utilise math.ceil.'
+squelettes:
+- titre: Producteur
+  code: |
+    import json
+    from confluent_kafka import Producer
+
+    p = Producer({"bootstrap.servers": "localhost:9092", "acks": "all"})
+    p.produce("commandes", key="c17", value=json.dumps(cmd), on_delivery=rapport)
+    p.poll(0)      # reçoit les confirmations
+    p.flush()      # attend que tout soit parti
+- titre: Consommateur, au moins une fois
+  code: |
+    import json
+    from confluent_kafka import Consumer
+
+    c = Consumer({
+        "bootstrap.servers": "localhost:9092",
+        "group.id": "tableau-de-bord",
+        "auto.offset.reset": "earliest",
+        "enable.auto.commit": False,
+    })
+    c.subscribe(["commandes"])
+    try:
+        while True:
+            msg = c.poll(1.0)
+            if msg is None:
+                continue
+            if msg.error():
+                print(msg.error())
+                continue
+            traiter(json.loads(msg.value()))
+            c.commit(message=msg, asynchronous=False)
+    finally:
+        c.close()
+- titre: Ligne de commande
+  code: |
+    kafka-topics.sh --bootstrap-server localhost:9092 --create --topic commandes --partitions 3 --replication-factor 1
+    kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic commandes
+    kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic commandes --from-beginning
+    kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group tableau-de-bord
+    # groupe arrêté, puis :
+    kafka-consumer-groups.sh --bootstrap-server localhost:9092 --group tableau-de-bord --topic commandes --reset-offsets --to-earliest --execute
+- titre: Durabilité
+  code: |
+    # 3 copies, au moins 2 à jour, et le producteur attend
+    --replication-factor 3 --config min.insync.replicas=2
+    {"acks": "all"}
+- titre: Lire Kafka avec Spark
+  code: |
+    brut = (spark.readStream.format("kafka")
+        .option("kafka.bootstrap.servers", "kafka:9092")
+        .option("subscribe", "commandes")
+        .option("startingOffsets", "earliest")
+        .load())
+    commandes = (brut
+        .select(F.from_json(F.col("value").cast("string"), schema).alias("c"))
+        .select("c.*"))
