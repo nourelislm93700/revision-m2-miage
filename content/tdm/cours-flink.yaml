@@ -1,0 +1,295 @@
+id: flink
+titre: 'Apache Flink : calculer sur des flux'
+source:
+  fichier: TDM_cm7.pdf
+resume: Requêtes continues, temps d’événement, watermarks, fenêtres, état, checkpoints et exactement une fois.
+sections:
+- id: fl-s01
+  titre: Pourquoi Flink ?
+  pages: p. 5 à 9
+  texte: |
+    **Kafka transporte. Flink calcule**, pendant que les données arrivent.
+
+    | Flux borné | Flux non borné |
+    |---|---|
+    | un début et une fin : un fichier | jamais de fin : des commandes, des capteurs |
+    | on lit tout, puis on calcule | le résultat est mis à jour sans arrêt |
+
+    Pour Flink, un fichier est juste un flux qui se termine.
+
+    **Flink** est un moteur distribué de calcul **avec état** sur des flux. Il ne stocke pas les données : il lit, calcule, écrit ailleurs.
+
+    **Trois usages**
+    - **Réagir** : fraude, alertes.
+    - **Analyser** : chiffre d’affaires par minute.
+    - **Transformer** : nettoyer et déplacer des données.
+
+    > **Piège.** Sur un flux sans fin, « attendre toutes les données » est impossible. Toute la difficulté vient de là.
+  verifier:
+    question: Quelle est la différence entre Kafka et Flink ?
+    reponse: Kafka conserve et transporte les événements, sans calculer. Flink calcule sur ces événements, sans les conserver.
+- id: fl-s02
+  titre: Flink ou Spark ?
+  pages: p. 10 à 13
+  texte: |
+    | | Flink | Spark Structured Streaming |
+    |---|---|---|
+    | Traitement | **un événement à la fois** | par **petits lots** (historiquement) |
+    | Délai | très court | un événement attend la fin de son lot |
+    | Fichiers et tables | oui | **son point fort** |
+    | Choisir si | peu de délai, beaucoup d’état | Spark est déjà là, lots et flux |
+
+    **Kafka Streams** : une simple bibliothèque Java, sans cluster, pour du Kafka vers Kafka.
+
+    **Ce que tu connais déjà**
+
+    | Spark | Flink |
+    |---|---|
+    | driver | JobManager |
+    | executor | TaskManager |
+    | shuffle | keyBy |
+    | lignage | **checkpoint** |
+
+    **Quatre API, un moteur** : SQL, Table API, DataStream, ProcessFunction. De la plus simple à la plus précise.
+
+    > **Piège.** Le lignage recalcule depuis le début. Un flux n’a pas de fin et tourne des semaines : Flink **sauvegarde l’état** à la place.
+  verifier:
+    question: Pourquoi Flink n’utilise-t-il pas le lignage, comme Spark ?
+    reponse: Il faudrait relire tout le flux depuis son début. Flink reprend une sauvegarde récente de l’état, et rejoue seulement la suite.
+- id: fl-s03
+  titre: Du programme au cluster
+  pages: p. 14 à 19
+  texte: |
+    **JobManager** : reçoit le job, place les tâches, lance les checkpoints, gère les pannes.
+    **TaskManager** : exécute les tâches dans des **slots**.
+
+    **Parallélisme** : le nombre de copies d’un opérateur. Une copie = une **sous-tâche**.
+
+    Un job de parallélisme p a besoin d’au moins **p slots**, quel que soit le nombre d’opérateurs : un slot accueille une sous-tâche de **chaque** étape.
+
+    **Chaînage** : source, map et filter sont fusionnés en une seule tâche. Pas de réseau entre eux. La chaîne est coupée à chaque **keyBy**.
+
+    **keyBy** envoie toutes les données d’une même clé à la **même** sous-tâche.
+
+    **Exécution différée** : rien ne part avant `env.execute()`. En SQL, c’est `INSERT INTO` ou `SELECT` qui lance le job.
+
+    > **Piège.** 5 opérateurs × parallélisme 4 = 20 sous-tâches, mais **4 slots** suffisent.
+  verifier:
+    question: Un cluster a 2 TaskManagers de 3 slots. Quel est le parallélisme maximal d’un job seul ?
+    reponse: '6 : c’est le nombre total de slots.'
+- id: fl-s04
+  titre: Requêtes continues et tables dynamiques
+  pages: p. 20 à 23
+  texte: |
+    Une table Flink est une **description** d’un flux. Les données restent dans Kafka.
+
+    ```sql
+    SELECT magasin, COUNT(*) AS nb, SUM(montant) AS ca
+    FROM commandes GROUP BY magasin;
+    ```
+    Cette requête **ne se termine jamais**. Son résultat est un flux de changements :
+
+    | Signe | Sens |
+    |---|---|
+    | +I | ligne ajoutée |
+    | -U | ancienne valeur retirée |
+    | +U | nouvelle valeur |
+    | -D | ligne supprimée |
+
+    **Exemple.** Paris 60, Lyon 80, Paris 40 donne : +I (Paris, 60), +I (Lyon, 80), **-U (Paris, 60), +U (Paris, 100)**.
+
+    La sortie doit savoir **corriger** : une base avec clé primaire, ou `upsert-kafka`.
+
+    > **Piège.** Un topic Kafka ordinaire n’accepte que des ajouts. Flink refuse d’y écrire un `GROUP BY` sans fenêtre.
+  verifier:
+    question: Pourquoi SELECT * FROM commandes ne produit-il que des +I ?
+    reponse: Chaque commande ajoute une ligne, et aucune ligne déjà émise n’est corrigée.
+- id: fl-s05
+  titre: Temps d’événement et watermark
+  pages: p. 24 à 29
+  texte: |
+    | Temps de traitement | Temps d’événement |
+    |---|---|
+    | l’heure de la machine | la date **inscrite** dans l’événement |
+    | simple, mais change à chaque essai | reproductible : la vérité du métier |
+
+    Les événements arrivent **dans le désordre**. Quand une fenêtre est-elle complète ? Il faut une règle : le **watermark**.
+
+    **Watermark = plus grand ts vu − tolérance.** Il dit : « tout ce qui est plus ancien est arrivé. » Il ne recule **jamais**.
+
+    ```sql
+    WATERMARK FOR ts AS ts - INTERVAL '5' SECOND
+    ```
+
+    **Plusieurs entrées** : l’opérateur prend le **minimum**. Exemple avec 5 s : partition 0 à 10:01:20 donne 10:01:15 ; partition 1 à 10:00:30 donne 10:00:25. Résultat : **10:00:25**. La plus lente décide.
+
+    | Tolérance faible | Tolérance forte |
+    |---|---|
+    | résultat rapide | résultat tardif |
+    | plus de retardataires perdus | plus exact, plus d’état |
+
+    > **Piège.** Une partition **muette** bloque toutes les fenêtres. Solution : la déclarer inactive (`idle-timeout`, `withIdleness`).
+  verifier:
+    question: Trois entrées ont pour watermarks 10:12, 10:09 et 10:15. Quel est celui de l’opérateur ?
+    reponse: 10:09, le minimum.
+- id: fl-s06
+  titre: Les fenêtres
+  pages: p. 30 à 35
+  texte: |
+    | Fenêtre | Forme | Usage |
+    |---|---|---|
+    | **TUMBLE** | fixe, sans chevauchement | chiffre d’affaires par minute |
+    | **HOP** | glissante : pas et taille | les 5 dernières minutes, chaque minute |
+    | **SESSION** | s’arrête après un silence | visite d’un client |
+    | **CUMULATE** | début fixe, fin qui avance | total depuis ce matin |
+
+    ```sql
+    SELECT magasin, window_start, window_end, SUM(montant) AS ca
+    FROM TABLE(TUMBLE(TABLE commandes, DESCRIPTOR(ts), INTERVAL '1' MINUTE))
+    GROUP BY magasin, window_start, window_end;
+    ```
+
+    **La fenêtre sort quand le watermark atteint sa fin.** Une seule ligne, sans correction.
+
+    **L’exemple du cours**, tolérance 5 s : 10:00:10 (20 €), 10:00:50 (30 €), 10:01:03 (10 €), 10:00:55 (40 €), 10:01:07 (5 €), 10:00:58 (60 €).
+    - 10:00:55 arrive en désordre, mais le watermark est à 10:00:58 : **compté**.
+    - 10:01:07 porte le watermark à 10:01:02 : la fenêtre sort, avec 20 + 30 + 40 = **90**.
+    - 10:00:58 arrive après : **en retard**, ignoré.
+
+    **Pour les retardataires** : `allowedLateness` émet une correction ; une *side output* les met à part.
+
+    > **Piège.** Ce n’est pas la dernière donnée qui ferme une fenêtre, c’est le watermark. Sans watermark : aucun résultat.
+  verifier:
+    question: Fenêtre [10:00, 10:01), tolérance 5 s. Quel événement la fait sortir ?
+    reponse: Le premier dont la date est au moins 10:01:05.
+- id: fl-s07
+  titre: L’état
+  pages: p. 36 à 39
+  texte: |
+    Un opérateur **avec état** se souvient : un total par client, une fenêtre ouverte.
+
+    Après `keyBy`, l’état est découpé **par clé**, et **local** à la sous-tâche. Pas de réseau : c’est très rapide.
+
+    | Type | Contient |
+    |---|---|
+    | ValueState | une valeur |
+    | ListState | une liste |
+    | MapState | des couples clé, valeur |
+
+    | Où | Avantage | Limite |
+    |---|---|---|
+    | HashMap (mémoire) | rapide | la RAM |
+    | RocksDB (disque) | très gros état | un peu plus lent |
+
+    **L’état qui grossit sans fin.** `GROUP BY client_id` sans fenêtre garde une ligne par client, **pour toujours**. Ce qui compte : le nombre de **clés différentes**, pas le débit.
+
+    **Remèdes** : une fenêtre, un **TTL** (oublier les clés inactives), une jointure bornée dans le temps.
+
+    > **Piège.** Un TTL peut donner un résultat **faux** : un client de retour après le délai repart de zéro.
+  verifier:
+    question: '10 magasins et 50 000 commandes par seconde : l’état de GROUP BY magasin est-il gros ?'
+    reponse: 'Non : 10 petits agrégats. Flink ne garde pas les commandes, seulement un total par clé.'
+- id: fl-s08
+  titre: Checkpoints et reprise
+  pages: p. 40 à 44
+  texte: |
+    Un **checkpoint** est une sauvegarde cohérente de tout le job : l’**état** de chaque opérateur **et** les **offsets** de la source.
+
+    **Comment ?** Une **barrière** circule dans le flux :
+    1. le JobManager lance le checkpoint n
+    2. les sources insèrent la barrière et notent leur offset
+    3. chaque opérateur attend la barrière de **toutes** ses entrées, puis copie son état
+    4. quand tous ont répondu, le checkpoint est complet
+
+    Le traitement ne s’arrête pas : la copie se fait en parallèle.
+
+    **Après une panne** : redémarrer les tâches, recharger l’état, remettre les sources aux offsets du **même** checkpoint. Les événements relus n’étaient pas dans l’état restauré : le résultat est exact.
+
+    | | Checkpoint | Savepoint |
+    |---|---|---|
+    | Lancé par | Flink, tout seul | **toi** |
+    | Sert à | reprendre après une panne | mettre à jour, changer le parallélisme |
+    | Durée | supprimé automatiquement | gardé jusqu’à ce que tu le supprimes |
+
+    > **Piège.** Recharger l’offset sans l’état, ou l’inverse, donnerait un total faux. Les deux vont **ensemble**.
+  verifier:
+    question: Un checkpoint par minute, 50 000 événements par seconde. Combien d’événements relus au maximum après une panne ?
+    reponse: Environ 3 millions, plus ceux arrivés pendant le redémarrage.
+- id: fl-s09
+  titre: Exactement une fois
+  pages: p. 45 à 46
+  texte: |
+    « Exactement une fois » parle d’abord de l’**état** de Flink. La **sortie** est un autre problème : après une reprise, un sink peut réécrire.
+
+    **Les trois maillons, tous obligatoires**
+    1. une source **rejouable** : Kafka
+    2. un état **sauvegardé** : les checkpoints
+    3. un sink **transactionnel** ou **idempotent**
+
+    | Sink | Principe |
+    |---|---|
+    | **Idempotent** | réécrire la même clé donne le même résultat (upsert) |
+    | **Transactionnel** | validation en deux phases |
+
+    **Les deux phases** : Flink écrit dans une transaction ouverte, invisible. À la barrière : pré-commit. Quand le checkpoint est **complet** : commit, les lignes deviennent visibles.
+
+    Le lecteur doit être en **read_committed**.
+
+    > **Piège.** Activer les checkpoints ne suffit pas. Avec un sink ordinaire, tu as « au moins une fois ». Et le prix de l’exactitude est un délai : environ un intervalle de checkpoint.
+  verifier:
+    question: 'Un sink transactionnel sans checkpoint : que voit un lecteur en read_committed ?'
+    reponse: 'Rien : la transaction n’est jamais validée.'
+- id: fl-s10
+  titre: 'Avec Kafka : partitions, contre-pression, jointures'
+  pages: p. 47 à 52
+  texte: |
+    **Une partition est lue par une seule sous-tâche.** Un parallélisme plus grand que le nombre de partitions laisse des sous-tâches vides, dont le watermark **bloque** les fenêtres.
+
+    **Contre-pression** : un opérateur lent remplit ses tampons, et ralentit ceux d’avant, jusqu’à la source. Rien n’est perdu : le **lag** Kafka grandit. Causes : sink lent, clé trop fréquente, UDF coûteuse.
+
+    **Écrire dans Kafka**
+
+    | Requête | Connecteur |
+    |---|---|
+    | avec fenêtre : résultat final | kafka |
+    | sans fenêtre : corrections | **upsert-kafka** + clé primaire |
+
+    **Joindre deux flux**
+
+    | Jointure | État |
+    |---|---|
+    | classique | **sans limite** : les deux côtés gardés pour toujours |
+    | par intervalle (`p.ts BETWEEN c.ts AND c.ts + 10 min`) | borné |
+    | lookup (table externe) | aucun |
+
+    > **Piège.** C’est l’offset du **checkpoint** qui compte pour reprendre, pas celui du groupe Kafka.
+  verifier:
+    question: 8 partitions, parallélisme 12. Que se passe-t-il ?
+    reponse: 4 sous-tâches ne lisent rien. Leur watermark n’avance pas, et aucune fenêtre ne se ferme. Il faut un parallélisme de 8, ou une source déclarée inactive.
+- id: fl-s11
+  titre: Pièges et exercice du cours
+  pages: p. 53 à 56
+  texte: |
+    | Symptôme | Cause | Remède |
+    |---|---|---|
+    | aucune fenêtre ne sort | pas de watermark, source muette | WATERMARK, idle-timeout |
+    | totaux trop petits | tolérance trop faible | l’augmenter, récupérer les retards |
+    | mémoire qui explose | état sans limite | fenêtre, TTL, RocksDB |
+    | une sous-tâche saturée | clé trop fréquente | saler la clé |
+    | doublons après une panne | sink ordinaire | transactionnel ou upsert |
+    | le job ne démarre pas | connecteur Kafka absent | ajouter le JAR, bonne version |
+
+    **L’exercice** : 8 partitions, 50 000 événements/s, 200 magasins, fenêtre d’une minute, tolérance 5 s, checkpoint par minute, parallélisme 12.
+
+    | Question | Réponse |
+    |---|---|
+    | Sous-tâches en trop | 4, qui bloquent les fenêtres |
+    | Émission de [10:00, 10:01) | à un événement de 10:01:05 |
+    | Événements relus au plus | 50 000 × 60 = 3 millions |
+    | Agrégats en mémoire | 200 × 2 = environ 400 |
+    | Sans doublon | sink transactionnel, checkpoints, read_committed |
+
+    > **Piège.** Les 400 agrégats ne dépendent **pas** des 50 000 événements par seconde.
+  verifier:
+    question: Pourquoi 200 × 2 agrégats, et pas 200 ?
+    reponse: 'Deux fenêtres sont ouvertes en même temps : la minute en cours, et la précédente qui attend encore son watermark.'
