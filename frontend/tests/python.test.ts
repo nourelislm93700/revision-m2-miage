@@ -117,6 +117,14 @@ describe('scikit-learn dans le navigateur', () => {
     expect(r.erreur).toBeNull()
     expect(r.tests[0].juste).toBe(true)
   })
+  it('accepte un arrondi à 2 décimales, mais pas un autre résultat proche', () => {
+    const juste = (obtenu: string, attendu: string) => lancer(`r = ${obtenu}`, 'r', attendu).tests[0].juste
+    expect(juste('0.94', '0.9441')).toBe(true)
+    expect(juste('0.9441', '0.94')).toBe(true)
+    expect(juste('0.9441', '0.9489')).toBe(false)
+    expect(juste('0.96', '0.9441')).toBe(false)
+    expect(juste('2', '3')).toBe(false)
+  })
   it('explique les erreurs fréquentes', () => {
     const conseil = (c: string) => lancer(c, '1', '1').erreur?.conseil
     expect(conseil("from sklearn.linear_model import LinearRegression\nd = charger('logements')\nLinearRegression().fit(d['surface'], d['prix'])")).toContain('deux crochets')

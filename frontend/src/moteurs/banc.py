@@ -75,7 +75,9 @@ def _egal(a, b):
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
         if a != a or b != b:
             return a != a and b != b
-        return math.isclose(a, b, rel_tol=1e-9, abs_tol=0.0051 if isinstance(a, float) and isinstance(b, float) else 1e-9)
+        # Un résultat arrondi à 2 décimales est accepté. Deux résultats précis mais différents ne le sont pas.
+        arrondi = isinstance(a, float) and isinstance(b, float) and (a == round(a, 2) or b == round(b, 2))
+        return math.isclose(a, b, rel_tol=1e-6, abs_tol=0.0051 if arrondi else 1e-6)
     if isinstance(a, (list, tuple)) and type(a) is type(b):
         return len(a) == len(b) and all(map(_egal, a, b))
     if isinstance(a, dict) and isinstance(b, dict):
