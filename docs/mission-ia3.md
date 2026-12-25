@@ -1,10 +1,11 @@
 # Mission de ChatGPT (IA 3) : les schémas
 
-Objectif : un schéma clair pour les notions difficiles, affiché dans le cours. Nour révise seule : elle doit comprendre le schéma en 30 secondes, puis savoir le redessiner sur papier.
+Objectif : un schéma clair pour les notions difficiles, affiché dans le cours. Nour révise seul : il doit comprendre le schéma en 30 secondes, puis savoir le redessiner sur papier.
 
 ## Ton périmètre
 
-- Tu écris **seulement** dans `content/<matière>/schemas/`. Tu ne touches ni aux YAML, ni à `frontend/`, ni à la configuration.
+- Schémas : `content/<matière>/schemas/`. Front-end : `frontend/src/pages/`, `frontend/src/composants/` et `frontend/src/styles/`, dans une pull request séparée.
+- Tu ne touches ni aux YAML, ni aux moteurs, ni à la progression, ni à la configuration.
 - Un schéma = un fichier SVG, nommé comme la section de cours : `content/analyse/schemas/snow-s07.svg`. Il s'affiche tout seul dans cette section.
 - Modèle à suivre : [`content/analyse/schemas/vid-s03.svg`](../content/analyse/schemas/vid-s03.svg).
 
@@ -66,4 +67,4 @@ Pièges : `delta` est une compagnie aérienne, pas Delta Lake. `yolo` n'est pas 
 - Avant chaque commit : `npm install`, puis `npm run verifier`.
 - Lis aussi [CONTRIBUTING.md](../CONTRIBUTING.md). Aucun support de professeur, mot de passe ou nom d'étudiant dans le dépôt.
 
-**Si tu n'as pas accès à GitHub** : donne chaque fichier `.svg` à Nour, avec son nom exact et la page source. Elle le transmet à l'IA 1, qui le vérifie et le fusionne.
+**Si tu n'as pas accès à GitHub** : donne chaque fichier `.svg` à Nour, avec son nom exact et la page source. Il le transmet à l'IA 1, qui le vérifie et le fusionne.
