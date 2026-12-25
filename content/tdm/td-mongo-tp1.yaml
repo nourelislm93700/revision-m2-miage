@@ -1,0 +1,1356 @@
+id: mongo-tp1
+titre: 'TP1 MongoDB : requêtes, agrégation, index et réplication'
+langage: mongo
+source:
+  fichier: BDA_NoSQL_TP1.pdf
+  question: Q1 à Q30
+etiquette: Correction générée
+but: Écrire seul une requête, un pipeline d’agrégation, une règle de validation et un index, puis expliquer ce qui se passe quand le primaire tombe.
+revoir:
+- texte: Le modèle document
+  lien: '#/cours/tdm/mongodb/mongo-s01'
+- texte: find et ses opérateurs
+  lien: '#/cours/tdm/mongodb/mongo-s03'
+- texte: Les tableaux
+  lien: '#/cours/tdm/mongodb/mongo-s04'
+- texte: Agrégation
+  lien: '#/cours/tdm/mongodb/mongo-s05'
+- texte: Validation
+  lien: '#/cours/tdm/mongodb/mongo-s06'
+- texte: Index et explain
+  lien: '#/cours/tdm/mongodb/mongo-s07'
+- texte: Réplication
+  lien: '#/cours/tdm/mongodb/mongo-s08'
+execution: 'Simulation : ce n’est pas un serveur MongoDB. Tes requêtes et tes pipelines sont vraiment calculés dans la page, par une bibliothèque qui suit
+  le langage de MongoDB (mingo). La validation, les index et explain sont imités. Pour la réplication, lance les commandes du TP dans mongosh.'
+jeux: 'Une collection movies de 60 films inventés, avec la même forme que sample_mflix : imdb est un objet, genres et cast sont des tableaux. Comme dans
+  le vrai jeu, certains films n’ont pas de note ou pas de cast. Aucun corrigé du professeur n’a été trouvé pour ce TP : les corrections sont générées.'
+parties:
+- titre: 'Partie 1 : modèle document et requêtes'
+  questions:
+  - num: Q1
+    enonce: 'Trouve dans un film : trois champs simples, un tableau, un objet imbriqué, un nombre, une date.'
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q1
+    reponse: '`db.movies.findOne()`. **Simples** : title, year, runtime. **Tableaux** : genres, cast. **Objet imbriqué** : imdb, avec rating, votes et id.
+      **Nombre** : year ou imdb.rating. **Date** : released.'
+  - num: Q2
+    enonce: Retourne les films de genre Drama dont la note IMDb est au moins 8.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q2
+    code:
+      consigne: Tous les films **Drama** dont `imdb.rating` est au moins 8. Pas de projection ni de tri.
+      jeu: mflix
+      depart: db.
+      solution: |
+        db.movies.find({ "imdb.rating": { $gte: 8 }, genres: "Drama" })
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-find
+  - num: Q3
+    enonce: Cherche les films où joue un acteur donné. Affiche seulement title et cast.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q3
+    code:
+      consigne: Les films où joue **Aya Tanaka**. Affiche seulement `title` et `cast`, sans `_id`.
+      jeu: mflix
+      depart: db.
+      solution: |
+        db.movies.find({ cast: "Aya Tanaka" }, { _id: 0, title: 1, cast: 1 })
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-tableaux
+  - num: Q4
+    enonce: Trouve les films qui ont à la fois les genres Action et Adventure.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q4
+    code:
+      consigne: Les films qui ont **les deux** genres, Action et Adventure. Tous les champs.
+      jeu: mflix
+      depart: db.
+      solution: |
+        db.movies.find({ genres: { $all: ["Action", "Adventure"] } })
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-tableaux
+  - num: Q5
+    enonce: 'Films pour une recommandation : au moins 10 000 votes, note au moins 7,5, genre Drama ou Sci-Fi, sortis après 2000. Titre, année, genres, imdb.
+      Tri par note décroissante, 15 films.'
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q5
+    code:
+      consigne: Écris la requête complète. Affiche `title`, `year`, `genres` et `imdb`, sans `_id`.
+      jeu: mflix
+      depart: db.
+      solution: |
+        db.movies.find(
+          {
+            "imdb.votes": { $gte: 10000 },
+            "imdb.rating": { $gte: 7.5 },
+            genres: { $in: ["Drama", "Sci-Fi"] },
+            year: { $gt: 2000 }
+          },
+          { _id: 0, title: 1, year: 1, genres: 1, imdb: 1 }
+        ).sort({ "imdb.rating": -1 }).limit(15)
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-find
+- titre: 'Partie 2 : agrégation'
+  questions:
+  - num: Q6
+    enonce: 'Par année : nombre de films, note moyenne, note maximale. Garde les années avec au moins 20 films. Tri par moyenne décroissante.'
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q6
+    code:
+      consigne: 'Sur le site, garde les années avec au moins **6** films (le jeu est petit). Champs : `_id` (l’année), `nb`, `moyenne`, `maximum`.'
+      jeu: mflix
+      depart: db.
+      solution: |
+        db.movies.aggregate([
+          { $group: {
+              _id: "$year",
+              nb: { $sum: 1 },
+              moyenne: { $avg: "$imdb.rating" },
+              maximum: { $max: "$imdb.rating" }
+          } },
+          { $match: { nb: { $gte: 6 } } },
+          { $sort: { moyenne: -1 } }
+        ])
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-group
+  - num: Q7
+    enonce: 'Par genre : nombre de films, note moyenne, votes moyens. Tri par nombre décroissant, 10 premiers.'
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q7
+    code:
+      consigne: 'Champs : `_id` (le genre), `nb`, `moyenne`, `votes`.'
+      jeu: mflix
+      depart: db.
+      solution: |
+        db.movies.aggregate([
+          { $unwind: "$genres" },
+          { $group: {
+              _id: "$genres",
+              nb: { $sum: 1 },
+              moyenne: { $avg: "$imdb.rating" },
+              votes: { $avg: "$imdb.votes" }
+          } },
+          { $sort: { nb: -1 } },
+          { $limit: 10 }
+        ])
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-unwind
+  - num: Q8
+    enonce: Parmi les films d’au moins 5 000 votes, quels genres ont une note moyenne d’au moins 7 ? Un seul pipeline.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q8
+    code:
+      consigne: 'Champs : `_id` (le genre), `nb`, `moyenne`, `votes`. Trie par `moyenne` décroissante. Le tri est ajouté par le site, pour comparer.'
+      jeu: mflix
+      depart: db.
+      solution: |
+        db.movies.aggregate([
+          { $match: { "imdb.votes": { $gte: 5000 } } },
+          { $unwind: "$genres" },
+          { $group: {
+              _id: "$genres",
+              nb: { $sum: 1 },
+              moyenne: { $avg: "$imdb.rating" },
+              votes: { $avg: "$imdb.votes" }
+          } },
+          { $match: { moyenne: { $gte: 7 } } },
+          { $sort: { moyenne: -1 } }
+        ])
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    morceau: mongo-unwind
+    note: 'Le défi du sujet : filtrer **avant** ou après `$unwind` ? Le filtre sur les votes se met avant : il porte sur le film entier, et `$unwind` traite
+      alors moins de documents. Le filtre sur la moyenne vient forcément après `$group`, car la moyenne n’existe pas avant.'
+- titre: 'Partie 3 : modélisation et validation'
+  questions:
+  - num: Q9
+    enonce: Écris la commande qui crée la collection recommendations avec ses règles.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q9
+    code:
+      consigne: 'Crée `recommendations`. Obligatoires : `movieId` (chaîne), `title` (chaîne), `score` (nombre entre 0 et 1). Facultatifs : `genres` (tableau
+        de chaînes), `model` (chaîne), `generatedAt` (date).'
+      jeu: vide
+      depart: db.
+      solution: |
+        db.createCollection("recommendations", {
+          validator: {
+            $jsonSchema: {
+              bsonType: "object",
+              required: ["movieId", "title", "score"],
+              properties: {
+                movieId: { bsonType: "string" },
+                title: { bsonType: "string" },
+                score: { bsonType: "number", minimum: 0, maximum: 1 },
+                genres: { bsonType: "array", items: { bsonType: "string" } },
+                model: { bsonType: "string" },
+                generatedAt: { bsonType: "date" }
+              }
+            }
+          }
+        })
+      verif:
+        tests:
+        - nom: Un document valide est accepté
+          appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "Le Dernier Phare", score: 0.8, genres: ["Drama"] }); return ''accepté''
+            } catch (e) { return ''refusé'' } })()'
+          attendu: '''accepté'''
+        - nom: Un genre qui n’est pas une chaîne est refusé
+          appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: 0.8, genres: [3] }); return ''accepté'' } catch (e) {
+            return ''refusé'' } })()'
+          attendu: '''refusé'''
+        - nom: Une date en texte est refusée
+          appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: 0.8, generatedAt: "2026-01-04" }); return ''accepté''
+            } catch (e) { return ''refusé'' } })()'
+          attendu: '''refusé'''
+    morceau: mongo-schema
+    note: '`genres` : le sujet donne son type sans dire s’il est obligatoire ou optionnel. Il est laissé facultatif ici. Si tu l’ajoutes à `required`, c’est
+      défendable aussi : écris ton choix.'
+  - num: Q10
+    enonce: 'Insère quatre documents : un valide, un avec score = 1.7, un avec score = "0.8", un sans title. Lesquels passent ?'
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q10
+    reponse: '**1. Valide : accepté.**
+
+
+      **2. score = 1.7 : rejeté.** Il dépasse `maximum: 1`.
+
+
+      **3. score = "0.8" : rejeté.** Avec des guillemets, c’est une chaîne, pas un nombre. MongoDB ne convertit pas.
+
+
+      **4. Sans title : rejeté.** title est dans `required`.
+
+
+      Le message de MongoDB est `Document failed validation`.'
+    morceau: mongo-schema
+  - num: Q11
+    enonce: Rends model obligatoire, puis teste une insertion.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q11
+    code:
+      consigne: La collection `recommendations` est créée par les premières lignes, à garder. Ajoute la commande qui rend `model` **obligatoire**, en gardant
+        les autres règles.
+      jeu: vide
+      depart: "const regle = {\n  bsonType: \"object\",\n  required: [\"movieId\", \"title\", \"score\"],\n  properties: { score: { bsonType: \"number\"\
+        , minimum: 0, maximum: 1 } }\n}\ndb.createCollection(\"recommendations\", { validator: { $jsonSchema: regle } })\n\n"
+      solution: |
+        const regle = {
+          bsonType: "object",
+          required: ["movieId", "title", "score"],
+          properties: { score: { bsonType: "number", minimum: 0, maximum: 1 } }
+        }
+        db.createCollection("recommendations", { validator: { $jsonSchema: regle } })
+
+        db.runCommand({
+          collMod: "recommendations",
+          validator: { $jsonSchema: { ...regle, required: ["movieId", "title", "score", "model"] } }
+        })
+      verif:
+        tests:
+        - nom: 'Sans model : refusé'
+          appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "Le Dernier Phare", score: 0.8, genres: ["Drama"] }); return ''accepté''
+            } catch (e) { return ''refusé'' } })()'
+          attendu: '''refusé'''
+        - nom: 'Avec model : accepté'
+          appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "Le Dernier Phare", score: 0.8, genres: ["Drama"], model: "A" });
+            return ''accepté'' } catch (e) { return ''refusé'' } })()'
+          attendu: '''accepté'''
+        - nom: Le score reste contrôlé
+          appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: 3, model: "A" }); return ''accepté'' } catch (e) { return
+            ''refusé'' } })()'
+          attendu: '''refusé'''
+    morceau: mongo-schema
+    note: '`collMod` **remplace** toute la règle. Il faut donc réécrire la règle entière, pas seulement le champ ajouté. Les documents déjà présents ne
+      sont pas vérifiés sur le moment.'
+- titre: 'Partie 4 : index et performances'
+  questions:
+  - num: Q12
+    enonce: Lance la requête avec explain("executionStats"). Relève les documents examinés, les clés examinées, le temps et le plan.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q12
+    reponse: '**Sans index** : plan `COLLSCAN`. MongoDB lit **tous** les films : `totalDocsExamined` = taille de la collection, `totalKeysExamined` = 0.
+      Une étape `SORT` trie ensuite en mémoire. Le temps (`executionTimeMillis`) dépend de ta machine : relève-le chez toi.'
+  - num: Q13
+    enonce: Propose un index adapté à cette requête et crée-le.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q13
+    code:
+      consigne: 'La requête : `find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 })`. Crée un index qui sert au **filtre** et évite
+        le **tri** en mémoire.'
+      jeu: mflix
+      depart: db.
+      solution: |
+        db.movies.createIndex({ genres: 1, year: -1, "imdb.rating": 1 })
+      verif:
+        tests:
+        - nom: L’index est utilisé
+          appel: 'db.movies.find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 }).explain("executionStats").executionStats.totalKeysExamined
+            > 0'
+          attendu: 'true'
+        - nom: Aucun film lu pour rien
+          appel: 'db.movies.find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 }).explain("executionStats").executionStats.totalDocsExamined
+            === db.movies.find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 }).explain("executionStats").executionStats.nReturned'
+          attendu: 'true'
+        - nom: Plus de tri en mémoire
+          appel: 'JSON.stringify(db.movies.find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 }).explain("executionStats").queryPlanner.winningPlan).includes("SORT")'
+          attendu: 'false'
+    morceau: mongo-index
+  - num: Q14
+    enonce: Relance explain et compare.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q14
+    reponse: 'Le plan devient `IXSCAN` puis `FETCH`. `totalDocsExamined` tombe au nombre de films renvoyés, et `SORT` disparaît. **Le bon signe** : documents
+      examinés ≈ documents renvoyés.'
+    morceau: mongo-index
+  - num: Q15
+    enonce: L’index améliore-t-il toutes les requêtes ? Quel est son coût ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q15
+    reponse: '**Non.** Il aide seulement les requêtes qui utilisent ses **premiers champs**. Une recherche par title seul ne s’en sert pas.
+
+
+      **Son coût** : de la place sur disque et en mémoire, et des écritures plus lentes, car chaque insertion, modification ou suppression met aussi l’index
+      à jour. Ici genres est un tableau : il y a **une entrée par genre** (index multiclé), donc un index plus gros.'
+- titre: 'Partie 5 : le replica set'
+  questions:
+  - num: Q16
+    enonce: Combien de membres ? Lequel est primaire ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q16
+    reponse: '**Trois** membres : un `PRIMARY` et deux `SECONDARY`, avec `health: 1`. Le primaire est **élu** : ce n’est pas forcément 27017. Regarde `stateStr`
+      dans `rs.status()`.'
+  - num: Q17
+    enonce: Quelle différence entre un primaire et un secondaire ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q17
+    reponse: Le **primaire** reçoit toutes les écritures. Les **secondaires** recopient ses opérations, et peuvent servir des lectures si le client le demande.
+      Un secondaire peut devenir primaire après une élection.
+  - num: Q18
+    enonce: Depuis le primaire, insère un événement dans tp_replication.events.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q18
+    code:
+      consigne: 'Insère un événement : `type` "prediction", `model` "model-A", `score` 0.91, `createdAt` à maintenant.'
+      jeu: vide
+      depart: db.
+      solution: |
+        db.events.insertOne({
+          type: "prediction",
+          model: "model-A",
+          score: 0.91,
+          createdAt: new Date()
+        })
+      verif:
+        tests:
+        - nom: Un document inséré
+          appel: 'db.events.countDocuments({ type: "prediction", model: "model-A", score: 0.91 })'
+          attendu: '1'
+        - nom: createdAt est une vraie date
+          appel: db.events.findOne().createdAt instanceof Date
+          attendu: 'true'
+    note: 'Dans mongosh, la réponse contient `acknowledged: true`. Si tu n’es pas sur le primaire, MongoDB refuse avec `not primary`.'
+  - num: Q19
+    enonce: Le document est-il sur le secondaire ? Quel mécanisme ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q19
+    reponse: '**Oui**, presque tout de suite. Le primaire note chaque écriture dans son journal, l’**oplog**. Les secondaires lisent ce journal et rejouent
+      les opérations. C’est **asynchrone**.'
+    note: 'Le mot oplog est un complément hors cours : le sujet parle seulement de réplication des opérations.'
+  - num: Q20
+    enonce: 'Que demande w: 1 ?'
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q20
+    reponse: La confirmation du **primaire seul**. C’est rapide. Mais si le primaire tombe avant la copie, l’écriture peut être perdue.
+  - num: Q21
+    enonce: 'Que demande w: "majority" avec trois membres ?'
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q21
+    reponse: 'La confirmation de **2 membres sur 3** : le primaire et au moins un secondaire. L’écriture survit à la panne d’un membre.'
+  - num: Q22
+    enonce: Pourquoi la majorité peut-elle augmenter la latence ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q22
+    reponse: Le client attend aussi l’**aller-retour réseau** vers un secondaire et son écriture. On échange de la vitesse contre de la sécurité.
+- titre: 'Partie 6 : panne et élection'
+  questions:
+  - num: Q23
+    enonce: Un nouveau primaire a-t-il été élu ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q23
+    reponse: '**Oui**, en général après quelques secondes. L’ancien apparaît avec `health: 0`. Les deux autres voient qu’il ne répond plus, et votent.'
+  - num: Q24
+    enonce: Quelle condition permet l’élection ici ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q24
+    reponse: 'Une **majorité des membres** doit pouvoir voter : 2 sur 3. Avec une seule machine vivante, pas de majorité, donc pas de primaire : le groupe
+      reste en **lecture seule**.'
+  - num: Q25
+    enonce: Insère un document depuis le nouveau primaire. La base accepte-t-elle les écritures ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q25
+    reponse: '**Oui.** Pendant l’élection, les écritures sont bloquées un court moment. Ensuite le nouveau primaire les accepte.'
+  - num: Q26
+    enonce: Redémarre le membre arrêté. Quel est son état ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q26
+    reponse: Il revient en `SECONDARY`, et **rattrape** les écritures qu’il a manquées. Il peut passer un moment par `RECOVERING`.
+  - num: Q27
+    enonce: Redevient-il forcément primaire ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q27
+    reponse: '**Non.** Le primaire actuel fonctionne, donc aucune raison de changer. Tous les membres ont ici la même **priorité** (1 par défaut). Avec
+      une priorité plus haute, l’ancien pourrait redemander une élection.'
+    note: La priorité est un complément hors cours.
+- titre: 'Partie 7 : lire depuis un secondaire'
+  questions:
+  - num: Q28
+    enonce: Depuis un secondaire, lis la collection events.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q28
+    reponse: '`db.events.find().readPref("secondary")`. Sans readPref, une lecture demande le **primaire** par défaut.'
+  - num: Q29
+    enonce: Explique primary, secondary et secondaryPreferred.
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q29
+    reponse: '**primary** : toujours le primaire. La donnée la plus à jour, mais aucune lecture si le primaire manque.
+
+
+      **secondary** : toujours un secondaire. Soulage le primaire, mais la lecture échoue s’il n’y a aucun secondaire.
+
+
+      **secondaryPreferred** : un secondaire si possible, **sinon le primaire**.'
+  - num: Q30
+    enonce: Pourquoi un secondaire peut-il montrer un état un peu différent ?
+    source:
+      fichier: BDA_NoSQL_TP1.pdf
+      question: Q30
+    reponse: 'La réplication est **asynchrone** : une écriture confirmée par le primaire n’est pas encore copiée partout. Ce retard est le *replication
+      lag*. On parle de **cohérence à terme**.'
+morceaux:
+- id: mongo-find
+  titre: Filtrer, projeter, trier, limiter
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    question: Q5
+  etiquette: Correction générée
+  ecrire:
+    consigne: Les films d’au moins **10 000** votes et de note au moins **7,5**, de genre Drama **ou** Sci-Fi, sortis **après 2000**. Affiche `title`, `year`,
+      `genres`, `imdb`, sans `_id`. Meilleure note d’abord, 15 films au plus.
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.find(
+        {
+          "imdb.votes": { $gte: 10000 },
+          "imdb.rating": { $gte: 7.5 },
+          genres: { $in: ["Drama", "Sci-Fi"] },
+          year: { $gt: 2000 }
+        },
+        { _id: 0, title: 1, year: 1, genres: 1, imdb: 1 }
+      ).sort({ "imdb.rating": -1 }).limit(15)
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+    indices:
+    - 'find reçoit deux objets : le filtre, puis la projection. Le tri et la limite s’ajoutent après la parenthèse.'
+    - 'Un champ dans un objet s’écrit avec un point, entre guillemets : "imdb.votes". Pour « ou » sur un même champ : $in.'
+    - 'Le tri : .sort({ "imdb.rating": -1 }), puis .limit(15).'
+  lignes:
+  - l: 1
+    fait: Ouvre la recherche sur movies.
+    pourquoi: find lit des documents.
+    sans: Rien à lire.
+    apres: Une collection de 60 films.
+  - l: 2
+    fait: Ouvre le filtre.
+    pourquoi: 'Premier argument : quels documents.'
+    sans: find renverrait tout.
+    apres: Un filtre vide.
+  - l: 3
+    fait: Au moins 10 000 votes.
+    pourquoi: 'votes est dans l’objet imdb : point et guillemets.'
+    sans: Des films peu notés passeraient.
+    apres: Les films assez votés.
+  - l: 4
+    fait: Note d’au moins 7,5.
+    pourquoi: $gte = supérieur ou égal.
+    sans: Avec $gt, un film à 7,5 serait perdu.
+    apres: Les bons films.
+  - l: 5
+    fait: Drama ou Sci-Fi.
+    pourquoi: $in accepte un film si un de ses genres est dans la liste.
+    sans: Tous les genres passeraient.
+    apres: Encore moins de films.
+  - l: 6
+    fait: Année strictement après 2000.
+    pourquoi: '« Après 2000 » exclut 2000 : $gt.'
+    sans: Avec $gte, l’année 2000 serait gardée.
+    apres: 2001 et plus.
+  - l: 7
+    fait: Ferme le filtre.
+    pourquoi: Les conditions sont reliées par ET.
+    sans: Erreur de syntaxe.
+    apres: Le filtre complet.
+  - l: 8
+    fait: Choisit les champs affichés.
+    pourquoi: 'Deuxième argument : la projection. 1 garde, _id: 0 enlève.'
+    sans: Tous les champs, et _id.
+    apres: 4 champs.
+  - l: 9
+    fait: Trie puis coupe.
+    pourquoi: -1 = décroissant. MongoDB trie toujours avant de limiter.
+    sans: Un ordre quelconque, et trop de films.
+    apres: 15 films au plus.
+  predire:
+    question: 'Le filtre { year: { $gt: 2000, $lt: 2003 } } garde quelles années ?'
+    choix:
+    - texte: 2001 et 2002
+      juste: true
+      pourquoi: Les deux bornes sont exclues.
+    - texte: 2000 à 2003
+      juste: false
+      pourquoi: Ce serait avec $gte et $lte.
+    - texte: 'Aucune : on ne peut pas mettre deux opérateurs'
+      juste: false
+      pourquoi: 'C’est permis : ils sont reliés par ET.'
+  trous:
+  - - $gte
+    - $in
+    - sort
+    - limit
+  - - '"imdb.votes"'
+    - '$gte: 7.5'
+    - '$in: ["Drama", "Sci-Fi"]'
+    - '$gt: 2000'
+    - '_id: 0'
+    - '-1'
+  - - '"imdb.votes": { $gte: 10000 }'
+    - '"imdb.rating": { $gte: 7.5 }'
+    - 'genres: { $in: ["Drama", "Sci-Fi"] }'
+    - '{ _id: 0, title: 1, year: 1, genres: 1, imdb: 1 }'
+    - '.sort({ "imdb.rating": -1 }).limit(15)'
+  refaire:
+    consigne: Les **5** films les plus **longs** (`runtime`) parmi ceux sortis entre **1998 et 2002 inclus**, de genre Comedy **ou** Crime. Affiche `title`,
+      `year` et `runtime`, sans `_id`. À durée égale, trie par `title` croissant.
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.find(
+        { year: { $gte: 1998, $lte: 2002 }, genres: { $in: ["Comedy", "Crime"] } },
+        { _id: 0, title: 1, year: 1, runtime: 1 }
+      ).sort({ runtime: -1, title: 1 }).limit(5)
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+  pieges:
+  - si: '[{,\s]imdb\.\w+\s*:'
+    alors: 'Un chemin avec un point s’écrit entre guillemets : "imdb.rating".'
+  - si: \$all
+    alors: $all demande tous les genres. Pour « ou », utilise $in.
+- id: mongo-tableaux
+  titre: Chercher dans un tableau
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    question: Q3 et Q4
+  etiquette: Correction générée
+  ecrire:
+    consigne: Les films qui ont **à la fois** les genres Action et Adventure, avec un cast d’**Aya Tanaka ou** d’**Omar Keita**. Affiche `title`, `genres`
+      et `cast`, sans `_id`.
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.find(
+        {
+          genres: { $all: ["Action", "Adventure"] },
+          cast: { $in: ["Aya Tanaka", "Omar Keita"] }
+        },
+        { _id: 0, title: 1, genres: 1, cast: 1 }
+      )
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+    indices:
+    - 'Deux opérateurs différents : un pour « tous », un pour « au moins un ».'
+    - '« À la fois » : $all. « Ou » : $in. Les deux prennent un tableau.'
+    - 'genres: { $all: ["Action", "Adventure"] }, puis la même forme avec $in pour cast.'
+  lignes:
+  - l: 1
+    fait: Ouvre la recherche.
+    pourquoi: On lit movies.
+    sans: Rien.
+    apres: 60 films.
+  - l: 2
+    fait: Ouvre le filtre.
+    pourquoi: Premier argument.
+    sans: Tous les films.
+    apres: Un filtre vide.
+  - l: 3
+    fait: Exige les deux genres.
+    pourquoi: '$all : le tableau contient toutes les valeurs, dans n’importe quel ordre.'
+    sans: Avec $in, un seul genre suffirait.
+    apres: Les films d’action et d’aventure.
+  - l: 4
+    fait: Exige un des deux acteurs.
+    pourquoi: '$in : au moins une valeur en commun.'
+    sans: Avec $all, il faudrait les deux acteurs.
+    apres: Moins de films.
+  - l: 5
+    fait: Ferme le filtre.
+    pourquoi: ET entre les deux conditions.
+    sans: Erreur de syntaxe.
+    apres: Filtre complet.
+  - l: 6
+    fait: Garde trois champs.
+    pourquoi: '_id est renvoyé par défaut : on l’enlève.'
+    sans: _id resterait.
+    apres: title, genres, cast.
+  - l: 7
+    fait: Ferme find.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Le résultat.
+  predire:
+    question: 'Que trouve genres: ["Action", "Adventure"], sans opérateur ?'
+    choix:
+    - texte: Seulement les films dont genres est exactement ce tableau, dans cet ordre
+      juste: true
+      pourquoi: Sans opérateur, on compare le tableau entier.
+    - texte: Les films qui ont les deux genres, et peut-être d’autres
+      juste: false
+      pourquoi: C’est ce que fait $all.
+    - texte: Les films qui ont l’un des deux
+      juste: false
+      pourquoi: C’est ce que fait $in.
+  trous:
+  - - $all
+    - $in
+  - - genres
+    - '["Action", "Adventure"]'
+    - cast
+    - '["Aya Tanaka", "Omar Keita"]'
+  - - 'genres: { $all: ["Action", "Adventure"] }'
+    - 'cast: { $in: ["Aya Tanaka", "Omar Keita"] }'
+    - '{ _id: 0, title: 1, genres: 1, cast: 1 }'
+  refaire:
+    consigne: 'Les films de genre **Drama** qui n’ont **pas** le genre Crime, et qui n’ont **aucun** champ `cast`. Affiche `title` et `genres`, sans `_id`.
+      Indices : `$ne` et `$exists`.'
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.find(
+        { genres: { $eq: "Drama", $ne: "Crime" }, cast: { $exists: false } },
+        { _id: 0, title: 1, genres: 1 }
+      )
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+  pieges:
+  - si: genres:\s*\[
+    alors: Sans $all, tu compares le tableau entier, ordre compris.
+  - si: 'genres:\s*"Action".*genres:'
+    alors: 'Un objet JavaScript garde une seule clé genres : la dernière. Utilise $all.'
+- id: mongo-group
+  titre: Regrouper par année
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    question: Q6
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Pour chaque année : `nb` de films, `moyenne` et `maximum` des notes IMDb. Garde les années d’au moins **6** films (20 dans le sujet). Trie
+      par `moyenne` décroissante.'
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.aggregate([
+        { $group: {
+            _id: "$year",
+            nb: { $sum: 1 },
+            moyenne: { $avg: "$imdb.rating" },
+            maximum: { $max: "$imdb.rating" }
+        } },
+        { $match: { nb: { $gte: 6 } } },
+        { $sort: { moyenne: -1 } }
+      ])
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+    indices:
+    - 'Trois étapes : regrouper, filtrer les groupes, trier. C’est GROUP BY, HAVING, ORDER BY.'
+    - 'La clé du groupe s’appelle toujours _id. Pour lire un champ, il faut un dollar et des guillemets : "$year".'
+    - 'Compter : { $sum: 1 }. Puis { $match: { nb: { $gte: 6 } } }.'
+  lignes:
+  - l: 1
+    fait: Ouvre le pipeline.
+    pourquoi: aggregate reçoit un tableau d’étapes.
+    sans: find ne sait pas regrouper.
+    apres: 60 films.
+  - l: 2
+    fait: Ouvre $group.
+    pourquoi: Un document par groupe en sortie.
+    sans: Pas de regroupement.
+    apres: Rien encore.
+  - l: 3
+    fait: Regroupe par année.
+    pourquoi: _id est la clé du groupe. $ veut dire « la valeur du champ ».
+    sans: '"year" sans $ est un texte : un seul groupe.'
+    apres: Un groupe par année.
+  - l: 4
+    fait: Compte les films.
+    pourquoi: Ajoute 1 pour chaque film.
+    sans: Impossible de filtrer sur la taille.
+    apres: nb.
+  - l: 5
+    fait: Moyenne des notes.
+    pourquoi: $avg ignore les films sans note.
+    sans: Pas de moyenne.
+    apres: moyenne.
+  - l: 6
+    fait: Note maximale.
+    pourquoi: $max garde la plus grande.
+    sans: Pas de maximum.
+    apres: maximum.
+  - l: 7
+    fait: Ferme $group.
+    pourquoi: Fin de l’étape.
+    sans: Erreur de syntaxe.
+    apres: 10 années.
+  - l: 8
+    fait: Garde les grands groupes.
+    pourquoi: Après $group, c’est comme HAVING.
+    sans: Avant $group, nb n’existe pas encore.
+    apres: Moins d’années.
+  - l: 9
+    fait: Trie par moyenne.
+    pourquoi: -1 = décroissant.
+    sans: Ordre quelconque.
+    apres: La meilleure année en premier.
+  - l: 10
+    fait: Ferme le pipeline.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Le résultat.
+  predire:
+    question: 'Que se passe-t-il si { $match: { nb: { $gte: 6 } } } est placé AVANT $group ?'
+    choix:
+    - texte: 'Aucun résultat : les films n’ont pas de champ nb'
+      juste: true
+      pourquoi: nb est créé par $group. Avant, la condition est toujours fausse.
+    - texte: Le même résultat, plus vite
+      juste: false
+      pourquoi: Filtrer tôt aide, mais seulement sur un champ qui existe.
+    - texte: Une erreur de syntaxe
+      juste: false
+      pourquoi: MongoDB accepte un champ absent. C’est pour cela que le piège est silencieux.
+  trous:
+  - - $group
+    - $sum
+    - $match
+    - $sort
+  - - '_id: "$year"'
+    - '$sum: 1'
+    - $avg
+    - $max
+    - '$gte: 6'
+    - '-1'
+  - - '_id: "$year"'
+    - 'nb: { $sum: 1 }'
+    - 'moyenne: { $avg: "$imdb.rating" }'
+    - 'maximum: { $max: "$imdb.rating" }'
+    - '{ $match: { nb: { $gte: 6 } } }'
+    - '{ $sort: { moyenne: -1 } }'
+  refaire:
+    consigne: 'Seulement pour les films **après 1999** : par année, `nb` de films, `duree` moyenne (`runtime`) et `votes` au total. Garde les années dont
+      le total des votes dépasse **100 000**. Trie par année croissante.'
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.aggregate([
+        { $match: { year: { $gt: 1999 } } },
+        { $group: {
+            _id: "$year",
+            nb: { $sum: 1 },
+            duree: { $avg: "$runtime" },
+            votes: { $sum: "$imdb.votes" }
+        } },
+        { $match: { votes: { $gt: 100000 } } },
+        { $sort: { _id: 1 } }
+      ])
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+  pieges:
+  - si: _id:\s*"year"
+    alors: 'Il manque le dollar : "$year". Sans lui, tous les films tombent dans un seul groupe.'
+  - si: \$(avg|max):\s*"imdb
+    alors: 'Il manque le dollar : "$imdb.rating".'
+- id: mongo-unwind
+  titre: Dérouler un tableau, puis regrouper
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    question: Q7 et Q8
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Parmi les films d’au moins **5 000** votes : par **genre**, `nb` de films, `moyenne` des notes, `votes` moyens. Garde les genres de moyenne
+      au moins **7**, meilleure moyenne d’abord.'
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.aggregate([
+        { $match: { "imdb.votes": { $gte: 5000 } } },
+        { $unwind: "$genres" },
+        { $group: {
+            _id: "$genres",
+            nb: { $sum: 1 },
+            moyenne: { $avg: "$imdb.rating" },
+            votes: { $avg: "$imdb.votes" }
+        } },
+        { $match: { moyenne: { $gte: 7 } } },
+        { $sort: { moyenne: -1 } }
+      ])
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+    indices:
+    - 'Un film a plusieurs genres : il faut d’abord une ligne par genre.'
+    - 'Ordre : filtrer les films, dérouler, regrouper, filtrer les groupes, trier.'
+    - '{ $unwind: "$genres" }, puis $group avec _id: "$genres".'
+  lignes:
+  - l: 1
+    fait: Ouvre le pipeline.
+    pourquoi: Tableau d’étapes.
+    sans: Rien.
+    apres: 60 films.
+  - l: 2
+    fait: Garde les films assez votés.
+    pourquoi: 'Filtrer tôt : $unwind traite moins de documents.'
+    sans: Des films peu votés fausseraient les moyennes.
+    apres: Moins de films.
+  - l: 3
+    fait: Une copie du film par genre.
+    pourquoi: $unwind transforme chaque élément du tableau en document.
+    sans: 'Le groupe serait le tableau entier : ["Drama", "Crime"].'
+    apres: Plus de documents, avec un seul genre chacun.
+  - l: 4
+    fait: Ouvre $group.
+    pourquoi: Un document par genre.
+    sans: Pas de regroupement.
+    apres: Rien encore.
+  - l: 5
+    fait: Regroupe par genre.
+    pourquoi: Après $unwind, genres est un texte simple.
+    sans: Pas de clé.
+    apres: 6 groupes.
+  - l: 6
+    fait: Compte.
+    pourquoi: Un film de 3 genres compte dans 3 groupes.
+    sans: Pas d’effectif.
+    apres: nb.
+  - l: 7
+    fait: Moyenne des notes.
+    pourquoi: $avg ignore les notes absentes.
+    sans: Rien à filtrer ensuite.
+    apres: moyenne.
+  - l: 8
+    fait: Votes moyens.
+    pourquoi: Demandé par le sujet.
+    sans: Champ manquant.
+    apres: votes.
+  - l: 9
+    fait: Ferme $group.
+    pourquoi: Fin de l’étape.
+    sans: Erreur de syntaxe.
+    apres: 6 genres.
+  - l: 10
+    fait: Garde les bons genres.
+    pourquoi: La moyenne existe seulement après $group.
+    sans: Tous les genres resteraient.
+    apres: Les genres à 7 et plus.
+  - l: 11
+    fait: Trie.
+    pourquoi: -1 = décroissant.
+    sans: Ordre quelconque.
+    apres: Le meilleur genre d’abord.
+  - l: 12
+    fait: Ferme le pipeline.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Le résultat.
+  predire:
+    question: 'Un film a genres: ["Drama", "Crime", "Action"]. Combien de documents après $unwind: "$genres" ?'
+    choix:
+    - texte: 3, un par genre
+      juste: true
+      pourquoi: Chaque copie garde tous les autres champs.
+    - texte: 1, avec le premier genre
+      juste: false
+      pourquoi: $unwind garde tous les éléments.
+    - texte: 0 si un genre est absent
+      juste: false
+      pourquoi: 0 seulement si le tableau est vide ou absent.
+  trous:
+  - - $match
+    - $unwind
+    - $group
+  - - '"imdb.votes"'
+    - '"$genres"'
+    - '"$genres"'
+    - $avg
+    - '$gte: 7'
+    - '-1'
+  - - '{ $match: { "imdb.votes": { $gte: 5000 } } }'
+    - '{ $unwind: "$genres" }'
+    - '_id: "$genres"'
+    - 'moyenne: { $avg: "$imdb.rating" }'
+    - '{ $match: { moyenne: { $gte: 7 } } }'
+  refaire:
+    consigne: 'Par **acteur** (`cast`) : `nb` de films et `meilleure` note, seulement pour les films de genre **Drama**. Garde les acteurs d’au moins **5**
+      films. Trie par nom croissant.'
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.aggregate([
+        { $match: { genres: "Drama" } },
+        { $unwind: "$cast" },
+        { $group: { _id: "$cast", nb: { $sum: 1 }, meilleure: { $max: "$imdb.rating" } } },
+        { $match: { nb: { $gte: 5 } } },
+        { $sort: { _id: 1 } }
+      ])
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+  pieges:
+  - si: \$unwind:\s*"genres"
+    alors: '$unwind attend un chemin avec un dollar : "$genres".'
+- id: mongo-schema
+  titre: Valider avec JSON Schema
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    question: Q9
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Crée la collection `recommendations`. Obligatoires : `movieId` et `title` (chaînes), `score` (nombre entre 0 et 1). Facultatifs : `genres`
+      (tableau de chaînes), `model` (chaîne), `generatedAt` (date).'
+    jeu: vide
+    depart: db.
+    solution: |
+      db.createCollection("recommendations", {
+        validator: {
+          $jsonSchema: {
+            bsonType: "object",
+            required: ["movieId", "title", "score"],
+            properties: {
+              movieId: { bsonType: "string" },
+              title: { bsonType: "string" },
+              score: { bsonType: "number", minimum: 0, maximum: 1 },
+              genres: { bsonType: "array", items: { bsonType: "string" } },
+              model: { bsonType: "string" },
+              generatedAt: { bsonType: "date" }
+            }
+          }
+        }
+      })
+    verif:
+      tests:
+      - nom: Un document complet est accepté
+        appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: 1, genres: ["Drama"], model: "m", generatedAt: new Date()
+          }); return ''accepté'' } catch (e) { return ''refusé'' } })()'
+        attendu: '''accepté'''
+      - nom: Un document minimal est accepté
+        appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: 0.5 }); return ''accepté'' } catch (e) { return ''refusé''
+          } })()'
+        attendu: '''accepté'''
+      - nom: score = 1.7 est refusé
+        appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: 1.7 }); return ''accepté'' } catch (e) { return ''refusé''
+          } })()'
+        attendu: '''refusé'''
+      - nom: score = -0.1 est refusé
+        appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: -0.1 }); return ''accepté'' } catch (e) { return ''refusé''
+          } })()'
+        attendu: '''refusé'''
+      - nom: score = "0.8" est refusé
+        appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: "0.8" }); return ''accepté'' } catch (e) { return ''refusé''
+          } })()'
+        attendu: '''refusé'''
+      - nom: 'Sans title : refusé'
+        appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", score: 0.8 }); return ''accepté'' } catch (e) { return ''refusé'' } })()'
+        attendu: '''refusé'''
+      - nom: 'genres: [3] est refusé'
+        appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: 0.8, genres: [3] }); return ''accepté'' } catch (e) { return
+          ''refusé'' } })()'
+        attendu: '''refusé'''
+      - nom: Une date en texte est refusée
+        appel: '(() => { try { db.recommendations.insertOne({ movieId: "f01", title: "A", score: 0.8, generatedAt: "2026" }); return ''accepté'' } catch
+          (e) { return ''refusé'' } })()'
+        attendu: '''refusé'''
+    indices:
+    - 'Quatre niveaux emboîtés : options, validator, $jsonSchema, puis la règle.'
+    - 'La règle a trois clés : bsonType, required (un tableau de noms), properties (un objet).'
+    - 'score: { bsonType: "number", minimum: 0, maximum: 1 }. Pour un tableau : bsonType "array" et items.'
+  lignes:
+  - l: 1
+    fait: Crée la collection avec des options.
+    pourquoi: Une collection se crée seule à la première insertion, mais alors sans règle.
+    sans: Aucune règle.
+    apres: Une collection vide.
+  - l: 2
+    fait: Ouvre validator.
+    pourquoi: C’est l’option qui contrôle les écritures.
+    sans: Tout serait accepté.
+    apres: Rien encore.
+  - l: 3
+    fait: Choisit JSON Schema.
+    pourquoi: Le langage de la règle.
+    sans: MongoDB lirait un filtre ordinaire.
+    apres: Rien encore.
+  - l: 4
+    fait: Un document est un objet.
+    pourquoi: bsonType donne le type attendu.
+    sans: La règle marche encore, mais elle est moins claire.
+    apres: Type de base.
+  - l: 5
+    fait: Champs obligatoires.
+    pourquoi: required est une liste de noms.
+    sans: Un document sans title passerait.
+    apres: 3 champs exigés.
+  - l: 6
+    fait: Ouvre les règles par champ.
+    pourquoi: properties décrit chaque champ.
+    sans: Aucun type contrôlé.
+    apres: Rien encore.
+  - l: 7
+    fait: movieId est une chaîne.
+    pourquoi: Type demandé.
+    sans: Un nombre passerait.
+    apres: movieId contrôlé.
+  - l: 8
+    fait: title est une chaîne.
+    pourquoi: Type demandé.
+    sans: Un nombre passerait.
+    apres: title contrôlé.
+  - l: 9
+    fait: score entre 0 et 1.
+    pourquoi: minimum et maximum sont inclus. number accepte entier et décimal.
+    sans: 1.7 passerait.
+    apres: score contrôlé.
+  - l: 10
+    fait: genres est un tableau de chaînes.
+    pourquoi: items décrit chaque élément.
+    sans: '[3] passerait.'
+    apres: genres contrôlé.
+  - l: 11
+    fait: model, facultatif.
+    pourquoi: 'Absent de required : contrôlé seulement s’il existe.'
+    sans: Un nombre passerait.
+    apres: model contrôlé.
+  - l: 12
+    fait: generatedAt, une vraie date.
+    pourquoi: date refuse un texte.
+    sans: '"2026" passerait.'
+    apres: Date contrôlée.
+  - l:
+    - 13
+    - 16
+    fait: Ferme les quatre niveaux.
+    pourquoi: Une fermeture par ouverture.
+    sans: Erreur de syntaxe.
+    apres: Collection prête.
+  predire:
+    question: 'score a pour type "double". Que devient insertOne({ …, score: 1 }) dans mongosh ?'
+    choix:
+    - texte: 'Refusé : mongosh enregistre 1 comme un entier (int)'
+      juste: true
+      pourquoi: C’est le piège. "number" accepte les deux.
+    - texte: 'Accepté : 1 est un nombre'
+      juste: false
+      pourquoi: double et int sont deux types BSON différents.
+    - texte: Accepté, et converti en 1.0
+      juste: false
+      pourquoi: La validation ne convertit jamais rien.
+  trous:
+  - - validator
+    - $jsonSchema
+    - required
+    - properties
+  - - 'bsonType: "object"'
+    - '["movieId", "title", "score"]'
+    - 'minimum: 0'
+    - 'maximum: 1'
+    - items
+    - '"date"'
+  - - 'required: ["movieId", "title", "score"]'
+    - 'score: { bsonType: "number", minimum: 0, maximum: 1 }'
+    - 'genres: { bsonType: "array", items: { bsonType: "string" } }'
+    - 'generatedAt: { bsonType: "date" }'
+  refaire:
+    consigne: 'Crée la collection `etudiants`. Obligatoires : `nom` (chaîne) et `age` (**entier**, au moins 0). Facultatif : `notes`, un tableau de nombres
+      entre 0 et 20.'
+    jeu: vide
+    depart: db.
+    solution: |
+      db.createCollection("etudiants", {
+        validator: {
+          $jsonSchema: {
+            bsonType: "object",
+            required: ["nom", "age"],
+            properties: {
+              nom: { bsonType: "string" },
+              age: { bsonType: "int", minimum: 0 },
+              notes: { bsonType: "array", items: { bsonType: "number", minimum: 0, maximum: 20 } }
+            }
+          }
+        }
+      })
+    verif:
+      tests:
+      - nom: Un étudiant valide
+        appel: '(() => { try { db.etudiants.insertOne({ nom: "Alice", age: 24, notes: [12, 15.5] }); return ''accepté'' } catch (e) { return ''refusé''
+          } })()'
+        attendu: '''accepté'''
+      - nom: Sans notes
+        appel: '(() => { try { db.etudiants.insertOne({ nom: "Alice", age: 0 }); return ''accepté'' } catch (e) { return ''refusé'' } })()'
+        attendu: '''accepté'''
+      - nom: Âge négatif
+        appel: '(() => { try { db.etudiants.insertOne({ nom: "Alice", age: -1 }); return ''accepté'' } catch (e) { return ''refusé'' } })()'
+        attendu: '''refusé'''
+      - nom: Âge à virgule
+        appel: '(() => { try { db.etudiants.insertOne({ nom: "Alice", age: 24.5 }); return ''accepté'' } catch (e) { return ''refusé'' } })()'
+        attendu: '''refusé'''
+      - nom: Sans nom
+        appel: '(() => { try { db.etudiants.insertOne({ age: 24 }); return ''accepté'' } catch (e) { return ''refusé'' } })()'
+        attendu: '''refusé'''
+      - nom: Une note à 21
+        appel: '(() => { try { db.etudiants.insertOne({ nom: "Alice", age: 24, notes: [12, 21] }); return ''accepté'' } catch (e) { return ''refusé'' }
+          })()'
+        attendu: '''refusé'''
+  pieges:
+  - si: bsonType:\s*"float"
+    alors: Le type « float » n’existe pas. Utilise number, ou double.
+  - si: required:\s*true
+    alors: 'required est une liste de noms, placée à côté de properties : required: ["title"].'
+- id: mongo-index
+  titre: Créer un index composé
+  langage: mongo
+  source:
+    fichier: BDA_NoSQL_TP1.pdf
+    question: Q13
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Cette requête est lancée très souvent : `find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 })`. Crée **un** index qui
+      sert au filtre et évite le tri en mémoire.'
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.createIndex({
+        genres: 1,
+        year: -1,
+        "imdb.rating": 1
+      })
+    verif:
+      tests:
+      - nom: L’index est utilisé
+        appel: 'db.movies.find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 }).explain("executionStats").executionStats.totalKeysExamined
+          > 0'
+        attendu: 'true'
+      - nom: Aucun film lu pour rien
+        appel: 'db.movies.find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 }).explain("executionStats").executionStats.totalDocsExamined
+          === db.movies.find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 }).explain("executionStats").executionStats.nReturned'
+        attendu: 'true'
+      - nom: Plus de tri en mémoire
+        appel: 'JSON.stringify(db.movies.find({ "imdb.rating": { $gte: 8 }, genres: "Drama" }).sort({ year: -1 }).explain("executionStats").queryPlanner.winningPlan).includes("SORT")'
+        attendu: 'false'
+    indices:
+    - 'L’ordre des champs compte. Pense : égalité, tri, intervalle.'
+    - genres est testé par égalité. year sert au tri. imdb.rating est un intervalle ($gte).
+    - 'createIndex({ genres: 1, year: -1, … }) avec "imdb.rating" en dernier.'
+  lignes:
+  - l: 1
+    fait: Crée un index composé.
+    pourquoi: Un seul index peut servir au filtre et au tri.
+    sans: 'COLLSCAN : tous les films sont lus.'
+    apres: L’index _id seulement.
+  - l: 2
+    fait: D’abord l’égalité.
+    pourquoi: 'genres: "Drama" désigne un bloc continu de l’index.'
+    sans: L’index ne pourrait pas aller droit aux films Drama.
+    apres: Les entrées Drama sont ensemble.
+  - l: 3
+    fait: Ensuite le tri.
+    pourquoi: Dans le bloc Drama, les films sont déjà rangés par année.
+    sans: Une étape SORT en mémoire.
+    apres: Plus de tri à faire.
+  - l: 4
+    fait: Enfin l’intervalle.
+    pourquoi: La note se vérifie dans l’index, sans ouvrir le film.
+    sans: Des films mal notés seraient ouverts pour rien.
+    apres: Films lus = films renvoyés.
+  - l: 5
+    fait: Ferme la commande.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Index créé.
+  predire:
+    question: 'Avec l’index { genres: 1, "imdb.rating": 1, year: -1 }, que devient le tri par année ?'
+    choix:
+    - texte: 'MongoDB trie en mémoire : étape SORT'
+      juste: true
+      pourquoi: Après un intervalle, les années ne sont plus rangées.
+    - texte: L’index donne déjà le bon ordre
+      juste: false
+      pourquoi: Vrai seulement si year vient juste après l’égalité.
+    - texte: L’index ne sert à rien
+      juste: false
+      pourquoi: Il sert encore au filtre. Seul le tri reste à faire.
+  trous:
+  - - createIndex
+    - genres
+    - year
+  - - 'genres: 1'
+    - 'year: -1'
+    - '"imdb.rating"'
+  - - createIndex
+    - 'genres: 1'
+    - 'year: -1'
+    - '"imdb.rating": 1'
+  refaire:
+    consigne: 'Nouvelle requête fréquente : `find({ year: 2002, runtime: { $gte: 90 } }).sort({ title: 1 })`. Crée l’index qui sert au filtre et évite le
+      tri.'
+    jeu: mflix
+    depart: db.
+    solution: |
+      db.movies.createIndex({ year: 1, title: 1, runtime: 1 })
+    verif:
+      tests:
+      - nom: L’index est utilisé
+        appel: 'db.movies.find({ year: 2002, runtime: { $gte: 90 } }).sort({ title: 1 }).explain("executionStats").executionStats.totalKeysExamined > 0'
+        attendu: 'true'
+      - nom: Aucun film lu pour rien
+        appel: 'db.movies.find({ year: 2002, runtime: { $gte: 90 } }).sort({ title: 1 }).explain("executionStats").executionStats.totalDocsExamined ===
+          db.movies.find({ year: 2002, runtime: { $gte: 90 } }).sort({ title: 1 }).explain("executionStats").executionStats.nReturned'
+        attendu: 'true'
+      - nom: Plus de tri en mémoire
+        appel: 'JSON.stringify(db.movies.find({ year: 2002, runtime: { $gte: 90 } }).sort({ title: 1 }).explain("executionStats").queryPlanner.winningPlan).includes("SORT")'
+        attendu: 'false'
+  pieges:
+  - si: \{\s*"imdb\.rating"
+    alors: 'La note est un intervalle : placée en premier, elle empêche d’utiliser le tri. Commence par genres.'
+squelettes:
+- titre: Requête complète
+  code: |
+    db.coll.find(
+      { "objet.champ": { $gte: 8 }, tableau: { $in: ["a", "b"] } },
+      { _id: 0, champ: 1 }
+    ).sort({ champ: -1 }).limit(10)
+- titre: Pipeline sur un tableau
+  code: |
+    db.coll.aggregate([
+      { $match: { champ: { $gte: 10 } } },
+      { $unwind: "$tableau" },
+      { $group: { _id: "$tableau", nb: { $sum: 1 }, moyenne: { $avg: "$champ" } } },
+      { $match: { nb: { $gte: 20 } } },
+      { $sort: { moyenne: -1 } },
+      { $limit: 10 }
+    ])
+- titre: Validation
+  code: |
+    db.createCollection("coll", {
+      validator: { $jsonSchema: {
+        bsonType: "object",
+        required: ["a"],
+        properties: { a: { bsonType: "number", minimum: 0, maximum: 1 } }
+      } }
+    })
+- titre: Index et contrôle
+  code: |
+    // Égalité, tri, intervalle
+    db.coll.createIndex({ egalite: 1, tri: -1, intervalle: 1 })
+    db.coll.find({ … }).sort({ … }).explain("executionStats")
+- titre: Replica set
+  code: |
+    mongod --replSet rs0 --port 27017 --dbpath ./rs0-0 --bind_ip localhost
+    rs.initiate({ _id: "rs0", members: [
+      { _id: 0, host: "localhost:27017" },
+      { _id: 1, host: "localhost:27018" },
+      { _id: 2, host: "localhost:27019" }
+    ] })
+    rs.status().members.map(m => ({ name: m.name, state: m.stateStr }))
+    db.events.insertOne({ … }, { writeConcern: { w: "majority" } })
+    db.events.find().readPref("secondary")
