@@ -35,7 +35,8 @@ async function chargerMl(py: Py, base: string) {
   await py.loadPackage(liste.filter((p) => !p.pur).map((p) => new URL(p.url, url).href))
   for (const p of liste.filter((x) => x.pur)) py.unpackArchive(await (await lire(new URL(p.url, url).href)).arrayBuffer(), 'wheel')
   py.FS.writeFile('donnees_ml.py', donneesMl)
-  py.runPython('import donnees_ml')
+  // Importé ici, avant le signal « prêt » : sinon un PC lent dépasse le délai d'exécution de l'exercice.
+  py.runPython('import donnees_ml, sklearn.linear_model, sklearn.ensemble, sklearn.cluster, sklearn.model_selection, sklearn.pipeline, sklearn.metrics')
 }
 
 self.onmessage = async ({ data }) => {
