@@ -1,0 +1,360 @@
+id: quiz-dl-05
+titre: Préparation des données, nettoyage, encodage, valeurs manquantes et outliers
+source:
+  fichier: Chapitre5_Preparation_donnees.pdf
+questions:
+- id: dl05-q01
+  type: unique
+  titre: Garbage in, garbage out
+  enonce: Quelle affirmation est vraie ?
+  choix:
+  - texte: Un modèle plus sophistiqué corrige des données mal préparées.
+    juste: false
+    pourquoi: Le cours dit l'inverse, aucun modèle ne corrige des données mal préparées.
+  - texte: Des données de mauvaise qualité donnent des résultats de mauvaise qualité, quelle que soit la sophistication du modèle.
+    juste: true
+    pourquoi: C'est le principe GIGO, Garbage In, Garbage Out.
+  - texte: La préparation prend une petite part du temps d'un projet data.
+    juste: false
+    pourquoi: Le cours parle d'environ 80 % du temps passé sur la préparation des données.
+  - texte: Une erreur de saisie ne peut pas fausser une variable entière.
+    juste: false
+    pourquoi: Le cours dit qu'une erreur de saisie peut suffire à fausser une variable entière.
+  aRetenir: Qualité des données égale qualité des résultats. Tu prépares avant de modéliser.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 3
+- id: dl05-q02
+  type: unique
+  titre: Lire un premier diagnostic pandas
+  enonce: Tu lances ce code sur le jeu products du cours. Quelle affirmation est vraie ?
+  code: |-
+    print(products.dtypes)
+    print(products.isnull().sum())
+    products.describe()
+  choix:
+  - texte: dtypes compte les valeurs manquantes et isnull().sum() donne les types.
+    juste: false
+    pourquoi: C'est l'inverse. dtypes donne les types, isnull().sum() compte les manquants par colonne.
+  - texte: category et store sont en object, price en float64, testscore en int64, et il n'y a aucune valeur manquante.
+    juste: true
+    pourquoi: C'est exactement le diagnostic montré dans le cours pour products.
+  - texte: describe() décrit aussi les catégories de category et store.
+    juste: false
+    pourquoi: describe() donne les statistiques descriptives des variables numériques, ici price et testscore.
+  - texte: Un nombre stocké en texte sera calculé sans problème par describe().
+    juste: false
+    pourquoi: Le cours prévient qu'un nombre stocké en texte ne pourra pas être calculé.
+  aRetenir: dtypes pour les types, isnull().sum() pour les manquants, describe() pour les statistiques numériques, boxplot() pour les extrêmes.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 7
+- id: dl05-q03
+  type: associer
+  titre: Nominale, ordinale, continue
+  enonce: Associe chaque variable à son type.
+  options:
+  - Nominale
+  - Ordinale
+  - Continue
+  paires:
+  - gauche: Ville ou couleur, seule l'égalité a un sens
+    droite: Nominale
+  - gauche: Satisfaction faible, moyen, élevé, ordre sans écart mesurable
+    droite: Ordinale
+  - gauche: Prix, âge ou température, écarts quantifiables
+    droite: Continue
+  aRetenir: Le type détermine l'encodage et les statistiques pertinentes, moyenne pour du continu, mode pour du nominal.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 9
+- id: dl05-q04
+  type: multiple
+  titre: MCAR, MAR, MNAR
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: En MCAR, l'absence ne dépend ni de la variable elle-même, ni des autres variables.
+    juste: true
+    pourquoi: C'est la définition du cours, et c'est le cas le plus simple.
+  - texte: En MAR, l'absence dépend de la valeur manquante elle-même.
+    juste: false
+    pourquoi: En MAR, elle dépend d'autres variables observées, pas de la valeur manquante elle-même.
+  - texte: Les hauts revenus qui ne déclarent pas leur salaire relèvent du MNAR.
+    juste: true
+    pourquoi: L'absence dépend de la valeur manquante elle-même, le niveau de salaire.
+  - texte: Un capteur défaillant, une non-réponse ou une suppression RGPD peuvent causer des données manquantes.
+    juste: true
+    pourquoi: Ce sont des causes fréquentes citées dans le cours, avec l'erreur de saisie et la fusion de bases hétérogènes.
+  aRetenir: Tu comprends le mécanisme de manque avant de choisir suppression ou imputation.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 11
+- id: dl05-q05
+  type: unique
+  titre: dropna et fillna avec pandas
+  enonce: Que fait ce code ? Quelle affirmation est vraie ?
+  code: |-
+    X_clean = X_data.dropna(axis=0)
+    X_data.dropna(subset=['champ'])
+    X_data['champ'].fillna(X_data['champ'].median(), inplace=True)
+  choix:
+  - texte: dropna(axis=0) supprime les colonnes avec un manquant, et fillna supprime les lignes.
+    juste: false
+    pourquoi: axis=0 vise les lignes. fillna remplace, ici par la médiane, il ne supprime pas.
+  - texte: dropna(axis=0) supprime les lignes avec au moins un manquant, subset cible une colonne, et fillna remplace par la médiane.
+    juste: true
+    pourquoi: C'est exactement le code et le rôle de chaque ligne dans le cours.
+  - texte: dropna est sans risque, même avec beaucoup de valeurs manquantes structurées.
+    juste: false
+    pourquoi: dropna fait perdre de l'information. Tu le réserves aux manquants peu nombreux et non structurés.
+  - texte: Pour supprimer une colonne précise, tu dois utiliser fillna.
+    juste: false
+    pourquoi: Le cours utilise drop(columns=['champ']) ou dropna(axis=1) pour les colonnes.
+  aRetenir: Supprimer est rapide mais coûteux en information. Remplacer par la médiane est une imputation simple.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 13
+- id: dl05-q06
+  type: associer
+  titre: Les stratégies de SimpleImputer
+  enonce: Associe chaque stratégie à son usage dans le cours.
+  options:
+  - mean
+  - median
+  - most_frequent
+  - constant
+  paires:
+  - gauche: Variables numériques continues, lisse les données mais réduit la variance
+    droite: mean
+  - gauche: Plus robuste aux valeurs aberrantes, distributions asymétriques
+    droite: median
+  - gauche: Variables qualitatives, catégorielles
+    droite: most_frequent
+  - gauche: Valeur arbitraire comme 0, -1 ou -999 pour signaler l'absence
+    droite: constant
+  aRetenir: SimpleImputer est simple, mais il ignore les relations entre variables et réduit la variance.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 14
+- id: dl05-q07
+  type: unique
+  titre: KNNImputer ou IterativeImputer
+  enonce: Tu lis ce code. Quelle affirmation est vraie ?
+  code: |-
+    from sklearn.impute import KNNImputer
+    imputer = KNNImputer(n_neighbors=5)
+    X_imputed = imputer.fit_transform(X)
+  choix:
+  - texte: Chaque manquant est remplacé par la moyenne de la colonne.
+    juste: false
+    pourquoi: Ce serait SimpleImputer avec strategy mean, pas KNNImputer.
+  - texte: Chaque manquant est imputé à partir des 5 plus proches voisins, donc des relations locales.
+    juste: true
+    pourquoi: KNNImputer utilise les k plus proches voisins, ici n_neighbors égal à 5.
+  - texte: Chaque variable manquante est modélisée comme une fonction des autres, jusqu'à convergence.
+    juste: false
+    pourquoi: C'est IterativeImputer, l'imputation multivariée itérative, pas KNNImputer.
+  - texte: KNNImputer est le choix le moins coûteux sur de très gros volumes.
+    juste: false
+    pourquoi: Le cours le dit coûteux en calcul sur de gros volumes.
+  aRetenir: KNN pour les relations locales, IterativeImputer pour les relations multivariées complexes, au prix du calcul.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 16
+- id: dl05-q08
+  type: multiple
+  titre: Les classes scikit-learn pour l'encodage
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: LabelEncoder transforme une variable cible catégorielle en entiers.
+    juste: true
+    pourquoi: C'est l'usage donné dans le tableau du cours.
+  - texte: OrdinalEncoder sert au codage discret ordonné des variables ordinales explicatives.
+    juste: true
+    pourquoi: Il respecte l'ordre naturel des catégories explicatives.
+  - texte: OneHotEncoder sert surtout aux variables ordinales pour conserver leur hiérarchie.
+    juste: false
+    pourquoi: OneHotEncoder est la binarisation pour les variables nominales. Sur une ordinale, il perd l'ordre.
+  - texte: LabelBinarizer binarise des variables booléennes ou une cible binaire.
+    juste: true
+    pourquoi: C'est l'usage donné dans le cours, en 0 ou 1.
+  aRetenir: Tu encodes selon la nature de la variable et son rôle, cible ou explicative, nominale ou ordinale.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 23
+- id: dl05-q09
+  type: unique
+  titre: Refunding, ordinal ou one-hot
+  enonce: Refunding vaut faible, moyen ou élevé. Quelle affirmation est vraie ?
+  choix:
+  - texte: En codage ordinal, faible vaut 1, moyen vaut 2, élevé vaut 3, et la hiérarchie est conservée.
+    juste: true
+    pourquoi: C'est l'exemple chiffré du cours.
+  - texte: En one-hot, élevé devient 0, 0, 1 et reste reconnu comme supérieur à faible.
+    juste: false
+    pourquoi: En one-hot, élevé n'est pas reconnu comme supérieur à faible. Tu perds l'ordre.
+  - texte: Pour une variable ordinale, le cours recommande le one-hot plutôt que le codage ordinal.
+    juste: false
+    pourquoi: Le cours recommande l'inverse, un codage ordinal qui conserve la hiérarchie.
+  - texte: La plupart des algorithmes acceptent directement le texte faible, moyen, élevé.
+    juste: false
+    pourquoi: La plupart des algorithmes n'acceptent que des valeurs numériques, il faut transformer.
+  aRetenir: Ordinal pour conserver l'ordre, one-hot pour les nominales sans ordre.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 24
+- id: dl05-q10
+  type: unique
+  titre: Détecter un outlier avec la règle IQR
+  enonce: Sur products.price, Q1 vaut 16,96 et Q3 vaut 46,19. Quelle affirmation est vraie ?
+  code: |-
+    # IQR = Q3 - Q1
+    # aberrant si hors de [Q1 - 1.5 * IQR, Q3 + 1.5 * IQR]
+    price = [11.42, 23.50, 19.99, 15.95, 55.75, 111.55]
+  choix:
+  - texte: IQR vaut 29,23, l'intervalle normal est [-26,88, 90,03], et 111,55 est aberrant.
+    juste: true
+    pourquoi: 46,19 moins 16,96 vaut 29,23. La borne haute vaut 46,19 plus 43,84, soit 90,03, sous 111,55.
+  - texte: IQR vaut 63,15 et aucune valeur n'est aberrante.
+    juste: false
+    pourquoi: IQR est Q3 moins Q1, soit 29,23, pas Q3 plus Q1.
+  - texte: 55,75 est aberrant car il dépasse Q3.
+    juste: false
+    pourquoi: Dépasser Q3 ne suffit pas. 55,75 reste sous la borne haute 90,03.
+  - texte: Un outlier détecté doit toujours être supprimé sans vérification.
+    juste: false
+    pourquoi: Tu vérifies erreur de saisie ou produit haut de gamme légitime, ou tu utilises un scaler robuste.
+  aRetenir: Règle IQR, aberrant hors de [Q1 moins 1,5 fois IQR, Q3 plus 1,5 fois IQR]. Le z-score utilise un seuil de 3 écarts-types.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 27
+- id: dl05-q11
+  type: unique
+  titre: MinMaxScaler contre StandardScaler, calcul
+  enonce: Sur products.price, min vaut 11,42, max vaut 111,55, moyenne vaut 39,69, écart-type vaut 37,99. Pour x égal à 55,75, quelle affirmation est vraie ?
+  code: |-
+    from sklearn import preprocessing
+    scaler = preprocessing.MinMaxScaler()
+    scaler = preprocessing.StandardScaler()
+    X_scaled = scaler.fit_transform(X)
+  choix:
+  - texte: MinMax donne environ 0,443 et Standard donne environ 0,423.
+    juste: true
+    pourquoi: MinMax, 44,33 divisé par 100,13 vaut 0,443. Standard, 16,06 divisé par 37,99 vaut 0,423.
+  - texte: MinMax donne 1,000 et Standard donne 1,891 pour 55,75.
+    juste: false
+    pourquoi: Ces valeurs sont celles de l'outlier 111,55 dans le tableau du cours, pas de 55,75.
+  - texte: MinMaxScaler est moins sensible aux valeurs extrêmes que StandardScaler.
+    juste: false
+    pourquoi: Le cours dit l'inverse. MinMax écrase les petites valeurs entre 0 et 0,12 à cause de l'outlier.
+  - texte: StandardScaler recalibre les données dans l'intervalle [0, 1].
+    juste: false
+    pourquoi: C'est MinMaxScaler qui va dans [0, 1]. StandardScaler donne moyenne 0 et variance 1.
+  aRetenir: MinMax dans [0, 1] mais sensible aux extrêmes. Standard moyenne 0, variance 1, moins affecté par les outliers.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 30
+- id: dl05-q12
+  type: ordre
+  titre: Le bon ordre contre le data leakage
+  enonce: Remets les étapes dans le bon ordre, celui qui évite la fuite de données.
+  etapes:
+  - Découper en train et test en premier
+  - Fit du Pipeline, imputer et scaler, sur le train uniquement
+  - Entraîner le modèle sur le train transformé
+  - Transform et prédiction sur le test jamais vu, puis évaluation
+  aRetenir: Split, puis fit sur le train, puis transform sur le test. Imputer ou scaler avant le split fait fuiter le test.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 33
+cartes:
+- id: dl05-c01
+  recto: Que signifie GIGO ?
+  verso: Garbage In, Garbage Out. Des données de mauvaise qualité donnent des résultats de mauvaise qualité, quelle que soit la sophistication du modèle.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 3
+- id: dl05-c02
+  recto: Quelles sont les quatre opérations minimales d'exploration ?
+  verso: dtypes pour les types, isnull().sum() pour les manquants par colonne, describe() pour les statistiques numériques, boxplot() pour la dispersion et les valeurs extrêmes.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 6
+- id: dl05-c03
+  recto: Que te donne describe() sur une variable numérique ?
+  verso: Le nombre de valeurs, la moyenne, l'écart-type, le minimum, le maximum et les quartiles, pour repérer des valeurs incohérentes.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 6
+- id: dl05-c04
+  recto: Nominale, ordinale, continue, quelle différence ?
+  verso: Nominale, seule l'égalité a un sens, sans ordre. Ordinale, un ordre naturel sans écart mesurable. Continue, ordre et écarts quantifiables, calculs autorisés.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 9
+- id: dl05-c05
+  recto: MCAR, MAR, MNAR, quelle différence ?
+  verso: MCAR, le manque ne dépend de rien. MAR, il dépend d'autres variables observées. MNAR, il dépend de la valeur manquante elle-même, comme les hauts revenus qui ne déclarent pas leur salaire.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 11
+- id: dl05-c06
+  recto: Quand peux-tu utiliser dropna() sans trop perdre ?
+  verso: Quand les valeurs manquantes sont peu nombreuses et non structurées, par exemple en MCAR. Sinon, dropna fait perdre de l'information.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 13
+- id: dl05-c07
+  recto: Quelles sont les quatre stratégies de SimpleImputer ?
+  verso: mean pour la moyenne, median pour la médiane robuste aux outliers, most_frequent pour les catégorielles, constant avec fill_value pour signaler l'absence, par exemple 0, -1 ou -999.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 14
+- id: dl05-c08
+  recto: KNNImputer contre IterativeImputer ?
+  verso: KNNImputer impute depuis les k plus proches voisins, relations locales, coûteux sur gros volumes. IterativeImputer modélise chaque variable manquante depuis les autres et itère jusqu'à convergence, plus lent et sensible au modèle interne.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 15
+- id: dl05-c09
+  recto: Quels sont les quatre codages des données qualitatives ?
+  verso: Discret ou Label, un entier unique par catégorie. Ordinal, des entiers qui respectent l'ordre. Disjonctif ou One-Hot, un seul 1 et des 0. Binaire, 0 ou 1.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 22
+- id: dl05-c10
+  recto: LabelEncoder, OrdinalEncoder, OneHotEncoder, LabelBinarizer, qui fait quoi ?
+  verso: LabelEncoder pour une cible catégorielle en entiers. OrdinalEncoder pour une explicative ordinale. OneHotEncoder pour une nominale en codage disjonctif. LabelBinarizer pour du booléen ou une cible binaire.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 23
+- id: dl05-c11
+  recto: Pourquoi éviter le one-hot sur une variable ordinale ?
+  verso: Parce que tu perds l'information d'ordre. Élevé n'est plus reconnu comme supérieur à faible. Tu préfères un codage ordinal qui conserve la hiérarchie.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 24
+- id: dl05-c12
+  recto: Quelles sont les règles IQR et z-score pour un outlier ?
+  verso: IQR, aberrant hors de [Q1 moins 1,5 fois IQR, Q3 plus 1,5 fois IQR]. Z-score, aberrant si la valeur absolue de z dépasse 3, environ 3 écarts-types de la moyenne.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 26
+- id: dl05-c13
+  recto: MinMaxScaler contre StandardScaler ?
+  verso: MinMaxScaler recalibre dans [0, 1], sensible aux extrêmes qui écrasent les autres valeurs. StandardScaler donne moyenne 0 et variance 1, moins affecté par les valeurs aberrantes.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 28
+- id: dl05-c14
+  recto: Qu'est-ce que le data leakage, et donne deux exemples ?
+  verso: Des informations du test sont utilisées pendant l'entraînement, score trop optimiste et mauvaise généralisation. Exemples, imputer ou scaler avant le split, ou inclure la variable cible dans les features.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 32
+- id: dl05-c15
+  recto: À quoi sert un Pipeline scikit-learn, et quel est le bon ordre ?
+  verso: Il enchaîne les étapes de prétraitement de façon reproductible et empêche le leakage, car il est fit sur le train uniquement. Bon ordre, split en premier, fit sur le train, transform et prédiction sur le test jamais vu.
+  source:
+    fichier: Chapitre5_Preparation_donnees.pdf
+    page: 34
