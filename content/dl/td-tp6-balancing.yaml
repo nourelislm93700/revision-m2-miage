@@ -1,0 +1,733 @@
+id: tp6-balancing
+titre: TP6 Balancing (fraude bancaire)
+langage: python
+source:
+  fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+  question: Q1 à Q19
+etiquette: Correction générée
+but: 'Entraîner un modèle quand une classe est très rare : mesurer le déséquilibre, pondérer, rééchantillonner sans fuite, et choisir les bonnes métriques.'
+revoir:
+- texte: Le piège de l’accuracy
+  lien: '#/cours/dl/dl06/dl06-s01'
+- texte: SMOTE
+  lien: '#/cours/dl/dl06/dl06-s04'
+- texte: class_weight
+  lien: '#/cours/dl/dl06/dl06-s07'
+- texte: Précision, rappel, PR-AUC
+  lien: '#/cours/dl/dl06/dl06-s09'
+- texte: Data leakage et Pipeline
+  lien: '#/cours/dl/dl06/dl06-s10'
+execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
+  pas ici : trace-les dans ton notebook.'
+jeux: Le vrai fichier creditcard.csv (284 807 lignes) n’est pas dans tes dossiers. Le site utilise 6 000 transactions créées, dont 60 fraudes, avec V1 à
+  V6 au lieu de V1 à V28. Le rapport est de 1 fraude pour 99 normales, contre environ 1 pour 577 dans le vrai jeu.
+parties:
+- titre: 'Partie 1 : mesurer le déséquilibre'
+  questions:
+  - num: Q1
+    enonce: Calcule le nombre de normales, de fraudes et l’imbalance ratio.
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q1
+    reponse: 'IR = majoritaire / minoritaire. Vrai jeu : 284 315 / 492 ≈ **578**. Données du site : 5 940 / 60 = **99**.'
+    morceau: bal-naif
+  - num: Q2
+    enonce: Quels sont l’accuracy et le rappel d’un modèle qui répond toujours « normale » ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q2
+    reponse: 'Accuracy : **99 %** ici (99,8 % sur le vrai jeu). Rappel : **0 %**. L’accuracy est donc trompeuse : un modèle inutile paraît excellent.'
+    morceau: bal-naif
+- titre: 'Partie 2 : protocole et référence'
+  questions:
+  - num: Q3
+    enonce: Sépare en 70/30 avec stratify. Pourquoi compter les fraudes du test ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q3
+    reponse: Le test du site contient **18 fraudes**. Une seule fraude change le rappel de 1/18, soit 5,6 points. Un petit écart entre deux modèles ne veut
+      donc rien dire.
+  - num: Q4
+    enonce: Quelles sont les deux variables les plus corrélées avec Class, sur le train ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q4
+    reponse: 'Sur les données du site : **V1** (0,20) et **V2** (0,15). On calcule sur le train seulement, pour ne rien apprendre du test. Les fraudes sont
+      décalées, mais une partie se mélange aux normales.'
+  - num: Q5
+    enonce: Pourquoi ne pas faire fit du scaler sur tout le jeu ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q5
+    reponse: 'La moyenne et l’écart-type du test entreraient dans la préparation. C’est une fuite : l’évaluation ne serait plus celle de données nouvelles.'
+  - num: Q6
+    enonce: Quelle est la limite des modèles de référence ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q6
+    reponse: 'Régression logistique sans traitement : accuracy 0,994, précision 0,90, mais rappel de **0,50**. Elle rate une fraude sur deux.'
+    morceau: bal-poids
+  - num: Q7
+    enonce: 'ROC-AUC ou PR-AUC : laquelle est plus optimiste ?'
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q7
+    reponse: 'La **ROC-AUC** : 0,967, contre 0,638 pour la PR-AUC. Le taux de faux positifs divise par le très grand nombre de normales, donc beaucoup de
+      fausses alertes paraissent négligeables. La précision, elle, les voit.'
+- titre: 'Partie 3 : pondérer'
+  questions:
+  - num: Q8
+    enonce: Calcule les poids w0 et w1 à la main.
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q8
+    reponse: 'w = n / (2 × n_classe). Avec 4 200 exemples dont 42 fraudes : w0 ≈ **0,505** et w1 = **50**. Une erreur sur une fraude pèse 99 fois plus :
+      c’est l’IR.'
+    morceau: bal-poids
+  - num: Q9
+    enonce: Que change class_weight="balanced" ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q9
+    reponse: Le rappel passe de 0,50 à **0,94**, mais la précision tombe de 0,90 à **0,09**. On détecte presque tout, au prix de beaucoup de fausses alertes.
+    morceau: bal-poids
+- titre: 'Partie 4 : rééchantillonner'
+  questions:
+  - num: Q10
+    enonce: Que fait chacune des six méthodes ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q10
+    reponse: ROS duplique des fraudes. RUS supprime des normales. SMOTE crée des fraudes entre deux fraudes voisines. B-SMOTE fait de même près de la frontière.
+      ADASYN en crée plus dans les zones difficiles. Tomek retire des normales collées à une fraude.
+    morceau: bal-smote
+  - num: Q11
+    enonce: Quelles méthodes modifient quelle classe ? Pourquoi Tomek change-t-il si peu l’IR ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q11
+    reponse: 'ROS, SMOTE, B-SMOTE et ADASYN augmentent la **minorité** (42 → 4 158). RUS réduit la **majorité** (4 158 → 42). Tomek ne retire que 8 normales
+      ici : les liens de Tomek n’existent qu’à la frontière.'
+    morceau: bal-smote
+  - num: Q12
+    enonce: Où sont les points ajoutés, et quel est le risque de chaque famille ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q12
+    reponse: 'ROS : exactement sur les fraudes existantes, risque de les apprendre par cœur. SMOTE : sur les segments entre fraudes, risque de créer des
+      points dans la zone normale. RUS : perte d’information. Tomek : peu de risque, mais peu d’effet.'
+  - num: Q13
+    enonce: Que remarques-tu sur le rappel et la précision après rééchantillonnage ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q13
+    reponse: 'Avec la régression logistique et SMOTE : rappel **0,94**, précision **0,11**. C’est presque le même échange qu’avec class_weight.'
+  - num: Q14
+    enonce: Que gagne-t-on avec sampling_strategy=0.1 ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q14
+    reponse: On crée moins de points synthétiques. La précision baisse moins, pour un rappel un peu plus faible. L’équilibre 1:1 n’est pas obligatoire.
+    morceau: bal-smote
+- titre: 'Partie 5 : le piège de la fuite'
+  questions:
+  - num: Q15
+    enonce: Pourquoi SMOTE avant le découpage donne-t-il un résultat trompeur ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q15
+    reponse: 'Sur les données du site, l’arbre passe d’un F1 de **0,15** (correct) à **0,95** (faux). Deux raisons : des points du test sont fabriqués à
+      partir de points du train, et le test devient équilibré, donc irréel.'
+    morceau: bal-pipeline
+  - num: Q16
+    enonce: Pourquoi placer SMOTE dans un pipeline imblearn ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q16
+    reponse: À chaque pli, SMOTE s’applique seulement à la partie d’entraînement. Le pli de validation garde ses vraies fraudes et ses vraies proportions.
+    morceau: bal-pipeline
+    note: Le Pipeline de scikit-learn refuse SMOTE. Il faut celui d’`imblearn`.
+- titre: 'Parties 6 et 7 : choisir'
+  questions:
+  - num: Q17
+    enonce: Le meilleur choix est-il le même selon la métrique ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q17
+    reponse: Non. La référence gagne en précision et en F1, class_weight et SMOTE gagnent en rappel. Avec 18 fraudes dans le test, un écart d’une fraude
+      n’est pas significatif.
+  - num: Q18
+    enonce: Peut-on simplement changer le seuil ? Quel biais si on le choisit sur le test ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q18
+    reponse: 'Oui : on prédit fraude si la probabilité dépasse un seuil plus bas que 0,5. Choisi sur le test, le score est **optimiste**. Il faut choisir
+      le seuil sur un jeu de validation ou par validation croisée, puis évaluer une seule fois sur le test.'
+    morceau: bal-seuil
+  - num: Q19
+    enonce: Quelle recommandation pour la banque ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: Q19
+    reponse: 'Commencer simple : régression logistique, seuil réglé sur un jeu de validation selon le **coût** d’une fraude ratée et d’une fausse alerte.
+      Suivre le rappel, la précision et la PR-AUC, pas l’accuracy. Comparer ensuite à class_weight et SMOTE, dans un pipeline.'
+- titre: Bonus
+  questions:
+  - num: B1
+    enonce: Pourquoi combiner SMOTE partiel et sous-échantillonnage partiel ?
+    source:
+      fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+      question: B1
+    reponse: On crée **moins** de points artificiels et on supprime **moins** de normales. Chaque méthode limite le défaut de l’autre.
+morceaux:
+- id: bal-naif
+  titre: Mesurer le déséquilibre et le modèle naïf
+  langage: python
+  source:
+    fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+    question: Q1 et Q2
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `diagnostic(y)`. `y` contient 0 (normale) et 1 (fraude). Renvoie `(IR, accuracy, rappel)`, où accuracy et rappel sont ceux d’un modèle
+      qui répond toujours 0.
+    jeu: ml
+    depart: "def diagnostic(y):\n    "
+    solution: |
+      from sklearn.metrics import accuracy_score, recall_score
+
+      def diagnostic(y):
+          y = np.asarray(y)
+          ir = (y == 0).sum() / (y == 1).sum()
+          y_naif = np.zeros(len(y))
+          return ir, accuracy_score(y, y_naif), recall_score(y, y_naif)
+    verif:
+      tests:
+      - nom: 98 normales et 2 fraudes
+        appel: diagnostic([0] * 98 + [1] * 2)
+        attendu: (49.0, 0.98, 0.0)
+      - nom: Transactions du site
+        appel: diagnostic(charger("fraude")["Class"])
+        attendu: (99.0, 0.99, 0.0)
+    indices:
+    - Compte les deux classes, puis crée une prédiction pleine de zéros.
+    - IR = majoritaire / minoritaire.
+    - np.zeros(len(y)) est la réponse du modèle naïf.
+  lignes:
+  - l: 1
+    fait: Importe deux métriques.
+    pourquoi: On veut les comparer.
+    sans: NameError.
+    apres: Deux fonctions.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Seules les étiquettes suffisent.
+    sans: Rien à appeler.
+    apres: 0 et 1.
+  - l: 4
+    fait: Convertit en tableau numpy.
+    pourquoi: Une liste ne permet pas y == 0 élément par élément.
+    sans: y == 0 donnerait False.
+    apres: array([0, 0, …])
+  - l: 5
+    fait: Calcule le ratio.
+    pourquoi: Il dit combien de normales pour une fraude.
+    sans: On ne mesure pas le problème.
+    apres: '49.0'
+  - l: 6
+    fait: Crée la réponse « toujours normale ».
+    pourquoi: C’est la référence à battre.
+    sans: Rien à comparer.
+    apres: Que des zéros.
+  - l: 7
+    fait: Renvoie les trois mesures.
+    pourquoi: Accuracy très haute, rappel nul.
+    sans: None.
+    apres: (49.0, 0.98, 0.0)
+  predire:
+    question: Un modèle a 99,8 % d’accuracy sur le vrai jeu de fraude. Est-il bon ?
+    choix:
+    - texte: 'On ne peut pas savoir : le modèle naïf fait déjà autant'
+      juste: true
+      pourquoi: Il faut regarder rappel et précision des fraudes.
+    - texte: Oui, c’est presque parfait
+      juste: false
+      pourquoi: Il peut ne détecter aucune fraude.
+    - texte: Non, il faut 100 %
+      juste: false
+      pourquoi: Ce n’est pas la bonne mesure.
+  trous:
+  - - accuracy_score
+    - recall_score
+    - sum
+  - - (y == 0)
+    - (y == 1)
+    - np.zeros
+  - - (y == 0).sum() / (y == 1).sum()
+    - np.zeros(len(y))
+    - accuracy_score(y, y_naif), recall_score(y, y_naif)
+  refaire:
+    consigne: 'Écris `mesures_fraude(y, y_pred)` : un dictionnaire `precision`, `rappel`, `F1`, avec 0 si aucune alerte n’est donnée (sans avertissement).'
+    jeu: ml
+    depart: "def mesures_fraude(y, y_pred):\n    "
+    solution: |
+      from sklearn.metrics import f1_score, precision_score, recall_score
+
+      def mesures_fraude(y, y_pred):
+          return {
+              "precision": precision_score(y, y_pred, zero_division=0),
+              "rappel": recall_score(y, y_pred, zero_division=0),
+              "F1": f1_score(y, y_pred, zero_division=0),
+          }
+    verif:
+      tests:
+      - nom: Deux alertes, une juste
+        appel: mesures_fraude([0, 0, 0, 1, 1], [0, 0, 1, 1, 0])
+        attendu: '{"precision": 0.5, "rappel": 0.5, "F1": 0.5}'
+      - nom: Aucune alerte
+        appel: mesures_fraude([0, 1], [0, 0])
+        attendu: '{"precision": 0, "rappel": 0, "F1": 0}'
+  pieges:
+  - si: \(y == 1\)\.sum\(\)\s*/\s*\(y == 0\)
+    alors: L’IR est majoritaire divisé par minoritaire.
+- id: bal-poids
+  titre: Pondérer les classes
+  langage: python
+  source:
+    fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+    question: Q8 et Q9
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `poids(y)` : le tuple `(w0, w1)` avec la formule du TP, `w = n / (2 × n_classe)`. Écris aussi `modele_pondere(X, y)` : une régression
+      logistique (`max_iter=1000`) entraînée avec ces poids équilibrés.'
+    jeu: ml
+    depart: "# importe LogisticRegression\n\ndef poids(y):\n    "
+    solution: |
+      from sklearn.linear_model import LogisticRegression
+
+      def poids(y):
+          n = len(y)
+          return n / (2 * np.sum(y == 0)), n / (2 * np.sum(y == 1))
+
+      def modele_pondere(X, y):
+          model = LogisticRegression(max_iter=1000, class_weight="balanced")
+          return model.fit(X, y)
+    verif:
+      tests:
+      - nom: 90 normales et 10 fraudes
+        appel: poids(np.array([0] * 90 + [1] * 10))
+        attendu: (100/180, 5.0)
+      - nom: Le modèle détecte plus de fraudes
+        appel: '(lambda X, y: modele_pondere((X - X.mean()) / X.std(), y).predict((X - X.mean()) / X.std())[y == 1].sum())(charger("fraude").drop(columns="Class"),
+          charger("fraude")["Class"].values)'
+        attendu: solution
+    indices:
+    - 'Deux fonctions : le calcul à la main, puis l’option de scikit-learn.'
+    - np.sum(y == 1) compte les fraudes.
+    - class_weight="balanced" applique cette même formule.
+  lignes:
+  - l: 1
+    fait: Importe le modèle.
+    pourquoi: La pondération est une option du modèle.
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare le calcul des poids.
+    pourquoi: y est un tableau de 0 et 1.
+    sans: Rien à appeler.
+    apres: 100 étiquettes.
+  - l: 4
+    fait: Compte les exemples.
+    pourquoi: C’est le n de la formule.
+    sans: Division impossible.
+    apres: '100'
+  - l: 5
+    fait: Calcule les deux poids.
+    pourquoi: Plus une classe est rare, plus son poids est grand.
+    sans: Toutes les erreurs pèsent pareil.
+    apres: (0.56, 5.0)
+  - l:
+    - 6
+    - 7
+    fait: Déclare le modèle pondéré.
+    pourquoi: Même modèle, coût différent.
+    sans: Rien à appeler.
+    apres: X normalisé.
+  - l: 8
+    fait: Active les poids.
+    pourquoi: L’erreur sur une fraude coûte plus cher.
+    sans: Le modèle ignore les fraudes.
+    apres: Modèle vide.
+  - l: 9
+    fait: Entraîne et renvoie.
+    pourquoi: fit renvoie le modèle.
+    sans: None.
+    apres: Prêt à prédire.
+  predire:
+    question: class_weight="balanced" modifie quoi ?
+    choix:
+    - texte: Le coût des erreurs pendant l’apprentissage
+      juste: true
+      pourquoi: Les données restent les mêmes.
+    - texte: Le nombre de fraudes dans le train
+      juste: false
+      pourquoi: C’est le rééchantillonnage qui le change.
+    - texte: Le jeu de test
+      juste: false
+      pourquoi: On n’y touche jamais.
+  trous:
+  - - LogisticRegression
+    - fit
+  - - 2 * np.sum(y == 0)
+    - class_weight
+    - '"balanced"'
+  - - n / (2 * np.sum(y == 0)), n / (2 * np.sum(y == 1))
+    - LogisticRegression(max_iter=1000, class_weight="balanced")
+  refaire:
+    consigne: 'Écris `arbre_pondere(X_train, y_train, X_test)` : les prédictions d’un arbre (`max_depth=4`, `random_state=0`) avec des poids choisis à la
+      main : 1 pour la classe 0, 20 pour la classe 1.'
+    jeu: ml
+    depart: "def arbre_pondere(X_train, y_train, X_test):\n    "
+    solution: |
+      from sklearn.tree import DecisionTreeClassifier
+
+      def arbre_pondere(X_train, y_train, X_test):
+          m = DecisionTreeClassifier(max_depth=4, random_state=0, class_weight={0: 1, 1: 20})
+          return m.fit(X_train, y_train).predict(X_test)
+    verif:
+      tests:
+      - nom: Nombre d’alertes
+        appel: 'int(sum((lambda d: arbre_pondere(d.iloc[:4000, :8], d["Class"][:4000], d.iloc[4000:, :8]))(charger("fraude"))))'
+        attendu: solution
+  pieges:
+  - si: n\s*/\s*np\.sum
+    alors: 'Il manque le facteur 2 : n / (2 × n_classe).'
+- id: bal-smote
+  titre: Rééchantillonner avec SMOTE
+  langage: python
+  source:
+    fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+    question: Q10, Q11 et Q14
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `sur_echantillonner(X_train, y_train, ratio)`. Applique SMOTE (`random_state=0`) pour que la minorité représente `ratio` × la majorité.
+      Renvoie `(Xr, yr)`.
+    jeu: ml
+    depart: "def sur_echantillonner(X_train, y_train, ratio):\n    "
+    solution: |
+      from imblearn.over_sampling import SMOTE
+
+      def sur_echantillonner(X_train, y_train, ratio):
+          smote = SMOTE(sampling_strategy=ratio, random_state=0)
+          Xr, yr = smote.fit_resample(X_train, y_train)
+          return Xr, yr
+    verif:
+      tests:
+      - nom: Équilibre complet
+        appel: np.bincount(sur_echantillonner(charger("fraude").drop(columns="Class"), charger("fraude")["Class"], 1.0)[1])
+        attendu: '[5940, 5940]'
+      - nom: Équilibre partiel à 10 %
+        appel: np.bincount(sur_echantillonner(charger("fraude").drop(columns="Class"), charger("fraude")["Class"], 0.1)[1])
+        attendu: '[5940, 594]'
+    indices:
+    - 'Même interface pour toutes les méthodes : fit_resample.'
+    - sampling_strategy fixe le rapport minorité / majorité.
+    - SMOTE(sampling_strategy=ratio, random_state=0).fit_resample(X_train, y_train)
+  lignes:
+  - l: 1
+    fait: Importe SMOTE.
+    pourquoi: Il vient d’imbalanced-learn, pas de scikit-learn.
+    sans: ImportError dans sklearn.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit le train seulement.
+    sans: Rien à appeler.
+    apres: 5 940 et 60.
+  - l: 4
+    fait: Règle SMOTE.
+    pourquoi: 'ratio = 1.0 : équilibre complet.'
+    sans: Équilibre 1:1 par défaut.
+    apres: Outil prêt.
+  - l: 5
+    fait: Crée les fraudes synthétiques.
+    pourquoi: Chaque point est placé entre une fraude et une fraude voisine.
+    sans: Le déséquilibre reste.
+    apres: 5 940 et 594.
+  - l: 6
+    fait: Renvoie les nouvelles données.
+    pourquoi: Le modèle apprendra dessus.
+    sans: None.
+    apres: Xr et yr plus longs.
+  predire:
+    question: Où SMOTE place-t-il un nouveau point ?
+    choix:
+    - texte: Sur le segment entre une fraude et une de ses voisines
+      juste: true
+      pourquoi: C’est une interpolation dans la classe minoritaire.
+    - texte: Exactement sur une fraude existante
+      juste: false
+      pourquoi: C’est RandomOverSampler.
+    - texte: Entre une fraude et une transaction normale
+      juste: false
+      pourquoi: Les voisines sont prises dans la même classe.
+  trous:
+  - - SMOTE
+    - fit_resample
+  - - sampling_strategy=ratio
+    - X_train, y_train)
+  - - from imblearn.over_sampling import SMOTE
+    - SMOTE(sampling_strategy=ratio, random_state=0)
+    - smote.fit_resample(X_train, y_train)
+  refaire:
+    consigne: 'Écris `sous_echantillonner(X_train, y_train)` : supprime des normales au hasard (`RandomUnderSampler`, `random_state=0`) jusqu’à l’équilibre.
+      Renvoie l’effectif de chaque classe.'
+    jeu: ml
+    depart: "def sous_echantillonner(X_train, y_train):\n    "
+    solution: |
+      from imblearn.under_sampling import RandomUnderSampler
+
+      def sous_echantillonner(X_train, y_train):
+          Xr, yr = RandomUnderSampler(random_state=0).fit_resample(X_train, y_train)
+          return np.bincount(yr)
+    verif:
+      tests:
+      - nom: Transactions du site
+        appel: sous_echantillonner(charger("fraude").drop(columns="Class"), charger("fraude")["Class"])
+        attendu: '[60, 60]'
+  pieges:
+  - si: from sklearn[\w.]* import SMOTE
+    alors: SMOTE vient de imblearn.over_sampling.
+  - si: X_test
+    alors: On ne rééchantillonne jamais le test.
+- id: bal-pipeline
+  titre: SMOTE sans fuite, dans un pipeline
+  langage: python
+  source:
+    fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+    question: Q16
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `pr_auc_cv(X, y)`. Enchaîne standardisation, SMOTE et régression logistique (`max_iter=1000`) dans un pipeline. Renvoie la **PR-AUC
+      moyenne** (`average_precision`) sur 5 plis stratifiés mélangés. Utilise `random_state=0` partout.
+    jeu: ml
+    depart: "def pr_auc_cv(X, y):\n    "
+    solution: |
+      from imblearn.over_sampling import SMOTE
+      from imblearn.pipeline import Pipeline
+      from sklearn.linear_model import LogisticRegression
+      from sklearn.model_selection import StratifiedKFold, cross_val_score
+      from sklearn.preprocessing import StandardScaler
+
+      def pr_auc_cv(X, y):
+          pipe = Pipeline([
+              ("scaler", StandardScaler()),
+              ("smote", SMOTE(random_state=0)),
+              ("clf", LogisticRegression(max_iter=1000)),
+          ])
+          cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+          return cross_val_score(pipe, X, y, cv=cv, scoring="average_precision").mean()
+    verif:
+      tests:
+      - nom: Transactions du site
+        appel: pr_auc_cv(charger("fraude").drop(columns="Class"), charger("fraude")["Class"])
+        attendu: solution
+    indices:
+    - Le pipeline doit venir d’imblearn.
+    - Trois étapes nommées, puis une validation croisée stratifiée.
+    - scoring="average_precision", puis .mean().
+  lignes:
+  - l:
+    - 1
+    - 5
+    fait: Importe les outils.
+    pourquoi: Le Pipeline d’imblearn accepte les rééchantillonneurs.
+    sans: TypeError avec celui de scikit-learn.
+    apres: Six noms.
+  - l:
+    - 6
+    - 7
+    fait: Déclare la fonction.
+    pourquoi: X et y ne sont pas rééchantillonnés.
+    sans: Rien à appeler.
+    apres: 60 fraudes sur 6 000.
+  - l:
+    - 8
+    - 12
+    fait: Enchaîne trois étapes.
+    pourquoi: À chaque pli, tout est réappris sur la partie d’entraînement.
+    sans: Fuite du test vers le train.
+    apres: Un seul objet à entraîner.
+  - l: 13
+    fait: Prépare des plis stratifiés.
+    pourquoi: Chaque pli garde environ 12 fraudes.
+    sans: Un pli peut manquer de fraudes.
+    apres: 5 découpages.
+  - l: 14
+    fait: Mesure et fait la moyenne.
+    pourquoi: La PR-AUC résume précision et rappel.
+    sans: L’accuracy serait trompeuse.
+    apres: Un nombre entre 0 et 1.
+  predire:
+    question: Au moment de prédire sur le pli de validation, que fait l’étape SMOTE du pipeline imblearn ?
+    choix:
+    - texte: Rien, elle est ignorée
+      juste: true
+      pourquoi: Elle agit seulement pendant fit.
+    - texte: Elle crée des fraudes dans la validation
+      juste: false
+      pourquoi: Ce serait justement la fuite à éviter.
+    - texte: Elle supprime des normales
+      juste: false
+      pourquoi: SMOTE ne supprime rien.
+  trous:
+  - - Pipeline
+    - SMOTE
+    - cross_val_score
+  - - imblearn.pipeline
+    - ("smote", SMOTE(random_state=0))
+    - '"average_precision"'
+  - - from imblearn.pipeline import Pipeline
+    - ("smote", SMOTE(random_state=0))
+    - StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+    - cv=cv, scoring="average_precision"
+  refaire:
+    consigne: 'Écris `rappel_cv(X, y)` : pipeline `RandomUnderSampler` puis arbre (`max_depth=4`), `random_state=0` partout. Renvoie le **rappel** moyen
+      avec `cv=5`.'
+    jeu: ml
+    depart: "def rappel_cv(X, y):\n    "
+    solution: |
+      from imblearn.pipeline import Pipeline
+      from imblearn.under_sampling import RandomUnderSampler
+      from sklearn.model_selection import cross_val_score
+      from sklearn.tree import DecisionTreeClassifier
+
+      def rappel_cv(X, y):
+          pipe = Pipeline([("rus", RandomUnderSampler(random_state=0)), ("arbre", DecisionTreeClassifier(max_depth=4, random_state=0))])
+          return cross_val_score(pipe, X, y, cv=5, scoring="recall").mean()
+    verif:
+      tests:
+      - nom: Transactions du site
+        appel: rappel_cv(charger("fraude").drop(columns="Class"), charger("fraude")["Class"])
+        attendu: solution
+  pieges:
+  - si: from sklearn\.pipeline
+    alors: Le Pipeline de scikit-learn refuse SMOTE. Importe celui de imblearn.pipeline.
+  - si: fit_resample
+    alors: Rééchantillonner avant la validation croisée crée une fuite. Mets SMOTE dans le pipeline.
+- id: bal-seuil
+  titre: Choisir un seuil de décision
+  langage: python
+  source:
+    fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
+    question: Q18
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `seuil_pour_rappel(y, scores, rappel_min)`. Renvoie le **plus grand** seuil qui garde un rappel d’au moins `rappel_min`.
+    jeu: ml
+    depart: "def seuil_pour_rappel(y, scores, rappel_min):\n    "
+    solution: |
+      from sklearn.metrics import precision_recall_curve
+
+      def seuil_pour_rappel(y, scores, rappel_min):
+          prec, rapp, seuils = precision_recall_curve(y, scores)
+          ok = rapp[:-1] >= rappel_min
+          return seuils[ok].max()
+    verif:
+      tests:
+      - nom: Rappel de 100 % exigé
+        appel: seuil_pour_rappel([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8], 1.0)
+        attendu: '0.35'
+      - nom: Rappel de 50 % exigé
+        appel: seuil_pour_rappel([0, 0, 1, 1], [0.1, 0.4, 0.35, 0.8], 0.5)
+        attendu: '0.8'
+    indices:
+    - precision_recall_curve donne trois tableaux.
+    - Précision et rappel ont une valeur de plus que les seuils.
+    - seuils[rapp[:-1] >= rappel_min].max()
+  lignes:
+  - l: 1
+    fait: Importe la courbe.
+    pourquoi: Elle essaie tous les seuils utiles.
+    sans: NameError.
+    apres: Fonction disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: 'scores : probabilité de fraude.'
+    sans: Rien à appeler.
+    apres: 4 transactions.
+  - l: 4
+    fait: Calcule précision, rappel et seuils.
+    pourquoi: Chaque seuil donne un compromis.
+    sans: Il faudrait une boucle.
+    apres: Tableaux alignés.
+  - l: 5
+    fait: Repère les seuils acceptables.
+    pourquoi: 'Le dernier rappel n’a pas de seuil : on le retire.'
+    sans: IndexError, longueurs différentes.
+    apres: '[True, True, False…]'
+  - l: 6
+    fait: Prend le plus grand.
+    pourquoi: Un seuil plus haut donne moins de fausses alertes.
+    sans: Un seuil trop bas alerte sur tout.
+    apres: '0.35'
+  predire:
+    question: On baisse le seuil de 0,5 à 0,1. Que se passe-t-il ?
+    choix:
+    - texte: Le rappel monte ou reste égal, avec plus d’alertes
+      juste: true
+      pourquoi: On classe plus de transactions comme fraudes.
+    - texte: Le rappel baisse
+      juste: false
+      pourquoi: Une fraude déjà détectée le reste.
+    - texte: Le modèle est réentraîné
+      juste: false
+      pourquoi: Seule la décision change.
+  trous:
+  - - precision_recall_curve
+    - max
+  - - rapp[:-1]
+    - '>= rappel_min'
+  - - prec, rapp, seuils = precision_recall_curve(y, scores)
+    - rapp[:-1] >= rappel_min
+    - seuils[ok].max()
+  refaire:
+    consigne: Écris `cout_total(y, scores, montants, seuil)`. Une fraude ratée coûte son **montant**, une fausse alerte coûte 5 €. Alerte si score ≥ seuil.
+    jeu: ml
+    depart: "def cout_total(y, scores, montants, seuil):\n    "
+    solution: |
+      def cout_total(y, scores, montants, seuil):
+          y, montants = np.asarray(y), np.asarray(montants)
+          alerte = np.asarray(scores) >= seuil
+          rate = montants[(y == 1) & ~alerte].sum()
+          return rate + 5 * ((y == 0) & alerte).sum()
+    verif:
+      tests:
+      - nom: Une fraude ratée de 200 €, une fausse alerte
+        appel: cout_total([0, 0, 1, 1], [0.1, 0.9, 0.2, 0.8], [10, 20, 200, 50], 0.5)
+        attendu: '205'
+  pieges:
+  - si: \.min\(\)
+    alors: 'On cherche le plus grand seuil : utilise max().'
+squelettes:
+- titre: Classe rare, sans fuite
+  code: |
+    from imblearn.over_sampling import SMOTE
+    from imblearn.pipeline import Pipeline
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_score
+
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, stratify=y, random_state=0)
+    pipe = Pipeline([("scaler", StandardScaler()), ("smote", SMOTE(random_state=0)),
+                     ("clf", LogisticRegression(max_iter=1000))])
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=0)
+    cross_val_score(pipe, X_train, y_train, cv=cv, scoring="average_precision").mean()
+    pipe.fit(X_train, y_train)
