@@ -13,6 +13,7 @@ from minispark import FICHIERS, RDD, SparkContext
 
 FICHIERS_DEPART = dict(FICHIERS)
 MAX_SORTIE = 20_000
+_jeu = "spark"
 
 
 def chemin(nom):
@@ -45,6 +46,8 @@ def lire_csv(sc, nom):
 
 def espace(jeu="spark"):
     """Variables disponibles dans l'éditeur."""
+    global _jeu
+    _jeu = jeu
     env = {"__name__": "__main__", "math": math, "os": os}
     if jeu in ("ml", "outils"):
         import donnees_ml
@@ -65,6 +68,10 @@ def espace(jeu="spark"):
 
         k.installer()
         env.update({n: getattr(k, n) for n in ("vider", "remplir", "contenu", "commande", "consommateur", "apres_panne", "panne_avant", "creer_topic", "TOPICS", "COMMITS")})
+    elif jeu == "dataframe":
+        import mini_dataframe as d
+
+        env.update(d.espace())
     else:
         sc = SparkContext()
         env.update(sc=sc, chemin=chemin, mots=mots, lire_ventes=lire_ventes, lire_csv=lire_csv, lire_prets=lire_prets)
@@ -116,6 +123,8 @@ def _expliquer(e, fichier="<ton code>"):
         conseil = {
             "IndentationError": "L'indentation n'est pas régulière : aligne les lignes d'un même bloc.",
         }.get(type(e).__name__, "Python ne peut pas lire cette ligne : vérifie les parenthèses, les deux-points et les guillemets.")
+    elif _jeu == "dataframe" and ("Column is not iterable" in str(e) or isinstance(e, TypeError) and "'int' and 'str'" in str(e)):
+        conseil = "Tu utilises sum, max ou min de Python sur une colonne : écris F.sum, F.max ou F.min."
     elif isinstance(e, ImportError) and "matplotlib" in str(e) or isinstance(e, ImportError) and "seaborn" in str(e):
         conseil = "Les graphiques ne s'affichent pas dans le site. Calcule les valeurs ici, puis trace-les dans ton notebook."
     elif isinstance(e, NameError) and "'plt'" in str(e):
