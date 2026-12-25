@@ -1,0 +1,749 @@
+id: tp4-classification
+titre: TP4 Classification (Breast Cancer)
+langage: python
+source:
+  fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+  question: Parties 1 à 7, Q1 à Q11
+etiquette: Correction générée
+but: Comparer quatre classifieurs (arbre, SVM, k-NN, bayésien naïf), régler leurs hyperparamètres et lire une matrice de confusion.
+revoir:
+- texte: Matrice de confusion et métriques
+  lien: '#/cours/dl/dl04/dl04-s02'
+- texte: Arbres de décision
+  lien: '#/cours/dl/dl04/dl04-s04'
+- texte: Bayésien naïf
+  lien: '#/cours/dl/dl04/dl04-s08'
+- texte: k plus proches voisins
+  lien: '#/cours/dl/dl04/dl04-s09'
+- texte: Régression logistique et SVM
+  lien: '#/cours/dl/dl04/dl04-s10'
+execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
+  pas ici : trace-les dans ton notebook.'
+jeux: 'C’est le vrai jeu de l’énoncé : 569 patientes, 30 variables, livré avec scikit-learn. Dans le site, la cible s’appelle `classe` : 0 = maligne, 1
+  = bénigne.'
+parties:
+- titre: 'Partie 1 : les données'
+  questions:
+  - num: Q1
+    enonce: Les classes sont-elles équilibrées ? Pourquoi le savoir avant de regarder l’accuracy ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q1
+    reponse: 'Pas tout à fait : **212 malignes** et **357 bénignes**, soit 37 % et 63 %. Un modèle qui répond toujours « bénigne » aurait déjà 63 % d’accuracy.
+      C’est le score minimal à battre.'
+  - num: Partie 1, normalisation
+    enonce: Pourquoi ajuster le scaler sur l’apprentissage seulement ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Partie 1, normalisation
+    reponse: 'Pour que le test reste inconnu. Sinon, sa moyenne et son écart-type influencent l’apprentissage : c’est une **fuite de données**, et le score
+      est trop optimiste.'
+    morceau: cls-separer
+- titre: 'Partie 2 : arbre de décision'
+  questions:
+  - num: Q2
+    enonce: À partir de quelle profondeur voit-on un surapprentissage ? Quelle profondeur garder ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q2
+    reponse: Avec le découpage de l’énoncé, le test plafonne à **0,944** pour les profondeurs 3 et 4. À partir de 5, le train monte (0,995, puis 1,000)
+      et le test descend (0,937, puis 0,923). On garde **3 ou 4**. À score égal, la profondeur 3 est plus simple à lire.
+    morceau: cls-profondeur
+  - num: Q3
+    enonce: Quel type d’erreur est le plus grave ici ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q3
+    reponse: 'Une tumeur **maligne prédite bénigne** : la patiente n’est pas soignée. C’est un faux négatif si « maligne » est la classe surveillée. Avec
+      max_depth=4, l’arbre fait 4 erreurs de chaque type.'
+    morceau: cls-confusion
+    note: Dans ce jeu, maligne = 0. Par défaut, scikit-learn considère 1 (bénigne) comme la classe positive. Il faut donc préciser `pos_label=0`.
+- titre: 'Partie 3 : SVM'
+  questions:
+  - num: '3.1'
+    enonce: Compare les kernels linear, rbf et poly.
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: '3.1'
+    reponse: 'Linéaire : **0,986**. RBF : 0,979. Polynomial : 0,902. Une frontière presque droite suffit sur ces données normalisées.'
+  - num: Q4
+    enonce: Quel est l’effet d’un gamma trop grand ? D’un C trop petit ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q4
+    reponse: '**gamma = 1** : chaque point n’influence que son voisinage immédiat. Le modèle apprend par cœur et le test tombe vers 0,63. **C = 0,01** :
+      trop d’erreurs tolérées, le modèle prédit presque toujours la classe majoritaire (0,629). Meilleure case : C = 100, gamma = 0,001, avec 0,986.'
+    morceau: cls-grille
+- titre: 'Partie 4 : k plus proches voisins'
+  questions:
+  - num: Q5
+    enonce: L’écart avec et sans normalisation est-il important ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q5
+    reponse: 'Oui : **0,930** sans, **0,979** avec. Sans normalisation, *mean area* (des centaines) écrase *mean smoothness* (moins de 0,2) dans la distance.'
+  - num: Q6
+    enonce: Quel est l’effet de k = 1 et de k = 29 ? Quel k choisir ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q6
+    reponse: 'k = 1 : 1,000 sur le train et 0,951 sur le test, donc surapprentissage. k = 29 : 0,962 et 0,944, la frontière est trop lisse. **k = 5** est
+      le meilleur ici (0,979).'
+- titre: 'Partie 5 : bayésien naïf'
+  questions:
+  - num: Q7
+    enonce: GaussianNB est-il sensible à la normalisation ? Pourquoi ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q7
+    reponse: 'Non : **0,937** dans les deux cas. Il estime une moyenne et une variance par variable et par classe. Changer l’échelle change ces valeurs
+      de la même façon pour les deux classes : la comparaison reste identique.'
+- titre: 'Parties 6 et 7 : comparaison et synthèse'
+  questions:
+  - num: Q8
+    enonce: Quelle méthode est la meilleure en validation croisée ? La plus stable ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q8
+    reponse: 'Sur 5 plis : SVM **0,981 ± 0,018**, k-NN 0,963 ± 0,018, bayésien naïf 0,939 ± 0,023, arbre 0,923 ± 0,030. Le SVM est le meilleur en moyenne.
+      Le k-NN est aussi stable. Ce n’est pas toujours le bon choix : le SVM est moins facile à expliquer.'
+    morceau: cls-comparer
+    note: Le TP normalise tout le jeu avant la validation croisée. C’est une petite fuite. Ici, le scaler est placé dans un pipeline, ce qui est plus propre.
+  - num: Q9
+    enonce: Classe les 4 méthodes sur ce jeu.
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q9
+    reponse: 'SVM, k-NN, bayésien naïf, arbre. Les écarts entre SVM et k-NN sont du même ordre que les écarts-types : il ne faut pas en faire une vérité
+      générale.'
+  - num: Q10
+    enonce: Quel hyperparamètre a le plus d’impact pour chaque méthode ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q10
+    reponse: 'Arbre : `max_depth`. SVM : `gamma`, puis C et le kernel. k-NN : la **normalisation** d’abord, puis k. Bayésien naïf : `var_smoothing`, dont
+      l’effet reste limité tant qu’il est petit.'
+  - num: Q11
+    enonce: Quel modèle déployer dans un hôpital, avec obligation d’expliquer la décision ?
+    source:
+      fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+      question: Q11
+    reponse: 'Un **arbre peu profond** : on peut lire chaque test jusqu’à la décision. On accepte une accuracy un peu plus basse. Il faut surtout surveiller
+      le rappel des tumeurs malignes.'
+- titre: 'Démonstration : quatre frontières de décision'
+  questions:
+  - num: Section 3
+    enonce: Quelle forme a la frontière d’un arbre ?
+    source:
+      fichier: TP_Comparaison_Methodes_Classification.ipynb
+      question: Section 3
+    reponse: Un **escalier** parallèle aux axes, car chaque test porte sur une seule variable.
+  - num: Section 4
+    enonce: Que sont les vecteurs supports ?
+    source:
+      fichier: TP_Comparaison_Methodes_Classification.ipynb
+      question: Section 4
+    reponse: Les points les plus proches de la frontière, ou mal classés. Eux seuls fixent la droite et la marge. Retirer un autre point ne change rien.
+  - num: Section 6
+    enonce: Quelle est la frontière d’un bayésien naïf gaussien ?
+    source:
+      fichier: TP_Comparaison_Methodes_Classification.ipynb
+      question: Section 6
+    reponse: Une courbe du second degré, comme une ellipse ou une parabole. Il suppose que les variables sont normales et indépendantes dans chaque classe.
+morceaux:
+- id: cls-separer
+  titre: Séparer avec stratification et normaliser
+  langage: python
+  source:
+    fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+    question: Partie 1
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `preparer(X, y)`. 25 % de test, `random_state=42`, mêmes proportions de classes des deux côtés, puis normalisation sans fuite. Renvoie
+      `X_train_s, X_test_s, y_train, y_test`.
+    jeu: ml
+    depart: "def preparer(X, y):\n    "
+    solution: |
+      from sklearn.model_selection import train_test_split
+      from sklearn.preprocessing import StandardScaler
+
+      def preparer(X, y):
+          X_train, X_test, y_train, y_test = train_test_split(
+              X, y, test_size=0.25, random_state=42, stratify=y)
+          scaler = StandardScaler().fit(X_train)
+          return scaler.transform(X_train), scaler.transform(X_test), y_train, y_test
+    verif:
+      tests:
+      - nom: Tailles 426 et 143
+        appel: '[len(a) for a in preparer(charger("cancer").drop(columns="classe"), charger("cancer")["classe"])]'
+        attendu: '[426, 143, 426, 143]'
+      - nom: 'Classes du test : 53 malignes, 90 bénignes'
+        appel: np.bincount(preparer(charger("cancer").drop(columns="classe"), charger("cancer")["classe"])[3])
+        attendu: '[53, 90]'
+      - nom: Début du test normalisé
+        appel: np.asarray(preparer(charger("cancer").drop(columns="classe"), charger("cancer")["classe"])[1])[:2, :5].round(4)
+        attendu: solution
+    indices:
+    - Un paramètre de train_test_split garde les proportions.
+    - stratify=y.
+    - scaler.fit(X_train), puis transform sur les deux.
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Importe les outils.
+    pourquoi: Séparation et normalisation.
+    sans: NameError.
+    apres: Deux noms.
+  - l:
+    - 3
+    - 4
+    fait: Déclare la fonction.
+    pourquoi: 30 variables, 1 cible.
+    sans: Rien à appeler.
+    apres: 569 lignes.
+  - l:
+    - 5
+    - 6
+    fait: Sépare en gardant les proportions.
+    pourquoi: stratify évite un test avec trop peu de malignes.
+    sans: Les proportions dépendent du hasard.
+    apres: 426 et 143 lignes.
+  - l: 7
+    fait: Apprend moyenne et écart-type du train.
+    pourquoi: 'Règle d’or : fit sur le train seulement.'
+    sans: Fuite de données.
+    apres: 30 moyennes.
+  - l: 8
+    fait: Transforme les deux jeux.
+    pourquoi: La même échelle partout.
+    sans: Le modèle verrait deux échelles.
+    apres: Prêt pour SVM et k-NN.
+  predire:
+    question: Que garantit stratify=y ?
+    choix:
+    - texte: Les mêmes proportions de classes dans le train et le test
+      juste: true
+      pourquoi: Environ 37 % de malignes des deux côtés.
+    - texte: Des classes équilibrées à 50/50
+      juste: false
+      pourquoi: Il garde les proportions, il ne les corrige pas.
+    - texte: Le même résultat à chaque exécution
+      juste: false
+      pourquoi: C’est le rôle de random_state.
+  trous:
+  - - train_test_split
+    - StandardScaler
+  - - stratify=y
+    - fit(X_train)
+  - - test_size=0.25, random_state=42, stratify=y
+    - StandardScaler().fit(X_train)
+    - scaler.transform(X_train), scaler.transform(X_test)
+  refaire:
+    consigne: 'Écris `proportions(y, taille_test)` : sépare `y` seul, avec stratification et `random_state=0`. Renvoie les proportions de la classe 1 dans
+      le train et dans le test, arrondies à 2 décimales.'
+    jeu: ml
+    depart: "def proportions(y, taille_test):\n    "
+    solution: |
+      from sklearn.model_selection import train_test_split
+
+      def proportions(y, taille_test):
+          y_train, y_test = train_test_split(y, test_size=taille_test, random_state=0, stratify=y)
+          return round(float(np.mean(y_train)), 2), round(float(np.mean(y_test)), 2)
+    verif:
+      tests:
+      - nom: 10 % de positifs
+        appel: proportions(np.array([0] * 90 + [1] * 10), 0.3)
+        attendu: (0.1, 0.1)
+      - nom: Le jeu Breast Cancer
+        appel: proportions(charger("cancer")["classe"], 0.25)
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*stratify)
+    alors: Il manque stratify=y pour garder les proportions de classes.
+  - si: fit\(\s*X\s*\)
+    alors: Le scaler doit apprendre sur X_train seulement.
+- id: cls-profondeur
+  titre: Faire varier la profondeur d’un arbre
+  langage: python
+  source:
+    fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+    question: Partie 2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `courbe_arbre(X_train, X_test, y_train, y_test, depths)`. Pour chaque profondeur, entraîne un arbre (`random_state=42`). Renvoie deux
+      listes : accuracies d’apprentissage et de test.'
+    jeu: ml
+    depart: "def courbe_arbre(X_train, X_test, y_train, y_test, depths):\n    "
+    solution: |
+      from sklearn.tree import DecisionTreeClassifier
+
+      def courbe_arbre(X_train, X_test, y_train, y_test, depths):
+          train_accs, test_accs = [], []
+          for d in depths:
+              tree = DecisionTreeClassifier(max_depth=d, random_state=42)
+              tree.fit(X_train, y_train)
+              train_accs.append(tree.score(X_train, y_train))
+              test_accs.append(tree.score(X_test, y_test))
+          return train_accs, test_accs
+    verif:
+      tests:
+      - nom: Profondeurs 1, 3, 5 et sans limite
+        appel: '(lambda d: courbe_arbre(d.iloc[:400, :30], d.iloc[400:, :30], d["classe"][:400], d["classe"][400:], [1, 3, 5, None]))(charger("cancer"))'
+        attendu: solution
+    indices:
+    - Une boucle, deux listes, un arbre neuf à chaque tour.
+    - score(X, y) donne directement l’accuracy.
+    - DecisionTreeClassifier(max_depth=d, random_state=42).fit(X_train, y_train)
+  lignes:
+  - l: 1
+    fait: Importe l’arbre.
+    pourquoi: Il est dans sklearn.tree.
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: 'depths peut contenir None : pas de limite.'
+    sans: Rien à appeler.
+    apres: '[1, 3, 5, None]'
+  - l: 4
+    fait: Prépare deux listes.
+    pourquoi: On compare train et test.
+    sans: append échoue.
+    apres: '[], []'
+  - l: 5
+    fait: Parcourt les profondeurs.
+    pourquoi: Une seule chose change à chaque tour.
+    sans: Un seul essai.
+    apres: d = 1
+  - l: 6
+    fait: Crée un arbre neuf.
+    pourquoi: random_state départage les égalités de la même façon.
+    sans: Résultats variables.
+    apres: Arbre vide.
+  - l: 7
+    fait: Entraîne sur le train.
+    pourquoi: Le test reste caché.
+    sans: NotFittedError.
+    apres: Arbre appris.
+  - l: 8
+    fait: Garde l’accuracy du train.
+    pourquoi: Elle monte avec la profondeur.
+    sans: On ne voit pas l’écart.
+    apres: '[0.92]'
+  - l: 9
+    fait: Garde l’accuracy du test.
+    pourquoi: Elle dit quand s’arrêter.
+    sans: On ne voit pas le surapprentissage.
+    apres: '[0.92]'
+  - l: 10
+    fait: Renvoie les deux courbes.
+    pourquoi: On les trace ensemble.
+    sans: None.
+    apres: Deux listes de même longueur.
+  predire:
+    question: Train = 1,00 et test = 0,92 pour max_depth=None. Que faire ?
+    choix:
+    - texte: Réduire max_depth
+      juste: true
+      pourquoi: L’arbre a appris le train par cœur.
+    - texte: Augmenter max_depth
+      juste: false
+      pourquoi: Il n’y a déjà plus de limite.
+    - texte: Garder ce modèle, 1,00 est parfait
+      juste: false
+      pourquoi: Le score d’apprentissage ne mesure pas la généralisation.
+  trous:
+  - - DecisionTreeClassifier
+    - fit
+    - append
+  - - max_depth=d
+    - score(X_train, y_train)
+    - score(X_test, y_test)
+  - - DecisionTreeClassifier(max_depth=d, random_state=42)
+    - tree.fit(X_train, y_train)
+    - test_accs.append(tree.score(X_test, y_test))
+  refaire:
+    consigne: 'Même démarche avec k-NN : écris `meilleur_k(X_train, X_test, y_train, y_test, ks)`. Renvoie le premier k qui a la meilleure accuracy de test.'
+    jeu: ml
+    depart: "def meilleur_k(X_train, X_test, y_train, y_test, ks):\n    "
+    solution: |
+      from sklearn.neighbors import KNeighborsClassifier
+
+      def meilleur_k(X_train, X_test, y_train, y_test, ks):
+          scores = [KNeighborsClassifier(n_neighbors=k).fit(X_train, y_train).score(X_test, y_test) for k in ks]
+          return ks[int(np.argmax(scores))]
+    verif:
+      tests:
+      - nom: k impairs de 1 à 15
+        appel: '(lambda d: meilleur_k(d.iloc[:400, :30], d.iloc[400:, :30], d["classe"][:400], d["classe"][400:], [1, 3, 5, 7, 9, 11, 13, 15]))(charger("cancer"))'
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*random_state)
+    alors: 'Ajoute random_state=42 : sinon, le résultat peut changer.'
+- id: cls-confusion
+  titre: Lire une matrice de confusion
+  langage: python
+  source:
+    fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+    question: Partie 2, Q3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `erreurs_medicales(y_test, y_pred)`. Rappel : 0 = maligne, 1 = bénigne. Renvoie `(malignes_ratees, fausses_alertes)` : malignes prédites
+      bénignes, puis bénignes prédites malignes.'
+    jeu: ml
+    depart: "def erreurs_medicales(y_test, y_pred):\n    "
+    solution: |
+      from sklearn.metrics import confusion_matrix
+
+      def erreurs_medicales(y_test, y_pred):
+          cm = confusion_matrix(y_test, y_pred)
+          malignes_ratees = cm[0, 1]
+          fausses_alertes = cm[1, 0]
+          return malignes_ratees, fausses_alertes
+    verif:
+      tests:
+      - nom: Cas simple
+        appel: erreurs_medicales([0, 0, 0, 1, 1], [0, 1, 1, 1, 0])
+        attendu: (2, 1)
+      - nom: Aucune erreur
+        appel: erreurs_medicales([0, 1], [0, 1])
+        attendu: (0, 0)
+    indices:
+    - Construis la matrice, puis lis deux cases.
+    - 'Lignes : la vérité. Colonnes : la prédiction.'
+    - 'cm[0, 1] : vraie classe 0, prédite 1.'
+  lignes:
+  - l: 1
+    fait: Importe la fonction.
+    pourquoi: Elle compte les couples (vérité, prédiction).
+    sans: NameError.
+    apres: Fonction disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: La vérité vient en premier.
+    sans: Rien à appeler.
+    apres: Deux listes.
+  - l: 4
+    fait: Construit la matrice.
+    pourquoi: Ligne = vraie classe, colonne = classe prédite.
+    sans: Avec les arguments inversés, les deux erreurs sont échangées.
+    apres: '[[1, 2], [1, 1]]'
+  - l: 5
+    fait: Lit les malignes prédites bénignes.
+    pourquoi: C’est l’erreur la plus grave.
+    sans: On ne regarde que l’accuracy.
+    apres: '2'
+  - l: 6
+    fait: Lit les bénignes prédites malignes.
+    pourquoi: Examens inutiles, mais moins graves.
+    sans: Bilan incomplet.
+    apres: '1'
+  - l: 7
+    fait: Renvoie les deux nombres.
+    pourquoi: L’ordre suit l’énoncé.
+    sans: None.
+    apres: (2, 1)
+  predire:
+    question: Que compte cm[1, 0] dans une matrice de confusion scikit-learn ?
+    choix:
+    - texte: Vraie classe 1, prédite 0
+      juste: true
+      pourquoi: La ligne est la vérité, la colonne est la prédiction.
+    - texte: Vraie classe 0, prédite 1
+      juste: false
+      pourquoi: C’est cm[0, 1].
+    - texte: Les bonnes réponses de la classe 1
+      juste: false
+      pourquoi: C’est cm[1, 1].
+  trous:
+  - - confusion_matrix
+  - - cm[0, 1]
+    - cm[1, 0]
+  - - confusion_matrix(y_test, y_pred)
+    - malignes_ratees = cm[0, 1]
+    - fausses_alertes = cm[1, 0]
+  refaire:
+    consigne: 'Écris `rappel_malignes(y_test, y_pred)` : la part des tumeurs malignes (classe 0) bien détectées, avec `recall_score`.'
+    jeu: ml
+    depart: "def rappel_malignes(y_test, y_pred):\n    "
+    solution: |
+      from sklearn.metrics import recall_score
+
+      def rappel_malignes(y_test, y_pred):
+          return recall_score(y_test, y_pred, pos_label=0)
+    verif:
+      tests:
+      - nom: 1 maligne sur 3
+        appel: rappel_malignes([0, 0, 0, 1, 1], [0, 1, 1, 1, 0])
+        attendu: 1/3
+      - nom: Toutes détectées
+        appel: rappel_malignes([0, 0, 1], [0, 0, 0])
+        attendu: '1.0'
+  pieges:
+  - si: confusion_matrix\(\s*y_pred
+    alors: L’ordre est confusion_matrix(vérité, prédiction).
+- id: cls-grille
+  titre: Chercher C et gamma par grille
+  langage: python
+  source:
+    fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+    question: Partie 3.2
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `grille(X_train, X_test, y_train, y_test, Cs, gammas)`. Pour chaque couple, entraîne un SVM RBF et garde son accuracy de test. Renvoie
+      `(meilleur_C, meilleur_gamma)`.
+    jeu: ml
+    depart: "def grille(X_train, X_test, y_train, y_test, Cs, gammas):\n    "
+    solution: |
+      from sklearn.svm import SVC
+
+      def grille(X_train, X_test, y_train, y_test, Cs, gammas):
+          acc = np.zeros((len(Cs), len(gammas)))
+          for i, C in enumerate(Cs):
+              for j, g in enumerate(gammas):
+                  svm = SVC(kernel="rbf", C=C, gamma=g).fit(X_train, y_train)
+                  acc[i, j] = svm.score(X_test, y_test)
+          i, j = np.unravel_index(np.argmax(acc), acc.shape)
+          return Cs[i], gammas[j]
+    verif:
+      tests:
+      - nom: Grille de l’énoncé, données normalisées
+        appel: '(lambda X, y: grille(X[:400], X[400:], y[:400], y[400:], np.logspace(-2, 2, 5), np.logspace(-4, 0, 5)))(((lambda d: (d - d[:400].mean())
+          / d[:400].std())(charger("cancer").drop(columns="classe"))).values, charger("cancer")["classe"].values)'
+        attendu: solution
+    indices:
+    - Deux boucles et un tableau de scores.
+    - enumerate donne l’indice et la valeur.
+    - np.unravel_index(np.argmax(acc), acc.shape) redonne ligne et colonne.
+  lignes:
+  - l: 1
+    fait: Importe le SVM.
+    pourquoi: 'SVC : classification.'
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: Les données sont déjà normalisées.
+    sans: Rien à appeler.
+    apres: 5 × 5 essais.
+  - l: 4
+    fait: Prépare le tableau des scores.
+    pourquoi: Une ligne par C, une colonne par gamma.
+    sans: Pas de carte de chaleur possible.
+    apres: Zéros 5 × 5.
+  - l:
+    - 5
+    - 6
+    fait: Parcourt tous les couples.
+    pourquoi: C et gamma agissent ensemble.
+    sans: On rate la meilleure combinaison.
+    apres: 25 couples.
+  - l: 7
+    fait: Entraîne un SVM.
+    pourquoi: Un modèle neuf par couple.
+    sans: Rien à noter.
+    apres: SVM appris.
+  - l: 8
+    fait: Range le score dans sa case.
+    pourquoi: La position redonne le couple.
+    sans: Score perdu.
+    apres: acc[i, j]
+  - l: 9
+    fait: Trouve la case du maximum.
+    pourquoi: argmax donne un indice à plat, unravel_index le convertit.
+    sans: On aurait un seul nombre.
+    apres: (4, 1)
+  - l: 10
+    fait: Renvoie les valeurs.
+    pourquoi: Ce sont les réglages à garder.
+    sans: On renverrait des indices.
+    apres: (100.0, 0.001)
+  predire:
+    question: Que risque-t-on en choisissant C et gamma sur le jeu de test ?
+    choix:
+    - texte: Un score de test trop optimiste
+      juste: true
+      pourquoi: Le test a servi à choisir. Il faut une validation croisée sur le train.
+    - texte: Une erreur de scikit-learn
+      juste: false
+      pourquoi: Le code fonctionne, c’est la méthode qui est fragile.
+    - texte: Rien, c’est la règle
+      juste: false
+      pourquoi: Le TP le fait pour simplifier.
+  trous:
+  - - SVC
+    - enumerate
+    - argmax
+  - - C=C, gamma=g
+    - acc[i, j]
+    - np.argmax(acc)
+  - - SVC(kernel="rbf", C=C, gamma=g).fit(X_train, y_train)
+    - svm.score(X_test, y_test)
+    - np.unravel_index(np.argmax(acc), acc.shape)
+  refaire:
+    consigne: 'Version correcte, sans toucher au test : écris `recherche(X_train, y_train)` avec `GridSearchCV`, un SVM RBF, `C` dans `[1, 10]`, `gamma`
+      dans `[0.001, 0.01]` et 5 plis. Renvoie `best_params_`.'
+    jeu: ml
+    depart: "def recherche(X_train, y_train):\n    "
+    solution: |
+      from sklearn.model_selection import GridSearchCV
+      from sklearn.svm import SVC
+
+      def recherche(X_train, y_train):
+          gs = GridSearchCV(SVC(kernel="rbf"), {"C": [1, 10], "gamma": [0.001, 0.01]}, cv=5)
+          gs.fit(X_train, y_train)
+          return gs.best_params_
+    verif:
+      tests:
+      - nom: Données normalisées
+        appel: '(lambda X: recherche((X - X.mean()) / X.std(), charger("cancer")["classe"]))(charger("cancer").drop(columns="classe"))'
+        attendu: solution
+  pieges:
+  - si: kernel="linear"
+    alors: 'gamma n’a pas d’effet avec un kernel linéaire : utilise rbf.'
+- id: cls-comparer
+  titre: Comparer les modèles en validation croisée
+  langage: python
+  source:
+    fichier: TP_Classification_Breast_Cancer_EXERCICE.ipynb
+    question: Partie 6
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `comparer(modeles, X, y)`. `modeles` est un dictionnaire nom → modèle. Utilise 5 plis stratifiés, mélangés, `random_state=42`. Normalise
+      dans un pipeline. Renvoie nom → `(moyenne, écart-type)`.
+    jeu: ml
+    depart: "def comparer(modeles, X, y):\n    "
+    solution: |
+      from sklearn.model_selection import StratifiedKFold, cross_val_score
+      from sklearn.pipeline import make_pipeline
+      from sklearn.preprocessing import StandardScaler
+
+      def comparer(modeles, X, y):
+          cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+          resultats = {}
+          for nom, modele in modeles.items():
+              scores = cross_val_score(make_pipeline(StandardScaler(), modele), X, y, cv=cv)
+              resultats[nom] = (scores.mean(), scores.std())
+          return resultats
+    verif:
+      tests:
+      - nom: k-NN et bayésien naïf
+        appel: '(lambda k, n: comparer({"k-NN": k.KNeighborsClassifier(5), "NB": n.GaussianNB()}, charger("cancer").drop(columns="classe"), charger("cancer")["classe"]))(__import__("sklearn.neighbors",
+          fromlist=["x"]), __import__("sklearn.naive_bayes", fromlist=["x"]))'
+        attendu: solution
+    indices:
+    - Prépare les plis une fois, puis boucle sur les modèles.
+    - make_pipeline(StandardScaler(), modele) évite la fuite.
+    - 'cross_val_score renvoie 5 scores : prends mean() et std().'
+  lignes:
+  - l:
+    - 1
+    - 3
+    fait: Importe plis, pipeline et scaler.
+    pourquoi: Tout sert à une comparaison juste.
+    sans: NameError.
+    apres: Quatre noms.
+  - l:
+    - 4
+    - 5
+    fait: Déclare la fonction.
+    pourquoi: Elle accepte tous les classifieurs.
+    sans: Rien à appeler.
+    apres: '{"SVM": …, "k-NN": …}'
+  - l: 6
+    fait: Prépare 5 plis stratifiés.
+    pourquoi: Tous les modèles voient les mêmes plis.
+    sans: Comparaison faussée par le hasard.
+    apres: 5 découpages.
+  - l: 7
+    fait: Prépare les résultats.
+    pourquoi: Un couple par modèle.
+    sans: KeyError.
+    apres: '{}'
+  - l: 8
+    fait: Parcourt les modèles.
+    pourquoi: Même protocole pour tous.
+    sans: Code répété.
+    apres: nom et modèle.
+  - l: 9
+    fait: Calcule 5 scores.
+    pourquoi: Dans le pipeline, le scaler est réappris à chaque pli.
+    sans: Fuite entre les plis.
+    apres: 5 accuracies.
+  - l: 10
+    fait: Garde moyenne et écart-type.
+    pourquoi: L’écart-type dit si une différence compte.
+    sans: On compare des moyennes sans savoir si elles varient.
+    apres: (0.963, 0.018)
+  - l: 11
+    fait: Renvoie les résultats.
+    pourquoi: On classe les modèles.
+    sans: None.
+    apres: Un couple par nom.
+  predire:
+    question: 'Modèle A : 0,963 ± 0,018. Modèle B : 0,960 ± 0,020. Que conclure ?'
+    choix:
+    - texte: L’écart est trop petit pour les départager
+      juste: true
+      pourquoi: Il est bien plus petit que les écarts-types.
+    - texte: A est nettement meilleur
+      juste: false
+      pourquoi: 0,003 est inférieur à la variation d’un pli à l’autre.
+    - texte: B surapprend
+      juste: false
+      pourquoi: On ne voit pas les scores d’apprentissage.
+  trous:
+  - - StratifiedKFold
+    - cross_val_score
+    - make_pipeline
+  - - n_splits=5
+    - cv=cv
+    - scores.mean()
+  - - StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    - make_pipeline(StandardScaler(), modele)
+    - (scores.mean(), scores.std())
+  refaire:
+    consigne: 'Écris `effet_normalisation(X, y)` : l’accuracy moyenne en 5 plis (`cv=5`) d’un k-NN à 5 voisins, **sans** puis **avec** `StandardScaler`.
+      Renvoie un tuple.'
+    jeu: ml
+    depart: "def effet_normalisation(X, y):\n    "
+    solution: |
+      from sklearn.model_selection import cross_val_score
+      from sklearn.neighbors import KNeighborsClassifier
+      from sklearn.pipeline import make_pipeline
+      from sklearn.preprocessing import StandardScaler
+
+      def effet_normalisation(X, y):
+          knn = KNeighborsClassifier(n_neighbors=5)
+          sans = cross_val_score(knn, X, y, cv=5).mean()
+          avec = cross_val_score(make_pipeline(StandardScaler(), knn), X, y, cv=5).mean()
+          return sans, avec
+    verif:
+      tests:
+      - nom: Breast Cancer
+        appel: effet_normalisation(charger("cancer").drop(columns="classe"), charger("cancer")["classe"])
+        attendu: solution
+  pieges:
+  - si: fit_transform\(\s*X\s*\)
+    alors: Normaliser tout X avant la validation croisée crée une fuite. Mets le scaler dans le pipeline.
+squelettes:
+- titre: Classifieur, du début à la fin
+  code: |
+    from sklearn.model_selection import train_test_split, cross_val_score
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.svm import SVC
+    from sklearn.metrics import confusion_matrix, classification_report
+
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.25, random_state=42, stratify=y)
+    model = make_pipeline(StandardScaler(), SVC(kernel="rbf", C=10, gamma=0.01))
+    cross_val_score(model, X_train, y_train, cv=5).mean()
+    model.fit(X_train, y_train)
+    confusion_matrix(y_test, model.predict(X_test))
