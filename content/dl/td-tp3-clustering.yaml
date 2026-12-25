@@ -1,0 +1,512 @@
+id: tp3-clustering
+titre: TP3 Clustering de fromages
+langage: python
+source:
+  fichier: TP3_ClusteringFormage.ipynb
+  question: Sections II à VI
+etiquette: Correction générée
+but: Regrouper des fromages qui se ressemblent, sans étiquettes, avec K-means et la classification hiérarchique, puis comparer les deux partitions.
+revoir:
+- texte: Principe du clustering
+  lien: '#/cours/dl/dl03/dl03-s01'
+- texte: Hiérarchique et dendrogramme
+  lien: '#/cours/dl/dl03/dl03-s04'
+- texte: K-means
+  lien: '#/cours/dl/dl03/dl03-s05'
+- texte: Silhouette
+  lien: '#/cours/dl/dl03/dl03-s07'
+execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
+  pas ici : trace-les dans ton notebook.'
+jeux: Le fichier fromage.txt ne se trouve pas dans tes dossiers. Le site utilise 29 fromages créés, avec 9 variables du même type. Les groupes trouvés diffèrent
+  donc de ceux du vrai fichier.
+parties:
+- titre: 'Sections II : importer et décrire'
+  questions:
+  - num: II.2
+    enonce: Que font sep="\t", header=0 et index_col=0 dans read_table ?
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: II.2
+    reponse: Le fichier est séparé par des **tabulations**, la **première ligne** donne les noms de colonnes, et la **première colonne** (le nom du fromage)
+      devient l’index. Le nom ne sert donc pas au calcul des distances.
+  - num: II.3
+    enonce: Quelles sont les dimensions attendues ?
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: II.3
+    reponse: '`fromage.shape` vaut **(29, 9)** : 29 fromages, 9 variables numériques.'
+    note: 'L’énoncé cite aussi pima.csv. C’est une erreur de copie : le TP utilise fromage.txt.'
+  - num: II, statistiques
+    enonce: À quoi sert describe() avant un clustering ?
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: II, statistiques
+    reponse: À voir les **échelles**. Le sodium se compte en centaines, le magnésium en dizaines. Sans standardisation, les grandes valeurs dominent la
+      distance.
+  - num: II, scatter_matrix
+    enonce: Comment lire la matrice de nuages de points ?
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: II, scatter_matrix
+    reponse: 'Diagonale : l’histogramme de chaque variable. Ailleurs : un nuage pour chaque paire. Une ligne de points indique deux variables corrélées,
+      qui apportent une information proche.'
+- titre: 'Sections IV et V : deux méthodes'
+  questions:
+  - num: IV
+    enonce: Applique K-means avec 4 groupes. Que contiennent labels et cluster_centers_ ?
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: IV
+    reponse: '`labels` : un numéro de groupe par fromage, de 0 à 3. `cluster_centers_` : un tableau (4, 9), le fromage moyen de chaque groupe. Les numéros
+      n’ont **aucun ordre**.'
+    morceau: clu-kmeans
+  - num: IV, centres
+    enonce: Pourquoi le graphique centresKM[:,0] et centresKM[:,1] est-il incomplet ?
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: IV, centres
+    reponse: Il montre 2 variables sur 9. Deux groupes peuvent sembler mélangés sur ce dessin et être bien séparés en dimension 9.
+  - num: V
+    enonce: Applique la classification hiérarchique avec 4 groupes.
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: V
+    reponse: '`AgglomerativeClustering(n_clusters=4).fit_predict(X)`. Cette classe n’a **pas** de méthode predict : elle ne sait pas classer un nouveau
+      fromage.'
+    morceau: clu-cha
+  - num: V, dendrogramme
+    enonce: Comment choisir le nombre de groupes sur un dendrogramme ?
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: V, dendrogramme
+    reponse: On coupe horizontalement là où les branches verticales sont **les plus longues**. Le nombre de branches coupées donne le nombre de groupes.
+- titre: 'Section VI : valider et croiser'
+  questions:
+  - num: VI.2
+    enonce: Calcule la silhouette des deux partitions.
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: VI.2
+    reponse: '`silhouette_score(X, labels)`. Sur les fromages du site, les deux méthodes obtiennent 0,869.'
+    morceau: clu-silhouette
+  - num: VI.3
+    enonce: Comment interpréter un score proche de 1, de 0 ou de −1 ?
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: VI.3
+    reponse: 'Proche de 1 : point bien dans son groupe. Proche de 0 : entre deux groupes. Négatif : probablement dans le mauvais groupe. Le score affiché
+      est la **moyenne** sur tous les points.'
+  - num: VI.4
+    enonce: Croise les deux listes de labels avec crosstab. Comment lire le tableau ?
+    source:
+      fichier: TP3_ClusteringFormage.ipynb
+      question: VI.4
+    reponse: 'Une seule case non nulle par ligne et par colonne : les deux méthodes trouvent les **mêmes groupes**, même si les numéros diffèrent. Le groupe
+      0 de K-means peut être le groupe 3 de la CHA.'
+    morceau: clu-croiser
+morceaux:
+- id: clu-kmeans
+  titre: Regrouper avec K-means
+  langage: python
+  source:
+    fichier: TP3_ClusteringFormage.ipynb
+    question: Section IV
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `kmeans(X, k)`. Entraîne K-means avec `k` groupes, `n_init=10` et `random_state=0`. Renvoie `(labels, centres)`.
+    jeu: ml
+    depart: "def kmeans(X, k):\n    "
+    solution: |
+      from sklearn.cluster import KMeans
+
+      def kmeans(X, k):
+          km = KMeans(n_clusters=k, n_init=10, random_state=0)
+          km.fit(X)
+          return km.labels_, km.cluster_centers_
+    verif:
+      tests:
+      - nom: '4 groupes : tailles des groupes'
+        appel: sorted(np.bincount(kmeans(charger("fromages"), 4)[0]).tolist())
+        attendu: '[5, 5, 9, 10]'
+      - nom: Forme des centres
+        appel: np.asarray(kmeans(charger("fromages"), 4)[1]).shape
+        attendu: (4, 9)
+      - nom: Deux paquets évidents
+        appel: '(lambda l: [l[0] == l[1], l[2] == l[3], l[0] != l[2]])(kmeans(np.array([[0, 0], [0, 1], [9, 9], [9, 8]]), 2)[0])'
+        attendu: '[True, True, True]'
+    indices:
+    - Crée, entraîne, lis les résultats.
+    - 'Il n’y a pas de y : le clustering est non supervisé.'
+    - labels_ et cluster_centers_ existent après fit.
+  lignes:
+  - l: 1
+    fait: Importe K-means.
+    pourquoi: Il est dans sklearn.cluster.
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: k est choisi par toi.
+    sans: Rien à appeler.
+    apres: 29 × 9.
+  - l: 4
+    fait: Prépare K-means.
+    pourquoi: n_init relance avec 10 départs différents.
+    sans: Un mauvais départ peut donner de mauvais groupes.
+    apres: Modèle vide.
+  - l: 5
+    fait: Cherche les groupes.
+    pourquoi: fit reçoit seulement X.
+    sans: labels_ n’existe pas.
+    apres: Groupes trouvés.
+  - l: 6
+    fait: Renvoie étiquettes et centres.
+    pourquoi: Les attributs appris finissent par un tiret bas.
+    sans: AttributeError.
+    apres: 29 étiquettes, 4 centres.
+  predire:
+    question: K-means trouve toujours k groupes. Est-ce que cela prouve qu’ils existent ?
+    choix:
+    - texte: Non, il faut vérifier avec la silhouette et le métier
+      juste: true
+      pourquoi: L’algorithme découpe même un nuage uniforme.
+    - texte: Oui, sinon il renvoie une erreur
+      juste: false
+      pourquoi: Il ne signale jamais l’absence de groupes.
+    - texte: Oui, si n_init vaut 10
+      juste: false
+      pourquoi: n_init améliore le départ, pas la preuve.
+  trous:
+  - - KMeans
+    - fit
+  - - n_clusters=k
+    - labels_
+    - cluster_centers_
+  - - KMeans(n_clusters=k, n_init=10, random_state=0)
+    - km.fit(X)
+    - km.labels_, km.cluster_centers_
+  refaire:
+    consigne: 'Écris `coude(X, ks)` : la liste des inerties de K-means, arrondies à 1 décimale, une par valeur de k. Garde `n_init=10` et `random_state=0`.'
+    jeu: ml
+    depart: "def coude(X, ks):\n    "
+    solution: |
+      from sklearn.cluster import KMeans
+
+      def coude(X, ks):
+          return [round(float(KMeans(n_clusters=k, n_init=10, random_state=0).fit(X).inertia_), 1) for k in ks]
+    verif:
+      tests:
+      - nom: k de 1 à 5
+        appel: coude(charger("fromages"), range(1, 6))
+        attendu: solution
+  pieges:
+  - si: \.fit\(\s*\w+\s*,\s*y
+    alors: Le clustering n’utilise pas de y.
+  - si: KMeans\(\s*k\s*=
+    alors: Le paramètre s’appelle n_clusters.
+- id: clu-cha
+  titre: Regrouper avec la méthode hiérarchique
+  langage: python
+  source:
+    fichier: TP3_ClusteringFormage.ipynb
+    question: Section V
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `cha(X, k)`. Renvoie les étiquettes de la classification hiérarchique ascendante avec `k` groupes.
+    jeu: ml
+    depart: "def cha(X, k):\n    "
+    solution: |
+      from sklearn.cluster import AgglomerativeClustering
+
+      def cha(X, k):
+          modele = AgglomerativeClustering(n_clusters=k)
+          return modele.fit_predict(X)
+    verif:
+      tests:
+      - nom: Tailles des 4 groupes
+        appel: sorted(np.bincount(cha(charger("fromages"), 4)).tolist())
+        attendu: '[5, 5, 9, 10]'
+      - nom: 29 étiquettes
+        appel: len(cha(charger("fromages"), 3))
+        attendu: '29'
+    indices:
+    - Même idée que K-means, avec une autre classe.
+    - Cette classe n’a pas de predict.
+    - AgglomerativeClustering(n_clusters=k).fit_predict(X)
+  lignes:
+  - l: 1
+    fait: Importe la méthode hiérarchique.
+    pourquoi: Elle est aussi dans sklearn.cluster.
+    sans: NameError.
+    apres: Classe disponible.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: 'k : nombre de groupes gardés.'
+    sans: Rien à appeler.
+    apres: 29 × 9.
+  - l: 4
+    fait: Prépare le modèle.
+    pourquoi: 'Par défaut, le lien est ward : il fusionne les groupes les plus proches.'
+    sans: Rien à lancer.
+    apres: Modèle vide.
+  - l: 5
+    fait: Fusionne et renvoie les étiquettes.
+    pourquoi: fit_predict fait les deux en une fois.
+    sans: predict seul n’existe pas ici.
+    apres: 29 numéros.
+  predire:
+    question: Au départ de la classification ascendante, combien y a-t-il de groupes pour 29 fromages ?
+    choix:
+    - texte: 29, un par fromage
+      juste: true
+      pourquoi: Puis les deux plus proches fusionnent, et ainsi de suite.
+    - texte: '1'
+      juste: false
+      pourquoi: C’est la fin de l’algorithme.
+    - texte: '4'
+      juste: false
+      pourquoi: C’est l’endroit où l’on coupe.
+  trous:
+  - - AgglomerativeClustering
+    - fit_predict
+  - - n_clusters=k
+    - fit_predict(X)
+  - - AgglomerativeClustering(n_clusters=k)
+    - modele.fit_predict(X)
+  refaire:
+    consigne: 'Avec `scipy.cluster.hierarchy`, écris `hauteurs(X, n)` : les `n` dernières distances de fusion (méthode ward), de la plus petite à la plus
+      grande, arrondies à 1 décimale. Ce sont les hauteurs du haut du dendrogramme.'
+    jeu: ml
+    depart: "def hauteurs(X, n):\n    "
+    solution: |
+      import scipy.cluster.hierarchy as sch
+
+      def hauteurs(X, n):
+          Z = sch.linkage(X, method="ward")
+          return Z[-n:, 2].round(1)
+    verif:
+      tests:
+      - nom: 4 dernières fusions
+        appel: hauteurs(charger("fromages"), 4)
+        attendu: solution
+  pieges:
+  - si: \.predict\(
+    alors: 'AgglomerativeClustering n’a pas de predict : utilise fit_predict.'
+- id: clu-silhouette
+  titre: Choisir k avec la silhouette
+  langage: python
+  source:
+    fichier: TP3_ClusteringFormage.ipynb
+    question: Section VI
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `meilleur_k(X, ks)`. Standardise `X`, puis renvoie le nombre de groupes K-means qui a la meilleure silhouette. Garde `n_init=10` et
+      `random_state=0`.
+    jeu: ml
+    depart: "def meilleur_k(X, ks):\n    "
+    solution: |
+      from sklearn.preprocessing import StandardScaler
+      from sklearn.cluster import KMeans
+      from sklearn.metrics import silhouette_score
+
+      def meilleur_k(X, ks):
+          Z = StandardScaler().fit_transform(X)
+          scores = {}
+          for k in ks:
+              labels = KMeans(n_clusters=k, n_init=10, random_state=0).fit_predict(Z)
+              scores[k] = silhouette_score(Z, labels)
+          return max(scores, key=scores.get)
+    verif:
+      tests:
+      - nom: Fromages, k de 2 à 7
+        appel: meilleur_k(charger("fromages"), range(2, 8))
+        attendu: '4'
+      - nom: Trois paquets nets
+        appel: meilleur_k(np.array([[0, 0], [0, 1], [50, 0], [50, 1], [0, 90], [1, 90]]), [2, 3, 4])
+        attendu: '3'
+    indices:
+    - Boucle sur k, garde un score par k, renvoie le meilleur.
+    - silhouette_score(données, étiquettes). Il faut au moins 2 groupes.
+    - max(scores, key=scores.get) renvoie la clé, pas le score.
+  lignes:
+  - l:
+    - 1
+    - 3
+    fait: Importe les trois outils.
+    pourquoi: Échelle, groupes, mesure.
+    sans: NameError.
+    apres: Trois noms.
+  - l:
+    - 4
+    - 5
+    fait: Déclare la fonction.
+    pourquoi: 'ks : les valeurs à essayer.'
+    sans: Rien à appeler.
+    apres: 29 × 9.
+  - l: 6
+    fait: Met les variables à la même échelle.
+    pourquoi: La distance ne doit pas dépendre des unités.
+    sans: Le sodium domine.
+    apres: Moyenne 0, écart-type 1.
+  - l: 7
+    fait: Prépare les scores.
+    pourquoi: Un score par k.
+    sans: KeyError.
+    apres: '{}'
+  - l: 8
+    fait: Essaie chaque k.
+    pourquoi: On ne connaît pas le bon k.
+    sans: Un seul essai.
+    apres: k = 2, 3, 4…
+  - l: 9
+    fait: Regroupe.
+    pourquoi: fit_predict renvoie les étiquettes.
+    sans: Rien à noter.
+    apres: 29 étiquettes.
+  - l: 10
+    fait: Note la partition.
+    pourquoi: Même table Z que pour le regroupement.
+    sans: Score sur d’autres distances.
+    apres: '{2: 0.64, 3: 0.68, 4: 0.70}'
+  - l: 11
+    fait: Renvoie le k du meilleur score.
+    pourquoi: La silhouette se maximise.
+    sans: On renverrait le score.
+    apres: '4'
+  predire:
+    question: Pourquoi la silhouette n’est-elle pas calculable avec k = 1 ?
+    choix:
+    - texte: Il faut un groupe voisin pour comparer
+      juste: true
+      pourquoi: Elle compare la distance au groupe et au groupe voisin.
+    - texte: K-means échoue avec k = 1
+      juste: false
+      pourquoi: K-means accepte k = 1.
+    - texte: Elle vaudrait toujours 1
+      juste: false
+      pourquoi: Elle n’est pas définie.
+  trous:
+  - - StandardScaler
+    - fit_predict
+    - silhouette_score
+  - - fit_transform(X)
+    - n_clusters=k
+    - max(
+  - - StandardScaler().fit_transform(X)
+    - fit_predict(Z)
+    - silhouette_score(Z, labels)
+    - max(scores, key=scores.get)
+  refaire:
+    consigne: 'Écris `compare_methodes(X, k)` : le tuple des silhouettes de K-means (`n_init=10`, `random_state=0`) puis de la CHA, avec `k` groupes, sans
+      standardiser.'
+    jeu: ml
+    depart: "def compare_methodes(X, k):\n    "
+    solution: |
+      from sklearn.cluster import AgglomerativeClustering, KMeans
+      from sklearn.metrics import silhouette_score
+
+      def compare_methodes(X, k):
+          km = KMeans(n_clusters=k, n_init=10, random_state=0).fit_predict(X)
+          ch = AgglomerativeClustering(n_clusters=k).fit_predict(X)
+          return silhouette_score(X, km), silhouette_score(X, ch)
+    verif:
+      tests:
+      - nom: k = 4
+        appel: compare_methodes(charger("fromages"), 4)
+        attendu: solution
+      - nom: k = 6
+        appel: compare_methodes(charger("fromages"), 6)
+        attendu: solution
+  pieges:
+  - si: min\(\s*scores
+    alors: 'Une bonne silhouette est grande : utilise max.'
+  - si: silhouette_score\(\s*labels
+    alors: L’ordre est silhouette_score(données, étiquettes).
+- id: clu-croiser
+  titre: Croiser deux partitions
+  langage: python
+  source:
+    fichier: TP3_ClusteringFormage.ipynb
+    question: Section VI.4
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `croiser(labels_km, labels_cha)`. Renvoie le tableau croisé des deux listes d’étiquettes.
+    jeu: ml
+    depart: "def croiser(labels_km, labels_cha):\n    "
+    solution: |
+      def croiser(labels_km, labels_cha):
+          return pd.crosstab(np.array(labels_km), np.array(labels_cha))
+    verif:
+      tests:
+      - nom: Mêmes groupes, numéros différents
+        appel: croiser([0, 0, 1, 1, 2], [2, 2, 0, 0, 1])
+        attendu: '{"0": [0, 2, 0], "1": [0, 0, 1], "2": [2, 0, 0]}'
+    indices:
+    - Une fonction de pandas suffit.
+    - Elle compte les couples (étiquette 1, étiquette 2).
+    - pd.crosstab(liste1, liste2), avec np.array pour éviter les listes simples.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Deux listes de même longueur.
+    sans: Rien à appeler.
+    apres: Étiquettes de 0 à k−1.
+  - l: 2
+    fait: Compte les couples d’étiquettes.
+    pourquoi: 'Les numéros des groupes sont arbitraires : on ne peut pas les comparer directement.'
+    sans: Avec une simple égalité, on trouverait 0 % d’accord.
+    apres: Une ligne par groupe K-means, une colonne par groupe CHA.
+  predire:
+    question: K-means donne [0, 0, 1] et la CHA donne [1, 1, 0]. Les deux méthodes sont-elles d’accord ?
+    choix:
+    - texte: Oui, tout à fait
+      juste: true
+      pourquoi: Les mêmes points sont ensemble, seuls les numéros changent.
+    - texte: Non, elles se contredisent
+      juste: false
+      pourquoi: Les numéros n’ont pas de sens.
+    - texte: Sur un tiers des points
+      juste: false
+      pourquoi: Il ne faut pas comparer numéro par numéro.
+  trous:
+  - - crosstab
+  - - pd.crosstab
+    - labels_cha
+  - - pd.crosstab(np.array(labels_km), np.array(labels_cha))
+  refaire:
+    consigne: 'Écris `accord(labels_a, labels_b)` : l’indice de Rand ajusté de scikit-learn (`adjusted_rand_score`). Il vaut 1 si les groupes sont les mêmes,
+      quels que soient les numéros.'
+    jeu: ml
+    depart: "def accord(labels_a, labels_b):\n    "
+    solution: |
+      from sklearn.metrics import adjusted_rand_score
+
+      def accord(labels_a, labels_b):
+          return adjusted_rand_score(labels_a, labels_b)
+    verif:
+      tests:
+      - nom: Mêmes groupes
+        appel: accord([0, 0, 1, 1], [1, 1, 0, 0])
+        attendu: '1.0'
+      - nom: Un point déplacé
+        appel: accord([0, 0, 0, 1, 1, 1], [0, 0, 1, 1, 1, 1])
+        attendu: solution
+  pieges:
+  - si: ==
+    alors: 'Les numéros de groupe sont arbitraires : ne les compare pas avec ==.'
+squelettes:
+- titre: Clustering complet
+  code: |
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.cluster import KMeans, AgglomerativeClustering
+    from sklearn.metrics import silhouette_score
+
+    Z = StandardScaler().fit_transform(X)
+    labels_km = KMeans(n_clusters=4, n_init=10, random_state=0).fit_predict(Z)
+    labels_cha = AgglomerativeClustering(n_clusters=4).fit_predict(Z)
+    silhouette_score(Z, labels_km), silhouette_score(Z, labels_cha)
+    pd.crosstab(labels_km, labels_cha)
