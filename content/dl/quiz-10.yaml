@@ -1,0 +1,370 @@
+id: quiz-dl-10
+titre: Analyse des sentiments, du texte brut à la polarité
+source:
+  fichier: Chapitre10_Analyse_des_sentiments.pdf
+questions:
+- id: dl10-q01
+  type: unique
+  titre: Granularité par aspect
+  enonce: 'Tu classes cet avis : « L''app est super mais les frais sont cachés ». Au niveau aspect, que obtiens-tu ?'
+  choix:
+  - texte: 'Un seul avis mitigé, sans détail.'
+    juste: false
+    pourquoi: Mitigé est l'étiquette au niveau document. L'aspect donne une opinion par caractéristique.
+  - texte: 'Aspect app : positif ; aspect frais : négatif.'
+    juste: true
+    pourquoi: Chaque caractéristique reçoit sa propre opinion, c'est le niveau aspect.
+  - texte: 'Aspect app : négatif ; aspect frais : positif.'
+    juste: false
+    pourquoi: C'est l'inverse, super est positif pour l'app et frais cachés est négatif.
+  - texte: 'Deux avis, un par phrase.'
+    juste: false
+    pourquoi: Classer chaque phrase séparément, c'est le niveau phrase, pas aspect.
+  aRetenir: Quatre granularités, document, phrase, entité cible, aspect. L'aspect sépare les opinions opposées.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 7
+- id: dl10-q02
+  type: associer
+  titre: Polarité, subjectivité, émotion, intensité
+  enonce: Associe chaque notion à sa définition.
+  options:
+  - Polarité
+  - Subjectivité
+  - Émotion
+  - Intensité
+  - Granularité
+  paires:
+  - gauche: Positif, neutre ou négatif
+    droite: Polarité
+  - gauche: Fait ou opinion
+    droite: Subjectivité
+  - gauche: Joie, colère, peur, tristesse
+    droite: Émotion
+  - gauche: Force de l'opinion, score ou étoiles
+    droite: Intensité
+  aRetenir: Dans ce cours, tu te concentres sur la polarité en 3 classes.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 5
+- id: dl10-q03
+  type: ordre
+  titre: Le prétraitement pas à pas
+  enonce: Remets les cinq étapes du prétraitement dans l'ordre du cours.
+  etapes:
+  - Nettoyer, minuscules, sans ponctuation ni nombres
+  - Tokeniser, découper en mots
+  - Retirer les mots vides, en gardant « pas »
+  - Lemmatiser, ramener à la forme du dictionnaire
+  - Vectoriser, compter les mots
+  aRetenir: Chaque étape est facultative, tu la gardes si elle améliore le résultat en validation croisée.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 11
+- id: dl10-q04
+  type: unique
+  titre: Prédire le nettoyage
+  enonce: Que renvoie ce code ?
+  code: |-
+    import re
+
+    def nettoyer(texte):
+        texte = texte.lower()
+        texte = re.sub(r"https?://\S+|@\w+", " ", texte)
+        texte = re.sub(r"\d+", " ", texte)
+        texte = re.sub(r"[^\w\s']", " ", texte)
+        return texte.split()
+
+    nettoyer("Super appli!! voir https://exemple.fr/x @banque 3 fois")
+  choix:
+  - texte: "['super', 'appli', 'voir', 'fois']"
+    juste: true
+    pourquoi: Minuscules, lien et mention retirés, nombre retiré, ponctuation retirée, puis découpage en tokens.
+  - texte: "['super', 'appli', 'voir', 'https', 't', 'co', 'x', 'banque', 'fois']"
+    juste: false
+    pourquoi: Le lien et la mention sont supprimés avant la ponctuation, ils ne deviennent pas des tokens.
+  - texte: "['Super', 'appli', 'voir', 'fois']"
+    juste: false
+    pourquoi: La première ligne met tout en minuscules avec lower().
+  - texte: "['super', 'appli', 'voir', '3', 'fois']"
+    juste: false
+    pourquoi: Les nombres sont supprimés par la substitution sur les chiffres.
+  aRetenir: 'Ordre du code : minuscules, liens et mentions, nombres, ponctuation en gardant l''apostrophe, découpage.'
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 14
+- id: dl10-q05
+  type: unique
+  titre: Compter en Bag of Words
+  enonce: 'Vocabulaire, dans cet ordre : frais, cachés, déçu, fluide, super. Quel est le vecteur Bag of Words du document « Frais cachés, frais déçu » ?'
+  choix:
+  - texte: '[2, 1, 1, 0, 0]'
+    juste: true
+    pourquoi: frais apparaît 2 fois, cachés 1 fois, déçu 1 fois, fluide et super sont absents.
+  - texte: '[1, 1, 1, 0, 0]'
+    juste: false
+    pourquoi: La cellule contient le nombre d'occurrences, et frais revient deux fois.
+  - texte: '[2, 1, 1, 1, 1]'
+    juste: false
+    pourquoi: fluide et super ne sont pas dans le document, leur compte vaut 0.
+  - texte: '[0, 0, 1, 1, 2]'
+    juste: false
+    pourquoi: L'ordre des colonnes est celui du vocabulaire donné, frais en premier.
+  aRetenir: Bag of Words, une ligne par document, une colonne par mot, la cellule est le nombre d'occurrences, l'ordre est perdu.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 15
+- id: dl10-q06
+  type: unique
+  titre: TF, IDF et le mot partout
+  enonce: 'Dans un corpus d''avis bancaires, « banque » est dans presque tous les textes et « faillite » est rare. Que vaut leur poids TF-IDF, à fréquence égale dans un texte donné ?'
+  choix:
+  - texte: '« Banque » pèse plus, car il est plus connu du corpus.'
+    juste: false
+    pourquoi: Un mot présent partout informe peu, son IDF est faible.
+  - texte: '« Faillite » pèse plus, car rare et précis, son IDF est élevé.'
+    juste: true
+    pourquoi: TF-IDF est le produit de la fréquence dans le texte et de la rareté dans tous les textes.
+  - texte: 'Les deux pèsent pareil, car TF-IDF ne compte que le texte.'
+    juste: false
+    pourquoi: IDF regarde tous les textes, pas seulement celui-ci.
+  - texte: '« Faillite » pèse 0, car il est rare.'
+    juste: false
+    pourquoi: Un poids de 0 signifie que le mot est absent du texte, pas qu'il est rare dans le corpus.
+  aRetenir: Poids fort pour un mot fréquent ici et rare ailleurs.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 16
+- id: dl10-q07
+  type: unique
+  titre: Lire ngram_range
+  enonce: Que garde ce vectoriseur, et pourquoi est-ce utile pour la négation ?
+  code: |-
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    vect = TfidfVectorizer(ngram_range=(1, 2))
+  choix:
+  - texte: 'Les mots seuls et les bigrammes, donc « pas bon » devient une caractéristique.'
+    juste: true
+    pourquoi: (1, 2) garde les mots seuls et deux mots consécutifs, ce qui garde un peu d'ordre.
+  - texte: 'Seulement les bigrammes, les mots seuls sont jetés.'
+    juste: false
+    pourquoi: La borne basse vaut 1, les mots seuls sont gardés aussi.
+  - texte: 'Les mots de 1 à 2 lettres seulement.'
+    juste: false
+    pourquoi: ngram_range parle du nombre de mots consécutifs, pas de lettres.
+  - texte: 'Les deux premiers mots de chaque texte.'
+    juste: false
+    pourquoi: Tous les mots et toutes les paires consécutives sont gardés, au prix d'un vocabulaire qui explose.
+  aRetenir: Plus de contexte avec les bigrammes, mais un vocabulaire qui explose.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 18
+- id: dl10-q08
+  type: multiple
+  titre: Calculer un score de lexique
+  enonce: 'Un lexique donne excellente = +2, décevant = -2, mal = -1. Le score est la somme des scores des mots. Quelles affirmations sont vraies ?'
+  choix:
+  - texte: '« Cette appli est excellente mais le support est décevant » donne (+2) + (-2) = 0, donc neutre.'
+    juste: true
+    pourquoi: Les deux scores s'annulent dans la somme.
+  - texte: '« Pas mal » donne -1, donc négatif, alors que l''avis est positif.'
+    juste: true
+    pourquoi: Sans gestion de la négation, le lexique ne voit que mal à -1.
+  - texte: 'Le lexique demande des centaines de textes étiquetés pour démarrer.'
+    juste: false
+    pourquoi: Aucune donnée d'entraînement, c'est sa force avec la rapidité et l'explicabilité.
+  - texte: 'Le lexique gère bien l''ironie et le vocabulaire du domaine.'
+    juste: false
+    pourquoi: Négation, ironie et vocabulaire du domaine sont ses limites, et il est souvent conçu pour l'anglais.
+  aRetenir: Score du lexique égale somme des scores des mots, simple et explicable, fragile sur la négation.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 21
+- id: dl10-q09
+  type: unique
+  titre: Pipeline sans fuite
+  enonce: Pourquoi ce code met-il TF-IDF et régression logistique dans un Pipeline ?
+  code: |-
+    from sklearn.pipeline import Pipeline
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+
+    modele = Pipeline([
+        ("tfidf", TfidfVectorizer(ngram_range=(1, 2))),
+        ("clf", LogisticRegression(max_iter=1000))])
+
+    modele.fit(X_train, y_train)
+    modele.predict(["Frais cachés, très déçu"])
+  choix:
+  - texte: 'Pour que tout soit appris sur le train seulement, sans fuite de données.'
+    juste: true
+    pourquoi: Le vocabulaire et les poids TF-IDF ne sont ajustés que sur X_train, le test reste inconnu.
+  - texte: 'Pour entraîner le modèle plus vite sur GPU.'
+    juste: false
+    pourquoi: Un CPU suffit pour cette approche, le GPU est conseillé pour le deep learning.
+  - texte: 'Pour que le modèle lise la phrase entière comme BERT.'
+    juste: false
+    pourquoi: Lire la phrase entière et son contexte, c'est le transformer, pas TF-IDF plus régression logistique.
+  - texte: 'Pour supprimer les mots vides automatiquement, négation comprise.'
+    juste: false
+    pourquoi: Rien ici ne retire les mots vides, et « pas » doit justement être gardé.
+  aRetenir: Pipeline égale tout appris sur le train seulement, pas de fuite de données.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 22
+- id: dl10-q10
+  type: associer
+  titre: Trois familles, trois outils
+  enonce: Associe chaque famille de méthodes à ses outils du cours.
+  options:
+  - Lexique
+  - Machine learning
+  - Deep learning
+  paires:
+  - gauche: VADER, TextBlob
+    droite: Lexique
+  - gauche: TF-IDF plus régression logistique, SVM
+    droite: Machine learning
+  - gauche: BERT, CamemBERT
+    droite: Deep learning
+  aRetenir: Du lexique au deep learning, plus de données, plus précis, mais plus boîte noire.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 20
+- id: dl10-q11
+  type: unique
+  titre: Lire la matrice de confusion
+  enonce: 'Matrice à 3 classes, réel en ligne, prédit en colonne. Diagonale : 81 négatifs, 61 neutres, 80 positifs bien classés, sur 255 avis. Quelle est l''exactitude, et où sont les confusions ?'
+  choix:
+  - texte: '(81 + 61 + 80) / 255, soit environ 0,87, confusions surtout entre négatif et positif.'
+    juste: true
+    pourquoi: La diagonale compte les avis bien classés, 222 sur 255. Le cours donne exactitude 0,87 et macro-F1 0,87.
+  - texte: '81 / 255, soit environ 0,32, confusions surtout sur les neutres.'
+    juste: false
+    pourquoi: Tu dois additionner les trois cases de la diagonale, pas une seule classe.
+  - texte: '(81 + 61 + 80) / 3, soit 74, confusions surtout entre neutre et positif.'
+    juste: false
+    pourquoi: L'exactitude divise par le nombre total d'avis, 255, pas par le nombre de classes.
+  - texte: 'On ne peut pas la calculer sans les coefficients du modèle.'
+    juste: false
+    pourquoi: La matrice suffit, diagonale sur total. Les coefficients servent à interpréter les mots.
+  aRetenir: Diagonale égale bien classés, ligne égale réel et rappel, colonne égale prédit et précision, résumé en macro-F1.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 28
+- id: dl10-q12
+  type: multiple
+  titre: Petits jeux et limites
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: 'Sur un test de 10 phrases, un avis de plus ou de moins change le score de 10 points.'
+    juste: true
+    pourquoi: C'est pour cela que tu utilises la validation croisée avec peu de données.
+  - texte: 'Avec 38 avis, l''exactitude d''environ 0,5 est à peine au-dessus de la classe majoritaire à 0,42.'
+    juste: true
+    pourquoi: Le modèle n'apprend presque rien avec si peu d'avis.
+  - texte: '« Bravo, 3 jours pour un virement instantané » est un avis positif facile pour le modèle.'
+    juste: false
+    pourquoi: C'est de l'ironie, l'avis est négatif, et c'est une limite connue.
+  - texte: 'Si les classes sont inégales, l''exactitude seule suffit pour conclure.'
+    juste: false
+    pourquoi: Tu regardes le macro-F1, où les 3 classes comptent autant.
+  - texte: 'Avant traitement, tu anonymises les données, question de RGPD.'
+    juste: true
+    pourquoi: Langues mélangées, biais et RGPD font partie des limites à connaître.
+  aRetenir: Peu de données égale validation croisée et macro-F1, et tu relis les erreurs du modèle.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 29-30
+cartes:
+- id: dl10-c01
+  recto: 'Analyse de sentiment, entrée et sortie ?'
+  verso: Entrée un texte, sortie une étiquette de polarité, positive, neutre ou négative, parfois un score.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 4
+- id: dl10-c02
+  recto: Les 8 émotions de base de Plutchik ?
+  verso: Joie, confiance, peur, surprise, tristesse, dégoût, colère, anticipation, chacune à 3 niveaux d'intensité, par exemple agacement, colère, rage.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 6
+- id: dl10-c03
+  recto: Les quatre niveaux de granularité ?
+  verso: Document, phrase, entité cible, aspect.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 7
+- id: dl10-c04
+  recto: 'Le sentiment en fintech, la règle de prudence ?'
+  verso: Le sentiment est une variable de plus pour décider, jamais la décision seule.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 8
+- id: dl10-c05
+  recto: Les cinq étapes du prétraitement ?
+  verso: Nettoyer, tokeniser, retirer les mots vides, lemmatiser, vectoriser. Chaque étape se garde si elle améliore la validation croisée.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 11
+- id: dl10-c06
+  recto: 'Mots vides, le piège de la négation ?'
+  verso: 'Garde « pas », « ne », « jamais ». Sinon « service bon » et « service pas bon » deviennent identiques.'
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 12
+- id: dl10-c07
+  recto: Racinisation contre lemmatisation ?
+  verso: 'Racinisation : coupe les fins, racine pas toujours vraie, très rapide, grossière. Lemmatisation : vrai mot du dictionnaire, plus lente, plus propre.'
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 13
+- id: dl10-c08
+  recto: 'Bag of Words, principe et limites ?'
+  verso: 'Une ligne par document, une colonne par mot, cellule égale nombre d''occurrences. Ordre perdu, milliers de colonnes presque toutes à zéro.'
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 15
+- id: dl10-c09
+  recto: TF-IDF en une phrase ?
+  verso: Produit de TF, fréquence du mot dans ce texte, et d'IDF, rareté du mot dans tous les textes. Fort pour un mot fréquent ici et rare ailleurs.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 16
+- id: dl10-c10
+  recto: 'Bigramme, définition et compromis ?'
+  verso: 'Deux mots consécutifs, par exemple « pas bon ». Plus de contexte, mais un vocabulaire qui explose.'
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 18
+- id: dl10-c11
+  recto: 'Plongements de mots, l''idée Word2Vec ?'
+  verso: Chaque mot devient un vecteur, des contextes proches donnent des vecteurs proches. Il faut de gros corpus, on utilise des vecteurs pré-entraînés.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 19
+- id: dl10-c12
+  recto: 'Lexique, forces et limites ?'
+  verso: 'Forces : aucune donnée d''entraînement, rapide, explicable. Limites : négation, ironie, vocabulaire du domaine, souvent conçu pour l''anglais.'
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 21
+- id: dl10-c13
+  recto: 'Pourquoi un Pipeline scikit-learn ?'
+  verso: Tout est appris sur le train seulement, pas de fuite de données. Le modèle s'adapte au vocabulaire du domaine.
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 22
+- id: dl10-c14
+  recto: 'Quelle approche choisir selon les données ?'
+  verso: 'Aucun texte étiqueté : lexique ou modèle pré-entraîné. Quelques centaines à milliers : TF-IDF plus régression logistique. Beaucoup de données, ironie, nuances : transformers.'
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 26
+- id: dl10-c15
+  recto: 'Lire une matrice de confusion à 3 classes ?'
+  verso: 'Diagonale égale bien classés, ligne égale réel et rappel, colonne égale prédit et précision. Résumé : précision, rappel, F1 par classe, puis macro-F1.'
+  source:
+    fichier: Chapitre10_Analyse_des_sentiments.pdf
+    page: 28
