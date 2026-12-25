@@ -1,0 +1,216 @@
+id: ctaq01
+titre: 'Tests logiciels : aspects essentiels'
+source:
+  fichier: CTAQ_test_C1.pdf
+resume: 'Tu pars de la nécessité des tests et de la chaîne erreur, défaut, défaillance. Tu vois ensuite les types de tests, les 7 principes généraux, puis le processus complet, de la planification à la clôture. Le fil conducteur est simple : tu ne prouves jamais l''absence de défaut, tu réduis le risque à un niveau compatible avec la mission du système.'
+sections:
+- id: ctaq01-s01
+  titre: Pourquoi tester, de l'erreur à la défaillance
+  pages: '3-5'
+  texte: |-
+    Le logiciel est partout : centrales nucléaires, avionique, appareils ménagers. On parle de systèmes complexes à logiciel prépondérant. Le support donne des exemples de défauts et de leur cause : l'âge codé sur 2 caractères qui convoque des personnes de 106 ans à l'école, une virgule remplacée par un point qui fait passer une mission à 5 millions de kilomètres de Vénus au lieu de 5 000, une confusion entre pieds et mètres qui fait perdre Mars Climate Orbiter.
+
+    Retiens la **chaîne de l'erreur** : erreur humaine, ou méprise, puis défaut logiciel, puis défaillance si le défaut est exécuté. Un défaut présent dans le code ne produit donc pas toujours un effet visible : il faut qu'il soit exécuté.
+
+    Distingue **défaillance** et **panne**. En défaillance, le logiciel produit des résultats inattendus, ne délivre pas le service attendu, ou fonctionne en mode dégradé. En panne, le système devient inutilisable et tu dois redémarrer le logiciel ou le système.
+
+    Deux mesures de fiabilité sont citées. Le **MTBF**, temps moyen de bon fonctionnement entre deux défaillances ou pannes, temps de réparation compris, doit être le plus long possible. Le **MTTR** est le temps moyen de remise en route.
+
+    On ne sait pas, par construction, fabriquer des logiciels sans défaut, car toute activité humaine est imparfaite. Il y a aussi des limites théoriques : dans le cas général, on ne sait pas construire un algorithme qui dise si deux programmes réalisent le même algorithme, ni prouver qu'un programme s'arrête. Ce sont des problèmes indécidables.
+
+    Le rôle des tests dépend du moment. En développement, tu découvres le maximum de défauts avant la recette finale. En maintenance, tu vérifies les modifications et la non-régression. Tu peux aussi vérifier des exigences légales ou contractuelles, voire une certification, par exemple en avionique.
+
+    **Exemple.** Tu codes un âge sur 2 caractères. L'erreur humaine crée le défaut dans le programme. Quand une personne de 106 ans est traitée, le défaut est exécuté et tu obtiens la défaillance, la convocation à l'école.
+
+    **Piège.** Ne confonds pas défaut et défaillance. Le défaut est dans le logiciel, la défaillance est l'effet observé quand il est exécuté. Et ne confonds pas défaillance et panne : la panne rend le système inutilisable.
+  verifier:
+    question: Ton programme calcule un montant faux, mais il continue de tourner. Es-tu en défaillance ou en panne, et pourquoi ?
+    reponse: En défaillance, car le logiciel produit un résultat inattendu sans devenir inutilisable. La panne exige un redémarrage.
+- id: ctaq01-s02
+  titre: Idées fausses et activités réelles des tests
+  pages: '7-8'
+  texte: |-
+    Plusieurs idées sur les tests sont fausses. Il ne faut pas éliminer tous les défauts : dois-tu tester le cas où l'automobile roule à 500 km/h ? L'amélioration de la fiabilité n'est pas proportionnelle au nombre de défauts corrigés, car il peut rester un défaut dans une fonction toujours utilisée.
+
+    Dire « je programme sans erreur, ce n'est pas la peine de tester » est aussi faux. Les environnements et méthodes de développement évolués diminuent la présence de défauts, mais ne l'éliminent pas.
+
+    Croire que tester est simple et facile, que cela n'exige ni expérience, ni savoir-faire, ni méthodes, ou te focaliser sur un seul aspect du logiciel, sont d'autres idées fausses citées.
+
+    Tester, ce n'est pas uniquement « passer des tests ». Tu dois aussi planifier les tests, les spécifier, les concevoir, établir les conditions de tests, définir la ou les plates-formes de tests, définir les conditions d'arrêt d'une campagne, contrôler les résultats, et tracer les tests vis-à-vis des exigences, avec une matrice de traçabilité.
+
+    Les revues des documents clés du projet contribuent à la qualité des tests. Les revues de code sont aussi très efficaces : 1 heure de revue de code fait gagner de nombreuses heures de maintenance.
+
+    **Exemple.** Avant d'exécuter quoi que ce soit, tu écris quelles exigences chaque test couvre dans la matrice de traçabilité. Si une exigence n'a aucun test, tu le vois tout de suite.
+
+    **Piège.** Corriger beaucoup de défauts ne veut pas dire fiabilité retrouvée. Un seul défaut restant dans une fonction toujours utilisée peut suffire à dégrader le service.
+  verifier:
+    question: Tu as corrigé 50 défauts sur 51, mais le dernier est dans la fonction la plus utilisée. Ta fiabilité est-elle presque parfaite ?
+    reponse: Non. L'amélioration de la fiabilité n'est pas proportionnelle au nombre de défauts corrigés, surtout si le défaut restant est dans une fonction toujours utilisée.
+- id: ctaq01-s03
+  titre: Niveaux de maturité et types de tests
+  pages: '9-10'
+  texte: |-
+    Les tests peuvent être menés selon différents niveaux de maturité, au sens CMM. Au **niveau 1**, mise au point, ou déboguage, et tests ne sont pas différenciés. Or tester et déboguer sont différents : tu débogues un programme qui sort « brut de fonderie » du codage, tu testes un programme qui a été débogué.
+
+    Au **niveau 2**, le but est de montrer que le système fonctionne, et tu auras tendance à tester ce qui a été codé. Au **niveau 3**, le but est de montrer que le système ne fonctionne pas, mais la notion de risque n'est pas prise en compte.
+
+    Au **niveau 4**, le but est de réduire le risque de non-fonctionnement, tel que perçu par l'usager, à un niveau compatible avec la mission du système. Au **niveau 5**, la testabilité du système est complètement intégrée au processus de conception : il est futile de concevoir ce qu'on ne saura pas tester.
+
+    Le support distingue ensuite les types, ou niveaux, de tests. Les **tests unitaires**, ou fonctionnels, sont des tests boîte blanche ou boîte noire de composants élémentaires, avec comme métrique le taux de couverture du graphe de contrôle, pour la qualité du code.
+
+    Les **tests d'intégration** sont boîte noire sur le code et boîte blanche sur les interfaces entre modules ou composants, pour la qualité des interfaces de communication. Les **tests de validation** sont fonctionnels, en boîte noire.
+
+    Les **tests non fonctionnels** portent sur la fiabilité, l'utilisabilité, la performance, la portabilité et l'évolutivité. Les **tests d'acceptation**, ou recette, vérifient l'atteinte des exigences, systèmes, métier ou de certification.
+
+    **Exemple.** Tu testes un composant seul en regardant son graphe de contrôle : c'est unitaire. Tu testes ensuite l'échange entre deux modules : c'est de l'intégration, centrée sur l'interface.
+
+    **Piège.** Au niveau 2, tu montres que ça marche et tu testes surtout ce qui est codé. Ce n'est pas le niveau 4, où tu raisonnes en risque perçu par l'usager.
+  verifier:
+    question: Ton équipe cherche à réduire le risque de non-fonctionnement perçu par l'usager, selon la mission. Quel niveau de maturité est-ce ?
+    reponse: Le niveau 4. Le niveau 3 cherche à montrer que le système ne fonctionne pas, sans prendre le risque en compte.
+- id: ctaq01-s04
+  titre: Tests statiques et tests dynamiques
+  pages: '11-12'
+  texte: |-
+    Les **tests statiques** reposent essentiellement sur le traitement des sources logiciels, sans exécuter le code. Tu fais de la lecture croisée et de l'inspection de code, avec un contrôle collégial. Tu cherches des anomalies comme le typage impropre ou l'incohérence des interfaces entre modules.
+
+    Un langage fortement typé contribue à éliminer un grand nombre de fautes. Des règles de programmation, selon le langage, améliorent la qualité du code et homogénéisent la programmation dans une équipe ou un département. De nombreux outils peuvent aider.
+
+    Les **tests dynamiques** reposent sur l'exécution du code. Les tests structurels reposent sur le graphe de contrôle et le flot de données. Les tests fonctionnels sont en conformité avec les exigences et les spécifications.
+
+    Pour déterminer les valeurs de test pertinentes, tu peux utiliser les tables de décision, le partitionnement des domaines et les tests aux limites.
+
+    Pour quantifier la qualité des tests menés, tu as des métriques : couvertures du code à différents niveaux, couverture de la spécification, taux de défauts découverts par unité de temps, d'équipe ou d'architecture.
+
+    **Exemple.** Tu relis le code d'un collègue et tu repères une interface incohérente entre deux modules, sans lancer le programme : c'est un test statique.
+
+    **Piège.** Statique ne veut pas dire inutile ou passif. La lecture croisée et l'inspection trouvent des anomalies avant même l'exécution, et les revues de code font gagner de nombreuses heures de maintenance.
+  verifier:
+    question: Tu exécutes le programme avec des valeurs aux limites de chaque domaine. Statique ou dynamique, et quelle méthode utilises-tu ?
+    reponse: Dynamique, car tu exécutes le code. La méthode est le test aux limites, avec le partitionnement des domaines.
+- id: ctaq01-s05
+  titre: Principes 1 à 5, présence de défauts et pesticide
+  pages: '14-15'
+  texte: |-
+    **Principe 1 : les tests montrent la présence de défauts.** Les tests ne peuvent pas prouver l'absence de défaut. Ils réduisent la probabilité que des défauts restent cachés. Si aucun défaut n'est découvert, ce n'est pas une preuve qu'il n'en reste pas.
+
+    **Principe 2 : les tests exhaustifs sont impossibles.** Sauf cas triviaux, la combinatoire d'un programme est impossible à explorer de façon exhaustive. L'exemple extrême du support est une addition de deux nombres de 32 bits : tester tous les cas, soit 2 puissance 64, prendrait plus de 500 ans à raison de 1 milliard d'opérations par seconde.
+
+    **Principe 3 : tester tôt.** Les activités de tests doivent commencer le plus tôt possible dans le cycle de développement du logiciel ou du système. Elles doivent être focalisées sur des objectifs définis, compatibles avec les risques et les exigences de qualité.
+
+    **Principe 4 : regroupement des défauts.** En général, un petit nombre de modules concentre la majorité des défauts, selon la règle des 80/20. D'où le rôle des modèles d'erreurs, dans des domaines spécifiques.
+
+    **Principe 5 : paradoxe du pesticide.** Toute méthode de tests laisse un résidu d'erreurs contre lesquelles la méthode adoptée est inefficace. Le potentiel de détection des défauts d'une suite de tests s'épuise. Tu dois donc constamment renouveler les tests en changeant de point de vue, d'objectif et de stratégie de test.
+
+    **Exemple.** Ta suite de tests ne trouve plus rien depuis des semaines. Avec le paradoxe du pesticide, tu changes d'objectif et de stratégie au lieu de conclure qu'il n'y a plus de défaut.
+
+    **Piège.** Aucun défaut trouvé ne veut pas dire aucun défaut présent. C'est exactement le principe 1, et c'est aussi pour cela que l'exhaustif du principe 2 ne te sauvera pas.
+  verifier:
+    question: Ta campagne ne découvre aucun défaut. Peux-tu affirmer que le logiciel n'en contient plus ?
+    reponse: Non. Les tests montrent la présence de défauts, ils ne prouvent pas leur absence. Ils réduisent seulement la probabilité qu'il en reste de cachés.
+- id: ctaq01-s06
+  titre: Principes 6 et 7, contexte et illusion
+  pages: '16'
+  texte: |-
+    **Principe 6 : les tests dépendent du contexte.** Certains logiciels peuvent être utilisés dans des contextes très différents. Le support cite un système d'information pour un poste de commandement militaire, utilisable pour des missions très différentes, maîtrise de la violence ou combat de haute intensité. Les objectifs et les types de tests ne seront pas forcément les mêmes selon le contexte.
+
+    Autre exemple du support : un logiciel de commerce électronique et un logiciel pilotant un radar seront testés de façon très différente.
+
+    **Principe 7 : l'illusion de l'absence de défaut.** Il ne suffit pas de corriger tous les défauts trouvés pour rendre un logiciel utilisable. Le logiciel doit disposer d'une interface utilisateur conforme au métier des usagers, être facile à installer et à administrer, être facile à faire évoluer.
+
+    En d'autres termes, il doit aussi satisfaire des caractéristiques non fonctionnelles. Le support cite ISO 9126 : fonctionnalité, utilisabilité, fiabilité, portabilité, efficience et maintenabilité, sous leurs noms anglais Functionality, Usability, Reliability, Portability, Efficiency, Maintainability.
+
+    **Exemple.** Ton logiciel ne contient plus aucun défaut connu, mais son interface ne correspond pas au métier des usagers et il est pénible à installer. Selon le principe 7, il n'est pas utilisable pour autant.
+
+    **Piège.** Ne réduis pas la qualité à l'absence de défaut. Sans utilisabilité, fiabilité, portabilité, efficience et maintenabilité, tu restes dans l'illusion du principe 7.
+  verifier:
+    question: Tous les défauts trouvés sont corrigés, mais le logiciel est difficile à installer et à faire évoluer. Est-il utilisable ?
+    reponse: 'Pas forcément. C''est l''illusion de l''absence de défaut : il faut aussi les caractéristiques non fonctionnelles, comme l''utilisabilité et la maintenabilité.'
+- id: ctaq01-s07
+  titre: Processus de test, planifier et contrôler
+  pages: '18-20'
+  texte: |-
+    Les activités principales du processus de test sont : planifier et contrôler, analyser et concevoir, implémenter et exécuter, évaluer les critères de sortie et informer, puis les activités de clôture des tests. Ces activités peuvent se chevaucher ou être concurrentes.
+
+    **Planifier les tests**, c'est vérifier la mission des tests, définir les objectifs et spécifier les activités de façon à atteindre les objectifs de la mission. Tu identifies les objectifs, leur portée et les risques. Tu détermines les approches : techniques, objets de tests, couverture, identification et interfaces avec les équipes concernées, outils de tests.
+
+    Tu détermines aussi les ressources requises : personnel, environnement de tests, plate-forme ou plates-formes de tests. Tu implémentes la politique et la stratégie de tests en liaison avec le plan qualité projet. Tu planifies l'analyse, la conception, l'implémentation, l'exécution et l'évaluation. Et tu détermines les critères de sortie des tests.
+
+    **Contrôler les tests** est une activité continue : comparer l'avancement par rapport au plan de tests et informer sur l'état de cet avancement. Tu mesures et analyses les résultats, par exemple avec le taux d'échec. Tu mesures et documentes l'avancement, la couverture et les critères de sortie, avec des métriques comme le ratio nombre d'anomalies sur nombre de corrections, ou le nombre de problèmes en suspens.
+
+    Enfin, tu décides des actions, puis tu inities et suis les actions correctives.
+
+    **Exemple.** Pendant la campagne, tu compares le taux d'échec et le nombre de problèmes en suspens au plan. Si l'avancement dérape, tu décides une action corrective et tu la suis : c'est le contrôle.
+
+    **Piège.** Les critères de sortie se déterminent dès la planification, pas à la fin quand tu es pressé. Et le contrôle n'est pas un bilan final, c'est une activité continue.
+  verifier:
+    question: À quel moment détermines-tu les critères de sortie des tests, et avec quoi compares-tu l'avancement ?
+    reponse: Dès la planification. Pendant le contrôle, activité continue, tu compares l'avancement au plan de tests, avec des métriques comme le taux d'échec.
+- id: ctaq01-s08
+  titre: Analyser, concevoir, implémenter, exécuter
+  pages: '21-22'
+  texte: |-
+    **Analyser et concevoir les tests** transforme les objectifs généraux du projet en spécifications précises sur les conditions de tests et leur conception. Tu rassembles et révises la documentation de base : exigences, architecture, conception, interfaces.
+
+    Tu identifies les conditions de tests, les exigences de tests et les données de tests requises, à partir de l'analyse des éléments devant être testés : leurs spécifications, leur comportement, leur structure. Puis tu conçois les tests.
+
+    Tu évalues aussi la testabilité des exigences du système, en repérant les « vœux pieux ». L'exemple du support est : « l'interface utilisateur doit être conviviale ». Enfin, tu décris et conçois l'environnement de tests et tu identifies les infrastructures et outils nécessaires.
+
+    **Implémenter et exécuter les tests** transforme les conditions de tests en cas de tests et en outillage associé, scripts par exemple, avec l'environnement de tests mis en place. Tu développes et priorises les cas de tests, tu crées les données de tests, tu écris les procédures et les scripts des tests automatisés.
+
+    Tu crées des suites de tests par famille pour optimiser l'exécution. Tu vérifies que les environnements sont correctement mis en place. Tu exécutes les cas, manuellement ou avec des progiciels ou scripts, dans l'ordre des priorités. Tu consignes les résultats pour le suivi et tu compares les résultats actuels aux résultats attendus.
+
+    En cas de divergence ou d'échec, tu rédiges un rapport d'anomalie et tu analyses la cause : défaut dans le code, dans les données de tests, dans la documentation de tests ou dans la procédure de test. Si c'est un défaut logiciel, tu corriges, tu ré-exécutes le test, et éventuellement des tests connexes pour t'assurer de la non-régression.
+
+    **Exemple.** Un test échoue. Avant de corriger le code, tu cherches si la cause est le code, les données de tests, la documentation ou la procédure. Après correction, tu ré-exécutes le test et les tests connexes.
+
+    **Piège.** Un échec ne veut pas toujours dire défaut dans le code. Les données, la documentation et la procédure de test peuvent aussi être en cause.
+  verifier:
+    question: « L'interface utilisateur doit être conviviale. » Quel problème le support te demande-t-il de repérer, et quand ?
+    reponse: C'est un vœu pieux, une exigence peu testable. Tu le repères en évaluant la testabilité des exigences, pendant l'analyse et la conception des tests.
+- id: ctaq01-s09
+  titre: Critères de sortie, informer et clôturer
+  pages: '23-24'
+  texte: |-
+    **Évaluer les critères de sortie et informer** : pour chaque niveau de test, l'exécution est évaluée en fonction des objectifs définis. Tu vérifies le ou les registres de tests, ou test logs, par rapport aux critères de sortie spécifiés dans la planification. Le registre de test est un enregistrement chronologique des détails pertinents sur l'exécution des tests, selon IEEE 829.
+
+    Tu évalues si des tests supplémentaires doivent être élaborés, ou si les critères de sortie doivent être modifiés. Tu élabores un rapport de synthèse sur les tests, qui servira au bilan du projet et à l'amélioration éventuelle des procédures qualité.
+
+    Le support donne de mauvais critères d'arrêt des tests : plus de budget, plus de temps, avec le « il faut livrer demain », ou le nombre de défauts découverts jugé « suffisant ».
+
+    **Clôturer les tests** consiste à rassembler les données des activités terminées pour consolider l'expérience. Tu vérifies que les livrables prévus ont été effectivement livrés. Tu fermes les rapports d'anomalie, ou tu crées des demandes d'évolution pour ceux qui restent ouverts. Tu documentes l'acceptation du système : dans le domaine militaire, la recette par le client se conclut par un procès-verbal de qualification.
+
+    Tu finalises et archives l'environnement et les infrastructures de tests pour une utilisation future. Tu fournis la documentation et l'outillage de test à l'organisation en charge de la maintenance, car le passage du développement à la maintenance doit être géré et ne doit pas s'effectuer au dernier moment.
+
+    Enfin, tu analyses les leçons apprises pour les versions et projets futurs, et pour améliorer la maturité des activités et procédures de tests, avec la partie tests du bilan projet rédigée à partir du rapport de synthèse.
+
+    **Exemple.** La campagne se termine car les critères de sortie du plan sont atteints et le registre de tests le montre. Tu rédiges le rapport de synthèse, puis tu archives l'environnement pour la maintenance.
+
+    **Piège.** « Plus de temps » et « plus de budget » sont de mauvais critères d'arrêt. Le bon repère reste les critères de sortie définis en planification, vérifiés dans le registre de tests.
+  verifier:
+    question: On te dit d'arrêter les tests car il faut livrer demain. Que dit le support de ce critère ?
+    reponse: C'est un mauvais critère d'arrêt, comme le manque de budget ou un nombre de défauts jugé suffisant. Tu dois évaluer les critères de sortie définis en planification.
+- id: ctaq01-s10
+  titre: Qui fait quoi, psychologie et conclusion
+  pages: '26-28'
+  texte: |-
+    Les **tests unitaires** sont boîte blanche et ne peuvent être conduits que par les développeurs, avec le taux de couverture mesuré durant cette activité.
+
+    Les **tests d'intégration** devraient être conduits par une équipe indépendante : cela oblige architectes, concepteurs et développeurs à documenter les interfaces, et la gestion des interfaces logicielles et matérielles n'est pas du ressort des développeurs.
+
+    Les **tests de validation** doivent aussi être conduits par une équipe indépendante, car ils se font avec une vue client, métier, en boîte noire, non structurelle. Dans certains cas, le client lui-même peut les conduire, avec ou sans l'aide de la maîtrise d'œuvre : c'est la notion de version bêta, avec un circuit court de remontée des anomalies et incidents.
+
+    Les **tests non fonctionnels** devraient être conduits par un expert logiciel dépendant du service qualité, mais rendant compte au responsable projet.
+
+    Côté psychologie, la mauvaise approche est : succès égale pas de défaut mis en évidence. La bonne approche est : tests égale moyen d'assurance qualité, avec le corollaire que pas de défaut mis en évidence égale échec. Tout logiciel réel possède des défauts, même après livraison, et les tests sont le dernier rempart contre les défauts résiduels.
+
+    Les managers ont du mal à se convaincre de dépenser tant pour un résultat négatif, la découverte de défauts, et à poursuivre les dépenses tant que des défauts sont mis en évidence. Développeurs et testeurs ont du mal à se consacrer à une activité qui met en évidence que des erreurs ont été produites. Les tests sont donc souvent construits, de façon souvent inconsciente, avec l'objectif que le système est exempt de défauts.
+
+    En conclusion, les tests sont une activité complexe mais nécessaire, car le logiciel est omniprésent et contient de nombreux défauts. Il ne s'agit pas d'éliminer tous les défauts, mais ceux pouvant conduire effectivement à une défaillance dans l'utilisation nominale du logiciel. Méthodes et expérience sont primordiales, et les activités de test s'appuient sur une relation de confiance entre les acteurs.
+
+    **Exemple.** Ta validation est menée par une équipe indépendante, en boîte noire, avec la vue métier du client. Si elle trouve des défauts, ce n'est pas un échec de l'équipe, c'est l'assurance qualité qui fonctionne.
+
+    **Piège.** Succès égale aucun défaut trouvé est la mauvaise approche. Dans la bonne approche, aucun défaut mis en évidence est un échec, car tout logiciel réel possède des défauts.
+  verifier:
+    question: Qui conduit les tests unitaires, et qui devrait conduire les tests de validation ?
+    reponse: Les développeurs, seuls, pour les tests unitaires boîte blanche. Une équipe indépendante, en boîte noire avec une vue client, pour la validation.
