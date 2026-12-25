@@ -56,6 +56,10 @@ def espace(jeu="spark"):
         else:
             o.retirer()
         env.update(np=donnees_ml.np, pd=donnees_ml.pd, charger=donnees_ml.charger)
+    elif jeu == "mapreduce":
+        import mini_mapreduce as m
+
+        env.update(lancer=m.lancer, lire=m.lire, nom_fichier=m.nom_fichier)
     else:
         sc = SparkContext()
         env.update(sc=sc, chemin=chemin, mots=mots, lire_ventes=lire_ventes, lire_csv=lire_csv, lire_prets=lire_prets)
