@@ -125,6 +125,8 @@ sections:
 
     Les parades citées sont de ne jamais utiliser ton login, ton nom, le nom de ton chien, ton numéro de téléphone ou un mot d'un dictionnaire, d'utiliser chiffres et lettres avec des caractères spéciaux, au moins 6 à 7 caractères selon le support, avec un moyen mnémotechnique, d'obliger l'usager à changer régulièrement de mot de passe, de surveiller les tentatives d'accès illicite par comptage et de les afficher, et de prévenir l'usager des connexions précédentes en affichant la date et l'heure du dernier accès.
 
+    Complément hors cours : les 6 à 7 caractères sont la valeur du support, dépassée aujourd'hui. Vise une phrase de passe longue et unique par service, avec un gestionnaire de mots de passe et la double identification quand elle existe.
+
     On ne stocke pas les mots de passe en clair. Tu utilises une fonction de hachage H à sens unique, en utilisant la difficulté des collisions faible et forte. Le système stocke H(password), et il est impossible de revenir au mot de passe car la fonction est à sens unique. À l'authentification, l'utilisateur saisit son mot de passe p, le système calcule H(p) et compare H(password) et H(p).
 
     Trouver un autre p prime tel que H(password) égale H(p prime) doit être calculatoirement difficile, et la combinatoire importante rend l'attaque par force brute difficile. L'altération par un paramètre, le SALT, le sel, introduit des différences entre les entités pour éviter le pré-calcul de mots de passe simples, le dictionnaire de hachés. Le support note qu'habituellement 5 à 15 pour cent des mots de passe sont devinables, parfois jusqu'à 30 pour cent suivant les personnes.
@@ -185,7 +187,7 @@ sections:
 
     Le support lui attribue un fort taux de réussite en authentification, une grande résistance car elle nécessite le cassage des n méthodes, et un coût raisonnable.
 
-    L'authentification bi-factuelle, comme la multimétrique, combine deux méthodes, quelque chose que vous connaissez, le secret, par exemple un mot de passe, et quelque chose que vous avez, l'appareil. L'appareil stocke ou fait tourner un algorithme de génération de clefs uniques configuré pour l'utilisateur. Le support note que la plupart des systèmes dits OPT dans le support utilisent la double identification.
+    L'authentification bi-factuelle, comme la multimétrique, combine deux méthodes, quelque chose que vous connaissez, le secret, par exemple un mot de passe, et quelque chose que vous avez, l'appareil. L'appareil stocke ou fait tourner un algorithme de génération de clefs uniques configuré pour l'utilisateur. Le support note que la plupart des systèmes dits OTP, écrit OPT dans le support, une coquille pour OTP, utilisent la double identification.
 
     **Exemple.** Tu saisis ton mot de passe, ce que tu connais, et ton appareil génère une clef unique, ce que tu as. Les deux ensemble authentifient.
 

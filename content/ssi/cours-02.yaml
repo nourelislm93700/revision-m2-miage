@@ -135,7 +135,7 @@ sections:
 
     La signature numérique combine une fonction de hachage sécuritaire H et une fonction à sens unique à brèche f. La signature est f inverse appliquée à l’empreinte H(M). Seul le signataire sait calculer f inverse, mais tout le monde peut calculer H et f pour vérifier.
 
-    Si H est à collision faible, on ne peut pas coller une fausse signature sur un document à créer. Si H est à collision forte difficile, Estelle ne peut pas fabriquer deux documents de même résumé, l’un signable et l’autre non, qui partageraient la même signature.
+    Si la collision faible est difficile, on ne peut pas coller une fausse signature sur un document à créer. Si H est à collision forte difficile, Estelle ne peut pas fabriquer deux documents de même résumé, l’un signable et l’autre non, qui partageraient la même signature.
 
     Le support termine cette partie sur les outils et la politique, avec les limitations de taille de clefs à l’exportation et les textes français cités. Retiens l’idée, la taille des clefs a aussi été un sujet de règles publiques.
 

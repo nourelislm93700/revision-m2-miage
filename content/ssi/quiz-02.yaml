@@ -109,7 +109,7 @@ questions:
   - texte: d = 2, car 5 moins 3.
     juste: false
     pourquoi: 5 fois 2 vaut 10 modulo 12, pas 1.
-  aRetenir: d est l’inverse de e modulo z, avec z = (p-1)(q-1).
+  aRetenir: d est l’inverse de e modulo z, avec z = (p-1)(q-1). La diapositive p. 62 donne d = 17 et nous d = 5, les deux sont justes car 5 × 17 = 85 = 1 mod 12. Attention, cette diapositive inverse les étiquettes publique et privée par rapport aux définitions p. 60.
   source:
     fichier: SSI_1_Concepts.pdf
     page: 62
