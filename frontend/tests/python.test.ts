@@ -1,0 +1,104 @@
+import { globSync, readFileSync } from 'node:fs'
+import { loadPyodide, type PyodideAPI } from 'pyodide'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { parse } from 'yaml'
+import { validerFichier, type Exercice, type Td } from '../src/contenu/schema.ts'
+import type { ResultatPython } from '../src/moteurs/client.ts'
+
+let py: PyodideAPI
+beforeAll(async () => {
+  py = await loadPyodide()
+  for (const n of ['minispark', 'donnees', 'banc']) py.FS.writeFile(`${n}.py`, readFileSync(`src/moteurs/${n}.py`, 'utf8'))
+  py.runPython('import sys; sys.path.insert(0, "."); import donnees, banc, json')
+}, 60_000)
+
+function verifier(code: string, ex: Pick<Exercice, 'solution' | 'verif'>): ResultatPython {
+  py.globals.set('_demande', JSON.stringify({ code, solution: ex.solution, tests: ex.verif.tests ?? [] }))
+  return JSON.parse(py.runPython('_d = json.loads(_demande); banc.verifier(_d["code"], _d["solution"], _d["tests"])'))
+}
+
+const tds = globSync('../content/**/td-*.yaml').map((f) => validerFichier(f, parse(readFileSync(f, 'utf8'))) as Td).filter((t) => t.langage === 'python')
+const exercices: [string, Exercice][] = tds.flatMap((t) => [
+  ...t.parties.flatMap((p) => p.questions).filter((q) => q.code).map((q): [string, Exercice] => [q.num, q.code!]),
+  ...t.morceaux.flatMap((m): [string, Exercice][] => [[`${m.id} écrire`, m.ecrire], [`${m.id} refaire`, m.refaire]]),
+])
+const ex = (n: string) => exercices.find(([x]) => x === n)![1]
+
+describe('solutions Python', () => {
+  it.each(exercices)('%s : la solution passe tous les tests, avec un résultat non vide', (_, e) => {
+    const r = verifier(e.solution, e)
+    expect(r.erreur).toBeNull()
+    expect(r.tests.length).toBeGreaterThan(0)
+    expect(r.tests.filter((t) => !t.juste)).toEqual([])
+    // Une comparaison avec la solution n'a de sens que si celle-ci renvoie quelque chose.
+    e.verif.tests!.forEach((t, i) => t.attendu === 'solution' && expect(r.tests[i].attendu, t.nom).not.toMatch(/^(\[\]|\{\}|0|None)$/))
+  })
+
+  it.each(exercices)('%s : le code de départ ne passe pas', (_, e) => {
+    const r = verifier(`${e.depart}pass`, e)
+    expect(r.erreur !== null || r.tests.some((t) => !t.juste)).toBe(true)
+  })
+
+  it.each(tds.flatMap((t) => t.morceaux).map((m) => [m.id, m] as const))('%s : trous, lignes et pièges correspondent à la solution', (_, m) => {
+    for (const passe of m.trous) {
+      let pos = 0
+      for (const mot of passe) {
+        const i = m.ecrire.solution.indexOf(mot, pos)
+        expect(i, `« ${mot} »`).toBeGreaterThanOrEqual(0)
+        pos = i + mot.length
+      }
+    }
+    const nb = m.ecrire.solution.trimEnd().split('\n').length
+    const vues = m.lignes.flatMap(({ l }) => (Array.isArray(l) ? Array.from({ length: l[1] - l[0] + 1 }, (_, i) => l[0] + i) : [l]))
+    expect(vues).toEqual(Array.from({ length: nb }, (_, i) => i + 1))
+    for (const p of m.pieges) expect(m.ecrire.solution, p.alors).not.toMatch(new RegExp(p.si, 'i'))
+    expect(m.predire.choix.filter((c) => c.juste)).toHaveLength(1)
+  })
+})
+
+describe('simulation de Spark, comparée aux exemples du cours', () => {
+  const essai = (code: string) => {
+    py.globals.set('_c', code)
+    return JSON.parse(py.runPython('banc.carnet_reinitialiser(); banc.carnet_executer(_c)')) as { sortie: string; jobs: { stages: number; taches: number }[]; erreur: { message: string; conseil: string } | null }
+  }
+  it('compte 1 job, 2 stages et 12 tâches (page 79)', () => {
+    const r = essai('sc.parallelize(["a b"] * 8, 8).flatMap(str.split).map(lambda m: (m, 1)).reduceByKey(lambda a, b: a + b, 4).collect()')
+    expect(r.jobs).toEqual([{ action: 'collect', stages: 2, taches: 12 }])
+  })
+  it('ne modifie pas une variable du driver (page 68)', () => {
+    expect(essai('n = 0\ndef f(x):\n    global n\n    n += 1\nsc.parallelize(range(100)).foreach(f)\nprint(n)').sortie).toBe('0\n')
+  })
+  it('signale un fichier absent seulement à l’action (page 55)', () => {
+    expect(essai('r = sc.textFile("absent.txt").map(len)').erreur).toBeNull()
+    expect(essai('r = sc.textFile("absent.txt").map(len)\nr.count()').erreur!.message).toMatch(/does not exist/)
+  })
+  it('recalcule sans cache, mais pas avec (page 94)', () => {
+    const code = (c: string) => `a = sc.accumulator(0)\ndef f(x):\n    a.add(1)\n    return x\nr = sc.parallelize(range(10), 2).map(f)${c}\nr.count(); r.count()\nprint(a.value)`
+    expect(essai(code('')).sortie).toBe('20\n')
+    expect(essai(code('.cache()')).sortie).toBe('10\n')
+  })
+  it('envoie moins de paires avec reduceByKey qu’avec groupByKey (page 82)', () => {
+    const r = essai('p = sc.parallelize([("a", 1), ("b", 1)] * 20, 4)\np.groupByKey().count(); x = sc.paires_shuffle\np.reduceByKey(lambda a, b: a + b).count()\nprint(x, sc.paires_shuffle - x)')
+    expect(r.sortie).toBe('40 8\n')
+  })
+  it('refuse un RDD dans une transformation (page 103)', () => {
+    expect(essai('a = sc.parallelize([1]); b = sc.parallelize([2])\na.map(lambda x: b.count()).collect()').erreur!.message).toMatch(/Seul le driver/)
+  })
+})
+
+describe('explications', () => {
+  it('repère un return oublié, un collect de trop et une conversion oubliée', () => {
+    const q = ex('Ex. 1, compter')
+    expect(verifier('def compter_mots(lignes):\n    lignes.flatMap(mots)', q).tests[0].erreur!.conseil).toMatch(/return/)
+    expect(verifier('def compter_mots(lignes):\n    return lignes.collect().map(mots)', q).tests[0].erreur!.conseil).toMatch(/liste Python/)
+    const l = ex('Ex. 2, lecture')
+    expect(verifier('def ma_lecture_ventes(sc):\n    return sc.textFile(chemin("ventes.csv")).map(lambda l: l.split(",")).map(lambda c: (int(c[0]),))', l).tests[0].erreur!.conseil).toMatch(/en-tête/)
+  })
+  it('donne la ligne d’une erreur de syntaxe', () => {
+    expect(verifier('def f(:\n    pass', ex('Ex. 6')).erreur).toMatchObject({ type: 'SyntaxError', ligne: 1 })
+  })
+  it('accepte une autre solution correcte', () => {
+    const r = verifier('def compter_mots(lignes):\n    from operator import add\n    return lignes.flatMap(lambda l: [(m, 1) for m in mots(l)]).groupByKey().mapValues(sum)', ex('Ex. 1, compter'))
+    expect(r.tests.every((t) => t.juste)).toBe(true)
+  })
+})

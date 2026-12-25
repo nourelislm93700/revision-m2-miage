@@ -1,0 +1,2215 @@
+id: tp-rdd
+titre: TP Spark RDD
+langage: python
+source:
+  fichier: TP_Spark_RDD.ipynb
+  question: Exercices 0 à 14, défi, Q1 à Q42
+etiquette: Correction générée
+but: 'Écrire des traitements avec les RDD : compter, sommer, moyenner et classer par clé, puis joindre. Tu dois aussi savoir expliquer ce qui
+  se passe pendant un shuffle.'
+revoir:
+- texte: Transformations et actions
+  lien: '#/cours/tdm/spark-rdd/transformations'
+- texte: Shuffle, stages et tâches
+  lien: '#/cours/tdm/spark-rdd/shuffle'
+- texte: Pannes et cache
+  lien: '#/cours/tdm/spark-rdd/pannes'
+execution: 'Simulation : ton code tourne dans un mini-Spark écrit en Python, dans ton navigateur. Les opérations RDD, les partitions et les shuffles
+  sont reproduits, mais pas la vitesse ni un vrai cluster. Pour l''exécuter dans le vrai Spark : pip install pyspark, puis le notebook du TP.'
+jeux: 'Petites données créées pour le site, avec les colonnes du TP : 1 200 ventes au lieu de 60 000. Les nombres diffèrent donc de ceux de l''énoncé.'
+parties:
+- titre: 'Exercice 0 : premiers pas'
+  intro: 'Trois petits RDD : des entiers, des phrases et des paires.'
+  questions:
+  - num: Ex. 0, carrés
+    enonce: Renvoie le RDD des carrés des nombres pairs.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 0
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def carres_des_pairs(nombres):\n    # filter, puis map\n    "
+      solution: |
+        def carres_des_pairs(nombres):
+            return nombres.filter(lambda n: n % 2 == 0).map(lambda n: n * n)
+      verif:
+        tests:
+        - nom: 50 carrés pour les entiers de 1 à 100
+          appel: carres_des_pairs(sc.parallelize(range(1, 101), 4)).count()
+          attendu: '50'
+        - nom: La somme vaut 171 700
+          appel: carres_des_pairs(sc.parallelize(range(1, 101), 4)).sum()
+          attendu: '171700'
+  - num: Ex. 0, somme
+    enonce: Calcule la somme des éléments avec l’action reduce.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 0
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def somme_avec_reduce(nombres):\n    # une action\n    "
+      solution: |
+        def somme_avec_reduce(nombres):
+            return nombres.reduce(lambda a, b: a + b)
+      verif:
+        tests:
+        - nom: Somme de 1 à 100
+          appel: somme_avec_reduce(sc.parallelize(range(1, 101), 4))
+          attendu: '5050'
+  - num: Ex. 0, top 3
+    enonce: Renvoie la liste des 3 plus grands éléments, du plus grand au plus petit.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 0
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def trois_plus_grands(nombres):\n    # action top\n    "
+      solution: |
+        def trois_plus_grands(nombres):
+            return nombres.top(3)
+      verif:
+        tests:
+        - nom: 100, 99, 98
+          appel: trois_plus_grands(sc.parallelize(range(1, 101), 4))
+          attendu: '[100, 99, 98]'
+  - num: Ex. 0, mots
+    enonce: Renvoie le RDD des mots distincts d’un RDD de phrases.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 0
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def mots_distincts(phrases):\n    # flatMap, distinct\n    "
+      solution: |
+        def mots_distincts(phrases):
+            return phrases.flatMap(lambda p: p.split()).distinct()
+      verif:
+        tests:
+        - nom: Quatre mots différents
+          appel: sorted(mots_distincts(sc.parallelize(["spark rdd", "map filter", "spark map", "rdd rdd"])).collect())
+          attendu: '["filter", "map", "rdd", "spark"]'
+  - num: Ex. 0, totaux
+    enonce: Renvoie le RDD des couples (clé, somme des valeurs).
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 0
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def total_par_cle(paires):\n    # reduceByKey\n    "
+      solution: |
+        def total_par_cle(paires):
+            return paires.reduceByKey(lambda a, b: a + b)
+      verif:
+        tests:
+        - nom: Totaux par clé
+          appel: sorted(total_par_cle(sc.parallelize([("a", 1), ("b", 2), ("a", 3), ("c", 4), ("b", 5)])).collect())
+          attendu: '[("a", 4), ("b", 7), ("c", 4)]'
+  - num: Ex. 0, comptes
+    enonce: 'Renvoie un dictionnaire {clé : nombre de couples}.'
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 0
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def nombre_par_cle(paires):\n    # countByKey, puis dict\n    "
+      solution: |
+        def nombre_par_cle(paires):
+            return dict(paires.countByKey())
+      verif:
+        tests:
+        - nom: Nombre de couples par clé
+          appel: nombre_par_cle(sc.parallelize([("a", 1), ("b", 2), ("a", 3), ("c", 4), ("b", 5)]))
+          attendu: '{"a": 2, "b": 2, "c": 1}'
+  - num: Q1
+    enonce: Dans carres_des_pairs, que se passe-t-il si tu inverses filter et map ? Écris la version qui commence par map et reste juste.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q1
+    reponse: |-
+      `map` puis `filter` marche sans rien changer ici : le carré d’un pair est pair, le carré d’un impair est impair.
+
+      `nombres.map(lambda n: n * n).filter(lambda c: c % 2 == 0)`
+
+      Le résultat est le même, mais on calcule 100 carrés au lieu de 50. **On filtre le plus tôt possible.**
+  - num: Q2
+    enonce: 'Qu’obtient-on avec map(lambda p: p.split()) au lieu de flatMap ?'
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q2
+    reponse: |-
+      Un RDD de **listes** : `[["spark", "rdd"], ["map", "filter"], …]`. `flatMap` met ces listes à plat.
+
+      Ensuite, `distinct` échouerait : une liste n’est pas hachable.
+  - num: Q3
+    enonce: Pourquoi nombre_par_cle renvoie-t-il un dictionnaire et non un RDD ? Quand éviter countByKey ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q3
+    reponse: '`countByKey` est une **action** : le résultat arrive dans le driver. Il faut l’éviter quand il y a énormément de clés différentes.
+      À la place : `mapValues(lambda v: 1).reduceByKey(add)`.'
+  - num: Q4
+    enonce: Que représentent les listes affichées par nombres.glom().collect() ? Et avec 3 partitions ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q4
+    reponse: 'Chaque liste est le contenu d’une **partition**. Avec 4 partitions : 25 éléments chacune. Avec 3 : 33, 33 et 34 éléments.'
+- titre: 'Exercice 1 : Word Count'
+  intro: 'La fonction `mots(ligne)` est fournie : minuscules, sans ponctuation.'
+  questions:
+  - num: Ex. 1, compter
+    enonce: Renvoie le RDD des couples (mot, nombre d’occurrences).
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 1
+    morceau: rdd-wordcount
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def compter_mots(lignes):\n    # utilise mots(ligne)\n    "
+      solution: |
+        def compter_mots(lignes):
+            return (lignes.flatMap(mots)
+                          .map(lambda m: (m, 1))
+                          .reduceByKey(lambda a, b: a + b))
+      verif:
+        tests:
+        - nom: Trois petites lignes
+          appel: sorted(compter_mots(sc.parallelize(["Bonjour monde,", "bonjour Hadoop.", "hadoop hadoop"])).collect())
+          attendu: '[("bonjour", 2), ("hadoop", 3), ("monde", 1)]'
+        - nom: Fichier textes.txt
+          appel: sorted(compter_mots(sc.textFile(chemin("textes.txt"))).collect())
+          attendu: solution
+  - num: Ex. 1, top 10
+    enonce: Renvoie les 10 couples les plus fréquents. En cas d’égalité, ordre alphabétique.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 1
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def dix_plus_frequents(comptes):\n    # takeOrdered\n    "
+      solution: |
+        def dix_plus_frequents(comptes):
+            return comptes.takeOrdered(10, key=lambda mc: (-mc[1], mc[0]))
+      verif:
+        tests:
+        - nom: Égalité départagée par ordre alphabétique
+          appel: dix_plus_frequents(sc.parallelize([("le", 9), ("spark", 9), ("partition", 4), ("executeur", 2)]))
+          attendu: solution
+        - nom: Fichier textes.txt
+          appel: 'dix_plus_frequents(sc.textFile(chemin("textes.txt")).flatMap(mots).map(lambda m: (m, 1)).reduceByKey(lambda a, b: a + b))'
+          attendu: solution
+  - num: Ex. 1, mots longs
+    enonce: Renvoie le RDD des couples dont le mot a au moins 9 lettres.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 1
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def mots_longs(comptes):\n    # filter\n    "
+      solution: |
+        def mots_longs(comptes):
+            return comptes.filter(lambda mc: len(mc[0]) >= 9)
+      verif:
+        tests:
+        - nom: Deux mots longs
+          appel: sorted(mots_longs(sc.parallelize([("le", 9), ("spark", 9), ("partition", 4), ("executeur", 2)])).collect())
+          attendu: '[("executeur", 2), ("partition", 4)]'
+  - num: Q5
+    enonce: comptes sert à trois calculs. Que se passerait-il sans comptes.cache() ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q5
+    reponse: 'Chaque action recalculerait toute la chaîne : relire le fichier, découper, refaire le shuffle. Donc trois fois le même travail.
+      (Spark réutilise parfois les fichiers de shuffle, mais il ne faut pas compter dessus.)'
+  - num: Q6
+    enonce: Quelle clé donner à takeOrdered(10, key=...) ? Pourquoi sortBy(...).take(10) travaille-t-il davantage ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q6
+    reponse: |-
+      `key=lambda mc: -mc[1]` : takeOrdered prend les plus **petits**, le signe moins inverse l’ordre.
+
+      `sortBy` trie **tout** le RDD, avec un shuffle. `takeOrdered` garde seulement 10 candidats par partition, puis le driver les fusionne.
+  - num: Q7
+    enonce: 'Que change lambda l: l.split() à la place de mots ? Donne deux exemples de mots comptés à tort.'
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q7
+    reponse: La ponctuation et les majuscules restent. « Spark » et « spark » deviennent deux mots, « mémoire. » et « mémoire » aussi. Il y a
+      donc plus de mots distincts.
+- titre: 'Exercices 2 et 3 : lire un CSV, chiffre d’affaires'
+  intro: 'Une vente est un tuple : `v[1]` date, `v[2]` magasin, `v[3]` produit, `v[4]` catégorie, `v[5]` quantité, `v[6]` prix unitaire.'
+  questions:
+  - num: Ex. 2, lecture
+    enonce: Lis ventes.csv et renvoie un RDD de tuples typés (int, str, str, str, str, int, float).
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 2
+    morceau: rdd-csv
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def ma_lecture_ventes(sc):\n    # textFile, retirer l’en-tête, découper, convertir\n    "
+      solution: |
+        def ma_lecture_ventes(sc):
+            lignes = sc.textFile(chemin("ventes.csv"))
+            entete = lignes.first()
+            return (lignes.filter(lambda l: l != entete)
+                          .map(lambda l: l.split(","))
+                          .map(lambda c: (int(c[0]), c[1], c[2], c[3], c[4], int(c[5]), float(c[6]))))
+      verif:
+        tests:
+        - nom: 1 200 ventes, sans l’en-tête
+          appel: ma_lecture_ventes(sc).count()
+          attendu: '1200'
+        - nom: Première vente, avec les bons types
+          appel: ma_lecture_ventes(sc).first()
+          attendu: solution
+  - num: Ex. 2, nombre de ventes
+    enonce: Renvoie le RDD des couples (magasin, nombre de ventes).
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 2
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def nb_ventes_par_magasin(ventes):\n    # map, reduceByKey\n    "
+      solution: |
+        def nb_ventes_par_magasin(ventes):
+            return ventes.map(lambda v: (v[2], 1)).reduceByKey(lambda a, b: a + b)
+      verif:
+        tests:
+        - nom: Nombre de ventes par magasin
+          appel: sorted(nb_ventes_par_magasin(lire_ventes(sc)).collect())
+          attendu: solution
+  - num: Ex. 2, magasins
+    enonce: Renvoie la liste triée des magasins distincts.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 2
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def magasins(ventes):\n    # une liste, pas un RDD\n    "
+      solution: |
+        def magasins(ventes):
+            return sorted(ventes.map(lambda v: v[2]).distinct().collect())
+      verif:
+        tests:
+        - nom: Six magasins
+          appel: magasins(lire_ventes(sc))
+          attendu: solution
+  - num: Q8
+    enonce: Pourquoi ne peut-on pas supprimer la première ligne comme dans une liste ? Propose une autre méthode que la comparaison à l’en-tête.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q8
+    reponse: 'Un RDD est immuable, sans indice, et réparti en partitions. Autre méthode : `mapPartitionsWithIndex`, qui saute la première ligne
+      de la partition 0 seulement. Ou `zipWithIndex` puis un filtre sur l’indice 0.'
+  - num: Q9
+    enonce: Quel magasin réalise le plus de ventes ? Sa part dépasse-t-elle un tiers ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q9
+    reponse: 'Méthode : `nb.max(key=lambda kv: kv[1])`, puis diviser par `ventes.count()`. Sur les données du site, Paris est en tête, avec environ
+      40 % des ventes. Sur le fichier du TP, vérifie avec ces deux lignes.'
+  - num: Ex. 3, CA par magasin
+    enonce: Renvoie (magasin, chiffre d’affaires), arrondi à 2 décimales à la fin.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 3
+    morceau: rdd-ca
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def ca_par_magasin(ventes):\n    # CA = somme de quantité * prix\n    "
+      solution: |
+        def ca_par_magasin(ventes):
+            return (ventes.map(lambda v: (v[2], v[5] * v[6]))
+                          .reduceByKey(lambda a, b: a + b)
+                          .mapValues(lambda ca: round(ca, 2)))
+      verif:
+        tests:
+        - nom: CA par magasin
+          appel: sorted(ca_par_magasin(lire_ventes(sc)).collect())
+          attendu: solution
+  - num: Ex. 3, CA par catégorie
+    enonce: Même calcul par catégorie.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 3
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def ca_par_categorie(ventes):\n    # la clé change\n    "
+      solution: |
+        def ca_par_categorie(ventes):
+            return (ventes.map(lambda v: (v[4], v[5] * v[6]))
+                          .reduceByKey(lambda a, b: a + b)
+                          .mapValues(lambda ca: round(ca, 2)))
+      verif:
+        tests:
+        - nom: CA par catégorie
+          appel: sorted(ca_par_categorie(lire_ventes(sc)).collect())
+          attendu: solution
+  - num: Ex. 3, clé double
+    enonce: Renvoie ((magasin, catégorie), CA arrondi).
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 3
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def ca_magasin_categorie(ventes):\n    # la clé est un tuple\n    "
+      solution: |
+        def ca_magasin_categorie(ventes):
+            return (ventes.map(lambda v: ((v[2], v[4]), v[5] * v[6]))
+                          .reduceByKey(lambda a, b: a + b)
+                          .mapValues(lambda ca: round(ca, 2)))
+      verif:
+        tests:
+        - nom: 24 couples
+          appel: ca_magasin_categorie(lire_ventes(sc)).count()
+          attendu: '24'
+        - nom: CA par couple
+          appel: sorted(ca_magasin_categorie(lire_ventes(sc)).collect())
+          attendu: solution
+  - num: Ex. 3, grosses ventes
+    enonce: Renvoie les ventes dont le montant atteint au moins 800 euros.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 3
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def grosses_ventes(ventes):\n    # filter\n    "
+      solution: |
+        def grosses_ventes(ventes):
+            return ventes.filter(lambda v: v[5] * v[6] >= 800)
+      verif:
+        tests:
+        - nom: Ventes d’au moins 800 euros
+          appel: sorted(grosses_ventes(lire_ventes(sc)).collect())
+          attendu: solution
+  - num: Q10
+    enonce: Compare la longueur de ton code avec le mapper et le reducer Hadoop.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q10
+    reponse: 'Avec Hadoop : deux fonctions, la lecture des lignes et un script de lancement. Ici : trois appels enchaînés. La logique est la même
+      : émettre (magasin, montant), regrouper, additionner.'
+  - num: Q11
+    enonce: Pourquoi arrondir à la fin ? Et avec une remise de 7 % sur chaque vente ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q11
+    reponse: 'Arrondir chaque vente ajoute une petite erreur à chaque ligne, et ces erreurs s’additionnent. Ici, quantité × prix a déjà 2 décimales
+      : arrondir ne change rien. Avec 7 % de remise, le montant a plus de décimales : arrondir chaque vente fausserait le total.'
+  - num: Q12
+    enonce: Écris une ligne qui donne la meilleure catégorie de Lille à partir de ca_magasin_categorie.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q12
+    reponse: |-
+      `ca.filter(lambda kv: kv[0][0] == "Lille").max(key=lambda kv: kv[1])`
+
+      La clé est un tuple : `kv[0][0]` est le magasin, `kv[0][1]` la catégorie.
+- titre: 'Exercice 4 : chiffre d’affaires par mois'
+  intro: Le mois est formé des 7 premiers caractères de la date.
+  questions:
+  - num: Ex. 4, par mois
+    enonce: Renvoie (mois, CA arrondi), trié par mois croissant.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 4
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def ca_par_mois(ventes):\n    # sortByKey à la fin\n    "
+      solution: |
+        def ca_par_mois(ventes):
+            return (ventes.map(lambda v: (v[1][:7], v[5] * v[6]))
+                          .reduceByKey(lambda a, b: a + b)
+                          .mapValues(lambda ca: round(ca, 2))
+                          .sortByKey())
+      verif:
+        tests:
+        - nom: 12 mois, dans l’ordre
+          appel: ca_par_mois(lire_ventes(sc)).collect()
+          attendu: solution
+  - num: Ex. 4, meilleur mois
+    enonce: Renvoie le couple (mois, CA) de CA maximal.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 4
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def meilleur_mois(ca_mois):\n    # max(key=...)\n    "
+      solution: |
+        def meilleur_mois(ca_mois):
+            return ca_mois.max(key=lambda mc: mc[1])
+      verif:
+        tests:
+        - nom: Le maximum
+          appel: meilleur_mois(sc.parallelize([("2025-01", 10.0), ("2025-02", 30.5), ("2025-03", 20.0)]))
+          attendu: ("2025-02", 30.5)
+  - num: Ex. 4, mois et magasin
+    enonce: Renvoie (mois, [(magasin, CA), ...]), magasins par CA décroissant, mois croissants.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 4
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def ca_par_mois_et_magasin(ventes):\n    # clé (mois, magasin), puis clé mois\n    "
+      solution: |
+        def ca_par_mois_et_magasin(ventes):
+            return (ventes.map(lambda v: ((v[1][:7], v[2]), v[5] * v[6]))
+                          .reduceByKey(lambda a, b: a + b)
+                          .map(lambda kv: (kv[0][0], (kv[0][1], round(kv[1], 2))))
+                          .groupByKey()
+                          .mapValues(lambda xs: sorted(xs, key=lambda mc: -mc[1]))
+                          .sortByKey())
+      verif:
+        tests:
+        - nom: 12 mois
+          appel: ca_par_mois_et_magasin(lire_ventes(sc)).count()
+          attendu: '12'
+        - nom: Contenu et ordre
+          appel: ca_par_mois_et_magasin(lire_ventes(sc)).collect()
+          attendu: solution
+  - num: Q13
+    enonce: Pourquoi le tri de "AAAA-MM" est-il chronologique ? Et avec "MM/AAAA" ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q13
+    reponse: 'Le tri du texte compare de gauche à droite : l’année d’abord, puis le mois sur deux chiffres. Avec `"MM/AAAA"`, on trierait d’abord
+      par mois : 01/2026 passerait avant 12/2025.'
+  - num: Q14
+    enonce: Pourquoi reduceByKey avant groupByKey ? Combien d’éléments groupByKey reçoit-il ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q14
+    reponse: '`reduceByKey` réduit d’abord à une ligne par (mois, magasin) : au plus 12 × 6 = **72** éléments. Sans lui, `groupByKey` recevrait
+      toutes les ventes, soit **60 000** dans le TP.'
+- titre: 'Exercice 5 : moyenne par clé'
+  intro: 'Une moyenne n’est pas associative : on fait circuler (somme, effectif).'
+  questions:
+  - num: Ex. 5, moyenne
+    enonce: Renvoie (catégorie, prix unitaire moyen), arrondi à 4 décimales, avec reduceByKey.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 5
+    morceau: rdd-moyenne
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def moyenne_reduce(ventes):\n    # couple (somme, effectif)\n    "
+      solution: |
+        def moyenne_reduce(ventes):
+            return (ventes.map(lambda v: (v[4], (v[6], 1)))
+                          .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
+                          .mapValues(lambda s: round(s[0] / s[1], 4)))
+      verif:
+        tests:
+        - nom: Moyennes par catégorie
+          appel: sorted(moyenne_reduce(lire_ventes(sc)).collect())
+          attendu: solution
+  - num: Ex. 5, aggregateByKey
+    enonce: Même résultat avec aggregateByKey.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 5
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def moyenne_aggregate(ventes):\n    # zéro, seqFunc, combFunc\n    "
+      solution: |
+        def moyenne_aggregate(ventes):
+            return (ventes.map(lambda v: (v[4], v[6]))
+                          .aggregateByKey((0.0, 0),
+                                          lambda acc, prix: (acc[0] + prix, acc[1] + 1),
+                                          lambda a, b: (a[0] + b[0], a[1] + b[1]))
+                          .mapValues(lambda s: round(s[0] / s[1], 4)))
+      verif:
+        tests:
+        - nom: Moyennes par catégorie
+          appel: sorted(moyenne_aggregate(lire_ventes(sc)).collect())
+          attendu: solution
+  - num: Ex. 5, min et max
+    enonce: Renvoie (catégorie, (prix min, prix max)) avec un seul reduceByKey.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 5
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def min_max_prix(ventes):\n    # partir de (prix, prix)\n    "
+      solution: |
+        def min_max_prix(ventes):
+            return (ventes.map(lambda v: (v[4], (v[6], v[6])))
+                          .reduceByKey(lambda a, b: (min(a[0], b[0]), max(a[1], b[1]))))
+      verif:
+        tests:
+        - nom: Extrêmes par catégorie
+          appel: sorted(min_max_prix(lire_ventes(sc)).collect())
+          attendu: solution
+  - num: Q15
+    enonce: La moyenne fausse dépend-elle du nombre de partitions ? Prends les prix 1, 1, 1 et 5.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q15
+    reponse: |-
+      Oui. La vraie moyenne est 8 / 4 = 2.
+
+      - Une partition : ((1+1)/2 = 1, (1+1)/2 = 1, (1+5)/2) = **3**.
+      - Deux partitions [1, 1] et [1, 5] : (1 + 3) / 2 = **2**, juste par hasard.
+      - Partitions [1] et [1, 1, 5] : (1 + 3) / 2 = **2**. Avec [1, 1, 1] et [5] : (1 + 5) / 2 = **3**.
+
+      Le résultat change avec le découpage : la fonction n’est pas associative.
+  - num: Q16
+    enonce: Quel est le rôle des deux fonctions de aggregateByKey ? Quand la seconde est-elle appelée ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q16
+    reponse: '`seqFunc` ajoute **une valeur** à l’accumulateur, dans une partition. `combFunc` fusionne **deux accumulateurs**, après le shuffle.'
+  - num: Q17
+    enonce: Pourquoi min_max_prix peut-il utiliser reduceByKey directement, et pas la moyenne ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q17
+    reponse: 'Le minimum et le maximum sont associatifs et commutatifs : le minimum de deux minimums partiels est le minimum global. La moyenne
+      de deux moyennes n’est pas la moyenne globale.'
+- titre: 'Exercice 6 : statistiques de mots (sujet d’examen)'
+  intro: Le professeur indique que cet exercice est un sujet d’examen.
+  questions:
+  - num: Ex. 6
+    enonce: Pour chaque mot, renvoie (mot, (longueur de la plus longue ligne qui le contient, plus grand nombre d’occurrences dans une même ligne)).
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 6
+    morceau: rdd-stats
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def stats_mots(lignes, decouper):\n    # decouper(ligne) renvoie la liste des mots\n    "
+      solution: |
+        def stats_mots(lignes, decouper):
+            def emettre(ligne):
+                liste = decouper(ligne)
+                return [(w, (len(ligne), liste.count(w))) for w in set(liste)]
+            return lignes.flatMap(emettre).reduceByKey(lambda a, b: (max(a[0], b[0]), max(a[1], b[1])))
+      verif:
+        tests:
+        - nom: Exemple de l’énoncé
+          appel: 'sorted(stats_mots(sc.parallelize(["aa cc cc aa", "aa aa aa", "aa bb bb", "cc"]), lambda l: l.split()).collect())'
+          attendu: '[("aa", (11, 3)), ("bb", (8, 2)), ("cc", (11, 2))]'
+        - nom: Fichier textes.txt
+          appel: sorted(stats_mots(sc.textFile(chemin("textes.txt")), mots).collect())
+          attendu: solution
+  - num: Q18
+    enonce: Pourquoi émettre un couple par mot distinct de la ligne, et non par occurrence ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q18
+    reponse: |-
+      Le couple contient déjà le nombre d’occurrences dans la ligne. Émettre une fois par occurrence enverrait des doublons identiques : le maximum resterait juste, mais pour rien.
+
+      Si on émettait `(w, (len, 1))` par occurrence, `maxfreq` vaudrait toujours **1** avec un max, ou le total sur tout le texte avec une somme.
+  - num: Q19
+    enonce: Pourquoi n’écrit-on pas de combiner ici ? Le résultat dépend-il du découpage ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q19
+    reponse: '`reduceByKey` agrège déjà dans chaque partition avant le shuffle. Le maximum est associatif et commutatif : le résultat ne dépend
+      pas du découpage.'
+- titre: 'Exercice 7 : top 3 par magasin'
+  intro: On agrège les quantités, puis on change de clé.
+  questions:
+  - num: Ex. 7, quantités
+    enonce: Renvoie ((magasin, produit), quantité totale).
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 7
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def quantite_par_magasin_produit(ventes):\n    # clé double\n    "
+      solution: |
+        def quantite_par_magasin_produit(ventes):
+            return ventes.map(lambda v: ((v[2], v[3]), v[5])).reduceByKey(lambda a, b: a + b)
+      verif:
+        tests:
+        - nom: Quantités
+          appel: sorted(quantite_par_magasin_produit(lire_ventes(sc)).collect())
+          attendu: solution
+  - num: Ex. 7, top 3
+    enonce: Renvoie (magasin, [(produit, quantité) x 3]), par quantité décroissante, puis ordre alphabétique.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 7
+    morceau: rdd-top3
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def top3_par_magasin(quantites):\n    # quantites : RDD de ((magasin, produit), quantité)\n    "
+      solution: |
+        def top3_par_magasin(quantites):
+            return (quantites.map(lambda kv: (kv[0][0], (kv[0][1], kv[1])))
+                             .groupByKey()
+                             .mapValues(lambda ps: sorted(ps, key=lambda pq: (-pq[1], pq[0]))[:3]))
+      verif:
+        tests:
+        - nom: Égalités et magasin à un seul produit
+          appel: sorted(top3_par_magasin(sc.parallelize([(("A", "x"), 5), (("A", "y"), 9), (("A", "b"), 5), (("A", "a"), 5), (("B", "z"), 1)])).collect())
+          attendu: '[("A", [("y", 9), ("a", 5), ("b", 5)]), ("B", [("z", 1)])]'
+        - nom: Données de ventes
+          appel: 'sorted(top3_par_magasin(lire_ventes(sc).map(lambda v: ((v[2], v[3]), v[5])).reduceByKey(lambda a, b: a + b)).collect())'
+          attendu: solution
+  - num: Ex. 7, bonus
+    enonce: Même résultat avec aggregateByKey, sans jamais garder plus de 3 produits.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 7
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def top3_sans_groupbykey(quantites):\n    # accumulateur : une liste d’au plus 3 produits\n    "
+      solution: |
+        def top3_sans_groupbykey(quantites):
+            def garder(liste):
+                return sorted(liste, key=lambda pq: (-pq[1], pq[0]))[:3]
+            return (quantites.map(lambda kv: (kv[0][0], (kv[0][1], kv[1])))
+                             .aggregateByKey([], lambda acc, pq: garder(acc + [pq]), lambda a, b: garder(a + b)))
+      verif:
+        tests:
+        - nom: Égalités
+          appel: sorted(top3_sans_groupbykey(sc.parallelize([(("A", "x"), 5), (("A", "y"), 9), (("A", "b"), 5), (("A", "a"), 5), (("B", "z"),
+            1)])).collect())
+          attendu: '[("A", [("y", 9), ("a", 5), ("b", 5)]), ("B", [("z", 1)])]'
+        - nom: Données de ventes
+          appel: 'sorted(top3_sans_groupbykey(lire_ventes(sc).map(lambda v: ((v[2], v[3]), v[5])).reduceByKey(lambda a, b: a + b)).collect())'
+          attendu: solution
+  - num: Q20
+    enonce: Pourquoi un seul reduceByKey sur (magasin, produit) ne suffit-il pas ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q20
+    reponse: 'Il donne la quantité de **chaque** produit. Le top 3 compare les produits **entre eux** dans un magasin : il faut donc regrouper
+      une seconde fois, avec la clé magasin.'
+  - num: Q21
+    enonce: Combien d’éléments contient chaque groupe ? Quand groupByKey devient-il dangereux ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q21
+    reponse: 'Ici 12 éléments, un par produit : aucun risque. Avec des millions de produits par magasin, tout le groupe devrait tenir dans la
+      mémoire d’**une** tâche. `aggregateByKey` ne garde que 3 produits par clé.'
+- titre: 'Exercice 8 : du SQL aux RDD'
+  intro: 'clients : id_client(0), nom(1), ville(2), date_inscription(3). commandes : id_commande(0), id_client(1), date(2), montant(3). Tout est
+    du texte.'
+  questions:
+  - num: Ex. 8, a
+    enonce: SELECT nom FROM clients WHERE month(date_inscription) = 7
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 8
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def requete_a(clients):\n    # WHERE puis SELECT\n    "
+      solution: |
+        def requete_a(clients):
+            return clients.filter(lambda c: int(c[3][5:7]) == 7).map(lambda c: c[1])
+      verif:
+        tests:
+        - nom: Clients de juillet
+          appel: sorted(requete_a(sc.parallelize([["1", "Amar", "Paris", "2024-07-02"], ["2", "Joly", "Lyon", "2024-08-07"], ["3", "Amar", "Lille",
+            "2023-07-30"]])).collect())
+          attendu: '["Amar", "Amar"]'
+        - nom: Fichier clients.csv
+          appel: sorted(requete_a(lire_csv(sc, "clients.csv")).collect())
+          attendu: solution
+  - num: Ex. 8, b
+    enonce: SELECT DISTINCT nom FROM clients WHERE month(date_inscription) = 7
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 8
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def requete_b(clients):\n    # comme a, sans doublon\n    "
+      solution: |
+        def requete_b(clients):
+            return clients.filter(lambda c: int(c[3][5:7]) == 7).map(lambda c: c[1]).distinct()
+      verif:
+        tests:
+        - nom: Fichier clients.csv
+          appel: sorted(requete_b(lire_csv(sc, "clients.csv")).collect())
+          attendu: solution
+  - num: Ex. 8, c
+    enonce: SELECT ville, COUNT(*) FROM clients GROUP BY ville HAVING COUNT(*) >= 8
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 8
+    note: Le TP utilise un seuil de 33 sur 220 clients. Ici, 8 sur 40 clients.
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def requete_c(clients):\n    # HAVING est un filter après reduceByKey\n    "
+      solution: |
+        def requete_c(clients):
+            return (clients.map(lambda c: (c[2], 1))
+                           .reduceByKey(lambda a, b: a + b)
+                           .filter(lambda vn: vn[1] >= 8))
+      verif:
+        tests:
+        - nom: Villes d’au moins 8 clients
+          appel: sorted(requete_c(lire_csv(sc, "clients.csv")).collect())
+          attendu: solution
+  - num: Ex. 8, d
+    enonce: SELECT id_client, SUM(montant), COUNT(DISTINCT substr(date, 1, 7)) FROM commandes GROUP BY id_client
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 8
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def requete_d(commandes):\n    # résultat : (id, (somme arrondie, nombre de mois))\n    "
+      solution: |
+        def requete_d(commandes):
+            return (commandes.map(lambda o: (int(o[1]), (float(o[3]), {o[2][:7]})))
+                             .reduceByKey(lambda a, b: (a[0] + b[0], a[1] | b[1]))
+                             .mapValues(lambda s: (round(s[0], 2), len(s[1]))))
+      verif:
+        tests:
+        - nom: Somme et nombre de mois
+          appel: sorted(requete_d(lire_csv(sc, "commandes.csv")).collect())
+          attendu: solution
+  - num: Ex. 8, e
+    enonce: SELECT c.nom, o.montant FROM clients c JOIN commandes o ON c.id_client = o.id_client WHERE o.montant > 450
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 8
+    note: Le TP utilise un seuil de 495 euros.
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def requete_e(clients, commandes):\n    # filtre avant la jointure\n    "
+      solution: |
+        def requete_e(clients, commandes):
+            noms = clients.map(lambda c: (int(c[0]), c[1]))
+            grosses = (commandes.map(lambda o: (int(o[1]), float(o[3])))
+                                .filter(lambda im: im[1] > 450))
+            return noms.join(grosses).values()
+      verif:
+        tests:
+        - nom: Commandes de plus de 450 euros
+          appel: sorted(requete_e(lire_csv(sc, "clients.csv"), lire_csv(sc, "commandes.csv")).collect())
+          attendu: solution
+  - num: Q22
+    enonce: 'À quelle transformation correspond chaque mot-clé : WHERE, SELECT, DISTINCT, GROUP BY + COUNT, HAVING, JOIN ?'
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q22
+    reponse: |-
+      | SQL | RDD |
+      |---|---|
+      | WHERE | `filter` |
+      | SELECT | `map` |
+      | DISTINCT | `distinct` |
+      | GROUP BY + COUNT | `map(x → (clé, 1))` puis `reduceByKey` |
+      | HAVING | `filter` après `reduceByKey` |
+      | JOIN | `join` sur des paires |
+  - num: Q23
+    enonce: Pourquoi la requête d) du TP renvoie-t-elle 205 clients, alors que 200 clients de clients.csv ont des commandes ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q23
+    reponse: 'La requête lit seulement commandes.csv. Or 5 identifiants y figurent sans exister dans clients.csv : ce sont des commandes **orphelines**.'
+  - num: Q24
+    enonce: Dans requete_e, combien de commandes entrent dans la jointure avec et sans le filtre ? Le résultat change-t-il ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q24
+    reponse: 'Sans filtre : les 5 000 commandes du TP. Avec : une cinquantaine environ, celles de plus de 495 euros. Le résultat est identique,
+      mais le shuffle est beaucoup plus petit.'
+- titre: 'Exercices 9 et 10 : jointures'
+  intro: 'ville_client : RDD de (id_client, ville). montant_commande : RDD de (id_client, montant).'
+  questions:
+  - num: Ex. 9, CA par ville
+    enonce: Renvoie (ville, CA arrondi) avec une jointure.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 9
+    morceau: rdd-jointure
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def ca_par_ville(ville_client, montant_commande):\n    # join, puis nouvelle clé\n    "
+      solution: |
+        def ca_par_ville(ville_client, montant_commande):
+            return (ville_client.join(montant_commande)
+                                .map(lambda kv: (kv[1][0], kv[1][1]))
+                                .reduceByKey(lambda a, b: a + b)
+                                .mapValues(lambda ca: round(ca, 2)))
+      verif:
+        tests:
+        - nom: Petit exemple
+          appel: sorted(ca_par_ville(sc.parallelize([(1, "Paris"), (2, "Lyon"), (3, "Paris"), (4, "Nice")]), sc.parallelize([(1, 10.5), (1, 20.0),
+            (2, 5.0), (9, 99.0)])).collect())
+          attendu: '[("Lyon", 5.0), ("Paris", 30.5)]'
+        - nom: Fichiers du site
+          appel: 'sorted(ca_par_ville(lire_csv(sc, "clients.csv").map(lambda c: (int(c[0]), c[2])), lire_csv(sc, "commandes.csv").map(lambda o:
+            (int(o[1]), float(o[3])))).collect())'
+          attendu: solution
+  - num: Ex. 9, sans commande
+    enonce: Renvoie la liste triée des id_client sans aucune commande.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 9
+    morceau: rdd-sans-commande
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def clients_sans_commande(ville_client, montant_commande):\n    # leftOuterJoin et None, ou subtractByKey\n    "
+      solution: |
+        def clients_sans_commande(ville_client, montant_commande):
+            return sorted(ville_client.subtractByKey(montant_commande).keys().collect())
+      verif:
+        tests:
+        - nom: Petit exemple
+          appel: clients_sans_commande(sc.parallelize([(1, "Paris"), (2, "Lyon"), (3, "Paris"), (4, "Nice")]), sc.parallelize([(1, 10.5), (1,
+            20.0), (2, 5.0), (9, 99.0)]))
+          attendu: '[3, 4]'
+        - nom: Fichiers du site
+          appel: 'clients_sans_commande(lire_csv(sc, "clients.csv").map(lambda c: (int(c[0]), c[2])), lire_csv(sc, "commandes.csv").map(lambda
+            o: (int(o[1]), float(o[3]))))'
+          attendu: solution
+  - num: Ex. 9, orphelines
+    enonce: Renvoie le RDD (id_client, montant) des commandes d’un client inconnu.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 9
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def commandes_orphelines(ville_client, montant_commande):\n    # l’inverse de la question précédente\n    "
+      solution: |
+        def commandes_orphelines(ville_client, montant_commande):
+            return montant_commande.subtractByKey(ville_client)
+      verif:
+        tests:
+        - nom: Petit exemple
+          appel: commandes_orphelines(sc.parallelize([(1, "Paris"), (2, "Lyon"), (3, "Paris"), (4, "Nice")]), sc.parallelize([(1, 10.5), (1, 20.0),
+            (2, 5.0), (9, 99.0)])).collect()
+          attendu: '[(9, 99.0)]'
+        - nom: Fichiers du site
+          appel: 'sorted(commandes_orphelines(lire_csv(sc, "clients.csv").map(lambda c: (int(c[0]), c[2])), lire_csv(sc, "commandes.csv").map(lambda
+            o: (int(o[1]), float(o[3])))).collect())'
+          attendu: solution
+  - num: Ex. 9, avec zéro
+    enonce: Renvoie (ville, nombre de clients sans commande), y compris les villes à 0.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 9
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def nb_clients_par_ville_avec_zero(ville_client, montant_commande):\n    # un client ne doit compter qu’une fois\n    "
+      solution: |
+        def nb_clients_par_ville_avec_zero(ville_client, montant_commande):
+            actifs = montant_commande.keys().distinct().map(lambda i: (i, True))
+            return (ville_client.leftOuterJoin(actifs)
+                                .map(lambda kv: (kv[1][0], 0 if kv[1][1] else 1))
+                                .reduceByKey(lambda a, b: a + b))
+      verif:
+        tests:
+        - nom: Petit exemple
+          appel: sorted(nb_clients_par_ville_avec_zero(sc.parallelize([(1, "Paris"), (2, "Lyon"), (3, "Paris"), (4, "Nice")]), sc.parallelize([(1,
+            10.5), (1, 20.0), (2, 5.0), (9, 99.0)])).collect())
+          attendu: '[("Lyon", 0), ("Nice", 1), ("Paris", 1)]'
+        - nom: Fichiers du site
+          appel: 'sorted(nb_clients_par_ville_avec_zero(lire_csv(sc, "clients.csv").map(lambda c: (int(c[0]), c[2])), lire_csv(sc, "commandes.csv").map(lambda
+            o: (int(o[1]), float(o[3])))).collect())'
+          attendu: solution
+  - num: Q25
+    enonce: Que contient un élément de m.join(v) ? Et de v.leftOuterJoin(m) pour un client sans commande ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q25
+    reponse: |-
+      `m.join(v)` : `(id_client, (montant, ville))`. L’ordre du couple suit l’ordre des RDD.
+
+      `v.leftOuterJoin(m)` sans commande : `(id_client, (ville, None))`.
+  - num: Q26
+    enonce: Pourquoi le CA par ville est-il inférieur à la somme de commandes.csv ? De combien ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q26
+    reponse: '`join` est une jointure interne : les commandes de clients inconnus disparaissent. L’écart est le montant des commandes orphelines
+      : **7 175,82 euros** dans le TP.'
+  - num: Q27
+    enonce: Dans nb_clients_par_ville_avec_zero, que se passe-t-il si un client a passé 30 commandes ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q27
+    reponse: '`leftOuterJoin` produit 30 lignes pour ce client. Il serait compté 30 fois. Précaution : garder une ligne par client avant la jointure,
+      avec `keys().distinct()`.'
+  - num: Ex. 10, cogroup
+    enonce: Écris une jointure identique à join, avec cogroup.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 10
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def jointure_cogroup(gauche, droite):\n    # cogroup donne (clé, (valeurs gauche, valeurs droite))\n    "
+      solution: |
+        def jointure_cogroup(gauche, droite):
+            return gauche.cogroup(droite).flatMap(
+                lambda kv: [(kv[0], (g, d)) for g in kv[1][0] for d in kv[1][1]])
+      verif:
+        tests:
+        - nom: Identique à join
+          appel: sorted(jointure_cogroup(sc.parallelize([("h", "1.2.3.4"), ("a", "3.4.5.6"), ("h", "1.3.3.1"), ("b", "3.2.1.8")]), sc.parallelize([("h",
+            "Accueil"), ("a", "A propos"), ("o", "Autre")])).collect())
+          attendu: sorted(sc.parallelize([("h", "1.2.3.4"), ("a", "3.4.5.6"), ("h", "1.3.3.1"), ("b", "3.2.1.8")]).join(sc.parallelize([("h",
+            "Accueil"), ("a", "A propos"), ("o", "Autre")])).collect())
+  - num: Ex. 10, diffusion
+    enonce: Calcule le CA par ville sans join, en diffusant la table clients.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 10
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def ca_par_ville_diffusion(sc, clients, commandes):\n    # collectAsMap, broadcast, puis .value\n    "
+      solution: |
+        def ca_par_ville_diffusion(sc, clients, commandes):
+            villes = sc.broadcast(clients.map(lambda c: (int(c[0]), c[2])).collectAsMap())
+            return (commandes.map(lambda o: (int(o[1]), float(o[3])))
+                             .filter(lambda im: im[0] in villes.value)
+                             .map(lambda im: (villes.value[im[0]], im[1]))
+                             .reduceByKey(lambda a, b: a + b)
+                             .mapValues(lambda ca: round(ca, 2)))
+      verif:
+        tests:
+        - nom: Fichiers du site
+          appel: sorted(ca_par_ville_diffusion(sc, lire_csv(sc, "clients.csv"), lire_csv(sc, "commandes.csv")).collect())
+          attendu: solution
+  - num: Q28
+    enonce: Comment modifier jointure_cogroup pour obtenir un leftOuterJoin ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q28
+    reponse: |-
+      Quand la droite est vide, on parcourt `[None]` à la place :
+
+      `[(kv[0], (g, d)) for g in kv[1][0] for d in (list(kv[1][1]) or [None])]`
+  - num: Q29
+    enonce: Que se passe-t-il si on utilise le dictionnaire directement dans le map, sans broadcast ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q29
+    reponse: Le programme fonctionne, mais le dictionnaire part avec **chaque tâche**. Avec `broadcast`, il est envoyé **une fois par executor**,
+      puis partagé par ses tâches.
+  - num: Q30
+    enonce: Peut-on diffuser pour joindre ventes.csv (60 000 lignes) à une table de 50 millions de lignes ? Quel est le critère ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q30
+    reponse: 'Oui, en diffusant **ventes.csv**, la petite. Le critère : la table diffusée doit tenir largement dans la mémoire du driver et de
+      chaque executor.'
+- titre: 'Exercices 11 à 14 : algorithmes'
+  questions:
+  - num: Ex. 11, terme
+    enonce: 'Renvoie le terme i de la série de Nilakantha : (-1)^(i+1) * 4 / (2i (2i+1) (2i+2)).'
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 11
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def terme(i):\n    # une fonction Python simple\n    "
+      solution: |
+        def terme(i):
+            return (-1) ** (i + 1) * 4 / ((2 * i) * (2 * i + 1) * (2 * i + 2))
+      verif:
+        tests:
+        - nom: Premier terme, multiplié par 1 000
+          appel: terme(1) * 1000
+          attendu: 4000 / 24
+        - nom: Deuxième terme, multiplié par 1 000
+          appel: terme(2) * 1000
+          attendu: -4000 / 120
+  - num: Ex. 11, pi
+    enonce: Approxime pi avec les n premiers termes, avec un RDD.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 11
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def pi_nilakantha(sc, n, partitions=8):\n    # la série commence à 3\n    "
+      solution: |
+        def pi_nilakantha(sc, n, partitions=8):
+            def terme(i):
+                return (-1) ** (i + 1) * 4 / ((2 * i) * (2 * i + 1) * (2 * i + 2))
+            return 3 + sc.parallelize(range(1, n + 1), partitions).map(terme).sum()
+      verif:
+        tests:
+        - nom: Écart inférieur à 0,000001 avec 1 000 termes
+          appel: abs(pi_nilakantha(sc, 1000) - math.pi) < 1e-6
+          attendu: 'True'
+        - nom: 'Un seul terme : 3 + 4/24'
+          appel: round(pi_nilakantha(sc, 1), 6)
+          attendu: round(3 + 4/24, 6)
+  - num: Q31
+    enonce: Comment l’écart avec pi évolue-t-il quand n augmente ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q31
+    reponse: 'La série est alternée : l’écart est de l’ordre du premier terme oublié, soit environ 1 / (2n³). Il est divisé par environ 1 000
+      quand n est multiplié par 10. Vers 200 000 termes, on atteint la limite des nombres flottants.'
+  - num: Q32
+    enonce: 'Écris une variante Monte-Carlo : des points au hasard dans le carré, et la part qui tombe dans le quart de disque.'
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q32
+    reponse: |-
+      `4 * sc.parallelize(range(n), 8).filter(dans_le_disque).count() / n`, où `dans_le_disque(i)` tire x et y avec `random.Random(i)`.
+
+      Une graine par élément rend le calcul **déterministe** : un recalcul après panne donne le même résultat. La précision est faible : l’erreur baisse en 1/√n, soit environ 0,002 pour un million de points.
+  - num: Ex. 12, index
+    enonce: Renvoie (mot, [(fichier, nombre), ...]), liste triée par fichier.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 12
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def index_inverse(documents):\n    # documents : RDD de (fichier, contenu)\n    "
+      solution: |
+        def index_inverse(documents):
+            return (documents.flatMap(lambda fc: [((fc[0], m), 1) for m in mots(fc[1])])
+                             .reduceByKey(lambda a, b: a + b)
+                             .map(lambda kv: (kv[0][1], (kv[0][0], kv[1])))
+                             .groupByKey()
+                             .mapValues(sorted))
+      verif:
+        tests:
+        - nom: Index des 3 documents
+          appel: 'sorted(index_inverse(sc.wholeTextFiles(chemin("documents")).map(lambda fc: (os.path.basename(fc[0]), fc[1]))).collect())'
+          attendu: solution
+  - num: Ex. 12, recherche
+    enonce: Renvoie la liste triée des fichiers qui contiennent tous les termes.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 12
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def rechercher(index, *termes):\n    # filtrer, puis intersection sur le driver\n    "
+      solution: |
+        def rechercher(index, *termes):
+            trouves = (index.filter(lambda mf: mf[0] in termes)
+                            .mapValues(lambda fs: {f for f, n in fs})
+                            .collectAsMap())
+            if any(t not in trouves for t in termes):
+                return []
+            return sorted(set.intersection(*trouves.values()))
+      verif:
+        tests:
+        - nom: spark et kafka
+          appel: rechercher(sc.parallelize([("spark", [("a.txt", 2), ("b.txt", 1)]), ("kafka", [("b.txt", 3)]), ("hdfs", [("a.txt", 1)])]), "spark",
+            "kafka")
+          attendu: '["b.txt"]'
+        - nom: Un mot inconnu
+          appel: rechercher(sc.parallelize([("spark", [("a.txt", 2), ("b.txt", 1)]), ("kafka", [("b.txt", 3)]), ("hdfs", [("a.txt", 1)])]), "spark",
+            "licorne")
+          attendu: '[]'
+  - num: Q33
+    enonce: Pourquoi wholeTextFiles et non textFile ? Quel problème avec de très gros fichiers ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q33
+    reponse: '`textFile` donne des lignes et perd le nom du fichier. `wholeTextFiles` donne (chemin, contenu). Mais chaque fichier devient **un
+      seul élément** : un fichier de plusieurs Go ne tiendrait pas en mémoire et ne serait pas découpé.'
+  - num: Q34
+    enonce: Modifie index_inverse pour trier chaque liste par nombre d’occurrences décroissant.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q34
+    reponse: 'Remplace `mapValues(sorted)` par `mapValues(lambda fs: sorted(fs, key=lambda fn: (-fn[1], fn[0])))`.'
+  - num: Ex. 13
+    enonce: Renvoie (t, moyenne des m valeurs précédentes), arrondie à 4 décimales, triée par t.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 13
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def moyenne_mobile(serie, m):\n    # chaque valeur contribue à t+1, ..., t+m\n    "
+      solution: |
+        def moyenne_mobile(serie, m):
+            n = serie.count()
+            return (serie.flatMap(lambda ty: [(ty[0] + k, (ty[1], 1)) for k in range(1, m + 1)])
+                         .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
+                         .filter(lambda ts: m < ts[0] <= n)
+                         .mapValues(lambda s: round(s[0] / s[1], 4))
+                         .sortByKey())
+      verif:
+        tests:
+        - nom: Petite série, m = 2
+          appel: moyenne_mobile(sc.parallelize([(1, 10.0), (2, 20.0), (3, 30.0), (4, 40.0), (5, 50.0)]), 2).collect()
+          attendu: '[(3, 15.0), (4, 25.0), (5, 35.0)]'
+        - nom: Fichier serie.csv, m = 5
+          appel: 'moyenne_mobile(lire_csv(sc, "serie.csv").map(lambda c: (int(c[0]), float(c[1]))), 5).collect()'
+          attendu: solution
+  - num: Q35
+    enonce: Combien d’éléments le flatMap produit-il pour n = 1 000 et m = 5 ? Et pour n = 10^8 et m = 1 000 ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q35
+    reponse: 'n × m : **5 000**, puis **10^11**. La méthode ne convient plus à une grande fenêtre. Il vaut mieux trier par temps et garder les
+      voisins dans la même partition, ou utiliser une fonction de fenêtre des DataFrames.'
+  - num: Q36
+    enonce: Faut-il groupByKey ou aggregateByKey pour regrouper les contributions ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q36
+    reponse: '`aggregateByKey` (ou `reduceByKey` avec (somme, effectif)) : l’agrégation locale réduit le shuffle, et la mémoire ne garde qu’un
+      couple par temps au lieu de m valeurs.'
+  - num: Ex. 14, puits
+    enonce: Renvoie la liste triée des nœuds qui ont un arc entrant et aucun arc sortant.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 14
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def puits(arcs):\n    # destinations moins sources\n    "
+      solution: |
+        def puits(arcs):
+            sources = arcs.map(lambda uv: uv[0])
+            destinations = arcs.map(lambda uv: uv[1])
+            return sorted(destinations.subtract(sources).distinct().collect())
+      verif:
+        tests:
+        - nom: g1 n’a aucun puits
+          appel: puits(sc.parallelize([(1, 4), (4, 2), (2, 1), (3, 2), (2, 5), (5, 3)]))
+          attendu: '[]'
+        - nom: 'g2 : le nœud 4'
+          appel: puits(sc.parallelize([(1, 4), (2, 4), (3, 4), (1, 2), (3, 1)]))
+          attendu: '[4]'
+        - nom: Fichier graphe.txt
+          appel: 'puits(sc.textFile(chemin("graphe.txt")).map(lambda l: tuple(int(x) for x in l.split())))'
+          attendu: solution
+  - num: Ex. 14, puits universels
+    enonce: Renvoie les puits qui reçoivent un arc de tous les autres nœuds.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 14
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def puits_universels(arcs):\n    # comparer à N - 1\n    "
+      solution: |
+        def puits_universels(arcs):
+            n = arcs.flatMap(lambda uv: uv).distinct().count()
+            sources = arcs.map(lambda uv: (uv[0], True))
+            return sorted(arcs.distinct()
+                              .map(lambda uv: (uv[1], 1))
+                              .subtractByKey(sources)
+                              .reduceByKey(lambda a, b: a + b)
+                              .filter(lambda vn: vn[1] == n - 1)
+                              .keys().collect())
+      verif:
+        tests:
+        - nom: 'g2 : le nœud 4'
+          appel: puits_universels(sc.parallelize([(1, 4), (2, 4), (3, 4), (1, 2), (3, 1)]))
+          attendu: '[4]'
+        - nom: 'g1 : aucun'
+          appel: puits_universels(sc.parallelize([(1, 4), (4, 2), (2, 1), (3, 2), (2, 5), (5, 3)]))
+          attendu: '[]'
+  - num: Ex. 14, triangles
+    enonce: Renvoie les triangles orientés (a, b, c), une seule fois, en commençant par le plus petit nœud.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Exercice 14
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def triangles(arcs):\n    # chemins a->b->c, puis fermer avec c->a\n    "
+      solution: |
+        def triangles(arcs):
+            par_destination = arcs.map(lambda ab: (ab[1], ab[0]))
+            chemins = par_destination.join(arcs)               # (b, (a, c))
+            ouverts = chemins.map(lambda x: ((x[1][1], x[1][0]), x[0]))  # ((c, a), b)
+            fermeture = arcs.map(lambda uv: (uv, True))
+            return (ouverts.join(fermeture)
+                           .map(lambda x: (x[0][1], x[1][0], x[0][0]))
+                           .filter(lambda t: t[0] == min(t)))
+      verif:
+        tests:
+        - nom: Triangles de g1
+          appel: sorted(triangles(sc.parallelize([(1, 4), (4, 2), (2, 1), (3, 2), (2, 5), (5, 3)])).collect())
+          attendu: '[(1, 4, 2), (2, 5, 3)]'
+        - nom: Fichier graphe.txt
+          appel: 'sorted(triangles(sc.textFile(chemin("graphe.txt")).map(lambda l: tuple(int(x) for x in l.split()))).collect())'
+          attendu: solution
+  - num: Q37
+    enonce: Écris les deux RDD de paires à joindre pour obtenir les chemins a -> b -> c.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q37
+    reponse: |-
+      Indexé par destination : `arcs.map(lambda ab: (ab[1], ab[0]))`, soit (b, a).
+
+      Indexé par source : `arcs` lui-même, soit (b, c).
+
+      Leur jointure donne (b, (a, c)).
+  - num: Q38
+    enonce: Comment éviter de trouver trois fois le même triangle ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q38
+    reponse: 'On garde seulement l’écriture qui commence par le plus petit nœud : `filter(lambda t: t[0] == min(t))`. Les deux autres rotations
+      sont écartées.'
+  - num: Q39
+    enonce: Combien de chemins de longueur 2 la première jointure produit-elle ? Et sur un réseau social ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q39
+    reponse: |-
+      Pour chaque nœud b : arcs entrants × arcs sortants, puis la somme sur tous les nœuds. Sur `graphe.txt`, mesure-le avec `chemins.count()`.
+
+      Un compte avec des millions d’abonnés et d’abonnements produirait des milliers de milliards de chemins, dans une seule partition : c’est un déséquilibre extrême.
+- titre: Défi PageRank et bilan
+  intro: Algorithme du cours, pages 97 et 98.
+  questions:
+  - num: Défi, liens
+    enonce: 'Lis liens_web.txt : chaque ligne contient une page, puis les pages pointées. Renvoie (page, [pages]).'
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Défi
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def lire_liens(sc):\n    # textFile, split\n    "
+      solution: |
+        def lire_liens(sc):
+            return (sc.textFile(chemin("liens_web.txt"))
+                      .map(lambda l: l.split())
+                      .map(lambda c: (c[0], c[1:])))
+      verif:
+        tests:
+        - nom: 10 pages
+          appel: lire_liens(sc).count()
+          attendu: '10'
+        - nom: Contenu
+          appel: sorted(lire_liens(sc).collect())
+          attendu: solution
+  - num: Défi, PageRank
+    enonce: Renvoie (page, rang) après le nombre d’itérations demandé.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Défi
+    code:
+      consigne: Complète la fonction. Elle est testée sur de petites données.
+      jeu: spark
+      depart: "def pagerank(liens, iterations=10):\n    # rang = 0.15 + 0.85 * somme des contributions\n    "
+      solution: |
+        def pagerank(liens, iterations=10):
+            liens = liens.cache()
+            rangs = liens.mapValues(lambda _: 1.0)
+            for _ in range(iterations):
+                contributions = liens.join(rangs).flatMap(
+                    lambda x: [(v, x[1][1] / len(x[1][0])) for v in x[1][0]])
+                rangs = (contributions.reduceByKey(lambda a, b: a + b)
+                                      .mapValues(lambda s: 0.15 + 0.85 * s))
+            return rangs
+      verif:
+        tests:
+        - nom: Exemple du cours, 1 itération
+          appel: sorted((p, round(r, 3)) for p, r in pagerank(sc.parallelize([("A", ["B", "C"]), ("B", ["C"]), ("C", ["A"])]), 1).collect())
+          attendu: '[("A", 1.0), ("B", 0.575), ("C", 1.425)]'
+        - nom: 10 itérations
+          appel: sorted((p, round(r, 3)) for p, r in pagerank(sc.parallelize([("A", ["B", "C"]), ("B", ["C"]), ("C", ["A"])]), 10).collect())
+          attendu: solution
+  - num: Q41
+    enonce: Quels exercices auraient demandé plusieurs jobs MapReduce ? Cite deux opérations qui existent en Spark et qu’il fallait écrire à la
+      main.
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q41
+    reponse: |-
+      CA par mois et magasin, top 3, jointures suivies d’une agrégation, index inversé, triangles et PageRank (un job par itération).
+
+      À écrire à la main avec Hadoop : la **jointure** (étiquettes C: et O:) et le **tri global**. On peut aussi citer `distinct`.
+  - num: Q42
+    enonce: Quelles parties des exercices 3, 4, 5 et 8 pourrait-on remplacer par une requête SQL ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q42
+    reponse: 'Toutes les agrégations : `SELECT magasin, SUM(quantite * prix_unitaire) FROM ventes GROUP BY magasin`, la moyenne avec `AVG`, le
+      filtre avec `WHERE` ou `HAVING`, la jointure avec `JOIN`. Avec un schéma, Spark optimise lui-même la requête.'
+morceaux:
+- id: rdd-wordcount
+  titre: Word Count
+  langage: python
+  source:
+    fichier: TP_Spark_RDD.ipynb
+    question: Exercice 1
+  etiquette: Correction générée
+  ecrire:
+    consigne: |-
+      Écris `compter_mots(lignes)`. Elle reçoit un RDD de lignes et renvoie un RDD de couples (mot, nombre d’occurrences).
+
+      `mots(ligne)` est fournie : elle renvoie la liste des mots, en minuscules et sans ponctuation.
+    jeu: spark
+    depart: "def compter_mots(lignes):\n    # utilise mots(ligne)\n    "
+    solution: |
+      def compter_mots(lignes):
+          return (lignes.flatMap(mots)
+                        .map(lambda m: (m, 1))
+                        .reduceByKey(lambda a, b: a + b))
+    verif:
+      tests:
+      - nom: Trois petites lignes
+        appel: sorted(compter_mots(sc.parallelize(["Bonjour monde,", "bonjour Hadoop.", "hadoop hadoop"])).collect())
+        attendu: '[("bonjour", 2), ("hadoop", 3), ("monde", 1)]'
+      - nom: Fichier textes.txt
+        appel: sorted(compter_mots(sc.textFile(chemin("textes.txt"))).collect())
+        attendu: solution
+    indices:
+    - 'Trois étapes : obtenir les mots, donner 1 à chacun, additionner par mot.'
+    - 'Une ligne contient plusieurs mots : map donnerait des listes, flatMap les met à plat.'
+    - flatMap(mots), puis map vers (m, 1), puis reduceByKey avec une addition.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction. lignes est un RDD.
+    pourquoi: Le code est réutilisable sur n'importe quel fichier.
+    sans: Rien à appeler.
+    apres: 'lignes : une ligne de texte par élément.'
+  - l: 2
+    fait: Découpe chaque ligne en mots, mis à plat.
+    pourquoi: On veut compter des mots, pas des lignes.
+    sans: Avec map, chaque élément serait une liste, non hachable comme clé.
+    apres: '["bonjour", "monde", "bonjour", …]'
+  - l: 3
+    fait: Transforme chaque mot en paire (mot, 1).
+    pourquoi: reduceByKey a besoin d'une clé et d'une valeur.
+    sans: 'reduceByKey échouerait : il attend des paires.'
+    apres: '[("bonjour", 1), ("monde", 1), ("bonjour", 1), …]'
+  - l: 4
+    fait: Additionne les 1 de chaque mot, avec un shuffle.
+    pourquoi: Les paires d'un même mot peuvent être dans plusieurs partitions.
+    sans: Chaque occurrence resterait séparée.
+    apres: '[("bonjour", 2), ("monde", 1), …], toujours un RDD.'
+  predire:
+    question: Que renvoie ce code ?
+    code: |-
+      sc.parallelize(["a b a", "b"]).flatMap(lambda l: l.split()) \
+        .map(lambda m: (m, 1)) \
+        .reduceByKey(lambda a, b: a + b).collect()
+    choix:
+    - texte: '[(''a'', 2), (''b'', 2)], dans un ordre quelconque'
+      juste: true
+      pourquoi: a apparaît 2 fois, b une fois dans chaque ligne. L'ordre n'est pas garanti.
+    - texte: '[(''a b a'', 1), (''b'', 1)]'
+      juste: false
+      pourquoi: Ce serait le résultat sans flatMap.
+    - texte: '[(''a'', 1), (''b'', 1), (''a'', 1), (''b'', 1)]'
+      juste: false
+      pourquoi: C'est l'état avant reduceByKey.
+  trous:
+  - - flatMap
+    - map
+    - reduceByKey
+  - - flatMap(mots)
+    - (m, 1)
+    - a + b
+  - - lignes.flatMap(mots)
+    - '.map(lambda m: (m, 1))'
+    - '.reduceByKey(lambda a, b: a + b)'
+  refaire:
+    consigne: |-
+      Un prêt est un tuple : `p[1]` date, `p[2]` bibliothèque, `p[3]` livre, `p[4]` genre, `p[5]` nombre d'exemplaires, `p[6]` nombre de jours.
+
+      Écris `compter_genres(prets)` : le RDD des couples (genre, nombre de prêts).
+    jeu: spark
+    depart: "def compter_genres(prets):\n    "
+    solution: |
+      def compter_genres(prets):
+          return prets.map(lambda p: (p[4], 1)).reduceByKey(lambda a, b: a + b)
+    verif:
+      tests:
+      - nom: Prêts par genre
+        appel: sorted(compter_genres(lire_prets(sc)).collect())
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*return)
+    alors: 'Il manque `return` : sans lui, la fonction renvoie None.'
+  - si: groupByKey
+    alors: groupByKey marche, mais envoie toutes les paires sur le réseau. reduceByKey agrège d'abord sur place.
+  - si: '\.map\(\s*(mots|lambda \w+: ?\w+\.split)'
+    alors: map donne une liste par ligne. Il faut flatMap pour mettre les mots à plat.
+  - si: collect\(
+    alors: 'On attend un RDD : retire collect().'
+- id: rdd-csv
+  titre: Lire un CSV en tuples typés
+  langage: python
+  source:
+    fichier: TP_Spark_RDD.ipynb
+    question: Exercice 2
+  etiquette: Correction générée
+  ecrire:
+    consigne: |-
+      Écris `ma_lecture_ventes(sc)`. Lis `chemin("ventes.csv")`, retire l’en-tête, et renvoie des tuples typés :
+
+      `id_vente` (int), `date`, `magasin`, `produit`, `categorie` (str), `quantite` (int), `prix_unitaire` (float).
+    jeu: spark
+    depart: "def ma_lecture_ventes(sc):\n    # textFile, retirer l’en-tête, découper, convertir\n    "
+    solution: |
+      def ma_lecture_ventes(sc):
+          lignes = sc.textFile(chemin("ventes.csv"))
+          entete = lignes.first()
+          return (lignes.filter(lambda l: l != entete)
+                        .map(lambda l: l.split(","))
+                        .map(lambda c: (int(c[0]), c[1], c[2], c[3], c[4], int(c[5]), float(c[6]))))
+    verif:
+      tests:
+      - nom: 1 200 ventes, sans l’en-tête
+        appel: ma_lecture_ventes(sc).count()
+        attendu: '1200'
+      - nom: Première vente, avec les bons types
+        appel: ma_lecture_ventes(sc).first()
+        attendu: solution
+    indices:
+    - textFile donne des chaînes. Il reste à filtrer, découper et convertir.
+    - lignes.first() renvoie l'en-tête. Garde les lignes différentes de lui.
+    - 'Après split(","), construis le tuple : (int(c[0]), c[1], ..., int(c[5]), float(c[6]))'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction, qui reçoit le SparkContext.
+    pourquoi: sc est le point d'entrée de l'API RDD.
+    sans: Impossible d'appeler textFile.
+    apres: Rien n'est lu.
+  - l: 2
+    fait: Décrit la lecture du fichier.
+    pourquoi: Un élément = une ligne de texte.
+    sans: Pas de données.
+    apres: 'Rien n''est encore lu : textFile est paresseux.'
+  - l: 3
+    fait: 'Lit la première ligne : l''en-tête.'
+    pourquoi: Il faut le connaître pour l'écarter.
+    sans: int("id_vente") échouerait plus loin.
+    apres: 'entete est une chaîne, dans le driver. first() est une action : un job a tourné.'
+  - l: 4
+    fait: Garde toutes les lignes sauf l'en-tête.
+    pourquoi: 'Un RDD n''a pas d''indice : on ne peut pas retirer « la première ligne ».'
+    sans: L'en-tête serait traité comme une vente.
+    apres: Uniquement des ventes, en texte.
+  - l: 5
+    fait: Découpe chaque ligne à la virgule.
+    pourquoi: On veut accéder aux champs un par un.
+    sans: c[2] donnerait le 3e caractère, pas le magasin.
+    apres: '["1", "2025-07-10", "Lyon", …], tout est du texte.'
+  - l: 6
+    fait: Convertit les champs numériques et forme un tuple.
+    pourquoi: Sans conversion, "4" * 2 donne "44".
+    sans: Les calculs seraient faux ou échoueraient.
+    apres: (1, "2025-07-10", "Lyon", …, 4, 5.41)
+  predire:
+    question: Un champ quantité vaut "4" et n'a pas été converti. Que donne quantite * 2 ?
+    choix:
+    - texte: '"44"'
+      juste: true
+      pourquoi: Multiplier une chaîne la répète. Python ne signale aucune erreur, le résultat est juste faux.
+    - texte: '8'
+      juste: false
+      pourquoi: Il aurait fallu int("4").
+    - texte: Une erreur TypeError
+      juste: false
+      pourquoi: Chaîne × entier est permis. En revanche, chaîne × float échoue.
+  trous:
+  - - textFile
+    - first
+    - split
+  - - lignes.first()
+    - l != entete
+    - l.split(",")
+  - - sc.textFile(chemin("ventes.csv"))
+    - 'lignes.filter(lambda l: l != entete)'
+    - '.map(lambda l: l.split(","))'
+    - int(c[5]), float(c[6])
+  refaire:
+    consigne: |-
+      Le fichier `chemin("prets.csv")` utilise le point-virgule. Colonnes : id_pret (int), date, bibliotheque, livre, genre (str), exemplaires (int), jours (int).
+
+      Écris `lire_mes_prets(sc)`, qui renvoie des tuples typés, sans l’en-tête.
+    jeu: spark
+    depart: "def lire_mes_prets(sc):\n    "
+    solution: |
+      def lire_mes_prets(sc):
+          lignes = sc.textFile(chemin("prets.csv"))
+          entete = lignes.first()
+          return (lignes.filter(lambda l: l != entete)
+                        .map(lambda l: l.split(";"))
+                        .map(lambda c: (int(c[0]), c[1], c[2], c[3], c[4], int(c[5]), int(c[6]))))
+    verif:
+      tests:
+      - nom: 800 prêts
+        appel: lire_mes_prets(sc).count()
+        attendu: '800'
+      - nom: Premier prêt, typé
+        appel: lire_mes_prets(sc).first()
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*return)
+    alors: 'Il manque `return` : sans lui, la fonction renvoie None.'
+  - si: ^(?![\s\S]*(first|take|zipWithIndex|mapPartitionsWithIndex|startswith|isdigit|id_vente))
+    alors: 'L''en-tête n''est pas retiré : int("id_vente") va échouer.'
+  - si: ^(?![\s\S]*float)
+    alors: Le prix doit être converti avec float().
+- id: rdd-ca
+  titre: 'Somme par clé : chiffre d’affaires'
+  langage: python
+  source:
+    fichier: TP_Spark_RDD.ipynb
+    question: Exercice 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: |-
+      `ventes` est un RDD de tuples : `v[2]` magasin, `v[5]` quantité, `v[6]` prix unitaire.
+
+      Écris `ca_par_magasin(ventes)` : le RDD des couples (magasin, chiffre d’affaires), arrondi à 2 décimales **à la fin**.
+    jeu: spark
+    depart: "def ca_par_magasin(ventes):\n    # CA = somme de quantité * prix\n    "
+    solution: |
+      def ca_par_magasin(ventes):
+          return (ventes.map(lambda v: (v[2], v[5] * v[6]))
+                        .reduceByKey(lambda a, b: a + b)
+                        .mapValues(lambda ca: round(ca, 2)))
+    verif:
+      tests:
+      - nom: CA par magasin
+        appel: sorted(ca_par_magasin(lire_ventes(sc)).collect())
+        attendu: solution
+    indices:
+    - Le même schéma que Word Count, mais la valeur n'est plus 1.
+    - 'La valeur est le montant : quantité × prix.'
+    - 'Termine par mapValues(lambda ca: round(ca, 2)).'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: ventes est un RDD de tuples.
+    sans: Rien à appeler.
+    apres: 'ventes : (1, "2025-07-10", "Lyon", …, 4, 5.41)'
+  - l: 2
+    fait: Garde la clé (magasin) et calcule le montant.
+    pourquoi: Tout le reste est inutile et alourdirait le shuffle.
+    sans: reduceByKey recevrait des tuples de 7 champs.
+    apres: '[("Lyon", 21.64), ("Paris", 9.5), …]'
+  - l: 3
+    fait: Additionne les montants par magasin.
+    pourquoi: 'L''addition est associative : Spark agrège d''abord dans chaque partition.'
+    sans: Une ligne par vente au lieu d'une par magasin.
+    apres: '[("Lyon", 40213.720000003), …]'
+  - l: 4
+    fait: Arrondit la valeur, sans toucher à la clé.
+    pourquoi: On arrondit une seule fois, à la fin.
+    sans: Des décimales parasites resteraient visibles.
+    apres: '[("Lyon", 40213.72), …]'
+  predire:
+    question: Pourquoi mapValues plutôt que map pour arrondir ?
+    choix:
+    - texte: mapValues garde la clé, donc le partitionnement.
+      juste: true
+      pourquoi: Un join ou reduceByKey suivant peut éviter un shuffle (cours 4, p. 99).
+    - texte: map ne peut pas arrondir.
+      juste: false
+      pourquoi: 'map(lambda kv: (kv[0], round(kv[1], 2))) donne le même résultat.'
+    - texte: mapValues est une action.
+      juste: false
+      pourquoi: C'est une transformation étroite, comme map.
+  trous:
+  - - map
+    - reduceByKey
+    - mapValues
+  - - v[5] * v[6]
+    - a + b
+    - round(ca, 2)
+  - - 'ventes.map(lambda v: (v[2], v[5] * v[6]))'
+    - '.reduceByKey(lambda a, b: a + b)'
+    - '.mapValues(lambda ca: round(ca, 2))'
+  refaire:
+    consigne: |-
+      Un prêt est un tuple : `p[1]` date, `p[2]` bibliothèque, `p[3]` livre, `p[4]` genre, `p[5]` nombre d'exemplaires, `p[6]` nombre de jours.
+
+      Écris `jours_par_bibliotheque(prets)` : le RDD (bibliothèque, total de exemplaires × jours).
+    jeu: spark
+    depart: "def jours_par_bibliotheque(prets):\n    "
+    solution: |
+      def jours_par_bibliotheque(prets):
+          return prets.map(lambda p: (p[2], p[5] * p[6])).reduceByKey(lambda a, b: a + b)
+    verif:
+      tests:
+      - nom: Total par bibliothèque
+        appel: sorted(jours_par_bibliotheque(lire_prets(sc)).collect())
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*return)
+    alors: 'Il manque `return` : sans lui, la fonction renvoie None.'
+  - si: round\([^)]*\)[\s\S]*reduceByKey
+    alors: 'Tu arrondis avant d''additionner : les erreurs d''arrondi s''accumulent. Arrondis à la fin.'
+  - si: \.reduce\(
+    alors: reduce donne une seule valeur pour tout le RDD. Il faut reduceByKey.
+  - si: collect\(
+    alors: 'On attend un RDD : retire collect().'
+- id: rdd-moyenne
+  titre: Moyenne par clé, sans piège
+  langage: python
+  source:
+    fichier: TP_Spark_RDD.ipynb
+    question: Exercice 5
+  etiquette: Correction générée
+  ecrire:
+    consigne: |-
+      `v[4]` est la catégorie et `v[6]` le prix unitaire.
+
+      Écris `moyenne_reduce(ventes)` : le RDD (catégorie, prix unitaire moyen), arrondi à 4 décimales, avec `reduceByKey`.
+    jeu: spark
+    depart: "def moyenne_reduce(ventes):\n    # couple (somme, effectif)\n    "
+    solution: |
+      def moyenne_reduce(ventes):
+          return (ventes.map(lambda v: (v[4], (v[6], 1)))
+                        .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
+                        .mapValues(lambda s: round(s[0] / s[1], 4)))
+    verif:
+      tests:
+      - nom: Moyennes par catégorie
+        appel: sorted(moyenne_reduce(lire_ventes(sc)).collect())
+        attendu: solution
+    indices:
+    - La moyenne de deux moyennes est fausse. Que peut-on additionner sans erreur ?
+    - 'Fais circuler (somme, effectif) : chaque prix devient (prix, 1).'
+    - 'reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1])), puis une division dans mapValues.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: ventes est un RDD de tuples.
+    sans: Rien à appeler.
+    apres: Une vente par élément.
+  - l: 2
+    fait: Associe à chaque catégorie le couple (prix, 1).
+    pourquoi: Le 1 comptera les ventes, le prix fera la somme.
+    sans: On perdrait l'effectif, indispensable pour diviser.
+    apres: '[("Audio", (89.0, 1)), ("Audio", (59.0, 1)), …]'
+  - l: 3
+    fait: Additionne les prix entre eux et les 1 entre eux.
+    pourquoi: Deux additions, donc une opération associative.
+    sans: Avec (a + b) / 2, le résultat dépendrait du découpage en partitions.
+    apres: '[("Audio", (148.0, 2)), …]'
+  - l: 4
+    fait: Divise la somme par l'effectif, une seule fois.
+    pourquoi: 'La division n''est pas associative : elle vient en dernier.'
+    sans: On renverrait des couples, pas des moyennes.
+    apres: '[("Audio", 74.0), …]'
+  predire:
+    question: 'Prix 1, 1, 1 et 5 dans une seule partition. Que donne reduceByKey(lambda a, b: (a + b) / 2) ?'
+    choix:
+    - texte: '3.0'
+      juste: true
+      pourquoi: ((1+1)/2 = 1, puis 1, puis (1+5)/2 = 3). La vraie moyenne est 2.
+    - texte: '2.0'
+      juste: false
+      pourquoi: C'est la vraie moyenne, que cette fonction ne calcule pas ici.
+    - texte: '8'
+      juste: false
+      pourquoi: C'est la somme.
+  trous:
+  - - map
+    - reduceByKey
+    - mapValues
+  - - (v[6], 1)
+    - a[1] + b[1]
+    - s[0] / s[1]
+  - - (v[4], (v[6], 1))
+    - (a[0] + b[0], a[1] + b[1])
+    - '.mapValues(lambda s: round(s[0] / s[1], 4))'
+  refaire:
+    consigne: |-
+      Un prêt est un tuple : `p[1]` date, `p[2]` bibliothèque, `p[3]` livre, `p[4]` genre, `p[5]` nombre d'exemplaires, `p[6]` nombre de jours.
+
+      Écris `duree_moyenne(prets)` : le RDD (livre, nombre moyen de jours), arrondi à 2 décimales.
+    jeu: spark
+    depart: "def duree_moyenne(prets):\n    "
+    solution: |
+      def duree_moyenne(prets):
+          return (prets.map(lambda p: (p[3], (p[6], 1)))
+                       .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
+                       .mapValues(lambda s: round(s[0] / s[1], 2)))
+    verif:
+      tests:
+      - nom: Durée moyenne par livre
+        appel: sorted(duree_moyenne(lire_prets(sc)).collect())
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*return)
+    alors: 'Il manque `return` : sans lui, la fonction renvoie None.'
+  - si: \(\s*a\s*\+\s*b\s*\)\s*/\s*2
+    alors: 'La moyenne de deux moyennes est fausse : le résultat dépend du découpage. Fais circuler (somme, effectif).'
+- id: rdd-stats
+  titre: Statistiques de mots (sujet d’examen)
+  langage: python
+  source:
+    fichier: TP_Spark_RDD.ipynb
+    question: Exercice 6
+  etiquette: Correction générée
+  ecrire:
+    consigne: |-
+      Écris `stats_mots(lignes, decouper)`. `decouper(ligne)` renvoie la liste des mots.
+
+      Pour chaque mot, renvoie `(mot, (maxlength, maxfreq))` :
+      - `maxlength` : longueur de la plus longue ligne qui contient le mot, espaces compris ;
+      - `maxfreq` : plus grand nombre d’occurrences du mot dans une même ligne.
+
+      Exemple : `aa cc cc aa`, `aa aa aa`, `aa bb bb`, `cc` donnent `aa → (11, 3)`, `bb → (8, 2)`, `cc → (11, 2)`.
+    jeu: spark
+    depart: "def stats_mots(lignes, decouper):\n    # decouper(ligne) renvoie la liste des mots\n    "
+    solution: |
+      def stats_mots(lignes, decouper):
+          def emettre(ligne):
+              liste = decouper(ligne)
+              return [(w, (len(ligne), liste.count(w))) for w in set(liste)]
+          return lignes.flatMap(emettre).reduceByKey(lambda a, b: (max(a[0], b[0]), max(a[1], b[1])))
+    verif:
+      tests:
+      - nom: Exemple de l’énoncé
+        appel: 'sorted(stats_mots(sc.parallelize(["aa cc cc aa", "aa aa aa", "aa bb bb", "cc"]), lambda l: l.split()).collect())'
+        attendu: '[("aa", (11, 3)), ("bb", (8, 2)), ("cc", (11, 2))]'
+      - nom: Fichier textes.txt
+        appel: sorted(stats_mots(sc.textFile(chemin("textes.txt")), mots).collect())
+        attendu: solution
+    indices:
+    - Pour une ligne, on connaît sa longueur et le nombre de chaque mot. Émets ces deux nombres pour chaque mot.
+    - 'Un couple par mot distinct : set(liste) retire les doublons, liste.count(w) compte.'
+    - reduceByKey combine deux couples avec deux max.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction, qui reçoit aussi la façon de découper.
+    pourquoi: Le même code marche avec split() ou mots().
+    sans: Le découpage serait figé.
+    apres: 'lignes : une ligne par élément.'
+  - l: 2
+    fait: Définit ce qu'une ligne émet.
+    pourquoi: Le calcul est trop long pour une lambda lisible.
+    sans: Il faudrait découper la ligne deux fois.
+    apres: Une fonction prête à être envoyée aux executors.
+  - l: 3
+    fait: Découpe la ligne une seule fois.
+    pourquoi: La liste sert au parcours et au comptage.
+    sans: decouper serait appelé pour chaque mot.
+    apres: '["aa", "cc", "cc", "aa"]'
+  - l: 4
+    fait: Émet (mot, (longueur de la ligne, occurrences)) par mot distinct.
+    pourquoi: set évite d'émettre plusieurs fois le même couple.
+    sans: Sans count, maxfreq vaudrait toujours 1.
+    apres: '[("aa", (11, 2)), ("cc", (11, 2))]'
+  - l: 5
+    fait: Applique emettre partout, puis garde le maximum de chaque composante.
+    pourquoi: 'Le max est associatif et commutatif : reduceByKey convient.'
+    sans: On aurait un couple par ligne, pas par mot.
+    apres: '[("aa", (11, 3)), ("bb", (8, 2)), ("cc", (11, 2))]'
+  predire:
+    question: Une clé reçoit les couples (11, 2) et (8, 3). Que donne la réduction ?
+    choix:
+    - texte: (11, 3)
+      juste: true
+      pourquoi: Chaque composante a son propre maximum, même s'ils viennent de lignes différentes.
+    - texte: (11, 2)
+      juste: false
+      pourquoi: 'C''est max(a, b) sur les tuples entiers : il compare d''abord la longueur. Erreur classique.'
+    - texte: (19, 5)
+      juste: false
+      pourquoi: Ce serait une somme.
+  trous:
+  - - flatMap
+    - reduceByKey
+  - - decouper(ligne)
+    - set(liste)
+    - max(a[1], b[1])
+  - - (w, (len(ligne), liste.count(w)))
+    - lignes.flatMap(emettre)
+    - (max(a[0], b[0]), max(a[1], b[1]))
+  refaire:
+    consigne: |-
+      Écris `min_lignes(lignes)`. Découpe avec `split()`.
+
+      Pour chaque mot, renvoie `(mot, (longueur de la plus **courte** ligne qui le contient, nombre de **lignes** qui le contiennent))`.
+    jeu: spark
+    depart: "def min_lignes(lignes):\n    "
+    solution: |
+      def min_lignes(lignes):
+          return (lignes.flatMap(lambda l: [(w, (len(l), 1)) for w in set(l.split())])
+                        .reduceByKey(lambda a, b: (min(a[0], b[0]), a[1] + b[1])))
+    verif:
+      tests:
+      - nom: Petit exemple
+        appel: sorted(min_lignes(sc.parallelize(["aa cc cc aa", "aa aa aa", "aa bb bb", "cc"])).collect())
+        attendu: '[("aa", (8, 3)), ("bb", (8, 1)), ("cc", (2, 2))]'
+      - nom: Fichier textes.txt
+        appel: sorted(min_lignes(sc.textFile(chemin("textes.txt"))).collect())
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*return)
+    alors: 'Il manque `return` : sans lui, la fonction renvoie None.'
+  - si: reduceByKey\(\s*max\s*\)
+    alors: max(a, b) sur deux tuples compare d'abord la longueur et garde un couple entier. Prends le maximum de chaque composante.
+- id: rdd-top3
+  titre: Top 3 par groupe
+  langage: python
+  source:
+    fichier: TP_Spark_RDD.ipynb
+    question: Exercice 7
+  etiquette: Correction générée
+  ecrire:
+    consigne: |-
+      `quantites` est un RDD de `((magasin, produit), quantité)`.
+
+      Écris `top3_par_magasin(quantites)` : le RDD `(magasin, [(produit, quantité), …])` des 3 produits les plus vendus, par quantité décroissante, puis par ordre alphabétique.
+    jeu: spark
+    depart: "def top3_par_magasin(quantites):\n    # quantites : RDD de ((magasin, produit), quantité)\n    "
+    solution: |
+      def top3_par_magasin(quantites):
+          return (quantites.map(lambda kv: (kv[0][0], (kv[0][1], kv[1])))
+                           .groupByKey()
+                           .mapValues(lambda ps: sorted(ps, key=lambda pq: (-pq[1], pq[0]))[:3]))
+    verif:
+      tests:
+      - nom: Égalités et magasin à un seul produit
+        appel: sorted(top3_par_magasin(sc.parallelize([(("A", "x"), 5), (("A", "y"), 9), (("A", "b"), 5), (("A", "a"), 5), (("B", "z"), 1)])).collect())
+        attendu: '[("A", [("y", 9), ("a", 5), ("b", 5)]), ("B", [("z", 1)])]'
+      - nom: Données de ventes
+        appel: 'sorted(top3_par_magasin(lire_ventes(sc).map(lambda v: ((v[2], v[3]), v[5])).reduceByKey(lambda a, b: a + b)).collect())'
+        attendu: solution
+    indices:
+    - 'Le groupe est le magasin : il doit devenir la clé, seul.'
+    - map vers (magasin, (produit, quantité)), puis groupByKey.
+    - 'Dans mapValues : sorted(ps, key=lambda pq: (-pq[1], pq[0]))[:3]'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: 'quantites est déjà agrégé : une ligne par (magasin, produit).'
+    sans: Rien à appeler.
+    apres: (("Paris", "stylo"), 6276)
+  - l: 2
+    fait: 'Change de clé : le magasin seul. Le produit passe dans la valeur.'
+    pourquoi: On compare les produits à l'intérieur d'un magasin.
+    sans: Chaque groupe ne contiendrait qu'un produit.
+    apres: ("Paris", ("stylo", 6276))
+  - l: 3
+    fait: Réunit tous les produits d'un magasin.
+    pourquoi: Il faut tous les voir pour les classer. Ici, 12 au plus par magasin.
+    sans: Aucune liste à trier.
+    apres: ("Paris", [("stylo", 6276), ("cafe", 6263), …])
+  - l: 4
+    fait: Trie chaque liste et garde 3 éléments.
+    pourquoi: Le signe moins trie en décroissant, le nom départage les égalités.
+    sans: Tous les produits resteraient, sans ordre.
+    apres: ("Paris", [("stylo", 6276), ("cafe", 6263), ("souris", 6174)])
+  predire:
+    question: 'Que donne sorted([(''b'', 5), (''a'', 5), (''c'', 9)], key=lambda x: (-x[1], x[0]))[:2] ?'
+    choix:
+    - texte: '[(''c'', 9), (''a'', 5)]'
+      juste: true
+      pourquoi: 9 d'abord, puis l'ordre alphabétique départage les deux 5.
+    - texte: '[(''c'', 9), (''b'', 5)]'
+      juste: false
+      pourquoi: 'À égalité, x[0] départage : a avant b.'
+    - texte: '[(''a'', 5), (''b'', 5)]'
+      juste: false
+      pourquoi: Ce serait un tri croissant sur la quantité.
+  trous:
+  - - map
+    - groupByKey
+    - mapValues
+  - - kv[0][0]
+    - -pq[1], pq[0]
+    - '[:3]'
+  - - (kv[0][0], (kv[0][1], kv[1]))
+    - .groupByKey()
+    - 'sorted(ps, key=lambda pq: (-pq[1], pq[0]))[:3]'
+  refaire:
+    consigne: |-
+      Un prêt est un tuple : `p[1]` date, `p[2]` bibliothèque, `p[3]` livre, `p[4]` genre, `p[5]` nombre d'exemplaires, `p[6]` nombre de jours.
+
+      Écris `top2_par_bibliotheque(prets)` : le RDD (bibliothèque, [(livre, nombre de prêts), …]) des 2 livres les plus prêtés, par nombre décroissant, puis par ordre alphabétique.
+
+      Attention : ici, tu pars des prêts bruts.
+    jeu: spark
+    depart: "def top2_par_bibliotheque(prets):\n    "
+    solution: |
+      def top2_par_bibliotheque(prets):
+          return (prets.map(lambda p: ((p[2], p[3]), 1))
+                       .reduceByKey(lambda a, b: a + b)
+                       .map(lambda kv: (kv[0][0], (kv[0][1], kv[1])))
+                       .groupByKey()
+                       .mapValues(lambda xs: sorted(xs, key=lambda ln: (-ln[1], ln[0]))[:2]))
+    verif:
+      tests:
+      - nom: Deux livres par bibliothèque
+        appel: sorted(top2_par_bibliotheque(lire_prets(sc)).collect())
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*return)
+    alors: 'Il manque `return` : sans lui, la fonction renvoie None.'
+  - si: reverse\s*=\s*True
+    alors: reverse=True inverse aussi l'ordre alphabétique en cas d'égalité. Utilise la clé (-quantité, produit).
+  - si: \.(take|top|takeOrdered)\(
+    alors: take, top et takeOrdered agissent sur tout le RDD, pas dans chaque magasin.
+- id: rdd-jointure
+  titre: Jointure puis agrégation
+  langage: python
+  source:
+    fichier: TP_Spark_RDD.ipynb
+    question: Exercice 9
+  etiquette: Correction générée
+  ecrire:
+    consigne: |-
+      Deux RDD de paires : `ville_client` = (id_client, ville) et `montant_commande` = (id_client, montant).
+
+      Écris `ca_par_ville(ville_client, montant_commande)` : le RDD (ville, CA arrondi à 2 décimales).
+    jeu: spark
+    depart: "def ca_par_ville(ville_client, montant_commande):\n    # join, puis nouvelle clé\n    "
+    solution: |
+      def ca_par_ville(ville_client, montant_commande):
+          return (ville_client.join(montant_commande)
+                              .map(lambda kv: (kv[1][0], kv[1][1]))
+                              .reduceByKey(lambda a, b: a + b)
+                              .mapValues(lambda ca: round(ca, 2)))
+    verif:
+      tests:
+      - nom: Petit exemple
+        appel: sorted(ca_par_ville(sc.parallelize([(1, "Paris"), (2, "Lyon"), (3, "Paris"), (4, "Nice")]), sc.parallelize([(1, 10.5), (1, 20.0),
+          (2, 5.0), (9, 99.0)])).collect())
+        attendu: '[("Lyon", 5.0), ("Paris", 30.5)]'
+      - nom: Fichiers du site
+        appel: 'sorted(ca_par_ville(lire_csv(sc, "clients.csv").map(lambda c: (int(c[0]), c[2])), lire_csv(sc, "commandes.csv").map(lambda o:
+          (int(o[1]), float(o[3])))).collect())'
+        attendu: solution
+    indices:
+    - 'Les deux RDD ont la même clé : id_client.'
+    - join donne (id_client, (ville, montant)). L'identifiant ne sert plus ensuite.
+    - map vers (ville, montant), puis reduceByKey et mapValues.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Les deux RDD sont déjà des paires indexées par id_client.
+    sans: Rien à appeler.
+    apres: (1, "Paris") et (1, 10.5)
+  - l: 2
+    fait: Associe chaque commande à la ville de son client.
+    pourquoi: La ville et le montant sont dans deux RDD.
+    sans: Impossible de regrouper par ville.
+    apres: (1, ("Paris", 10.5)), (1, ("Paris", 20.0))
+  - l: 3
+    fait: Remplace la clé par la ville.
+    pourquoi: kv[1] est le couple (ville, montant).
+    sans: On agrégerait par client, pas par ville.
+    apres: ("Paris", 10.5), ("Paris", 20.0)
+  - l: 4
+    fait: Additionne les montants par ville.
+    pourquoi: 'Un second shuffle : la clé a changé.'
+    sans: Une ligne par commande.
+    apres: ("Paris", 30.5)
+  - l: 5
+    fait: Arrondit le total.
+    pourquoi: On arrondit une seule fois.
+    sans: Des décimales parasites.
+    apres: ("Paris", 30.5)
+  predire:
+    question: Le client 9 a une commande, mais il est absent de ville_client. Que devient-elle ?
+    choix:
+    - texte: Elle disparaît.
+      juste: true
+      pourquoi: 'join est une jointure interne : la clé doit exister des deux côtés.'
+    - texte: Elle apparaît avec la ville None.
+      juste: false
+      pourquoi: Ce serait rightOuterJoin.
+    - texte: Spark lève une erreur.
+      juste: false
+      pourquoi: 'Aucune erreur : la ligne est perdue en silence. C''est ce qui la rend dangereuse.'
+  trous:
+  - - join
+    - map
+    - reduceByKey
+  - - ville_client.join(montant_commande)
+    - kv[1][0], kv[1][1]
+    - a + b
+  - - ville_client.join(montant_commande)
+    - '.map(lambda kv: (kv[1][0], kv[1][1]))'
+    - '.reduceByKey(lambda a, b: a + b)'
+  refaire:
+    consigne: |-
+      `genres` = RDD de (livre, genre) et `prets` = RDD de (livre, jours).
+
+      Écris `jours_par_genre(genres, prets)` : le RDD (genre, total de jours).
+    jeu: spark
+    depart: "def jours_par_genre(genres, prets):\n    "
+    solution: |
+      def jours_par_genre(genres, prets):
+          return genres.join(prets).values().reduceByKey(lambda a, b: a + b)
+    verif:
+      tests:
+      - nom: Petit exemple
+        appel: sorted(jours_par_genre(sc.parallelize([("Dune", "SF"), ("Emma", "Roman"), ("Cosmos", "Essai")]), sc.parallelize([("Dune", 5), ("Dune",
+          7), ("Emma", 3), ("Inconnu", 50)])).collect())
+        attendu: '[("Roman", 3), ("SF", 12)]'
+      - nom: Fichier prets.csv
+        appel: 'sorted(jours_par_genre(lire_prets(sc).map(lambda p: (p[3], p[4])).distinct(), lire_prets(sc).map(lambda p: (p[3], p[6]))).collect())'
+        attendu: solution
+  pieges:
+  - si: ^(?![\s\S]*return)
+    alors: 'Il manque `return` : sans lui, la fonction renvoie None.'
+  - si: OuterJoin
+    alors: Une jointure externe garde des lignes sans correspondance, avec None. Ici, join suffit.
+- id: rdd-sans-commande
+  titre: Trouver ce qui manque
+  langage: python
+  source:
+    fichier: TP_Spark_RDD.ipynb
+    question: Exercice 9
+  etiquette: Correction générée
+  ecrire:
+    consigne: |-
+      `ville_client` = (id_client, ville) et `montant_commande` = (id_client, montant).
+
+      Écris `clients_sans_commande(ville_client, montant_commande)` : la **liste triée** des id_client qui n’ont passé aucune commande.
+
+      Utilise `leftOuterJoin` et `None`, ou `subtractByKey`.
+    jeu: spark
+    depart: "def clients_sans_commande(ville_client, montant_commande):\n    # leftOuterJoin et None, ou subtractByKey\n    "
+    solution: |
+      def clients_sans_commande(ville_client, montant_commande):
+          joints = ville_client.leftOuterJoin(montant_commande)
+          sans = joints.filter(lambda kv: kv[1][1] is None)
+          return sorted(sans.keys().collect())
+    verif:
+      tests:
+      - nom: Petit exemple
+        appel: clients_sans_commande(sc.parallelize([(1, "Paris"), (2, "Lyon"), (3, "Paris"), (4, "Nice")]), sc.parallelize([(1, 10.5), (1, 20.0),
+          (2, 5.0), (9, 99.0)]))
+        attendu: '[3, 4]'
+      - nom: Fichiers du site
+        appel: 'clients_sans_commande(lire_csv(sc, "clients.csv").map(lambda c: (int(c[0]), c[2])), lire_csv(sc, "commandes.csv").map(lambda o:
+          (int(o[1]), float(o[3]))))'
+        attendu: solution
+    indices:
+    - join ferait disparaître exactement les clients que tu cherches.
+    - leftOuterJoin garde tous les clients de gauche. Sans commande, le montant vaut None.
+    - Filtre sur kv[1][1] is None, garde les clés, puis collect et sorted.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: On attend une liste Python à la fin.
+    sans: Rien à appeler.
+    apres: Deux RDD de paires.
+  - l: 2
+    fait: Garde tous les clients, avec ou sans commande.
+    pourquoi: La gauche est conservée en entier.
+    sans: Avec join, les clients cherchés disparaîtraient.
+    apres: (1, ("Paris", 10.5)), (3, ("Paris", None))
+  - l: 3
+    fait: Garde ceux dont le montant est absent.
+    pourquoi: None signale qu'il n'y a pas de correspondance.
+    sans: On renverrait tous les clients.
+    apres: (3, ("Paris", None)), (4, ("Nice", None))
+  - l: 4
+    fait: Ramène les identifiants au driver et les trie.
+    pourquoi: L'énoncé demande une liste triée. L'ordre d'un RDD n'est pas garanti.
+    sans: On renverrait un RDD.
+    apres: '[3, 4]'
+  predire:
+    question: Pourquoi écrire `is None` et non `not kv[1][1]` ?
+    choix:
+    - texte: Un montant de 0 serait pris pour une absence.
+      juste: true
+      pourquoi: 0 est « faux » en Python. is None teste seulement l'absence.
+    - texte: not provoque une erreur sur None.
+      juste: false
+      pourquoi: not None vaut True, sans erreur.
+    - texte: Il n'y a aucune différence.
+      juste: false
+      pourquoi: La différence apparaît pour 0 ou une chaîne vide.
+  trous:
+  - - leftOuterJoin
+    - None
+  - - leftOuterJoin(montant_commande)
+    - kv[1][1] is None
+    - keys()
+  - - ville_client.leftOuterJoin(montant_commande)
+    - 'joints.filter(lambda kv: kv[1][1] is None)'
+    - sorted(sans.keys().collect())
+  refaire:
+    consigne: |-
+      `catalogue` = RDD de (livre, genre) et `prets` = RDD de (livre, jours).
+
+      Écris `jamais_pretes(catalogue, prets)` : la liste triée des livres qui n’ont jamais été prêtés.
+    jeu: spark
+    depart: "def jamais_pretes(catalogue, prets):\n    "
+    solution: |
+      def jamais_pretes(catalogue, prets):
+          return sorted(catalogue.subtractByKey(prets).keys().collect())
+    verif:
+      tests:
+      - nom: Petit exemple
+        appel: jamais_pretes(sc.parallelize([("Dune", "SF"), ("Ulysse", "Roman"), ("Emma", "Roman"), ("Atlas", "Essai")]), sc.parallelize([("Dune",
+          5), ("Emma", 0)]))
+        attendu: '["Atlas", "Ulysse"]'
+  pieges:
+  - si: ^(?![\s\S]*return)
+    alors: 'Il manque `return` : sans lui, la fonction renvoie None.'
+  - si: '[^r]\.join\('
+    alors: 'join garde seulement les clients qui ont des commandes : ce sont ceux que tu ne cherches pas.'
+  - si: ^(?![\s\S]*collect)
+    alors: 'On attend une liste : il manque une action comme collect().'
+squelettes:
+- titre: Agréger par clé
+  code: |
+    resultat = (rdd.map(lambda x: (cle, valeur))
+                   .reduceByKey(lambda a, b: a + b)
+                   .mapValues(lambda v: round(v, 2)))
+- titre: Moyenne par clé
+  code: |
+    moyennes = (rdd.map(lambda x: (cle, (valeur, 1)))
+                   .reduceByKey(lambda a, b: (a[0] + b[0], a[1] + b[1]))
+                   .mapValues(lambda s: s[0] / s[1]))
+- titre: Top N par groupe
+  code: |
+    top = (rdd.map(lambda x: (groupe, (element, valeur)))
+              .groupByKey()
+              .mapValues(lambda xs: sorted(xs, key=lambda e: (-e[1], e[0]))[:N]))
+- titre: Lire un CSV
+  code: |
+    lignes = sc.textFile("fichier.csv")
+    entete = lignes.first()
+    donnees = (lignes.filter(lambda l: l != entete)
+                     .map(lambda l: l.split(","))
+                     .map(lambda c: (c[0], int(c[1]), float(c[2]))))
+- titre: Jointure et changement de clé
+  code: |
+    # gauche : (id, a)    droite : (id, b)
+    joint = gauche.join(droite)              # (id, (a, b))
+    par_a = joint.map(lambda kv: (kv[1][0], kv[1][1]))
