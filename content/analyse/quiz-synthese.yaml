@@ -1,0 +1,246 @@
+id: synthese
+titre: 'Synthèse : relier toutes les notions'
+source:
+  fichier: Synthese_Data_Analytics.pdf
+questions:
+- id: syn-q01
+  type: associer
+  titre: Concept, format ou outil
+  enonce: Classe chaque mot.
+  options:
+  - Concept
+  - Format de fichier
+  - Format de table
+  - Outil
+  paires:
+  - gauche: Lakehouse
+    droite: Concept
+  - gauche: Parquet
+    droite: Format de fichier
+  - gauche: Delta Lake
+    droite: Format de table
+  - gauche: Kafka
+    droite: Outil
+  aRetenir: Le sujet demande de distinguer une technologie d’un concept ou d’un format.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-q02
+  type: associer
+  titre: Où est-ce dans la chaîne ?
+  enonce: Place chaque outil.
+  options:
+  - Consommation
+  - Ingestion
+  - Stockage
+  - Traitement
+  paires:
+  - gauche: Kafka
+    droite: Ingestion
+  - gauche: MinIO
+    droite: Stockage
+  - gauche: Spark
+    droite: Traitement
+  - gauche: Streamlit
+    droite: Consommation
+  aRetenir: Sources, ingestion, stockage, traitement, consommation.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-q03
+  type: ordre
+  titre: Une étape à la fois
+  enonce: Remets la chaîne SmartTraffic dans l’ordre.
+  etapes:
+  - YOLO détecte et suit les véhicules
+  - Les franchissements sont écrits en JSONL
+  - Kafka transporte les événements
+  - Spark les fusionne dans Silver
+  - Gold compte par minute
+  - Streamlit affiche
+  aRetenir: La vidéo devient des événements, puis un flux, puis des tables, puis un tableau de bord.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-q04
+  type: unique
+  titre: Choisir une architecture
+  enonce: Une équipe veut un seul code pour le direct et pour refaire l’historique. Elle garde tout dans Kafka. Que lui conseiller ?
+  choix:
+  - texte: 'Kappa : un seul traitement, et on rejoue le journal'
+    juste: true
+    pourquoi: C’est exactement son principe.
+  - texte: 'Lambda : un chemin batch et un chemin rapide'
+    juste: false
+    pourquoi: Il faudrait écrire la logique deux fois.
+  - texte: Un entrepôt classique chargé chaque nuit
+    juste: false
+    pourquoi: Il n’y aurait plus de direct.
+  aRetenir: 'Kappa : un seul code. Prix à payer : rejouer un très long journal prend du temps.'
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-q05
+  type: unique
+  titre: Choisir un stockage
+  enonce: Des images, des logs et des CSV, dont on ne connaît pas encore l’usage. Où les garder ?
+  choix:
+  - texte: Dans un lac de données, bruts
+    juste: true
+    pourquoi: Le schéma sera choisi à la lecture.
+  - texte: Dans un entrepôt, après transformation
+    juste: false
+    pourquoi: On ne sait pas encore quoi transformer, et les images y ont mal leur place.
+  - texte: Dans un topic Kafka
+    juste: false
+    pourquoi: Kafka transporte des messages. Ce n’est pas une archive de fichiers.
+  aRetenir: 'Usage inconnu et données variées : lac. Usage stable et données propres : entrepôt.'
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-q06
+  type: multiple
+  titre: Le bon mot
+  enonce: Quelles phrases sont justes ?
+  choix:
+  - texte: Suspendre un warehouse Snowflake ne supprime aucune table
+    juste: true
+    pourquoi: Il arrête le calcul. Le stockage est séparé.
+  - texte: Un offset Kafka est unique dans tout le topic
+    juste: false
+    pourquoi: Il est unique dans une partition seulement.
+  - texte: filter ne lance aucun calcul dans Spark
+    juste: true
+    pourquoi: C’est une transformation. Il faut une action.
+  - texte: TARGET_LAG = 5 minutes lance la requête toutes les 5 minutes
+    juste: false
+    pourquoi: C’est un objectif de fraîcheur.
+  aRetenir: Relis la section « Les confusions qui coûtent des points ».
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 3
+- id: syn-q07
+  type: unique
+  titre: Rejouer un lot
+  enonce: Un lot est envoyé deux fois. Dans quel cas la table finale est-elle fausse ?
+  choix:
+  - texte: Quand on ajoute les lignes sans contrôle (append)
+    juste: true
+    pourquoi: Les lignes sont en double.
+  - texte: Quand on fait un MERGE sur une clé stable
+    juste: false
+    pourquoi: Le deuxième passage n’ajoute rien.
+  - texte: Quand on recalcule Gold depuis une Silver propre
+    juste: false
+    pourquoi: Le résultat est le même.
+  aRetenir: 'Idempotence : refaire ne change pas le résultat.'
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-q08
+  type: unique
+  titre: Bronze d’abord
+  enonce: Pourquoi garder les données brutes, même fausses ?
+  choix:
+  - texte: Pour pouvoir refaire le traitement si une règle change
+    juste: true
+    pourquoi: Et pour prouver ce qui a été reçu.
+  - texte: Parce que Bronze est plus rapide à interroger
+    juste: false
+    pourquoi: Le brut est au contraire plus lent et plus sale.
+  - texte: Parce que Silver ne peut pas supprimer de lignes
+    juste: false
+    pourquoi: Silver peut rejeter ce qu’elle veut.
+  aRetenir: Bronze garde la trace. Silver corrige. Gold répond.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-q09
+  type: associer
+  titre: 'Snowflake : qui fait quoi'
+  enonce: Associe chaque objet à son rôle.
+  options:
+  - Dit ce qui a changé
+  - Dit comment appliquer
+  - Dit quand lancer
+  - Garde les fichiers avant le chargement
+  paires:
+  - gauche: Stream
+    droite: Dit ce qui a changé
+  - gauche: Task
+    droite: Dit quand lancer
+  - gauche: MERGE
+    droite: Dit comment appliquer
+  - gauche: Stage
+    droite: Garde les fichiers avant le chargement
+  aRetenir: 'Stream : quoi. Task : quand. MERGE : comment.'
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-q10
+  type: unique
+  titre: Présenter un TP
+  enonce: À l’examen, on te demande de présenter SmartTraffic. Quelle réponse est la meilleure ?
+  choix:
+  - texte: Le problème, le chemin des données, un résultat chiffré, puis une limite
+    juste: true
+    pourquoi: Tu montres que tu comprends, pas seulement que tu as exécuté.
+  - texte: La liste complète des outils et de leurs versions
+    juste: false
+    pourquoi: Le sujet demande d’éviter les listes de noms sans explication.
+  - texte: Les commandes Docker, dans l’ordre
+    juste: false
+    pourquoi: Utile pour refaire, pas pour expliquer.
+  aRetenir: Problème, données, architecture, étapes, résultat, limite, amélioration.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+cartes:
+- id: syn-c01
+  recto: ETL ou ELT ?
+  verso: ETL transforme avant de charger. ELT charge brut, puis transforme.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-c02
+  recto: Les 5V ?
+  verso: Volume, vélocité, variété, véracité, valeur.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-c03
+  recto: Idempotence ?
+  verso: Refaire le même traitement ne change pas le résultat.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-c04
+  recto: Format de fichier ou de table ?
+  verso: 'Parquet : fichier. Delta et Iceberg : table, avec un journal.'
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-c05
+  recto: Les quatre contrôles de qualité ?
+  verso: Complétude, unicité, validité, fraîcheur.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-c06
+  recto: Schema on-read ?
+  verso: La structure est décidée à la lecture. C’est le principe du lac.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-c07
+  recto: Trois couches de Snowflake ?
+  verso: Stockage, calcul (warehouses), Cloud Services.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2
+- id: syn-c08
+  recto: Time travel ?
+  verso: Lire une ancienne version d’une table, tant que ses fichiers sont gardés.
+  source:
+    fichier: Synthese_Data_Analytics.pdf
+    page: 2

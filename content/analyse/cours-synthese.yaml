@@ -1,0 +1,161 @@
+id: synthese
+titre: 'Fiche de synthèse : tout le cours d’Analyse'
+source:
+  fichier: Synthese_Data_Analytics.pdf
+resume: 'Fiche créée pour réviser, selon le plan demandé par le professeur à la dernière séance : cartographie, outils, comparaisons, TP et pièges.'
+sections:
+- id: syn-s01
+  titre: Le cours en une chaîne
+  pages: Synthèse p. 1 ; Architectures p. 5 à 7
+  texte: |
+    Tout le cours suit le même chemin :
+
+    **Sources → Ingestion → Stockage → Traitement → Consommation**
+
+    | Étape | Question à se poser | Exemples du cours |
+    |---|---|---|
+    | Sources | structuré ou non ? | fichiers, bases, capteurs, vidéo |
+    | Ingestion | par lots ou en continu ? | COPY INTO, Snowpipe, Kafka |
+    | Stockage | brut ou préparé ? | S3, MinIO, Parquet, Delta, Snowflake |
+    | Traitement | quelle fraîcheur ? | SQL, Spark, Spark Streaming |
+    | Consommation | pour qui ? | Streamlit, Dash, Plotly, BI |
+
+    Autour : la **gouvernance** (qui a accès), la **qualité** et l’**orchestration** (quand lancer).
+
+    **Pour l’examen** : devant un sujet, place chaque outil dans une de ces cinq cases. La moitié de la réponse est faite.
+
+    > **Piège.** Un même mot peut désigner deux choses. « Warehouse » est l’entrepôt de données en général, mais le **moteur de calcul** dans Snowflake.
+  verifier:
+    question: Place MinIO, Kafka et Streamlit dans la chaîne.
+    reponse: 'MinIO : stockage. Kafka : ingestion, transport des messages. Streamlit : consommation.'
+- id: syn-s02
+  titre: 'Concept, format, outil : ne pas confondre'
+  pages: Synthèse p. 2 ; Databricks p. 16 à 28 ; Snowflake p. 23 à 28
+  texte: |
+    Le sujet de synthèse demande de **distinguer une technologie d’un concept ou d’un format**.
+
+    | Mot | Nature | En une phrase |
+    |---|---|---|
+    | Data Lake | concept | garder les données brutes, sans schéma imposé |
+    | Lakehouse | concept | un lac avec les garanties d’un entrepôt |
+    | Medallion | concept | trois niveaux : Bronze, Silver, Gold |
+    | Lambda, Kappa | concept | deux façons d’organiser batch et flux |
+    | Parquet | **format de fichier** | rangé par colonnes, compressé |
+    | JSON, JSONL, CSV | formats de fichier | du texte, rangé par lignes |
+    | Delta Lake, Iceberg | **format de table** | des fichiers Parquet **plus** un journal |
+    | Snowflake, Databricks | plateforme | stockage, calcul et gouvernance réunis |
+    | Spark | moteur de calcul | traite en parallèle, ne stocke pas |
+    | Kafka | journal de messages | transporte et garde des événements |
+    | MinIO, SeaweedFS | stockage objet | compatible avec l’API S3 |
+
+    > **Piège.** Parquet **seul** ne sait pas faire de MERGE ni de retour en arrière. C’est le journal de Delta ou d’Iceberg qui l’apporte.
+  verifier:
+    question: 'Parquet et Delta Lake : quelle différence ?'
+    reponse: 'Parquet est un format de fichier. Delta Lake est un format de table : des fichiers Parquet et un journal de transactions, qui permet ACID, MERGE et le retour à une ancienne version.'
+- id: syn-s03
+  titre: Entrepôt, lac, Lakehouse
+  pages: Architectures p. 23 à 26 ; intro-DataLake p. 23 à 26 ; Databricks p. 16 à 17
+  texte: |
+    | | Entrepôt | Lac | Lakehouse |
+    |---|---|---|---|
+    | Données | structurées, préparées | **toutes**, brutes | toutes, brutes puis préparées |
+    | Schéma | à l’**écriture** | à la **lecture** | à l’écriture, sur les tables |
+    | Chargement | ETL | ELT | ELT |
+    | Transactions | oui | non | oui, grâce à Delta ou Iceberg |
+    | Risque | rigide | devenir un marais de données | complexité |
+    | Pour qui | décideurs, BI | data scientists | les deux |
+
+    **ETL** : transformer **avant** de charger. **ELT** : charger brut, transformer **ensuite**, souvent en SQL.
+
+    **Quand choisir ?** Des rapports stables sur des données propres : entrepôt. Des données variées dont on ne connaît pas encore l’usage : lac. Les deux besoins à la fois : Lakehouse.
+
+    > **Piège.** Un lac sans gouvernance devient un *data swamp* : les données sont là, mais personne ne les retrouve ni ne leur fait confiance.
+  verifier:
+    question: Que veut dire « schéma à la lecture » ?
+    reponse: On garde les données telles quelles. On décide de leur structure au moment de les lire, pas au moment de les écrire.
+- id: syn-s04
+  titre: Batch, micro-batch, streaming
+  pages: Architectures p. 9 à 14, 16 à 22
+  texte: |
+    | | Batch | Micro-batch | Streaming |
+    |---|---|---|---|
+    | Traite | un ensemble complet | un petit lot toutes les n secondes | chaque événement |
+    | Attente | minutes à heures | secondes | millisecondes |
+    | Outil | Spark, SQL | Spark Structured Streaming | Flink, Kafka Streams |
+    | TP | CinéData, Snowflake | SmartTraffic, 10 secondes | |
+
+    | Livraison | Perte ? | Doublon ? |
+    |---|---|---|
+    | at-most-once | possible | non |
+    | at-least-once | non | **possible** |
+    | exactly-once | non | non |
+
+    | | Lambda | Kappa |
+    |---|---|---|
+    | Chemins | deux : batch et rapide | un seul |
+    | Code métier | écrit **deux fois** | écrit une fois |
+    | Refaire les calculs | rejouer les données brutes | rejouer le journal Kafka |
+
+    > **Piège.** at-least-once **avec** une écriture idempotente (MERGE sur une clé) donne un résultat sans doublon. C’est ce que fait SmartTraffic. Ce n’est pas une garantie exactly-once de toute la chaîne.
+  verifier:
+    question: Un message est envoyé deux fois. Comment avoir une table juste ?
+    reponse: 'Avec une écriture idempotente : une clé stable et un MERGE qui n’insère que les clés absentes.'
+- id: syn-s05
+  titre: Bronze, Silver, Gold dans tes TP
+  pages: Databricks p. 30 à 34 ; TP CinéData p. 1 et 2 ; SmartTraffic p. 6
+  texte: |
+    | | Bronze | Silver | Gold |
+    |---|---|---|---|
+    | Contenu | brut, tel que reçu | typé, contrôlé, sans doublon | agrégé pour l’usage |
+    | CinéData | CSV importé en texte | séances valides et uniques | par film, par jour |
+    | Snowflake | RAW | CURATED | Dynamic Table par canal |
+    | SmartTraffic | fichiers dans SeaweedFS | événements uniques | nombre par minute et type |
+
+    **Quatre contrôles de qualité** : complétude, unicité, validité, fraîcheur.
+
+    **Si un contrôle échoue** : accepter et suivre, rejeter, ou bloquer.
+
+    > **Piège.** Ne corrige rien dans Bronze : tu perdrais la trace de ce qui a été reçu. Dans SmartTraffic, Bronze est une **archive de fichiers**, pas une table Delta : le sujet le précise.
+  verifier:
+    question: Une date est écrite « 31/02/2026 ». Que fais-tu dans Bronze, puis dans Silver ?
+    reponse: 'Bronze : on la garde telle quelle, en texte. Silver : la conversion échoue, la ligne est rejetée ou mise en quarantaine avec son motif.'
+- id: syn-s06
+  titre: Chaque TP en trois lignes
+  pages: Synthèse p. 2 ; sujets des TP
+  texte: |
+    | TP | Problème | Chemin | À retenir |
+    |---|---|---|---|
+    | Lac de données | suivre des capteurs en direct | producer → Kafka → Parquet dans MinIO, et Dash | un flux, **deux lecteurs** indépendants |
+    | Snowflake | analyser des ventes | Stage → COPY INTO → RAW → CURATED | Stream dit **quoi**, Task dit **quand**, MERGE dit **comment** |
+    | CinéData | fiabiliser des séances | CSV → Bronze → Silver → Gold | rejouer le MERGE ne crée **pas** de doublon |
+    | SmartTraffic | compter des véhicules | vidéo → YOLO → JSONL → Kafka → Spark → Delta → Streamlit | une vidéo devient des **événements** |
+    | Dataviz | choisir un graphique | CSV → pandas → graphique | moyenne ou **total** : dis lequel |
+    | R, chauves-souris | expliquer un lien | lire → nettoyer → résumer → corrélation | le signe d’un lien peut **changer** à taille égale |
+
+    **Pour présenter un TP à l’examen**, suis cet ordre : problème, données, architecture, étapes, résultat, **limite**, amélioration possible.
+
+    > **Piège.** Ne donne pas une liste d’outils. Dis **pourquoi** chacun est là, et ce qui se passerait sans lui.
+  verifier:
+    question: Présente CinéData en trois phrases.
+    reponse: Des séances de cinéma arrivent en CSV, avec des erreurs. On garde le brut en Bronze, on contrôle et on dédoublonne en Silver, puis on agrège par film et par jour en Gold. Le MERGE permet de relancer sans créer de doublon.
+- id: syn-s07
+  titre: Les confusions qui coûtent des points
+  pages: Cours Architectures, Snowflake, Databricks et vidéo
+  texte: |
+    | On confond | La différence |
+    |---|---|
+    | Warehouse Snowflake et entrepôt | l’un **calcule**, l’autre désigne le stockage analytique |
+    | Partition Spark et partition de table | l’une sert au **parallélisme**, l’autre range les fichiers |
+    | Partition Kafka et dossier `day=20` | l’une est un journal ordonné, l’autre un dossier |
+    | Transformation et action | `filter` prépare, `show` **lance** le calcul |
+    | Détection et tracking | une image, ou un suivi **entre** les images |
+    | Offset et identifiant | position **dans une partition**, pas un numéro unique |
+    | TARGET_LAG et fréquence | un **objectif** de fraîcheur, pas un horaire |
+    | RBAC et Row Access Policy | droits sur les **objets**, ou filtre sur les **lignes** |
+    | Corrélation et cause | deux choses varient ensemble, sans que l’une cause l’autre |
+    | Idempotent et exactly-once | refaire ne change rien, ou traité une seule fois |
+
+    **Avant l’examen** : cache la colonne de droite et explique chaque ligne à voix haute. Le sujet demande de pouvoir **reconstruire les architectures sans les supports**.
+  verifier:
+    question: Pourquoi dit-on que Spark est « paresseux » ?
+    reponse: 'filter, select ou groupBy ne calculent rien : ils préparent un plan. Le calcul part seulement avec une action, comme show, count ou une écriture.'
