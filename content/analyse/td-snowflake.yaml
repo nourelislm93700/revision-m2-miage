@@ -1,0 +1,711 @@
+id: tp-snowflake
+titre: TP Snowflake (MiageShop)
+langage: sql
+source: { fichier: TP_Snowflake.pdf, page: 1-8, question: Q1 à Q27 }
+etiquette: Correction générée
+but: Charger des CSV dans Snowflake, calculer le chiffre d'affaires, puis garder les résultats à jour de deux façons, avec Stream, Task et MERGE, ou avec une Dynamic Table.
+revoir:
+  - { texte: "Stockage et calcul séparés, Virtual Warehouse", lien: "#/matiere/analyse" }
+  - { texte: "Stage, FILE FORMAT et COPY INTO" }
+  - { texte: "Stream, Task, MERGE et Dynamic Table" }
+  - { texte: "RBAC : les droits vont à un rôle" }
+execution: "Simulation : ton code tourne dans SQLite, dans ton navigateur, pas dans un compte Snowflake. STREAM, TASK, MERGE, COPY INTO et DYNAMIC TABLE sont reproduits, avec des écarts : une seule zone de noms (RAW. et CURATED. sont ignorés), une Task part juste après l'instruction qui remplit le stream, une Dynamic Table est toujours à jour. Pour le vrai service, colle le même code dans un Worksheet Snowsight."
+jeux: "Données créées pour le site, avec les colonnes de customers.csv, products.csv et orders.csv. Les réponses obtenues avec les vrais fichiers du TP sont données en note."
+parties:
+  - titre: A. Initialiser l'environnement
+    intro: Page 2 du sujet.
+    questions:
+      - num: Q1
+        enonce: À quoi sert le Virtual Warehouse ? Perd-on les données quand MIAGE_WH est suspendu ?
+        morceau: snow-warehouse
+        reponse: "C'est la puissance de calcul : il exécute les requêtes et les chargements. Non, rien n'est perdu. Les données sont dans la couche de stockage, séparée du calcul. Suspendre le warehouse arrête seulement le calcul, donc sa facturation."
+      - num: Q2
+        enonce: Pourquoi choisir un warehouse X-SMALL avec AUTO_SUSPEND pour ce TP ?
+        reponse: "Le jeu de données est minuscule : la plus petite taille suffit. AUTO_SUSPEND = 60 coupe le calcul après 60 secondes sans activité, donc on ne paie pas pendant qu'on réfléchit. AUTO_RESUME le relance à la requête suivante."
+      - num: Q3
+        enonce: Quelle est la différence entre DATABASE, SCHEMA et WAREHOUSE ?
+        reponse: "DATABASE et SCHEMA rangent les objets : une base contient des schémas, un schéma contient des tables, des stages, des streams. WAREHOUSE ne range rien : c'est le calcul. Le même warehouse peut interroger plusieurs bases, et plusieurs warehouses peuvent lire la même table."
+  - titre: B. Créer les tables RAW
+    intro: Pages 2 et 3 du sujet.
+    questions:
+      - num: B
+        enonce: Crée la table orders de la couche RAW.
+        source: { fichier: TP_Snowflake.pdf, page: 2, question: Partie B }
+        code:
+          consigne: "Table `orders` : order_id, customer_id, product_id et quantity en NUMBER, order_date en DATE, channel et status en VARCHAR. Garde l'ordre du sujet : order_id, customer_id, product_id, order_date, quantity, channel, status."
+          jeu: miageshop-compte
+          solution: "CREATE OR REPLACE TABLE orders (\n  order_id NUMBER,\n  customer_id NUMBER,\n  product_id NUMBER,\n  order_date DATE,\n  quantity NUMBER,\n  channel VARCHAR,\n  status VARCHAR\n);"
+          controle: "SELECT cid AS position, lower(name) AS colonne, upper(type) AS type FROM pragma_table_info('orders');"
+          verif: {}
+      - num: Q4
+        enonce: Pourquoi ces tables sont-elles appelées RAW ?
+        reponse: "Elles reçoivent les données telles qu'elles arrivent dans les CSV, sans nettoyage ni règle métier. On garde ainsi une trace de la source, et on peut refaire les transformations. Les données préparées vont ensuite dans CURATED."
+  - titre: C. Stage et chargement
+    intro: Page 3 du sujet.
+    questions:
+      - num: Q5
+        enonce: Quelle différence y a-t-il entre le stage et la table ORDERS ?
+        reponse: "Le stage contient des fichiers, ici orders.csv. La table contient des lignes et des colonnes typées, que l'on interroge en SQL. Déposer un fichier dans le stage ne remplit pas la table."
+      - num: Q6
+        enonce: À quoi sert COPY INTO ?
+        morceau: snow-copy
+        reponse: "À charger les fichiers d'un stage dans une table. C'est lui qui lit le CSV, convertit les valeurs dans les types des colonnes et insère les lignes. Il peut aussi décharger une table vers un stage."
+      - num: Q7
+        enonce: Quel est le rôle de FILE FORMAT ?
+        reponse: "Il décrit comment lire le fichier : ici, du CSV, des textes parfois entre guillemets (FIELD_OPTIONALLY_ENCLOSED_BY) et une ligne d'en-tête à sauter (SKIP_HEADER = 1). On le nomme une fois et on le réutilise dans chaque COPY INTO."
+  - titre: D. Requêtes analytiques
+    intro: Page 4 du sujet. Les tables sont chargées.
+    questions:
+      - num: Q8
+        enonce: Affiche les commandes COMPLETED avec le nom du client, le produit, le canal et le montant de la ligne.
+        morceau: snow-detail
+        code: { consigne: "Cinq colonnes : order_id, customer_name, product_name, channel, montant (quantité × prix unitaire).", jeu: miageshop, solution: "SELECT o.order_id, c.customer_name, p.product_name, o.channel,\n       o.quantity * p.unit_price AS montant\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nJOIN products p ON o.product_id = p.product_id\nWHERE o.status = 'COMPLETED';", verif: {} }
+      - num: Q9
+        enonce: Calcule le chiffre d'affaires des commandes COMPLETED par canal.
+        morceau: snow-ca
+        note: "Avec les fichiers du TP : WEB 5 853, STORE 1 149, APP 448."
+        code: { consigne: "Deux colonnes : channel, ca.", jeu: miageshop, solution: "SELECT o.channel, SUM(o.quantity * p.unit_price) AS ca\nFROM orders o\nJOIN products p ON o.product_id = p.product_id\nWHERE o.status = 'COMPLETED'\nGROUP BY o.channel;", verif: {} }
+      - num: Q10
+        enonce: Calcule le chiffre d'affaires par pays.
+        note: "Le sujet ne répète pas « COMPLETED ». On garde ce filtre : une commande annulée ne rapporte rien. Écris cette hypothèse dans ta réponse."
+        code: { consigne: "Deux colonnes : country, ca. Commandes COMPLETED seulement.", jeu: miageshop, solution: "SELECT c.country, SUM(o.quantity * p.unit_price) AS ca\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nJOIN products p ON o.product_id = p.product_id\nWHERE o.status = 'COMPLETED'\nGROUP BY c.country;", verif: {} }
+      - num: Q11
+        enonce: Quel canal a le chiffre d'affaires le plus élevé ?
+        note: "Avec les fichiers du TP, c'est WEB, avec 5 853. Ici les données sont différentes."
+        code: { consigne: "Une ligne, deux colonnes : channel, ca.", jeu: miageshop, solution: "SELECT o.channel, SUM(o.quantity * p.unit_price) AS ca\nFROM orders o\nJOIN products p ON o.product_id = p.product_id\nWHERE o.status = 'COMPLETED'\nGROUP BY o.channel\nORDER BY ca DESC\nLIMIT 1;", verif: { ordre: [1] } }
+  - titre: E. Stream
+    intro: Page 4 du sujet.
+    questions:
+      - num: Q12
+        enonce: Que contient ORDERS_STREAM après l'INSERT de deux commandes ?
+        morceau: snow-stream
+        reponse: "Les deux nouvelles lignes, 1011 et 1012, avec les colonnes de orders et des colonnes de métadonnées. METADATA$ACTION vaut INSERT et METADATA$ISUPDATE vaut FALSE. Les commandes déjà présentes avant la création du stream n'y sont pas."
+      - num: Q13
+        enonce: En quoi un Stream est-il utile dans un pipeline incrémental ?
+        reponse: "Il donne seulement ce qui a changé depuis la dernière lecture. Le traitement suivant travaille sur quelques lignes au lieu de relire toute la table : c'est plus rapide et moins cher."
+      - num: Q14
+        enonce: Le Stream est-il une copie complète de ORDERS ?
+        reponse: "Non. Il retient une position dans l'historique de la table (un offset) et montre les changements depuis cette position. Quand une instruction d'écriture, comme MERGE ou INSERT, lit le stream et réussit, la position avance."
+  - titre: F. MERGE puis Task
+    intro: Pages 4 à 6 du sujet.
+    questions:
+      - num: F1
+        enonce: Crée la table cible orders_curated, vide, avec la structure de orders.
+        source: { fichier: TP_Snowflake.pdf, page: 4-5, question: Partie F }
+        note: "WHERE 1 = 0 n'est jamais vrai : CREATE TABLE AS copie les colonnes, mais aucune ligne."
+        code: { consigne: "Utilise CREATE OR REPLACE TABLE … AS SELECT.", jeu: miageshop, solution: "CREATE OR REPLACE TABLE CURATED.orders_curated AS\nSELECT order_id, customer_id, product_id, order_date, quantity, channel, status\nFROM RAW.orders\nWHERE 1 = 0;", controle: "SELECT lower(name) AS colonne, (SELECT COUNT(*) FROM orders_curated) AS nb_lignes FROM pragma_table_info('orders_curated');", verif: {} }
+      - num: Q15
+        enonce: Après le MERGE, on relit le stream. Qu'observe-t-on, et pourquoi ?
+        morceau: snow-merge
+        reponse: "Il est vide. Le MERGE est une écriture qui a lu le stream : quand elle réussit, la position du stream avance et les changements sont considérés comme consommés. Un simple SELECT ne le viderait pas."
+      - num: Q16
+        enonce: Quel est le rôle du Stream, de la Task et du MERGE dans ce pipeline ?
+        morceau: snow-task
+        reponse: "Stream : dit ce qui a changé. Task : décide quand lancer le traitement, ici quand le stream contient des données. MERGE : applique les changements à la cible, en modifiant les lignes connues et en insérant les nouvelles."
+      - num: Q17
+        enonce: Pourquoi dit-on que Streams + Tasks est une approche plus procédurale ?
+        reponse: "On écrit soi-même les étapes : quoi capturer, quand partir, comment fusionner. On contrôle tout, mais on doit aussi maintenir chaque étape et leur ordre."
+  - titre: G. Dynamic Table
+    intro: Page 6 du sujet.
+    questions:
+      - num: Q18
+        enonce: Que décrit le SELECT de la Dynamic Table ?
+        morceau: snow-dynamic
+        reponse: "Le résultat voulu : pour chaque canal, le nombre de commandes terminées et leur chiffre d'affaires. Il ne dit pas comment ni quand mettre à jour : Snowflake s'en charge."
+      - num: Q19
+        enonce: Que signifie TARGET_LAG = '5 minutes' ? Est-ce « exécuter toutes les 5 minutes » ?
+        reponse: "Non. C'est un objectif de fraîcheur : le contenu ne devrait pas avoir plus de 5 minutes de retard sur ses sources. Snowflake choisit quand rafraîchir pour tenir cet objectif."
+      - num: Q20
+        enonce: Entre Dynamic Table et Streams + Tasks, laquelle décrit le résultat, laquelle donne le contrôle des étapes ?
+        reponse: "La Dynamic Table est déclarative : on décrit le résultat et la fraîcheur. Streams + Tasks donne le contrôle : condition de départ, logique du MERGE, traitement des suppressions, enchaînement de plusieurs étapes."
+  - titre: H. Sécurité
+    intro: Page 7 du sujet.
+    questions:
+      - num: H
+        enonce: Donne au rôle MIAGE_ANALYST le droit de lire la couche CURATED.
+        source: { fichier: TP_Snowflake.pdf, page: 7, question: Partie H }
+        note: "Sans USAGE sur la base et sur le schéma, le droit SELECT ne sert à rien : le rôle ne peut pas atteindre la table. Le sujet ajoute aussi SELECT ON ALL DYNAMIC TABLES."
+        code:
+          consigne: "Crée le rôle s'il n'existe pas. Donne-lui USAGE sur la base MIAGE_SNOWFLAKE, sur le schéma CURATED et sur le warehouse MIAGE_WH, puis SELECT sur toutes les tables du schéma CURATED."
+          jeu: miageshop-compte
+          solution: "CREATE ROLE IF NOT EXISTS MIAGE_ANALYST;\nGRANT USAGE ON DATABASE MIAGE_SNOWFLAKE TO ROLE MIAGE_ANALYST;\nGRANT USAGE ON SCHEMA MIAGE_SNOWFLAKE.CURATED TO ROLE MIAGE_ANALYST;\nGRANT USAGE ON WAREHOUSE MIAGE_WH TO ROLE MIAGE_ANALYST;\nGRANT SELECT ON ALL TABLES IN SCHEMA MIAGE_SNOWFLAKE.CURATED TO ROLE MIAGE_ANALYST;"
+          controle: "SELECT DISTINCT nom AS role, propriete AS droit, valeur AS sur FROM _etat WHERE objet = 'GRANT';"
+          verif: {}
+      - num: Q21
+        enonce: Pourquoi donner les droits à un rôle plutôt qu'à chaque utilisateur ?
+        reponse: "On règle les droits une fois, puis on attribue ou on retire le rôle. Une arrivée, un départ ou un changement de poste ne demande qu'une commande, et on voit facilement qui a accès à quoi."
+      - num: Q22
+        enonce: Quelle différence y a-t-il entre RBAC et une Row Access Policy ?
+        reponse: "RBAC dit quels objets un rôle peut utiliser : il lit la table ou non. Une Row Access Policy filtre les lignes à l'intérieur d'une table déjà accessible : par exemple, chaque analyste ne voit que son pays."
+  - titre: I. Query Profile
+    intro: Page 7 du sujet. À observer dans Snowsight, ce n'est pas simulé ici.
+    questions:
+      - num: Q23
+        enonce: Quelles opérations principales voit-on dans le plan de la requête du CA par canal ?
+        reponse: "Des lectures de tables (TableScan) sur orders et products, un filtre sur status, une jointure sur product_id, une agrégation par channel, puis le résultat. Les noms exacts se lisent dans ton propre profil."
+      - num: Q24
+        enonce: Quel lien avec l'analyse, l'optimisation et l'exécution de la requête ?
+        reponse: "La couche de services analyse le SQL et choisit un plan. Le Query Profile montre ce plan et ce qu'a coûté chaque opération. Le warehouse exécute les opérations en lisant les micro-partitions utiles."
+  - titre: J. Dashboard
+    intro: Pages 7 et 8 du sujet.
+    questions:
+      - num: J
+        enonce: Écris la requête de base du dashboard, avec une ligne par commande terminée.
+        source: { fichier: TP_Snowflake.pdf, page: 7, question: Partie J }
+        code: { consigne: "Huit colonnes, dans cet ordre : order_id, order_date, channel, country, category, quantity, unit_price, revenue.", jeu: miageshop, solution: "SELECT o.order_id, o.order_date, o.channel, c.country, p.category,\n       o.quantity, p.unit_price, o.quantity * p.unit_price AS revenue\nFROM orders o\nJOIN customers c ON o.customer_id = c.customer_id\nJOIN products p ON o.product_id = p.product_id\nWHERE o.status = 'COMPLETED';", verif: {} }
+      - num: Q25
+        enonce: Qu'apporte un dashboard par rapport au résultat brut d'une requête ?
+        reponse: "Il montre plusieurs indicateurs d'un coup, avec des graphiques qui font voir les écarts et les tendances. Un responsable le lit et le filtre sans écrire de SQL."
+      - num: Q26
+        enonce: Propose deux indicateurs de plus pour un responsable e-commerce.
+        reponse: "Par exemple le panier moyen (CA / nombre de commandes terminées) et le taux d'annulation (commandes CANCELLED / toutes les commandes). D'autres réponses sont bonnes si tu donnes la formule."
+      - num: Q27
+        enonce: Quelle différence y a-t-il entre la couche CURATED et la couche de visualisation ?
+        reponse: "CURATED stocke des données propres, avec les règles métier, réutilisables par plusieurs outils. La visualisation les affiche. Si on calcule les règles dans le dashboard, chaque outil risque de donner un chiffre différent."
+  - titre: K. Synthèse
+    intro: Page 8 du sujet. Le sujet reprend les numéros 25 à 27 une deuxième fois.
+    questions:
+      - num: K25
+        enonce: "En une phrase chacun : Stage, COPY INTO, Warehouse, Stream, Task, Dynamic Table, RBAC."
+        source: { fichier: TP_Snowflake.pdf, page: 8, question: "Partie K, Q25" }
+        reponse: "Stage : zone de dépôt des fichiers. COPY INTO : charge ces fichiers dans une table. Warehouse : fournit le calcul. Stream : liste les changements d'une table. Task : lance du SQL selon un horaire ou une condition. Dynamic Table : table maintenue à jour à partir d'un SELECT. RBAC : donne les droits à des rôles."
+      - num: K26
+        enonce: Dessine l'architecture finale, des CSV aux données analytiques.
+        source: { fichier: TP_Snowflake.pdf, page: 8, question: "Partie K, Q26" }
+        reponse: "CSV → stage → COPY INTO → tables RAW. Ensuite deux branches : Stream + Task + MERGE → ORDERS_CURATED, et Dynamic Table → SALES_BY_CHANNEL. Les deux alimentent le SQL, la BI et le dashboard. Le schéma de départ est page 1."
+      - num: K27
+        enonce: Pour un pipeline de jointures et d'agrégations avec un objectif de fraîcheur, que choisir et pourquoi ?
+        source: { fichier: TP_Snowflake.pdf, page: 8, question: "Partie K, Q27" }
+        reponse: "La Dynamic Table. Tout tient dans un SELECT, et TARGET_LAG exprime directement l'objectif de fraîcheur. Snowflake gère les dépendances et le rafraîchissement, incrémental quand c'est possible. Streams + Tasks reste utile s'il faut une logique sur mesure : traiter à part les suppressions, appeler une procédure, enchaîner des étapes."
+
+morceaux:
+  - id: snow-warehouse
+    titre: Créer le warehouse, la base et les schémas
+    langage: sql
+    source: { fichier: TP_Snowflake.pdf, page: 2, question: Partie A }
+    etiquette: Corrigé du professeur
+    ecrire:
+      consigne: |
+        Prépare le compte :
+        - warehouse `MIAGE_WH`, taille XSMALL, suspendu après 60 secondes, relancé automatiquement, créé à l'arrêt ;
+        - base `MIAGE_SNOWFLAKE` ;
+        - schémas `RAW` et `CURATED` dans cette base.
+      jeu: miageshop-compte
+      solution: |
+        CREATE OR REPLACE WAREHOUSE MIAGE_WH
+          WAREHOUSE_SIZE = 'XSMALL'
+          AUTO_SUSPEND = 60
+          AUTO_RESUME = TRUE
+          INITIALLY_SUSPENDED = TRUE;
+        CREATE OR REPLACE DATABASE MIAGE_SNOWFLAKE;
+        CREATE OR REPLACE SCHEMA MIAGE_SNOWFLAKE.RAW;
+        CREATE OR REPLACE SCHEMA MIAGE_SNOWFLAKE.CURATED;
+      controle: "SELECT objet, nom, propriete, valeur FROM _etat WHERE objet IN ('WAREHOUSE', 'DATABASE', 'SCHEMA');"
+      verif: {}
+      indices:
+        - "Trois objets différents : CREATE WAREHOUSE, CREATE DATABASE, CREATE SCHEMA."
+        - "Les options du warehouse s'écrivent CLÉ = valeur, sans virgule entre elles."
+        - "Options : WAREHOUSE_SIZE, AUTO_SUSPEND, AUTO_RESUME, INITIALLY_SUSPENDED."
+    lignes:
+      - { l: 1, fait: "Crée le warehouse, ou remplace celui qui porte ce nom.", pourquoi: "Sans calcul, aucune requête sur une table ne tourne.", sans: "Les requêtes échoueraient : aucun warehouse actif.", apres: "Le nom est réservé." }
+      - { l: 2, fait: "Choisit la plus petite taille.", pourquoi: "Les fichiers du TP ont quelques lignes.", sans: "Snowflake prend sa taille par défaut. L'écrire rend le choix visible.", apres: "Le coût par heure est fixé." }
+      - { l: 3, fait: "Coupe le calcul après 60 secondes sans requête.", pourquoi: "On paie le temps allumé, pas le nombre de requêtes.", sans: "Le délai par défaut est plus long, donc plus cher.", apres: "Le warehouse s'éteint seul." }
+      - { l: 4, fait: "Le rallume à la prochaine requête.", pourquoi: "Personne n'a à le relancer à la main.", sans: "À FALSE, une requête échouerait tant que le warehouse est arrêté.", apres: "Le cycle arrêt et reprise est automatique." }
+      - { l: 5, fait: "Le crée à l'arrêt.", pourquoi: "On ne paie qu'à la première vraie requête.", sans: "Il démarrerait tout de suite.", apres: "Le warehouse existe et ne coûte rien." }
+      - { l: 6, fait: "Crée la base.", pourquoi: "Elle range tous les objets du TP, faciles à supprimer à la fin.", sans: "Les schémas n'auraient pas de base.", apres: "Une base vide." }
+      - { l: [7, 8], fait: "Crée un schéma pour le brut et un pour le préparé.", pourquoi: "On sépare ce qui arrive de ce qu'on publie, et on donne des droits différents.", sans: "Tout serait mélangé, et un analyste verrait les données brutes.", apres: "RAW et CURATED sont prêts." }
+    predire:
+      question: "MIAGE_WH est suspendu depuis une heure. On lance SELECT COUNT(*) FROM orders WHERE quantity > 2. Que se passe-t-il ?"
+      choix:
+        - { texte: "La requête échoue : le warehouse est arrêté.", juste: false, pourquoi: "Ce serait le cas avec AUTO_RESUME = FALSE." }
+        - { texte: "Le warehouse redémarre, puis la requête s'exécute.", juste: true, pourquoi: "C'est l'effet de AUTO_RESUME = TRUE." }
+        - { texte: "La table est vide : ses données étaient dans le warehouse.", juste: false, pourquoi: "Les données sont dans le stockage, séparé du calcul." }
+    trous:
+      - ["WAREHOUSE", "DATABASE", "SCHEMA"]
+      - ["WAREHOUSE_SIZE", "AUTO_SUSPEND", "AUTO_RESUME"]
+      - ["WAREHOUSE MIAGE_WH", "AUTO_SUSPEND = 60", "AUTO_RESUME = TRUE", "INITIALLY_SUSPENDED = TRUE", "SCHEMA MIAGE_SNOWFLAKE.RAW"]
+    refaire:
+      consigne: |
+        Pour une société de location de vélos :
+        - warehouse `VELO_WH`, taille SMALL, suspendu après 120 secondes, relancé automatiquement, créé à l'arrêt ;
+        - base `LOCAVELO` ;
+        - schémas `RAW` et `CURATED` dans cette base.
+      jeu: locavelo-compte
+      solution: |
+        CREATE OR REPLACE WAREHOUSE VELO_WH
+          WAREHOUSE_SIZE = 'SMALL'
+          AUTO_SUSPEND = 120
+          AUTO_RESUME = TRUE
+          INITIALLY_SUSPENDED = TRUE;
+        CREATE OR REPLACE DATABASE LOCAVELO;
+        CREATE OR REPLACE SCHEMA LOCAVELO.RAW;
+        CREATE OR REPLACE SCHEMA LOCAVELO.CURATED;
+      controle: "SELECT objet, nom, propriete, valeur FROM _etat WHERE objet IN ('WAREHOUSE', 'DATABASE', 'SCHEMA');"
+      verif: {}
+
+  - id: snow-copy
+    titre: Charger un CSV depuis un stage
+    langage: sql
+    source: { fichier: TP_Snowflake.pdf, page: 3, question: Partie C }
+    etiquette: Corrigé du professeur
+    ecrire:
+      consigne: |
+        Les tables existent, vides. Les fichiers sont dans le stage `miage_stage`.
+        - Crée le format `csv_format` : CSV, une ligne d'en-tête à sauter, textes parfois entre guillemets doubles.
+        - Charge customers.csv dans `customers`, puis orders.csv dans `orders`.
+      jeu: miageshop-stage
+      solution: |
+        CREATE OR REPLACE FILE FORMAT csv_format
+          TYPE = CSV
+          FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+          SKIP_HEADER = 1;
+        COPY INTO customers
+        FROM @miage_stage/customers.csv
+        FILE_FORMAT = (FORMAT_NAME = csv_format);
+        COPY INTO orders
+        FROM @miage_stage/orders.csv
+        FILE_FORMAT = (FORMAT_NAME = csv_format);
+      controle: |
+        SELECT 'customers' AS table_chargee, customer_id AS id, customer_name AS texte FROM customers
+        UNION ALL SELECT 'orders', order_id, channel || ' ' || status FROM orders;
+      verif: {}
+      indices:
+        - "D'abord le format, ensuite un COPY INTO par table."
+        - "Un fichier du stage s'écrit @nom_du_stage/fichier.csv."
+        - "COPY INTO table FROM @stage/fichier.csv FILE_FORMAT = (FORMAT_NAME = ...);"
+    lignes:
+      - { l: [1, 2], fait: "Nomme un format de fichier de type CSV.", pourquoi: "On l'écrit une fois, on le réutilise dans chaque chargement.", sans: "Il faudrait répéter les options dans chaque COPY INTO.", apres: "Le format csv_format existe." }
+      - { l: 3, fait: "Accepte des textes entre guillemets doubles.", pourquoi: "Un nom peut contenir une virgule, comme \"Atelier Roux, SARL\".", sans: "Cette virgule couperait le champ en deux et le chargement échouerait.", apres: "Les virgules internes sont protégées." }
+      - { l: 4, fait: "Saute la première ligne.", pourquoi: "Elle contient les noms des colonnes.", sans: "Snowflake essaierait de lire « customer_id » comme un nombre.", apres: "La lecture commence aux données." }
+      - { l: 5, fait: "Choisit la table à remplir.", pourquoi: "Elle doit exister, avec les colonnes dans l'ordre du fichier.", sans: "Le fichier resterait dans le stage.", apres: "La cible est connue." }
+      - { l: 6, fait: "Désigne le fichier. Le @ annonce un stage.", pourquoi: "Le stage contient plusieurs fichiers.", sans: "Sans nom de fichier, Snowflake lirait tout le stage dans customers.", apres: "La source est connue." }
+      - { l: 7, fait: "Applique le format créé au début.", pourquoi: "COPY INTO doit savoir lire le fichier.", sans: "Les options par défaut ne sautent pas l'en-tête.", apres: "customers est remplie." }
+      - { l: [8, 10], fait: "Refait la même chose pour les commandes.", pourquoi: "Un COPY INTO remplit une seule table.", sans: "orders resterait vide.", apres: "orders est remplie. Vérifie avec SELECT COUNT(*)." }
+    predire:
+      question: "On oublie SKIP_HEADER = 1. Que fait COPY INTO orders ?"
+      choix:
+        - { texte: "Il charge tout, avec une ligne en trop.", juste: false, pourquoi: "Ce serait possible si toutes les colonnes étaient du texte. Ici order_id est un NUMBER." }
+        - { texte: "Il échoue : « order_id » n'est pas un nombre.", juste: true, pourquoi: "L'en-tête est lu comme une donnée, et la conversion vers NUMBER échoue." }
+        - { texte: "Il reconnaît l'en-tête et le saute.", juste: false, pourquoi: "Snowflake ne devine pas : il faut le dire dans le format." }
+    trous:
+      - ["FILE FORMAT", "COPY INTO customers", "COPY INTO orders"]
+      - ["TYPE = CSV", "SKIP_HEADER = 1", "@miage_stage/customers.csv", "FORMAT_NAME"]
+      - ["FIELD_OPTIONALLY_ENCLOSED_BY = '\"'", "SKIP_HEADER = 1", "FROM @miage_stage/customers.csv", "FILE_FORMAT = (FORMAT_NAME = csv_format)"]
+    refaire:
+      consigne: |
+        Les tables `stations` et `rentals` sont vides. Le stage s'appelle `miage_stage`.
+        Crée le format `csv_velo` (CSV, en-tête à sauter, guillemets doubles possibles), puis charge stations.csv et rentals.csv.
+      jeu: locavelo-stage
+      solution: |
+        CREATE OR REPLACE FILE FORMAT csv_velo
+          TYPE = CSV
+          FIELD_OPTIONALLY_ENCLOSED_BY = '"'
+          SKIP_HEADER = 1;
+        COPY INTO stations
+        FROM @miage_stage/stations.csv
+        FILE_FORMAT = (FORMAT_NAME = csv_velo);
+        COPY INTO rentals
+        FROM @miage_stage/rentals.csv
+        FILE_FORMAT = (FORMAT_NAME = csv_velo);
+      controle: |
+        SELECT 'stations' AS table_chargee, station_id AS id, station_name AS texte FROM stations
+        UNION ALL SELECT 'rentals', rental_id, payment || ' ' || status FROM rentals;
+      verif: {}
+    pieges:
+      - { si: "FROM\\s+miage_stage", alors: "Il manque le @ devant le nom du stage : FROM @miage_stage/fichier.csv." }
+
+  - id: snow-detail
+    titre: Joindre trois tables
+    langage: sql
+    source: { fichier: TP_Snowflake.pdf, page: 4, question: Q8 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Affiche les commandes COMPLETED : order_id, nom du client, nom du produit, canal, et montant = quantité × prix unitaire."
+      jeu: miageshop
+      solution: |
+        SELECT o.order_id, c.customer_name, p.product_name, o.channel,
+               o.quantity * p.unit_price AS montant
+        FROM orders o
+        JOIN customers c ON o.customer_id = c.customer_id
+        JOIN products p ON o.product_id = p.product_id
+        WHERE o.status = 'COMPLETED';
+      verif: {}
+      indices:
+        - "orders est au centre : elle contient les deux identifiants."
+        - "Il faut deux JOIN, un vers customers et un vers products."
+        - "La quantité est dans orders, le prix dans products."
+    lignes:
+      - { l: 1, fait: "Choisit les colonnes, chacune avec l'alias de sa table.", pourquoi: "customer_id et product_id existent dans deux tables : l'alias évite les ambiguïtés.", sans: "On ne saurait pas de quelle table vient chaque colonne.", apres: "Quatre colonnes prévues." }
+      - { l: 2, fait: "Calcule le montant de la ligne.", pourquoi: "Le montant n'est stocké nulle part.", sans: "On afficherait une quantité, pas un chiffre d'affaires.", apres: "Cinq colonnes prévues." }
+      - { l: 3, fait: "Part des commandes.", pourquoi: "On veut une ligne par commande.", sans: "Partir de customers donnerait la même jointure, mais l'intention serait moins claire.", apres: "Toutes les commandes." }
+      - { l: 4, fait: "Ajoute le client de chaque commande.", pourquoi: "orders ne contient que son identifiant.", sans: "Pas de nom de client.", apres: "Toujours une ligne par commande : un client par commande." }
+      - { l: 5, fait: "Ajoute le produit de chaque commande.", pourquoi: "Le nom et le prix sont dans products.", sans: "Impossible de calculer le montant.", apres: "Toujours une ligne par commande." }
+      - { l: 6, fait: "Garde les commandes terminées.", pourquoi: "Une commande annulée n'est pas une vente.", sans: "Les commandes CANCELLED gonfleraient les montants.", apres: "Il reste les ventes réelles." }
+    predire:
+      question: "Une commande a un product_id absent de products. Où apparaît-elle dans le résultat ?"
+      choix:
+        - { texte: "Nulle part.", juste: true, pourquoi: "JOIN ne garde que les lignes qui ont une correspondance des deux côtés." }
+        - { texte: "Avec un montant NULL.", juste: false, pourquoi: "Ce serait le cas avec LEFT JOIN products." }
+        - { texte: "Avec un montant égal à 0.", juste: false, pourquoi: "SQL ne remplace jamais une valeur absente par 0 tout seul." }
+    trous:
+      - ["JOIN", "JOIN", "WHERE"]
+      - ["o.quantity * p.unit_price", "o.customer_id = c.customer_id", "o.product_id = p.product_id"]
+      - ["o.quantity * p.unit_price AS montant", "JOIN customers c ON o.customer_id = c.customer_id", "JOIN products p ON o.product_id = p.product_id", "WHERE o.status = 'COMPLETED'"]
+    refaire:
+      consigne: "Tables stations, bikes, rentals. Affiche les locations FINISHED : rental_id, station_name, model, payment, et montant = heures × prix à l'heure."
+      jeu: locavelo
+      solution: |
+        SELECT r.rental_id, s.station_name, b.model, r.payment,
+               r.hours * b.hourly_price AS montant
+        FROM rentals r
+        JOIN stations s ON r.station_id = s.station_id
+        JOIN bikes b ON r.bike_id = b.bike_id
+        WHERE r.status = 'FINISHED';
+      verif: {}
+
+  - id: snow-ca
+    titre: Chiffre d'affaires par canal
+    langage: sql
+    source: { fichier: TP_Snowflake.pdf, page: 4, question: Q9 }
+    etiquette: Correction générée
+    ecrire:
+      consigne: "Calcule le chiffre d'affaires des commandes COMPLETED par canal. Deux colonnes : channel et ca, du plus grand au plus petit."
+      jeu: miageshop
+      solution: |
+        SELECT o.channel, SUM(o.quantity * p.unit_price) AS ca
+        FROM orders o
+        JOIN products p ON o.product_id = p.product_id
+        WHERE o.status = 'COMPLETED'
+        GROUP BY o.channel
+        ORDER BY ca DESC;
+      verif: { ordre: [1] }
+      indices:
+        - "Le nom du client n'est pas demandé : une seule jointure suffit."
+        - "Calcule le montant de chaque ligne à l'intérieur de SUM."
+        - "WHERE, puis GROUP BY, puis ORDER BY."
+    lignes:
+      - { l: 1, fait: "Affiche le canal et la somme des montants.", pourquoi: "Le chiffre d'affaires est la somme de quantité × prix, ligne par ligne.", sans: "SUM(quantity) * unit_price mélangerait les prix de produits différents.", apres: "Deux colonnes prévues." }
+      - { l: 2, fait: "Part des commandes.", pourquoi: "Le canal et la quantité y sont.", sans: "Pas de canal.", apres: "Toutes les commandes." }
+      - { l: 3, fait: "Ajoute le prix du produit.", pourquoi: "unit_price est dans products.", sans: "La colonne unit_price serait inconnue.", apres: "Une ligne par commande, avec son prix." }
+      - { l: 4, fait: "Écarte les commandes annulées.", pourquoi: "WHERE agit avant le regroupement.", sans: "Le CA compterait des ventes qui n'ont pas eu lieu.", apres: "Seulement des ventes réelles." }
+      - { l: 5, fait: "Forme un groupe par canal.", pourquoi: "On veut un total par canal, pas un total général.", sans: "La base refuserait channel à côté de SUM.", apres: "Une ligne par canal." }
+      - { l: 6, fait: "Met le plus gros CA en premier.", pourquoi: "On lit tout de suite la réponse à la Q11.", sans: "L'ordre ne serait pas garanti.", apres: "Canaux classés." }
+    predire:
+      question: "WEB a deux ventes : 2 articles à 10 € et 1 article à 100 €. Que vaut son ca ?"
+      choix:
+        - { texte: "120", juste: true, pourquoi: "2 × 10 + 1 × 100 = 120." }
+        - { texte: "330", juste: false, pourquoi: "C'est SUM(quantity) × SUM(unit_price) : 3 × 110. Le produit se calcule ligne par ligne." }
+        - { texte: "110", juste: false, pourquoi: "C'est la somme des prix, sans les quantités." }
+    trous:
+      - ["SUM", "GROUP BY"]
+      - ["o.quantity * p.unit_price", "o.product_id = p.product_id", "GROUP BY o.channel"]
+      - ["SUM(o.quantity * p.unit_price) AS ca", "WHERE o.status = 'COMPLETED'", "GROUP BY o.channel", "ORDER BY ca DESC"]
+    refaire:
+      consigne: "Tables bikes et rentals. Calcule la recette des locations FINISHED par catégorie de vélo (bikes.category). Deux colonnes, de la plus grande recette à la plus petite."
+      jeu: locavelo
+      solution: |
+        SELECT b.category, SUM(r.hours * b.hourly_price) AS recette
+        FROM rentals r
+        JOIN bikes b ON r.bike_id = b.bike_id
+        WHERE r.status = 'FINISHED'
+        GROUP BY b.category
+        ORDER BY recette DESC;
+      verif: { ordre: [1] }
+    pieges:
+      - { si: "SUM\\s*\\(\\s*(o\\.)?quantity\\s*\\)\\s*\\*", alors: "Tu multiplies une somme de quantités par un prix. Le produit doit être dans la somme : SUM(quantity * unit_price)." }
+
+  - id: snow-stream
+    titre: Capturer les changements avec un Stream
+    langage: sql
+    source: { fichier: TP_Snowflake.pdf, page: 4, question: Partie E }
+    etiquette: Corrigé du professeur
+    ecrire:
+      consigne: |
+        - Crée le stream `orders_stream` sur la table `orders`.
+        - Ajoute deux commandes : (1111, 103, 205, '2026-09-26', 2, 'APP', 'COMPLETED') et (1112, 105, 202, '2026-09-26', 1, 'WEB', 'COMPLETED').
+        - Affiche tout le contenu du stream.
+      jeu: miageshop
+      solution: |
+        CREATE OR REPLACE STREAM orders_stream
+        ON TABLE orders;
+        INSERT INTO orders VALUES
+          (1111, 103, 205, '2026-09-26', 2, 'APP', 'COMPLETED'),
+          (1112, 105, 202, '2026-09-26', 1, 'WEB', 'COMPLETED');
+        SELECT * FROM orders_stream;
+      verif: {}
+      indices:
+        - "L'ordre compte : le stream d'abord, les ajouts ensuite."
+        - "Un stream suit une table : CREATE STREAM nom ON TABLE table."
+        - "Un stream se lit comme une table, avec SELECT."
+    lignes:
+      - { l: 1, fait: "Crée le stream, ou le remplace.", pourquoi: "Il retiendra la position actuelle dans l'historique de la table.", sans: "Rien ne suivrait les changements.", apres: "Le nom est réservé." }
+      - { l: 2, fait: "Indique la table suivie.", pourquoi: "Un stream suit un objet précis.", sans: "La commande serait incomplète.", apres: "Le stream existe et il est vide : les anciennes commandes ne comptent pas." }
+      - { l: [3, 5], fait: "Ajoute deux commandes dans orders.", pourquoi: "On simule l'arrivée de nouvelles ventes.", sans: "Le stream resterait vide.", apres: "orders a deux lignes de plus." }
+      - { l: 6, fait: "Lit le stream.", pourquoi: "On vérifie ce qui a été capturé.", sans: "On ne verrait pas le résultat.", apres: "Deux lignes, avec METADATA$ACTION = INSERT. Ce SELECT ne vide pas le stream." }
+    predire:
+      question: "On crée le stream, on insère 2 lignes, puis on lance deux fois SELECT * FROM orders_stream. Que renvoie la deuxième lecture ?"
+      choix:
+        - { texte: "Rien : la première lecture a tout consommé.", juste: false, pourquoi: "Un SELECT ne fait pas avancer le stream." }
+        - { texte: "Les 2 mêmes lignes.", juste: true, pourquoi: "Seule une écriture qui lit le stream (MERGE, INSERT … SELECT) le consomme." }
+        - { texte: "Toute la table orders.", juste: false, pourquoi: "Un stream montre les changements, pas la table entière." }
+    trous:
+      - ["STREAM", "ON TABLE"]
+      - ["CREATE OR REPLACE STREAM orders_stream", "INSERT INTO orders", "FROM orders_stream"]
+      - ["CREATE OR REPLACE STREAM orders_stream", "ON TABLE orders", "INSERT INTO orders VALUES", "SELECT * FROM orders_stream"]
+    refaire:
+      consigne: |
+        - Crée le stream `rentals_stream` sur la table `rentals`.
+        - Passe la location 5001 au statut 'CANCELLED' avec un UPDATE.
+        - Affiche rental_id, status, METADATA$ACTION et METADATA$ISUPDATE du stream.
+      jeu: locavelo
+      solution: |
+        CREATE OR REPLACE STREAM rentals_stream
+        ON TABLE rentals;
+        UPDATE rentals SET status = 'CANCELLED' WHERE rental_id = 5001;
+        SELECT rental_id, status, METADATA$ACTION, METADATA$ISUPDATE
+        FROM rentals_stream;
+      verif: {}
+    pieges:
+      - { si: "STREAM\\s+\\w+\\s+ON\\s+(?!TABLE)", alors: "Il manque le mot TABLE : CREATE STREAM nom ON TABLE table." }
+
+  - id: snow-merge
+    titre: Fusionner les changements avec MERGE
+    langage: sql
+    source: { fichier: TP_Snowflake.pdf, page: 5, question: Partie F et Q15 }
+    etiquette: Corrigé du professeur
+    ecrire:
+      consigne: |
+        `orders_stream` contient deux nouvelles commandes et une commande modifiée. `orders_curated` contient déjà trois anciennes commandes.
+        Écris le MERGE : lis dans le stream les lignes dont METADATA$ACTION vaut 'INSERT', compare sur order_id, mets à jour channel et status si la commande existe, insère toutes les colonnes sinon.
+      jeu: miageshop-flux
+      solution: |
+        MERGE INTO CURATED.orders_curated tgt
+        USING (
+          SELECT order_id, customer_id, product_id, order_date, quantity, channel, status
+          FROM RAW.orders_stream
+          WHERE METADATA$ACTION = 'INSERT'
+        ) src
+        ON tgt.order_id = src.order_id
+        WHEN MATCHED THEN UPDATE SET
+          channel = src.channel,
+          status = src.status
+        WHEN NOT MATCHED THEN INSERT
+          (order_id, customer_id, product_id, order_date, quantity, channel, status)
+        VALUES
+          (src.order_id, src.customer_id, src.product_id, src.order_date, src.quantity, src.channel, src.status);
+      controle: "SELECT c.*, (SELECT COUNT(*) FROM orders_stream) AS reste_dans_le_stream FROM orders_curated c;"
+      verif: {}
+      indices:
+        - "Cinq morceaux : MERGE INTO cible, USING source, ON clé, WHEN MATCHED, WHEN NOT MATCHED."
+        - "La source est une sous-requête sur le stream, entre parenthèses, avec un alias."
+        - "WHEN MATCHED THEN UPDATE SET …  WHEN NOT MATCHED THEN INSERT (…) VALUES (…)"
+    lignes:
+      - { l: 1, fait: "Désigne la table à mettre à jour, avec l'alias tgt.", pourquoi: "La cible est la couche préparée.", sans: "MERGE ne saurait pas où écrire.", apres: "La cible est connue." }
+      - { l: [2, 4], fait: "Lit les colonnes dans le stream.", pourquoi: "On ne traite que ce qui a changé, pas toute la table orders.", sans: "Relire orders marcherait, mais coûterait plus cher à chaque passage.", apres: "Les changements en attente." }
+      - { l: 5, fait: "Garde les lignes d'action INSERT.", pourquoi: "Une modification donne deux lignes : l'ancienne version (DELETE) et la nouvelle (INSERT). On veut la nouvelle.", sans: "Deux lignes de source viseraient la même commande, et MERGE échouerait.", apres: "Une ligne par commande changée." }
+      - { l: 6, fait: "Ferme la source et la nomme src.", pourquoi: "On y fait référence dans la suite.", sans: "src.order_id serait inconnu.", apres: "La source est prête." }
+      - { l: 7, fait: "Compare les commandes par leur identifiant.", pourquoi: "order_id désigne une seule commande.", sans: "Impossible de savoir si une ligne existe déjà.", apres: "Chaque ligne est connue ou nouvelle." }
+      - { l: [8, 10], fait: "Met à jour les commandes connues.", pourquoi: "La commande annulée doit changer de statut dans la cible.", sans: "La cible garderait l'ancien statut.", apres: "Une ligne modifiée. Le sujet met à jour toutes les colonnes de la même façon." }
+      - { l: [11, 14], fait: "Insère les commandes inconnues.", pourquoi: "Ce sont les nouvelles ventes.", sans: "Elles n'arriveraient jamais dans la cible.", apres: "Deux lignes ajoutées, et le stream est vide : le MERGE l'a consommé." }
+    predire:
+      question: "On relance exactement le même MERGE une seconde fois, sans nouvelle commande. Que se passe-t-il ?"
+      choix:
+        - { texte: "Les deux commandes sont insérées en double.", juste: false, pourquoi: "Le stream est vide, et ON les reconnaîtrait de toute façon." }
+        - { texte: "Rien ne change.", juste: true, pourquoi: "Le premier MERGE a consommé le stream : la source est vide." }
+        - { texte: "Une erreur : le stream n'existe plus.", juste: false, pourquoi: "Il existe toujours. Il attend les prochains changements." }
+    trous:
+      - ["MERGE INTO", "USING", "ON"]
+      - ["METADATA$ACTION = 'INSERT'", "WHEN MATCHED THEN UPDATE SET", "WHEN NOT MATCHED THEN INSERT"]
+      - ["MERGE INTO CURATED.orders_curated tgt", "WHERE METADATA$ACTION = 'INSERT'", "ON tgt.order_id = src.order_id", "WHEN MATCHED THEN UPDATE SET", "WHEN NOT MATCHED THEN INSERT", "VALUES"]
+    refaire:
+      consigne: |
+        `rentals_stream` contient des changements de `rentals`. Fusionne-les dans `rentals_curated`, sur rental_id.
+        Colonnes : rental_id, station_id, bike_id, rental_date, hours, payment, status. Si la location existe, mets à jour hours et status.
+      jeu: locavelo-flux
+      solution: |
+        MERGE INTO rentals_curated tgt
+        USING (
+          SELECT rental_id, station_id, bike_id, rental_date, hours, payment, status
+          FROM rentals_stream
+          WHERE METADATA$ACTION = 'INSERT'
+        ) src
+        ON tgt.rental_id = src.rental_id
+        WHEN MATCHED THEN UPDATE SET
+          hours = src.hours,
+          status = src.status
+        WHEN NOT MATCHED THEN INSERT
+          (rental_id, station_id, bike_id, rental_date, hours, payment, status)
+        VALUES
+          (src.rental_id, src.station_id, src.bike_id, src.rental_date, src.hours, src.payment, src.status);
+      controle: "SELECT c.*, (SELECT COUNT(*) FROM rentals_stream) AS reste_dans_le_stream FROM rentals_curated c;"
+      verif: {}
+
+  - id: snow-task
+    titre: Automatiser avec une Task
+    langage: sql
+    source: { fichier: TP_Snowflake.pdf, page: 5-6, question: Partie F }
+    etiquette: Correction générée
+    ecrire:
+      consigne: |
+        Pour t'entraîner sur la Task seule, l'action est ici un INSERT, plus court que le MERGE du sujet.
+        - Crée la Task `t_orders` : warehouse MIAGE_WH, déclenchée quand orders_stream contient des données.
+        - Son action : insérer dans orders_curated les lignes du stream d'action 'INSERT' qui ne sont pas des modifications (METADATA$ISUPDATE = 'FALSE').
+        - Active la Task.
+      jeu: miageshop-flux
+      solution: |
+        CREATE OR REPLACE TASK t_orders
+          WAREHOUSE = MIAGE_WH
+          WHEN SYSTEM$STREAM_HAS_DATA('orders_stream')
+        AS
+        INSERT INTO orders_curated
+        SELECT order_id, customer_id, product_id, order_date, quantity, channel, status
+        FROM orders_stream
+        WHERE METADATA$ACTION = 'INSERT' AND METADATA$ISUPDATE = 'FALSE';
+        ALTER TASK t_orders RESUME;
+      controle: |
+        INSERT INTO orders VALUES (1300, 101, 203, '2026-09-27', 3, 'WEB', 'COMPLETED');
+        SELECT c.*, (SELECT propriete || ' ' || valeur FROM _etat WHERE objet = 'TASK' AND propriete = 'WAREHOUSE') AS calcul FROM orders_curated c;
+      verif: {}
+      indices:
+        - "Une Task a trois parties : avec quoi (WAREHOUSE), quand (WHEN), quoi (AS …)."
+        - "La fonction s'appelle SYSTEM$STREAM_HAS_DATA et prend le nom du stream entre apostrophes."
+        - "Une Task est créée à l'arrêt. Il faut ALTER TASK … RESUME."
+    lignes:
+      - { l: 1, fait: "Crée la Task, ou la remplace.", pourquoi: "On ne veut pas lancer le traitement à la main.", sans: "Il faudrait exécuter le SQL après chaque arrivée de commandes.", apres: "La Task a un nom." }
+      - { l: 2, fait: "Choisit le calcul utilisé.", pourquoi: "Le SQL de la Task a besoin d'un warehouse.", sans: "Snowflake utiliserait un calcul géré par lui (serverless).", apres: "Le calcul est connu." }
+      - { l: 3, fait: "Donne la condition de départ.", pourquoi: "On ne réveille pas le warehouse pour rien.", sans: "Il faudrait un horaire avec SCHEDULE, et la Task tournerait même sans nouveauté.", apres: "La Task attend des changements." }
+      - { l: [4, 8], fait: "Définit le SQL à exécuter.", pourquoi: "Lire le stream dans un INSERT le consomme : au passage suivant, il ne reste que du neuf.", sans: "La Task n'aurait rien à faire.", apres: "La Task est complète, mais suspendue." }
+      - { l: 9, fait: "Active la Task.", pourquoi: "Une Task est toujours créée suspendue.", sans: "Rien ne se passerait jamais. C'est l'oubli le plus fréquent.", apres: "Elle part dès que le stream contient des données." }
+    predire:
+      question: "On crée la Task sans écrire ALTER TASK t_orders RESUME, puis on ajoute une commande. Que contient orders_curated ?"
+      choix:
+        - { texte: "La nouvelle commande, après quelques secondes.", juste: false, pourquoi: "La Task est suspendue : elle ne part pas." }
+        - { texte: "Ce qu'elle contenait avant.", juste: true, pourquoi: "Le changement attend dans le stream jusqu'à l'activation de la Task." }
+        - { texte: "La commande en double.", juste: false, pourquoi: "Rien n'a été exécuté." }
+    trous:
+      - ["TASK", "WHEN", "RESUME"]
+      - ["WAREHOUSE = MIAGE_WH", "SYSTEM$STREAM_HAS_DATA", "ALTER TASK t_orders RESUME"]
+      - ["CREATE OR REPLACE TASK t_orders", "WHEN SYSTEM$STREAM_HAS_DATA('orders_stream')", "INSERT INTO orders_curated", "ALTER TASK t_orders RESUME"]
+    refaire:
+      consigne: |
+        - Crée la Task `t_rentals` : warehouse VELO_WH, déclenchée quand rentals_stream contient des données.
+        - Son action : insérer dans rentals_curated les lignes du stream d'action 'INSERT' qui ne sont pas des modifications. Colonnes : rental_id, station_id, bike_id, rental_date, hours, payment, status.
+        - Active la Task.
+      jeu: locavelo-flux
+      solution: |
+        CREATE OR REPLACE TASK t_rentals
+          WAREHOUSE = VELO_WH
+          WHEN SYSTEM$STREAM_HAS_DATA('rentals_stream')
+        AS
+        INSERT INTO rentals_curated
+        SELECT rental_id, station_id, bike_id, rental_date, hours, payment, status
+        FROM rentals_stream
+        WHERE METADATA$ACTION = 'INSERT' AND METADATA$ISUPDATE = 'FALSE';
+        ALTER TASK t_rentals RESUME;
+      controle: |
+        INSERT INTO rentals VALUES (5300, 101, 203, '2026-06-27', 3, 'CARTE', 'FINISHED');
+        SELECT c.*, (SELECT propriete || ' ' || valeur FROM _etat WHERE objet = 'TASK' AND propriete = 'WAREHOUSE') AS calcul FROM rentals_curated c;
+      verif: {}
+
+  - id: snow-dynamic
+    titre: Décrire le résultat avec une Dynamic Table
+    langage: sql
+    source: { fichier: TP_Snowflake.pdf, page: 6, question: Partie G }
+    etiquette: Corrigé du professeur
+    ecrire:
+      consigne: |
+        Crée la Dynamic Table `sales_by_channel`, avec un objectif de fraîcheur de 5 minutes et le warehouse MIAGE_WH.
+        Elle contient, pour les commandes COMPLETED : channel, le nombre de commandes et le chiffre d'affaires.
+      jeu: miageshop
+      solution: |
+        CREATE OR REPLACE DYNAMIC TABLE CURATED.sales_by_channel
+          TARGET_LAG = '5 minutes'
+          WAREHOUSE = MIAGE_WH
+        AS
+        SELECT o.channel,
+               COUNT(*) AS nb_orders,
+               SUM(o.quantity * p.unit_price) AS revenue
+        FROM RAW.orders o
+        JOIN RAW.products p ON o.product_id = p.product_id
+        WHERE o.status = 'COMPLETED'
+        GROUP BY o.channel;
+      controle: |
+        INSERT INTO orders VALUES (1300, 101, 203, '2026-09-27', 3, 'WEB', 'COMPLETED');
+        SELECT d.*, (SELECT group_concat(valeur, ' | ') FROM (SELECT valeur FROM _etat WHERE objet = 'DYNAMIC TABLE' AND propriete IN ('TARGET_LAG', 'WAREHOUSE') ORDER BY propriete)) AS options FROM sales_by_channel d;
+      verif: {}
+      indices:
+        - "La forme est CREATE DYNAMIC TABLE nom, options, AS, SELECT."
+        - "La fraîcheur s'écrit TARGET_LAG = '5 minutes'."
+        - "Le SELECT est celui du CA par canal, avec COUNT(*) en plus."
+    lignes:
+      - { l: 1, fait: "Crée une table que Snowflake maintient à jour.", pourquoi: "On veut un résultat frais sans écrire de pipeline.", sans: "Une table normale garderait les chiffres du jour de sa création.", apres: "Le nom est réservé dans CURATED." }
+      - { l: 2, fait: "Fixe l'objectif de fraîcheur.", pourquoi: "On dit quel retard on accepte, pas quand calculer.", sans: "La commande échoue : TARGET_LAG est obligatoire.", apres: "Snowflake vise 5 minutes de retard au plus." }
+      - { l: 3, fait: "Choisit le calcul des rafraîchissements.", pourquoi: "Chaque mise à jour consomme du calcul.", sans: "La commande échoue.", apres: "Les options sont complètes." }
+      - { l: [4, 7], fait: "Décrit les colonnes du résultat.", pourquoi: "C'est l'approche déclarative : on écrit ce qu'on veut obtenir.", sans: "Snowflake ne saurait pas quoi calculer.", apres: "Canal, nombre de commandes, chiffre d'affaires." }
+      - { l: [8, 9], fait: "Lit les tables brutes et ajoute le prix.", pourquoi: "Snowflake en déduit les tables à surveiller.", sans: "Pas de source, donc pas de mise à jour.", apres: "Une ligne par commande." }
+      - { l: 10, fait: "Garde les ventes terminées.", pourquoi: "Même règle métier que dans la Q9.", sans: "Le CA compterait des annulations.", apres: "Seulement des ventes réelles." }
+      - { l: 11, fait: "Regroupe par canal.", pourquoi: "Une ligne par canal.", sans: "SUM et channel ne pourraient pas cohabiter.", apres: "La table se met à jour seule quand orders change." }
+    predire:
+      question: "TARGET_LAG vaut '5 minutes' et orders ne change pas pendant une heure. Que garantit cette option ?"
+      choix:
+        - { texte: "La requête complète est relancée 12 fois.", juste: false, pourquoi: "TARGET_LAG n'est pas un horaire." }
+        - { texte: "La table vise un retard de 5 minutes au plus sur ses sources.", juste: true, pourquoi: "C'est un objectif de fraîcheur. Snowflake choisit comment le tenir." }
+        - { texte: "La table est supprimée après 5 minutes.", juste: false, pourquoi: "Aucun rapport avec la durée de vie." }
+    trous:
+      - ["DYNAMIC TABLE", "AS", "GROUP BY"]
+      - ["TARGET_LAG = '5 minutes'", "WAREHOUSE = MIAGE_WH", "SUM(o.quantity * p.unit_price)"]
+      - ["CREATE OR REPLACE DYNAMIC TABLE CURATED.sales_by_channel", "TARGET_LAG = '5 minutes'", "WAREHOUSE = MIAGE_WH", "WHERE o.status = 'COMPLETED'", "GROUP BY o.channel"]
+    refaire:
+      consigne: |
+        Crée la Dynamic Table `revenue_by_category`, avec un objectif de fraîcheur de 10 minutes et le warehouse VELO_WH.
+        Elle contient, pour les locations FINISHED : la catégorie du vélo, le nombre de locations et la recette (heures × prix à l'heure).
+      jeu: locavelo
+      solution: |
+        CREATE OR REPLACE DYNAMIC TABLE revenue_by_category
+          TARGET_LAG = '10 minutes'
+          WAREHOUSE = VELO_WH
+        AS
+        SELECT b.category,
+               COUNT(*) AS nb,
+               SUM(r.hours * b.hourly_price) AS recette
+        FROM rentals r
+        JOIN bikes b ON r.bike_id = b.bike_id
+        WHERE r.status = 'FINISHED'
+        GROUP BY b.category;
+      controle: |
+        INSERT INTO rentals VALUES (5300, 101, 203, '2026-06-27', 3, 'CARTE', 'FINISHED');
+        SELECT d.*, (SELECT group_concat(valeur, ' | ') FROM (SELECT valeur FROM _etat WHERE objet = 'DYNAMIC TABLE' AND propriete IN ('TARGET_LAG', 'WAREHOUSE') ORDER BY propriete)) AS options FROM revenue_by_category d;
+      verif: {}
+
+squelettes:
+  - titre: Charger un CSV
+    code: |
+      CREATE FILE FORMAT f TYPE = CSV SKIP_HEADER = 1;
+      COPY INTO t FROM @stage/fichier.csv
+      FILE_FORMAT = (FORMAT_NAME = f);
+  - titre: Stream, puis MERGE
+    code: |
+      CREATE STREAM s ON TABLE t;
+      MERGE INTO cible c
+      USING (SELECT ... FROM s WHERE METADATA$ACTION = 'INSERT') src
+      ON c.id = src.id
+      WHEN MATCHED THEN UPDATE SET col = src.col
+      WHEN NOT MATCHED THEN INSERT (id, col) VALUES (src.id, src.col);
+  - titre: Task
+    code: |
+      CREATE TASK t WAREHOUSE = w
+      WHEN SYSTEM$STREAM_HAS_DATA('s')
+      AS MERGE INTO ...;
+      ALTER TASK t RESUME;
+  - titre: Dynamic Table
+    code: |
+      CREATE DYNAMIC TABLE d
+        TARGET_LAG = '5 minutes'
+        WAREHOUSE = w
+      AS SELECT ...;
+  - titre: Droits d'un rôle
+    code: |
+      CREATE ROLE r;
+      GRANT USAGE ON DATABASE d TO ROLE r;
+      GRANT USAGE ON SCHEMA d.s TO ROLE r;
+      GRANT SELECT ON ALL TABLES IN SCHEMA d.s TO ROLE r;
