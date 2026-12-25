@@ -1,20 +1,51 @@
 # Révision M2 MIAGE
 
-Site de révision interactif pour six examens de M2 MIAGE (Paris Nanterre) : expliquer les notions, lire un code ligne par ligne, puis écrire soi-même le code essentiel de chaque TD.
+Site de révision interactif pour six examens de M2 MIAGE (Paris Nanterre). Trois objectifs : expliquer les notions, lire un code ligne par ligne, puis **écrire soi-même** le code essentiel de chaque TD.
 
-**État : étape 0 (cadrage).** L'inventaire et deux directions visuelles sont prêts. Le site n'est pas encore commencé.
+![Accueil](docs/captures/accueil.png)
 
-| Examen | Date |
+## Lancer le site
+
+Avec [Docker Desktop](https://www.docker.com/products/docker-desktop/), dans le dossier du projet :
+
+```powershell
+docker compose up --build -d
+```
+
+Puis ouvrir <http://localhost:8080>. Détails : [docs/docker.md](docs/docker.md).
+
+Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`. La progression reste alors dans le navigateur.
+
+## Contenu disponible
+
+| Matière | Examen | Cours | TD et ateliers de code | Quiz |
+| --- | --- | --- | --- | --- |
+| Analyse de données | 04/01, matin | Architectures, Snowflake, Databricks | À venir | 3 |
+| TDM | 05/01, matin | Spark RDD | TP1 SQL (21 questions, 7 ateliers), TP Spark RDD (88 questions, 8 ateliers) | 5, dont les 20 questions de Révision |
+| Deep Learning | 05/01, après-midi | À venir | À venir | À venir |
+| SSI, LLM, CTAQ | 18/01 et 22/01 | Après le 05/01 | Après le 05/01 | Après le 05/01 |
+
+## Un atelier, six niveaux
+
+Comprendre, prédire, ordonner, compléter, écrire, refaire. Un code est « acquis » seulement après les niveaux 5 et 6 réussis sans aide, à deux jours différents.
+
+![Atelier](docs/captures/atelier.png)
+
+## Ce qui est réel, ce qui est simulé
+
+- **SQL** : exécuté par SQLite dans le navigateur. Les écarts avec PostgreSQL et MySQL sont signalés.
+- **Spark** : simulé. Un mini-moteur écrit en Python reproduit l'API RDD, les partitions, la paresse et les shuffles. Ce n'est pas Spark, et le site le dit.
+- **Données** : créées pour le site, avec les colonnes des TP.
+
+## Organisation
+
+| Dossier | Rôle |
 | --- | --- |
-| Analyse de données | 04/01/2027, matin |
-| TDM | 05/01/2027, matin |
-| Deep Learning | 05/01/2027, après-midi |
-| SSI | 18/01/2027, 10h40 |
-| Ingénierie des données LLM | 18/01/2027, 13h30 |
-| CTAQ | 22/01/2027, 14h |
+| `frontend/` | Site : React, TypeScript, Vite, CodeMirror |
+| `backend/` | API facultative (FastAPI) qui sauvegarde la progression |
+| `content/` | Cours, TD et quiz en YAML, validés à la compilation |
+| `docs/` | [Inventaire](docs/inventaire.md), [plan](docs/plan.md), [Docker](docs/docker.md) |
 
-- [Inventaire des cours et des TD](docs/inventaire.md)
-- [Architecture et plan](docs/plan.md)
-- [Directions visuelles](docs/design/README.md)
+Vérifier : `npm run verifier` (types, contenu, exécution de chaque solution), `npm run e2e` (parcours dans un navigateur). Pour contribuer : [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Les supports et les corrigés des professeurs ne sont pas dans ce dépôt.
+Les supports et corrigés des professeurs ne sont pas dans ce dépôt.

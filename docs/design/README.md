@@ -1,5 +1,7 @@
 # Directions visuelles
 
+**Choix du 25/12/2026 : direction B, « Réseau ».**
+
 Maquettes statiques de la même page de TD (TP1 SQL, Q11). La progression affichée est fictive.
 
 ## A. Copie double
