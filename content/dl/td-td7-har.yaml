@@ -1,0 +1,711 @@
+id: td7-har
+titre: TD7 Réduction de dimension et ensembles
+langage: python
+source:
+  fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+  question: Partie 1 (étapes 1 à 8), partie 2 (étapes 9 à 14)
+etiquette: Correction générée
+but: Réduire le nombre de variables avec cinq méthodes, puis combiner des arbres pour faire mieux qu’un arbre seul.
+revoir:
+- texte: PCA
+  lien: '#/cours/dl/dl-07/dl07-s03'
+- texte: LDA
+  lien: '#/cours/dl/dl-07/dl07-s05'
+- texte: t-SNE
+  lien: '#/cours/dl/dl-07/dl07-s06'
+- texte: Sélection de variables
+  lien: '#/cours/dl/dl-07/dl07-s07'
+- texte: Bagging
+  lien: '#/cours/dl/dl-08/dl08-s03'
+- texte: Boosting
+  lien: '#/cours/dl/dl-08/dl08-s05'
+execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
+  pas ici : trace-les dans ton notebook.'
+jeux: Le jeu UCI HAR (561 variables, 6 activités) n’est pas dans tes dossiers. Le site utilise 480 mesures créées, 40 variables et 4 activités. Les nombres
+  et les activités confondues diffèrent donc du TD.
+parties:
+- titre: 'Partie 1 : réduire la dimension'
+  questions:
+  - num: Question 1.1
+    enonce: Pourquoi apprendre la standardisation sur le train seul ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Question 1.1
+    reponse: 'Le test représente des données nouvelles. Utiliser sa moyenne donnerait au modèle une information qu’il n’aurait pas en vrai : c’est une fuite.'
+  - num: Étape 2
+    enonce: Les deux premiers axes de la PCA gardent-ils beaucoup de variance ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Étape 2
+    reponse: 'Sur les données du site : **26 %** seulement. Le dessin en 2D cache donc l’essentiel. Il faut **25** composantes sur 40 pour garder 95 % :
+      une partie des variables est redondante.'
+    morceau: red-pca
+  - num: Étape 3
+    enonce: Que change t-SNE ? Peut-on lire les distances entre groupes ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Étape 3
+    reponse: 't-SNE garde les **voisinages** : les groupes paraissent souvent plus nets. Mais les distances entre groupes et leur taille ne veulent rien
+      dire. Il n’a pas de `transform` : il ne sert pas à classer un nouveau point.'
+  - num: Étape 4
+    enonce: Pourquoi la LDA sépare-t-elle mieux que la PCA ? Pourquoi rester prudent ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Étape 4
+    reponse: 'Elle utilise les **étiquettes** et cherche les axes qui séparent les classes. Mais le graphique montre les données qui ont servi à l’apprendre
+      : il faut vérifier sur le test. Avec 6 classes, elle donne au plus **5** axes.'
+    morceau: red-lda
+  - num: Étape 5
+    enonce: Que représentent les axes de SelectKBest ? Quelle est sa limite ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Étape 5
+    reponse: 'Deux **variables d’origine**, donc faciles à expliquer. Le filtre note chaque variable seule : il peut garder deux variables presque identiques.'
+    morceau: red-selection
+  - num: Étape 6
+    enonce: Pourquoi RFE est-il plus lent que SelectKBest ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Étape 6
+    reponse: 'RFE **réentraîne** un modèle à chaque tour et retire les variables les moins utiles. SelectKBest calcule un seul test par variable. RFE tient
+      compte des variables ensemble : la sélection peut donc être différente.'
+    morceau: red-selection
+  - num: Étape 7
+    enonce: Complète le tableau des cinq méthodes.
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Étape 7
+    reponse: '| Méthode | Famille | Supervisée | Entraîner un modèle ensuite | Variables d’origine |
+
+      | --- | --- | --- | --- | --- |
+
+      | PCA | extraction | non | oui | non |
+
+      | t-SNE | extraction | non | non | non |
+
+      | LDA | extraction | oui | oui | non |
+
+      | SelectKBest | sélection (filtre) | oui | oui | oui |
+
+      | RFE | sélection (wrapper) | oui | oui | oui |'
+  - num: Étape 8
+    enonce: La réduction améliore-t-elle la forêt aléatoire ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Étape 8
+    reponse: 'Sur les données du site : 40 variables **0,910**, LDA à 3 axes 0,819, PCA 95 % 0,764. On perd en score, mais on entraîne sur moins de variables.
+      Réduire n’améliore pas toujours.'
+    morceau: red-pca
+- titre: 'Partie 2 : apprentissage d’ensemble'
+  questions:
+  - num: Question 9
+    enonce: Que montre l’écart entre train et test de l’arbre seul ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Question 9
+    reponse: 'Train **1,000**, test **0,688** : fort surapprentissage. L’arbre a une variance élevée.'
+    morceau: ens-comparer
+  - num: Question 10
+    enonce: Quel hyperparamètre fixe le nombre de modèles du bagging ? Comment sont faits les échantillons ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Question 10
+    reponse: '`n_estimators`. Chaque arbre reçoit un échantillon **bootstrap** : autant de lignes que le train, tirées avec remise.'
+    morceau: ens-comparer
+  - num: Question 11
+    enonce: Que fait la forêt aléatoire de plus que le bagging ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Question 11
+    reponse: 'À chaque nœud, elle ne regarde qu’une partie des variables, tirée au hasard. Les arbres se ressemblent moins : leur moyenne réduit mieux la
+      variance.'
+  - num: Question 12
+    enonce: Pourquoi des arbres peu profonds en boosting ? À quoi sert learning_rate ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Question 12
+    reponse: 'Le boosting corrige le **biais** en ajoutant des modèles faibles. Des arbres profonds surapprendraient vite. `learning_rate` réduit le poids
+      de chaque arbre : plus il est petit, plus il faut d’arbres.'
+    morceau: ens-boosting
+  - num: Question 13
+    enonce: Qu’apprend chaque nouvel arbre en gradient boosting ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Question 13
+    reponse: 'Les **erreurs restantes** (résidus) du modèle courant. Les arbres se construisent l’un après l’autre : on ne peut pas les paralléliser comme
+      dans une forêt.'
+    morceau: ens-boosting
+  - num: Étape 14
+    enonce: Compare les cinq modèles.
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Étape 14
+    reponse: 'Test, sur les données du site : bagging **0,799**, gradient boosting 0,785, forêt 0,764, AdaBoost 0,743, arbre seul 0,688. Les quatre ensembles
+      battent l’arbre. Les écarts entre eux sont petits, avec 144 lignes de test.'
+    morceau: ens-comparer
+  - num: Étape 14, réglage
+    enonce: Comment régler les hyperparamètres sans utiliser le test ?
+    source:
+      fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+      question: Étape 14, réglage
+    reponse: Par **validation croisée** sur le train (`GridSearchCV`). Le test sert une seule fois, à la fin.
+morceaux:
+- id: red-pca
+  titre: Garder 95 % de la variance avec la PCA
+  langage: python
+  source:
+    fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+    question: Étapes 2 et 8
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `reduire(X_train, X_test, part)`. Standardise, puis applique une PCA qui garde `part` de la variance. Tout s’apprend sur le train. Renvoie
+      `(train_reduit, test_reduit)`.
+    jeu: ml
+    depart: "def reduire(X_train, X_test, part):\n    "
+    solution: |
+      from sklearn.decomposition import PCA
+      from sklearn.preprocessing import StandardScaler
+
+      def reduire(X_train, X_test, part):
+          scaler = StandardScaler().fit(X_train)
+          pca = PCA(n_components=part).fit(scaler.transform(X_train))
+          return pca.transform(scaler.transform(X_train)), pca.transform(scaler.transform(X_test))
+    verif:
+      tests:
+      - nom: Formes à 95 %
+        appel: '(lambda X: [np.asarray(a).shape for a in reduire(X[:300], X[300:], 0.95)])(charger("capteurs").drop(columns="activite"))'
+        attendu: solution
+      - nom: 'Deux variables identiques : un seul axe'
+        appel: np.asarray(reduire(np.array([[0., 0.], [1., 1.], [2., 2.]]), np.array([[3., 3.]]), 0.95)[1]).shape
+        attendu: (1, 1)
+    indices:
+    - 'Deux objets à apprendre sur le train : scaler, puis PCA.'
+    - n_components accepte une part entre 0 et 1.
+    - fit sur le train, transform sur les deux.
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Importe PCA et scaler.
+    pourquoi: La PCA suit la variance, donc l’échelle compte.
+    sans: NameError.
+    apres: Deux noms.
+  - l:
+    - 3
+    - 4
+    fait: Déclare la fonction.
+    pourquoi: part vaut 0,95.
+    sans: Rien à appeler.
+    apres: 40 variables.
+  - l: 5
+    fait: Apprend l’échelle.
+    pourquoi: Sur le train seulement.
+    sans: Les grandes variables dominent les axes.
+    apres: Moyennes, écarts-types.
+  - l: 6
+    fait: Apprend les axes.
+    pourquoi: PCA choisit le nombre d’axes nécessaire.
+    sans: Rien à projeter.
+    apres: Environ 25 axes.
+  - l: 7
+    fait: Projette train et test.
+    pourquoi: Le test utilise les axes du train.
+    sans: 'Axes différents : données incomparables.'
+    apres: Moins de colonnes.
+  predire:
+    question: explained_variance_ratio_ vaut [0,6, 0,3, 0,06, 0,04]. Combien d’axes pour 95 % ?
+    choix:
+    - texte: '3'
+      juste: true
+      pourquoi: 0,6 + 0,3 + 0,06 = 0,96.
+    - texte: '2'
+      juste: false
+      pourquoi: 0,90 ne suffit pas.
+    - texte: '4'
+      juste: false
+      pourquoi: Le quatrième n’est pas nécessaire.
+  trous:
+  - - StandardScaler
+    - PCA
+    - transform
+  - - fit(X_train)
+    - n_components=part
+  - - StandardScaler().fit(X_train)
+    - PCA(n_components=part).fit(scaler.transform(X_train))
+    - pca.transform(scaler.transform(X_test))
+  refaire:
+    consigne: 'Écris `variance_2_axes(X)` : la part de variance gardée par les 2 premiers axes, après standardisation.'
+    jeu: ml
+    depart: "def variance_2_axes(X):\n    "
+    solution: |
+      from sklearn.decomposition import PCA
+      from sklearn.preprocessing import StandardScaler
+
+      def variance_2_axes(X):
+          pca = PCA(n_components=2).fit(StandardScaler().fit_transform(X))
+          return pca.explained_variance_ratio_.sum()
+    verif:
+      tests:
+      - nom: Capteurs du site
+        appel: variance_2_axes(charger("capteurs").drop(columns="activite"))
+        attendu: solution
+  pieges:
+  - si: fit_transform\([^)]*X_test
+    alors: 'Le test utilise transform seulement : fit_transform apprendrait d’autres axes.'
+- id: red-lda
+  titre: Projeter avec la LDA
+  langage: python
+  source:
+    fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+    question: Étape 4
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `score_lda(X_train, X_test, y_train, y_test, n)`. Standardise, projette sur `n` axes de LDA, entraîne une forêt aléatoire (`random_state=42`)
+      sur les axes, puis renvoie l’accuracy de test.
+    jeu: ml
+    depart: "def score_lda(X_train, X_test, y_train, y_test, n):\n    "
+    solution: |
+      from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+      from sklearn.ensemble import RandomForestClassifier
+      from sklearn.preprocessing import StandardScaler
+
+      def score_lda(X_train, X_test, y_train, y_test, n):
+          scaler = StandardScaler().fit(X_train)
+          A, B = scaler.transform(X_train), scaler.transform(X_test)
+          lda = LinearDiscriminantAnalysis(n_components=n).fit(A, y_train)
+          rf = RandomForestClassifier(random_state=42).fit(lda.transform(A), y_train)
+          return rf.score(lda.transform(B), y_test)
+    verif:
+      tests:
+      - nom: 3 axes, 4 activités
+        appel: '(lambda X, y: score_lda(X[:300], X[300:], y[:300], y[300:], 3))(charger("capteurs").drop(columns="activite"), charger("capteurs")["activite"])'
+        attendu: solution
+    indices:
+    - Même démarche que la PCA, avec les étiquettes en plus.
+    - LDA.fit reçoit X et y.
+    - La forêt apprend sur lda.transform(A).
+  lignes:
+  - l:
+    - 1
+    - 3
+    fait: Importe LDA, forêt et scaler.
+    pourquoi: La LDA est dans discriminant_analysis.
+    sans: NameError.
+    apres: Trois classes.
+  - l:
+    - 4
+    - 5
+    fait: Déclare la fonction.
+    pourquoi: n ne dépasse pas classes − 1.
+    sans: Rien à appeler.
+    apres: 4 classes, donc 3 axes.
+  - l: 6
+    fait: Apprend l’échelle.
+    pourquoi: Sur le train.
+    sans: Fuite.
+    apres: Scaler prêt.
+  - l: 7
+    fait: Transforme les deux jeux.
+    pourquoi: Même échelle partout.
+    sans: Axes mal placés.
+    apres: A et B.
+  - l: 8
+    fait: Apprend les axes qui séparent les classes.
+    pourquoi: La LDA est supervisée.
+    sans: 'TypeError : y manque.'
+    apres: 3 axes.
+  - l: 9
+    fait: Entraîne la forêt sur les axes.
+    pourquoi: Moins de variables, entraînement plus court.
+    sans: Rien à évaluer.
+    apres: Forêt apprise.
+  - l: 10
+    fait: Mesure sur le test projeté.
+    pourquoi: Le graphique du train est trop flatteur.
+    sans: On ne sait pas si la projection généralise.
+    apres: Une accuracy.
+  predire:
+    question: Avec 6 activités et 561 variables, combien d’axes LDA au maximum ?
+    choix:
+    - texte: '5'
+      juste: true
+      pourquoi: Nombre de classes moins 1.
+    - texte: '6'
+      juste: false
+      pourquoi: Il faut retirer 1.
+    - texte: '561'
+      juste: false
+      pourquoi: C’est la limite de la PCA, si le nombre de lignes le permet.
+  trous:
+  - - LinearDiscriminantAnalysis
+    - RandomForestClassifier
+  - - n_components=n
+    - fit(A, y_train)
+    - lda.transform(B)
+  - - LinearDiscriminantAnalysis(n_components=n).fit(A, y_train)
+    - fit(lda.transform(A), y_train)
+    - rf.score(lda.transform(B), y_test)
+  refaire:
+    consigne: 'Écris `tsne_2d(X)` : la projection t-SNE en 2 dimensions de `X` standardisé, avec `random_state=42` et `perplexity=10`. Le résultat est un
+      tableau à 2 colonnes.'
+    jeu: ml
+    depart: "def tsne_2d(X):\n    "
+    solution: |
+      from sklearn.manifold import TSNE
+      from sklearn.preprocessing import StandardScaler
+
+      def tsne_2d(X):
+          return TSNE(n_components=2, random_state=42, perplexity=10).fit_transform(StandardScaler().fit_transform(X))
+    verif:
+      tests:
+      - nom: 60 mesures
+        appel: np.asarray(tsne_2d(charger("capteurs").drop(columns="activite")[:60])).shape
+        attendu: (60, 2)
+  pieges:
+  - si: LinearDiscriminantAnalysis\([^)]*\)\.fit\(\s*\w+\s*\)
+    alors: 'La LDA est supervisée : fit reçoit aussi y_train.'
+- id: red-selection
+  titre: Garder des variables d’origine
+  langage: python
+  source:
+    fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+    question: Étapes 5 et 6
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `choisir_variables(X, y, k)`. `X` est un DataFrame. Renvoie la liste des noms des `k` variables retenues par `SelectKBest` avec le test
+      `f_classif`.
+    jeu: ml
+    depart: "def choisir_variables(X, y, k):\n    "
+    solution: |
+      from sklearn.feature_selection import SelectKBest, f_classif
+
+      def choisir_variables(X, y, k):
+          sel = SelectKBest(f_classif, k=k)
+          sel.fit(X, y)
+          return list(X.columns[sel.get_support()])
+    verif:
+      tests:
+      - nom: 2 capteurs
+        appel: choisir_variables(charger("capteurs").drop(columns="activite"), charger("capteurs")["activite"], 2)
+        attendu: solution
+      - nom: Une variable utile, une inutile
+        appel: 'choisir_variables(pd.DataFrame({"bruit": [1, 2, 1, 2], "utile": [0, 0.1, 9, 9.1]}), [0, 0, 1, 1], 1)'
+        attendu: '["utile"]'
+    indices:
+    - Crée le sélecteur, apprends, lis les noms.
+    - get_support() renvoie un masque de booléens.
+    - X.columns[sel.get_support()]
+  lignes:
+  - l: 1
+    fait: Importe le filtre et le test F.
+    pourquoi: f_classif est l’ANOVA.
+    sans: NameError.
+    apres: Deux noms.
+  - l:
+    - 2
+    - 3
+    fait: Déclare la fonction.
+    pourquoi: 'y est nécessaire : le filtre est supervisé.'
+    sans: Rien à appeler.
+    apres: 40 variables.
+  - l: 4
+    fait: Règle le filtre.
+    pourquoi: Garde les k meilleurs scores F.
+    sans: 10 variables par défaut.
+    apres: Filtre vide.
+  - l: 5
+    fait: Note chaque variable.
+    pourquoi: Chaque variable est testée seule.
+    sans: get_support échoue.
+    apres: 40 scores.
+  - l: 6
+    fait: Renvoie les noms retenus.
+    pourquoi: On garde des variables qu’on peut expliquer.
+    sans: Un tableau sans noms.
+    apres: 2 noms.
+  predire:
+    question: Deux variables sont des copies et toutes deux très liées à y. SelectKBest avec k=2…
+    choix:
+    - texte: peut garder les deux copies
+      juste: true
+      pourquoi: Il note chaque variable seule.
+    - texte: en élimine une
+      juste: false
+      pourquoi: Il ne compare pas les variables entre elles.
+    - texte: renvoie une erreur
+      juste: false
+      pourquoi: Rien ne l’empêche de les garder.
+  trous:
+  - - SelectKBest
+    - fit
+  - - f_classif
+    - k=k
+    - get_support()
+  - - SelectKBest(f_classif, k=k)
+    - sel.fit(X, y)
+    - X.columns[sel.get_support()]
+  refaire:
+    consigne: 'Écris `rfe_variables(X, y, k)` : les noms retenus par `RFE` avec une régression logistique (`max_iter=1000`) et `step=5`. Standardise `X`
+      avant.'
+    jeu: ml
+    depart: "def rfe_variables(X, y, k):\n    "
+    solution: |
+      from sklearn.feature_selection import RFE
+      from sklearn.linear_model import LogisticRegression
+      from sklearn.preprocessing import StandardScaler
+
+      def rfe_variables(X, y, k):
+          rfe = RFE(LogisticRegression(max_iter=1000), n_features_to_select=k, step=5)
+          rfe.fit(StandardScaler().fit_transform(X), y)
+          return list(X.columns[rfe.support_])
+    verif:
+      tests:
+      - nom: 5 capteurs
+        appel: rfe_variables(charger("capteurs").drop(columns="activite"), charger("capteurs")["activite"], 5)
+        attendu: solution
+  pieges:
+  - si: \.transform\(
+    alors: transform perd les noms des colonnes. Utilise get_support().
+- id: ens-comparer
+  titre: Comparer un arbre et des ensembles
+  langage: python
+  source:
+    fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+    question: Étapes 9 à 11 et 14
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `comparer(X_train, X_test, y_train, y_test)`. Entraîne `"arbre"`, `"bagging"` (100 arbres) et `"foret"` (100 arbres), avec `random_state=42`.
+      Renvoie nom → `(accuracy train, accuracy test)`.
+    jeu: ml
+    depart: "def comparer(X_train, X_test, y_train, y_test):\n    "
+    solution: |
+      from sklearn.ensemble import BaggingClassifier, RandomForestClassifier
+      from sklearn.tree import DecisionTreeClassifier
+
+      def comparer(X_train, X_test, y_train, y_test):
+          modeles = {
+              "arbre": DecisionTreeClassifier(random_state=42),
+              "bagging": BaggingClassifier(DecisionTreeClassifier(), n_estimators=100, random_state=42),
+              "foret": RandomForestClassifier(n_estimators=100, random_state=42),
+          }
+          resultats = {}
+          for nom, m in modeles.items():
+              m.fit(X_train, y_train)
+              resultats[nom] = (m.score(X_train, y_train), m.score(X_test, y_test))
+          return resultats
+    verif:
+      tests:
+      - nom: Capteurs du site
+        appel: '(lambda X, y: comparer(X[:300], X[300:], y[:300], y[300:]))(charger("capteurs").drop(columns="activite"), charger("capteurs")["activite"])'
+        attendu: solution
+    indices:
+    - Un dictionnaire de modèles, puis une boucle.
+    - BaggingClassifier reçoit le modèle de base en premier.
+    - score(X, y) donne l’accuracy.
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Importe les modèles.
+    pourquoi: Les ensembles sont dans sklearn.ensemble.
+    sans: NameError.
+    apres: Trois classes.
+  - l:
+    - 3
+    - 4
+    fait: Déclare la fonction.
+    pourquoi: Données déjà séparées.
+    sans: Rien à appeler.
+    apres: 300 et 180 lignes.
+  - l:
+    - 5
+    - 9
+    fait: Prépare les trois modèles.
+    pourquoi: Même nombre d’arbres, pour comparer.
+    sans: Du code répété.
+    apres: Modèles vides.
+  - l: 10
+    fait: Prépare les résultats.
+    pourquoi: Un couple par modèle.
+    sans: KeyError.
+    apres: '{}'
+  - l: 11
+    fait: Parcourt les modèles.
+    pourquoi: Même traitement.
+    sans: Un seul modèle.
+    apres: nom et m.
+  - l: 12
+    fait: Entraîne.
+    pourquoi: Le bagging tire un échantillon bootstrap par arbre.
+    sans: NotFittedError.
+    apres: 100 arbres.
+  - l: 13
+    fait: Mesure train et test.
+    pourquoi: L’écart montre le surapprentissage.
+    sans: On ne voit que la moitié.
+    apres: (1.0, …)
+  - l: 14
+    fait: Renvoie le tableau.
+    pourquoi: On compare les scores de test.
+    sans: None.
+    apres: 3 couples.
+  predire:
+    question: Une forêt a 1,00 sur le train et 0,92 sur le test. Est-elle forcément mauvaise ?
+    choix:
+    - texte: Non, ses arbres profonds collent au train, mais leur vote généralise
+      juste: true
+      pourquoi: C’est le score de test qui compte pour comparer.
+    - texte: Oui, tout score de 1,00 est interdit
+      juste: false
+      pourquoi: Pour une forêt, c’est courant.
+    - texte: Oui, il faut un arbre seul
+      juste: false
+      pourquoi: L’arbre seul fait en général moins bien.
+  trous:
+  - - BaggingClassifier
+    - RandomForestClassifier
+    - fit
+  - - n_estimators=100
+    - m.score(X_train, y_train)
+  - - BaggingClassifier(DecisionTreeClassifier(), n_estimators=100, random_state=42)
+    - m.fit(X_train, y_train)
+    - m.score(X_train, y_train), m.score(X_test, y_test)
+  refaire:
+    consigne: 'Écris `vote(X_train, X_test, y_train, y_test)` : l’accuracy de test d’un `VotingClassifier` à vote **souple** entre une régression logistique
+      (`max_iter=1000`), un k-NN à 5 voisins et un bayésien naïf gaussien.'
+    jeu: ml
+    depart: "def vote(X_train, X_test, y_train, y_test):\n    "
+    solution: |
+      from sklearn.ensemble import VotingClassifier
+      from sklearn.linear_model import LogisticRegression
+      from sklearn.naive_bayes import GaussianNB
+      from sklearn.neighbors import KNeighborsClassifier
+
+      def vote(X_train, X_test, y_train, y_test):
+          v = VotingClassifier([("lr", LogisticRegression(max_iter=1000)), ("knn", KNeighborsClassifier(5)), ("nb", GaussianNB())], voting="soft")
+          return v.fit(X_train, y_train).score(X_test, y_test)
+    verif:
+      tests:
+      - nom: Capteurs du site
+        appel: '(lambda X, y: vote(X[:300], X[300:], y[:300], y[300:]))(charger("capteurs").drop(columns="activite"), charger("capteurs")["activite"])'
+        attendu: solution
+  pieges:
+  - si: base_estimator
+    alors: Le paramètre s’appelle estimator depuis scikit-learn 1.2. Tu peux aussi donner le modèle en premier argument.
+- id: ens-boosting
+  titre: Corriger en séquence avec AdaBoost
+  langage: python
+  source:
+    fichier: TD_Reduction_et_Ensembles_HAR_EXERCICE.ipynb
+    question: Étapes 12 et 13
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `adaboost(X_train, y_train, n)` : un AdaBoost entraîné, avec des arbres de profondeur 2, `n` arbres, `learning_rate=0.5` et `random_state=42`.'
+    jeu: ml
+    depart: "def adaboost(X_train, y_train, n):\n    "
+    solution: |
+      from sklearn.ensemble import AdaBoostClassifier
+      from sklearn.tree import DecisionTreeClassifier
+
+      def adaboost(X_train, y_train, n):
+          ada = AdaBoostClassifier(
+              DecisionTreeClassifier(max_depth=2),
+              n_estimators=n, learning_rate=0.5, random_state=42)
+          return ada.fit(X_train, y_train)
+    verif:
+      tests:
+      - nom: Accuracy de test avec 50 arbres
+        appel: '(lambda X, y: adaboost(X[:300], y[:300], 50).score(X[300:], y[300:]))(charger("capteurs").drop(columns="activite"), charger("capteurs")["activite"])'
+        attendu: solution
+      - nom: Réglages demandés
+        appel: '(lambda m: [m.n_estimators, m.learning_rate, m.estimator.max_depth])(adaboost([[0], [1], [2], [3]], [0, 1, 0, 1], 3))'
+        attendu: '[3, 0.5, 2]'
+    indices:
+    - Un modèle de base faible, puis les réglages.
+    - DecisionTreeClassifier(max_depth=2) en premier argument.
+    - n_estimators=n, learning_rate=0.5, random_state=42, puis fit.
+  lignes:
+  - l:
+    - 1
+    - 2
+    fait: Importe AdaBoost et l’arbre.
+    pourquoi: Le boosting combine des modèles faibles.
+    sans: NameError.
+    apres: Deux classes.
+  - l:
+    - 3
+    - 4
+    fait: Déclare la fonction.
+    pourquoi: n fixe le nombre d’étapes.
+    sans: Rien à appeler.
+    apres: n = 50
+  - l:
+    - 5
+    - 7
+    fait: Règle AdaBoost.
+    pourquoi: 'Arbres courts et petit pas : on corrige peu à peu.'
+    sans: 'Arbres profonds : surapprentissage rapide.'
+    apres: Modèle vide.
+  - l: 8
+    fait: Entraîne et renvoie.
+    pourquoi: Les lignes mal classées reçoivent plus de poids à chaque étape.
+    sans: None.
+    apres: n arbres pondérés.
+  predire:
+    question: On divise learning_rate par 10 sans changer n_estimators. Que risque-t-on ?
+    choix:
+    - texte: Un sous-apprentissage
+      juste: true
+      pourquoi: 'Chaque arbre corrige moins : il en faut plus.'
+    - texte: Un surapprentissage
+      juste: false
+      pourquoi: C’est plutôt l’effet d’un pas trop grand.
+    - texte: Rien, le pas n’a pas d’effet
+      juste: false
+      pourquoi: Il fixe le poids de chaque arbre.
+  trous:
+  - - AdaBoostClassifier
+    - fit
+  - - max_depth=2
+    - n_estimators=n
+    - learning_rate=0.5
+  - - DecisionTreeClassifier(max_depth=2)
+    - n_estimators=n, learning_rate=0.5, random_state=42
+    - ada.fit(X_train, y_train)
+  refaire:
+    consigne: 'Écris `gradient_boosting(X_train, X_test, y_train, y_test)` : `(accuracy train, accuracy test)` d’un `GradientBoostingClassifier` avec 30
+      arbres, `learning_rate=0.1`, `max_depth=3` et `random_state=42`.'
+    jeu: ml
+    depart: "def gradient_boosting(X_train, X_test, y_train, y_test):\n    "
+    solution: |
+      from sklearn.ensemble import GradientBoostingClassifier
+
+      def gradient_boosting(X_train, X_test, y_train, y_test):
+          gb = GradientBoostingClassifier(n_estimators=30, learning_rate=0.1, max_depth=3, random_state=42)
+          gb.fit(X_train, y_train)
+          return gb.score(X_train, y_train), gb.score(X_test, y_test)
+    verif:
+      tests:
+      - nom: Capteurs du site
+        appel: '(lambda X, y: gradient_boosting(X[:300], X[300:], y[:300], y[300:]))(charger("capteurs").drop(columns="activite"), charger("capteurs")["activite"])'
+        attendu: solution
+  pieges:
+  - si: AdaBoostClassifier\(\s*n_estimators
+    alors: Sans modèle de base, AdaBoost utilise des arbres de profondeur 1. Ajoute DecisionTreeClassifier(max_depth=2).
+squelettes:
+- titre: PCA puis forêt, sans fuite
+  code: |
+    from sklearn.decomposition import PCA
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    pipe = make_pipeline(StandardScaler(), PCA(n_components=0.95), RandomForestClassifier(random_state=42))
+    pipe.fit(X_train, y_train)
+    pipe.score(X_test, y_test)
+- titre: Les quatre ensembles
+  code: |
+    BaggingClassifier(DecisionTreeClassifier(), n_estimators=100, random_state=42)
+    RandomForestClassifier(n_estimators=100, random_state=42)
+    AdaBoostClassifier(DecisionTreeClassifier(max_depth=2), n_estimators=100, learning_rate=0.5, random_state=42)
+    GradientBoostingClassifier(n_estimators=100, learning_rate=0.1, max_depth=3, random_state=42)
