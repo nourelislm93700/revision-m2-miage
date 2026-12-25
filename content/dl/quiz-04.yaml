@@ -1,0 +1,389 @@
+id: dl04
+titre: 'Quiz du cours 4 : la classification'
+source:
+  fichier: Cours4_La_ClassificatioN.pdf
+questions:
+- id: dl04-q01
+  type: unique
+  titre: Calculer accuracy, rappel et précision
+  enonce: 'Un modèle donne TP = 8, FN = 2, FP = 2, TN = 8. Accuracy, rappel et précision valent :'
+  code: 'TP, FN, FP, TN = 8, 2, 2, 8
+
+    accuracy = (TP + TN) / (TP + TN + FP + FN)
+
+    rappel = TP / (TP + FN)
+
+    precision = TP / (TP + FP)'
+  choix:
+  - texte: Accuracy 0,8, rappel 0,8, précision 0,8.
+    juste: true
+    pourquoi: 16/20 = 0,8 ; 8/10 = 0,8 pour rappel et précision.
+  - texte: Accuracy 0,8, rappel 0,5, précision 0,5.
+    juste: false
+    pourquoi: Le rappel vaut TP/(TP+FN) = 8/10, pas 0,5.
+  - texte: Accuracy 0,5, rappel 0,8, précision 0,8.
+    juste: false
+    pourquoi: 'L''accuracy compte aussi les vrais négatifs : 16/20.'
+  - texte: Tout vaut 1.
+    juste: false
+    pourquoi: Il y a 2 faux positifs et 2 faux négatifs.
+  aRetenir: Accuracy globale, rappel sur les positifs réels, précision sur les positifs prédits.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 5
+- id: dl04-q02
+  type: unique
+  titre: Accuracy multi-classes
+  enonce: 'La matrice chat, chien, vache du cours a pour diagonale 10, 13 et 17, sur 60 exemples. L''accuracy vaut
+    :'
+  code: 'diagonale = [10, 13, 17]
+
+    print(sum(diagonale) / 60)'
+  choix:
+  - texte: 40 sur 60, environ 67 %.
+    juste: true
+    pourquoi: La diagonale contient les prédictions correctes.
+  - texte: 20 sur 60, environ 33 %.
+    juste: false
+    pourquoi: Ce serait une seule classe correcte sur trois.
+  - texte: 60 sur 60, 100 %.
+    juste: false
+    pourquoi: Hors diagonale, il y a des confusions, par exemple 8 chats en chiens.
+  - texte: 17 sur 60, environ 28 %.
+    juste: false
+    pourquoi: 17 est seulement la case vache correcte.
+  aRetenir: 'Accuracy multi-classes : somme de la diagonale sur le total.'
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 8
+- id: dl04-q03
+  type: multiple
+  titre: Règles de production
+  enonce: Quelles affirmations sur les règles de production sont vraies ?
+  choix:
+  - texte: 'Forme générale : Si prédicat Alors conclusion.'
+    juste: true
+    pourquoi: Prédicat en conjonction de descripteurs, conclusion une classe.
+  - texte: Méthodes à fort pouvoir explicatif, interprétables.
+    juste: true
+    pourquoi: Représentation explicite des connaissances.
+  - texte: Le sous-ensemble minimal de règles se trouve en temps polynomial garanti.
+    juste: false
+    pourquoi: Le problème est NP-complet, les méthodes sont des heuristiques.
+  - texte: L'objectif est un nombre minimal de règles qui généralisent.
+    juste: true
+    pourquoi: Peu de règles, mais qui couvrent correctement les exemples.
+  aRetenir: 'Interprétable mais heuristique : pas de garantie d''optimalité.'
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 9
+- id: dl04-q04
+  type: unique
+  titre: Calculer un Gini
+  enonce: 'Un nœud contient 6 exemples de classe A et 2 de classe B. Son indice de Gini vaut :'
+  code: 'p_a, p_b = 6/8, 2/8
+
+    gini = 1 - p_a**2 - p_b**2
+
+    print(gini)'
+  choix:
+  - texte: 0,375.
+    juste: true
+    pourquoi: 1 - 0,5625 - 0,0625 = 0,375, comme dans le cours.
+  - texte: 0,5.
+    juste: false
+    pourquoi: 0,5 est le maximum binaire, à 50/50.
+  - texte: '0.'
+    juste: false
+    pourquoi: 0 serait un nœud pur, une seule classe.
+  - texte: 0,75.
+    juste: false
+    pourquoi: Ce serait sans soustraire les carrés des proportions.
+  aRetenir: Gini = 1 moins somme des carrés des proportions de classes.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 14
+- id: dl04-q05
+  type: unique
+  titre: Gain d'une division
+  enonce: 'Le Gini parent vaut 0,500 et le Gini pondéré après split vaut 0,300. Le gain de la division vaut :'
+  code: 'gain = 0.500 - 0.300
+
+    print(gain)'
+  choix:
+  - texte: 0,200.
+    juste: true
+    pourquoi: Gain = impureté du parent moins impureté pondérée des enfants.
+  - texte: 0,800.
+    juste: false
+    pourquoi: Ce serait une addition, pas une réduction d'impureté.
+  - texte: 0,300.
+    juste: false
+    pourquoi: 0,300 est l'impureté après split, pas le gain.
+  - texte: '0.'
+    juste: false
+    pourquoi: Le split réduit l'impureté, le gain est positif.
+  aRetenir: CART retient la division qui maximise le gain, de façon gloutonne.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 17
+- id: dl04-q06
+  type: multiple
+  titre: Gini contre entropie
+  enonce: Quelles affirmations sont vraies ?
+  choix:
+  - texte: Gini est le critère par défaut de scikit-learn pour CART.
+    juste: true
+    pourquoi: Moins coûteux, pas de logarithme.
+  - texte: Entropie maximale à proportions égales.
+    juste: true
+    pourquoi: Maximum log2 K, soit 1 bit en binaire.
+  - texte: Les deux valent 0 pour un nœud pur.
+    juste: true
+    pourquoi: Aucune incertitude dans un nœud pur.
+  - texte: L'entropie donne toujours des arbres très différents du Gini.
+    juste: false
+    pourquoi: Résultats très proches en pratique, dit le cours.
+  aRetenir: Gini par défaut, entropie alternative sensible, résultats proches.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 16
+- id: dl04-q07
+  type: unique
+  titre: Vote de forêt
+  enonce: 'Une forêt de 4 arbres prédit 1, 1, 0, 1. La classe retenue est :'
+  code: 'votes = [1, 1, 0, 1]
+
+    print(max(set(votes), key=votes.count))'
+  choix:
+  - texte: 1, par vote majoritaire 3 contre 1.
+    juste: true
+    pourquoi: L'erreur individuelle de l'arbre 3 est corrigée par le collectif.
+  - texte: 0, car un arbre a prédit 0.
+    juste: false
+    pourquoi: Un vote minoritaire ne décide pas.
+  - texte: Égalité, impossible à trancher.
+    juste: false
+    pourquoi: 3 votes contre 1, il n'y a pas égalité.
+  - texte: La moyenne, 0,75, comme classe.
+    juste: false
+    pourquoi: La forêt retient une classe, pas une moyenne de classes.
+  aRetenir: Bootstrap plus variables aléatoires, puis vote majoritaire.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 20
+- id: dl04-q08
+  type: unique
+  titre: Bayésien naïf, calcul du cours
+  enonce: 'Avec P(Sunny sachant Oui) = 0,33, P(Oui) = 0,64 et P(Sunny) = 0,36, P(Oui sachant Sunny) vaut environ
+    :'
+  code: print(0.33 * 0.64 / 0.36)
+  choix:
+  - texte: 0,60, on prédit qu'on joue.
+    juste: true
+    pourquoi: 'Règle de Bayes du cours : environ 0,60, classe Oui retenue.'
+  - texte: 0,33.
+    juste: false
+    pourquoi: C'est P(Sunny sachant Oui), pas la probabilité cherchée.
+  - texte: 0,97.
+    juste: false
+    pourquoi: Ce serait une addition des probabilités.
+  - texte: 0,19.
+    juste: false
+    pourquoi: Ce serait le produit sans diviser par P(Sunny).
+  aRetenir: 'Bayes : probabilité conditionnelle fois a priori, divisé par l''évidence.'
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 23
+- id: dl04-q09
+  type: multiple
+  titre: k-NN, forces et coûts
+  enonce: Quelles affirmations sur k-NN sont vraies ?
+  choix:
+  - texte: Aucun modèle général n'est construit, les instances sont mémorisées.
+    juste: true
+    pourquoi: Apprentissage fondé sur les instances, lazy learning.
+  - texte: k petit est sensible au bruit, k grand lisse les frontières.
+    juste: true
+    pourquoi: Le choix de k influence fortement le résultat.
+  - texte: Le calcul est fait pendant l'apprentissage, pas au test.
+    juste: false
+    pourquoi: Le calcul est différé à la phase de test.
+  - texte: Coûteux en mémoire et en temps de calcul.
+    juste: true
+    pourquoi: Il faut comparer chaque nouvel individu à tous les exemples.
+  aRetenir: 'Simple mais coûteux : la connaissance est dans les exemples stockés.'
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 26
+- id: dl04-q10
+  type: unique
+  titre: Sigmoïde et seuil
+  enonce: 'Le score linéaire vaut z = 0. La probabilité sigmoïde et la classe au seuil par défaut sont :'
+  code: 'import math
+
+    z = 0
+
+    p = 1 / (1 + math.exp(-z))
+
+    print(p, int(p >= 0.5))'
+  choix:
+  - texte: p = 0,5, classe positive au seuil 0,5.
+    juste: true
+    pourquoi: Sigmoïde de 0 vaut 0,5, et p supérieur ou égal à 0,5 donne la classe positive.
+  - texte: p = 0, classe négative.
+    juste: false
+    pourquoi: La sigmoïde ne rend jamais 0, elle borne entre 0 et 1.
+  - texte: p = 1, classe positive certaine.
+    juste: false
+    pourquoi: p proche de 1 demande un grand z positif.
+  - texte: p = 0,5, classe négative.
+    juste: false
+    pourquoi: La règle du cours inclut l'égalité dans la classe positive.
+  aRetenir: z transformé en probabilité par la sigmoïde, seuil 0,5 par défaut et ajustable.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 29
+- id: dl04-q11
+  type: unique
+  titre: Rôle de C en régression logistique
+  enonce: 'Dans LogisticRegression, passer C de 1,0 à 0,01 produit :'
+  code: 'from sklearn.linear_model import LogisticRegression
+
+    clf = LogisticRegression(penalty=''l2'', C=0.01)'
+  choix:
+  - texte: Une régularisation plus forte, coefficients plus proches de 0.
+    juste: true
+    pourquoi: C est l'inverse de la force de régularisation.
+  - texte: Une régularisation plus faible, modèle plus ajusté.
+    juste: false
+    pourquoi: Ce serait C grand, risque de sur-apprentissage.
+  - texte: Aucun effet, C est le nombre de classes.
+    juste: false
+    pourquoi: C règle l'arbitrage ajustement contre pénalité.
+  - texte: Un passage en classification multi-classes.
+    juste: false
+    pourquoi: Le type de problème ne dépend pas de C.
+  aRetenir: C petit régularise fort, C grand régularise faible.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 32
+- id: dl04-q12
+  type: associer
+  titre: Technique et signature
+  enonce: Associe chaque technique à sa signature dans la synthèse du cours.
+  options:
+  - Divisions successives, très interprétable
+  - Ensemble d'arbres, robuste, moins interprétable
+  - Rapide, performant en grande dimension
+  - Simple, coûteux en mémoire et calcul
+  - Linéaire, probabiliste, très utilisée
+  - Marge maximale, puissant avec les kernels
+  paires:
+  - gauche: Arbre de décision CART
+    droite: Divisions successives, très interprétable
+  - gauche: Random Forest
+    droite: Ensemble d'arbres, robuste, moins interprétable
+  - gauche: Bayésien naïf
+    droite: Rapide, performant en grande dimension
+  - gauche: k plus proches voisins
+    droite: Simple, coûteux en mémoire et calcul
+  - gauche: Régression logistique
+    droite: Linéaire, probabiliste, très utilisée
+  - gauche: SVM
+    droite: Marge maximale, puissant avec les kernels
+  aRetenir: 'Aucune technique dominante : tester et comparer en validation croisée.'
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 41
+cartes:
+- id: dl04-c01
+  recto: Binaire contre multi-classes ?
+  verso: 2 classes contre 3 classes ou plus, sortie discrète finie.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 3
+- id: dl04-c02
+  recto: Rappel, formule ?
+  verso: TP / (TP + FN), proportion de positifs réels détectés.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 5
+- id: dl04-c03
+  recto: Précision, formule ?
+  verso: TP / (TP + FP), part de vrais parmi les positifs prédits.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 5
+- id: dl04-c04
+  recto: Accuracy sur données déséquilibrées, piège ?
+  verso: Élevée en apparence, classe minoritaire mal détectée.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 7
+- id: dl04-c05
+  recto: Règle de production, forme ?
+  verso: Si prédicat Alors conclusion, interprétable mais heuristique.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 9
+- id: dl04-c06
+  recto: CART en une phrase ?
+  verso: Divisions binaires gloutonnes selon Gini ou entropie et gain.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 11
+- id: dl04-c07
+  recto: Gini pur et Gini 50/50 ?
+  verso: 0 pour un nœud pur, 0,5 au maximum en binaire.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 15
+- id: dl04-c08
+  recto: Gain d'une division ?
+  verso: Impureté du parent moins impureté pondérée des enfants.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 17
+- id: dl04-c09
+  recto: Arrêter un arbre, réglages ?
+  verso: max_depth, min_samples_split, min_samples_leaf, nœud pur.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 18
+- id: dl04-c10
+  recto: Random Forest, deux aléas ?
+  verso: Bootstrap des données et variables aléatoires à chaque division.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 19
+- id: dl04-c11
+  recto: Hypothèse naïve bayésienne ?
+  verso: Attributs indépendants conditionnellement à la classe.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 22
+- id: dl04-c12
+  recto: k-NN, où est le modèle ?
+  verso: 'Nulle part : les instances mémorisées, calcul au test.'
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 25
+- id: dl04-c13
+  recto: Sigmoïde, rôle ?
+  verso: Transformer le score z en probabilité entre 0 et 1.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 29
+- id: dl04-c14
+  recto: Log-loss punit quoi le plus ?
+  verso: Une prédiction confiante et fausse.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 31
+- id: dl04-c15
+  recto: Vecteurs support, rôle ?
+  verso: Points sur la marge, seuls à déterminer l'hyperplan SVM.
+  source:
+    fichier: Cours4_La_ClassificatioN.pdf
+    page: 36
