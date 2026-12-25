@@ -1,0 +1,188 @@
+id: dl-05
+titre: Préparation des données, nettoyage, encodage, valeurs manquantes et outliers
+source:
+  fichier: Chapitre5_Preparation_donnees.pdf
+resume: >-
+  Tu explores d'abord tes données. Tu traites ensuite les valeurs manquantes.
+  Tu encodes les variables qualitatives selon leur nature. Tu détectes les
+  outliers et tu recalibres les échelles. Tu termines sans fuite de données,
+  avec un Pipeline fit sur le train uniquement.
+sections:
+- id: dl05-s01
+  titre: Pourquoi prétraiter, garbage in garbage out
+  pages: p. 3-5
+  texte: |-
+    La qualité des données fait la qualité des résultats. Le modèle apprend à partir des données. S'il y a des valeurs manquantes, du bruit ou des incohérences, il apprendra des relations erronées ou biaisées. C'est le principe GIGO, « Garbage In, Garbage Out » : des données de mauvaise qualité donnent des résultats de mauvaise qualité, quelle que soit la sophistication du modèle. Le cours rappelle qu'environ 80 % du temps d'un projet data passe sur la préparation des données, qu'une erreur de saisie peut fausser une variable entière, et qu'aucun modèle ne corrige des données mal préparées. Ce chapitre se situe à la construction de la base d'étude, avant la construction du modèle, l'évaluation et le déploiement. Les étapes sont la collecte, le nettoyage, la transformation, puis l'échantillonnage et le fractionnement.
+
+    **Exemple.** Tu entraînes un modèle très sophistiqué sur des prix mal saisis et des catégories incohérentes. Le modèle apprend ces erreurs. Son score peut sembler bon, mais ses relations sont fausses.
+
+    **Piège.** Ne cherche pas un modèle plus complexe pour compenser des données sales. Tu dois d'abord nettoyer, encoder et contrôler tes données.
+  verifier:
+    question: Que signifie GIGO, et où se situe ce chapitre dans un projet ?
+    reponse: >-
+      Garbage In, Garbage Out : de mauvaises données donnent de mauvais résultats.
+      Ce chapitre est à la construction de la base d'étude, avant le modèle.
+- id: dl05-s02
+  titre: Explorer les données avec pandas
+  pages: p. 6-8
+  texte: |-
+    Avant toute transformation, tu fais un premier état des lieux. Quatre réflexes suffisent pour commencer :
+
+    - `data.dtypes` vérifie le type de chaque colonne. Un nombre stocké en texte ne pourra pas être calculé.
+    - `data.isnull().sum()` compte les valeurs manquantes colonne par colonne. C'est la première étape avant l'imputation.
+    - `data.describe()` donne, pour les variables numériques, le nombre de valeurs, la moyenne, l'écart-type, le minimum, le maximum et les quartiles. Tu repères des valeurs incohérentes.
+    - `data.boxplot()` visualise la dispersion et les valeurs extrêmes, les outliers, de chaque variable numérique.
+
+    **Exemple.** Sur le jeu products du cours, category et store sont en object, price en float64 et testscore en int64. Il n'y a aucune valeur manquante. describe() donne pour price une moyenne de 39,69, un écart-type de 37,99, un minimum de 11,42, un maximum de 111,55, Q1 à 16,96 et Q3 à 46,19. L'écart entre moyenne et quartiles et le maximum élevé doivent t'alerter.
+
+    **Piège.** describe() ne décrit ici que les colonnes numériques. Il ne te dit pas si tes catégories sont propres, ni si un type object cache un nombre stocké en texte. Tu croises donc dtypes, isnull().sum(), describe() et boxplot().
+  verifier:
+    question: Quelles sont les quatre opérations minimales d'exploration, et que montre chacune ?
+    reponse: >-
+      dtypes pour les types, isnull().sum() pour les manquants par colonne,
+      describe() pour les statistiques numériques, boxplot() pour la dispersion
+      et les valeurs extrêmes.
+- id: dl05-s03
+  titre: Nominale, ordinale, continue, le type commande le traitement
+  pages: p. 9, 19
+  texte: |-
+    Tu distingues les types de données par l'opérateur de comparaison qu'ils supportent :
+
+    | Type | Ce que tu peux comparer | Exemples du cours |
+    |---|---|---|
+    | Nominale | Seulement l'égalité. Catégories sans ordre, aucune relation d'ordre entre les codes, opérateurs arithmétiques inapplicables. | Couleur, ville, catégorie de produit |
+    | Ordinale | Un ordre naturel, mais sans écart mesurable. Les écarts ne sont pas quantifiables. Codée en rangs, elle permet certains calculs. | Niveau d'étude, satisfaction faible, moyen, élevé |
+    | Continue, numérique | Égalité, inférieur, supérieur, et les écarts ont un sens et sont quantifiables. Les calculs sont autorisés. | Prix, âge, température |
+
+    Le cours distingue aussi, pour les données numériques, l'échelle proportionnelle et non proportionnelle. Par exemple 20 °C sur 10 °C vaut 2 et 68 °F sur 50 °F vaut 1,6, donc non proportionnelle, alors que les kilogrammes et les livres sont proportionnels. Le type détermine l'encodage à appliquer et les statistiques pertinentes : moyenne pour du continu, mode pour du nominal.
+
+    **Exemple.** Ville est nominale : tu peux dire si deux villes sont égales, pas laquelle est plus grande. Satisfaction faible, moyen, élevé est ordinale : tu connais l'ordre, mais pas l'écart entre faible et moyen. Prix est continu : 20 euros valent 10 euros de plus que 10 euros.
+
+    **Piège.** Coder une variable nominale en 1, 2, 3 ne crée pas un ordre réel. Tu ne dois pas calculer une moyenne de couleurs ou de villes.
+  verifier:
+    question: Quelle différence fais-tu entre une variable ordinale et une variable continue ?
+    reponse: >-
+      L'ordinale a un ordre naturel sans écart mesurable. La continue a un ordre
+      et des écarts quantifiables, donc les calculs ont un sens.
+- id: dl05-s04
+  titre: Données manquantes, comprendre le mécanisme avant de traiter
+  pages: p. 11-12
+  texte: |-
+    Avant de traiter, tu cherches pourquoi la donnée manque. Le cours distingue trois mécanismes :
+
+    - MCAR, Missing Completely At Random : l'absence ne dépend ni de la variable elle-même, ni des autres variables. C'est le cas le plus simple.
+    - MAR, Missing At Random : l'absence dépend d'autres variables observées, mais pas de la valeur manquante elle-même.
+    - MNAR, Missing Not At Random : l'absence dépend de la valeur manquante elle-même. Exemple du cours : les hauts revenus qui ne déclarent pas leur salaire.
+
+    Les causes fréquentes sont un capteur défaillant, une non-réponse à un formulaire, une erreur de saisie, une fusion de bases hétérogènes ou une suppression volontaire, par exemple pour le RGPD. Trois grandes familles de solutions existent : supprimer, imputer par une statistique simple, ou imputer par un modèle prédictif. Dans le schéma du cours, la suppression vise les lignes ou les colonnes, le remplacement utilise moyenne, médiane, mode ou constante, et la prédiction utilise KNN ou d'autres méthodes.
+
+    **Exemple.** Si les hauts revenus ne déclarent pas leur salaire, le manque dépend du salaire lui-même. Tu es en MNAR. Supprimer ces lignes ou mettre la moyenne peut biaiser ton analyse.
+
+    **Piège.** Tu ne choisis pas une méthode au hasard. Le choix dépend du mécanisme de manque, de la nature de la variable, de la volumétrie et du coût de calcul.
+  verifier:
+    question: Un salaire manquant parce que les hauts revenus ne le déclarent pas, quel mécanisme est-ce ?
+    reponse: >-
+      MNAR, Missing Not At Random. L'absence dépend de la valeur manquante
+      elle-même, ici le niveau de salaire.
+- id: dl05-s05
+  titre: Supprimer ou imputer simplement, pandas et SimpleImputer
+  pages: p. 13-14, 17
+  texte: |-
+    Avec pandas, tu peux supprimer ou remplacer. `X_data.dropna(axis=0)` supprime les lignes contenant au moins une valeur manquante, et `dropna(subset=['champ'])` cible une colonne. `dropna(axis=1)` supprime les colonnes contenant au moins une valeur manquante, et `drop(columns=['champ'])` supprime une colonne précise. `fillna` remplace par une statistique, par exemple la médiane de la colonne. Avec scikit-learn, SimpleImputer propose quatre stratégies : mean pour la moyenne, median pour la médiane, most_frequent pour la valeur la plus fréquente, constant avec fill_value pour une valeur constante.
+
+    | Stratégie | Quand l'utiliser | Limite du cours |
+    |---|---|---|
+    | Moyenne | Variables numériques continues. Elle lisse les données. | Elle réduit la variance. |
+    | Médiane | Plus robuste aux valeurs aberrantes, adaptée aux distributions asymétriques. | Elle ignore les relations entre variables. |
+    | Mode, most_frequent | Variables qualitatives, catégorielles. | Elle ignore les relations entre variables. |
+    | Constante | Valeur arbitraire comme 0, -1 ou -999 pour signaler explicitement l'absence. | Tu dois choisir une valeur qui ne se confond pas avec une vraie valeur. |
+
+    **Exemple.** Pour une colonne de prix asymétrique avec un outlier, tu préfères la médiane à la moyenne. Pour une catégorie manquante, tu utilises most_frequent. Pour signaler une absence, tu peux mettre -1 si -1 n'est pas une vraie valeur possible.
+
+    **Piège.** dropna() est rapide mais fait perdre de l'information. Tu le réserves aux cas où les valeurs manquantes sont peu nombreuses et non structurées, par exemple en MCAR. SimpleImputer ignore les relations entre variables et réduit la variance.
+  verifier:
+    question: Quelle stratégie SimpleImputer choisis-tu pour une variable catégorielle, et pour un prix asymétrique ?
+    reponse: >-
+      most_frequent pour la catégorielle. La médiane pour le prix asymétrique,
+      car elle est plus robuste aux valeurs aberrantes.
+- id: dl05-s06
+  titre: Imputation avancée, KNNImputer et IterativeImputer
+  pages: p. 15-17
+  texte: |-
+    Quand les relations comptent, tu imputes par un modèle prédictif. KNNImputer impute chaque valeur manquante à partir des k plus proches voisins, par exemple avec la distance euclidienne. Il capture les relations locales entre observations similaires. Le code du cours utilise `KNNImputer(n_neighbors=5)` puis `fit_transform(X)`. IterativeImputer modélise chaque variable manquante comme une fonction des autres variables, par régression, arbre ou autre modèle, et répète le processus jusqu'à convergence. Il capture des relations complexes entre variables. Le code du cours utilise `IterativeImputer(random_state=0)` puis `fit_transform(X)`.
+
+    **Exemple.** Deux produits très proches sur leurs autres caractéristiques peuvent aider à estimer le prix manquant de l'un d'eux avec KNNImputer. Si le prix dépend de plusieurs variables liées entre elles, IterativeImputer modélise cette relation et itère jusqu'à convergence.
+
+    **Piège.** Ces méthodes coûtent plus cher. KNNImputer est coûteux en calcul sur de gros volumes. IterativeImputer est plus lent et sensible au choix du modèle interne. Sur des données simples, SimpleImputer peut suffire.
+  verifier:
+    question: Quelle différence fais-tu entre KNNImputer et IterativeImputer ?
+    reponse: >-
+      KNNImputer utilise les observations voisines les plus proches, donc des
+      relations locales. IterativeImputer modélise chaque variable manquante à
+      partir des autres et itère jusqu'à convergence.
+- id: dl05-s07
+  titre: Encoder les données qualitatives selon leur nature
+  pages: p. 22-24
+  texte: |-
+    La plupart des algorithmes d'apprentissage n'acceptent que des valeurs numériques. Tu transformes donc les variables nominales ou ordinales avant utilisation. Le cours distingue quatre codages :
+
+    - Codage discret, ou Label : chaque catégorie texte devient un entier unique.
+    - Codage ordinal : les catégories deviennent des entiers en respectant leur ordre naturel.
+    - Codage disjonctif, ou One-Hot : pour chaque observation, une seule variable binaire vaut 1, les autres valent 0.
+    - Codage binaire : des valeurs booléennes ou textuelles deviennent 0 ou 1.
+
+    Côté scikit-learn, LabelEncoder transforme une variable cible catégorielle en entiers. OrdinalEncoder fait un codage discret ordonné pour les variables ordinales explicatives. OneHotEncoder fait la binarisation, le codage disjonctif, pour les variables nominales. LabelBinarizer binarise les variables booléennes ou une cible binaire.
+
+    **Exemple.** Refunding vaut faible, moyen ou élevé. En codage ordinal, faible vaut 1, moyen vaut 2, élevé vaut 3. En one-hot, élevé devient 0, 0, 1 sur les colonnes Faible, Moyen, Élevé. Mais alors élevé n'est plus reconnu comme supérieur à faible : tu perds l'information d'ordre.
+
+    **Piège.** Pour une variable ordinale, tu préfères un codage ordinal qui conserve la hiérarchie. Pour une variable nominale sans ordre, le one-hot évite d'inventer un ordre. Ne confonds pas LabelEncoder, pour la cible, et OrdinalEncoder, pour une variable explicative ordinale.
+  verifier:
+    question: Pourquoi le one-hot est-il un mauvais choix pour Refunding faible, moyen, élevé ?
+    reponse: >-
+      Parce qu'il perd l'information d'ordre. Élevé n'est plus reconnu comme
+      supérieur à faible. Le codage ordinal conserve la hiérarchie.
+- id: dl05-s08
+  titre: Détecter les outliers, boxplot, IQR et z-score
+  pages: p. 26-27
+  texte: |-
+    Ta première approche est visuelle : tu regardes la distribution de chaque variable numérique avec un boxplot. Les points isolés au-delà des moustaches sont des valeurs aberrantes potentielles. Le cours donne ensuite trois règles. La règle IQR dit qu'une valeur est aberrante si elle sort de l'intervalle [Q1 moins 1,5 fois IQR, Q3 plus 1,5 fois IQR], avec IQR égal à Q3 moins Q1. Le z-score dit qu'une valeur est aberrante si la valeur absolue de z est supérieure à 3, donc à environ 3 écarts-types de la moyenne. Isolation Forest et LOF servent à la détection multivariée, pour des données de plus grande dimension. Une fois l'outlier détecté, tu corriges si c'est une erreur de saisie, ou tu le conserves avec des modèles et métriques robustes, comme la médiane ou RobustScaler.
+
+    **Exemple.** Sur products.price, Q1 vaut 16,96 et Q3 vaut 46,19. IQR vaut 46,19 moins 16,96, soit 29,23. La borne basse vaut 16,96 moins 43,84, soit -26,88. La borne haute vaut 46,19 plus 43,84, soit 90,03. L'intervalle normal est donc [-26,88, 90,03]. Le prix 111,55 euros sort de cet intervalle : c'est une valeur aberrante potentielle.
+
+    **Piège.** Un outlier n'est pas automatiquement une erreur. Tu vérifies d'abord : erreur de saisie, produit haut de gamme légitime, ou valeur à traiter avec un scaler robuste. Tu ne supprimes pas sans comprendre.
+  verifier:
+    question: Avec Q1 à 16,96 et Q3 à 46,19, le prix 111,55 est-il aberrant selon la règle IQR ?
+    reponse: >-
+      Oui. IQR vaut 29,23, la borne haute vaut 90,03, et 111,55 est au-dessus
+      de cette borne.
+- id: dl05-s09
+  titre: Feature scaling, MinMaxScaler et StandardScaler
+  pages: p. 28, 30
+  texte: |-
+    Le feature scaling recalibre les échelles. MinMaxScaler transforme les données dans l'intervalle [0, 1] avec la formule x prime égal à (x moins min) divisé par (max moins min). Il est sensible aux valeurs extrêmes : un écart min-max très grand peut écraser les autres valeurs. StandardScaler redistribue les données pour obtenir une moyenne nulle et une variance de 1, avec z égal à (x moins moyenne) divisé par écart-type. Le cours le présente comme moins affecté par les valeurs aberrantes. Dans les deux cas, tu utilises fit_transform sur les données d'apprentissage, puis tu appliques la même transformation au test.
+
+    **Exemple.** Toujours sur products.price, min vaut 11,42, max vaut 111,55, moyenne vaut 39,69 et écart-type vaut 37,99. Pour x égal à 55,75, MinMax donne (55,75 moins 11,42) divisé par (111,55 moins 11,42), soit 44,33 divisé par 100,13, donc 0,443. Standard donne (55,75 moins 39,69) divisé par 37,99, soit 16,06 divisé par 37,99, donc 0,423. Avec MinMax, l'outlier 111,55 écrase les quatre plus petites valeurs entre 0 et 0,12. Avec Standard, elles restent mieux réparties, de -0,74 à -0,43.
+
+    **Piège.** MinMaxScaler ne rend pas les données robustes aux outliers, au contraire. Un seul maximum extrême compresse toute l'information de variation utile des autres valeurs.
+  verifier:
+    question: Quelle est la différence entre MinMaxScaler et StandardScaler ?
+    reponse: >-
+      MinMaxScaler recalibre dans [0, 1] et est sensible aux extrêmes.
+      StandardScaler donne une moyenne de 0 et une variance de 1, et il est
+      moins affecté par les valeurs aberrantes.
+- id: dl05-s10
+  titre: Data leakage et Pipeline, le bon ordre split, fit, transform
+  pages: p. 32-35
+  texte: |-
+    Le data leakage, la fuite de données, arrive quand des informations du jeu de test, ou futures, sont utilisées, même accidentellement, pendant l'entraînement. Le modèle semble très performant en validation, mais il généralise mal en production. Les exemples courants du cours sont l'imputation avant le split, où moyenne ou médiane sont calculées sur tout le jeu, test compris, le scaling avant le split, où moyennes et écarts-types incluent le test, et la variable cible incluse dans les features, où le modèle apprend directement la réponse. Le principe est simple : ce que voit le modèle pendant l'entraînement ne doit jamais dépendre du jeu de test. Le mauvais ordre est imputer ou standardiser sur tout le jeu, puis découper, puis entraîner. Le bon ordre est découper en train et test en premier, fit du Pipeline sur le train uniquement, puis transform et prédiction sur le test jamais vu.
+
+    Un Pipeline scikit-learn assure la reproductibilité, applique plusieurs étapes de prétraitement de manière séquentielle et empêche le data leakage, car il est fit uniquement sur les données d'apprentissage. Le cours enchaîne SimpleImputer en médiane, StandardScaler, puis LogisticRegression, avec fit sur X_train et y_train, predict sur X_test et score sur X_test et y_test.
+
+    **Exemple.** Tu découpes d'abord. Tu fit ton Pipeline imputer, scaler, modèle sur le train seulement. Tu prédis ensuite sur le test. Le test reste totalement inconnu jusqu'à l'évaluation, donc ton score est fiable.
+
+    **Piège.** Un score de validation très élevé n'est pas toujours une bonne nouvelle. S'il vient d'une fuite, tu prendras de mauvaises décisions et tu perdras confiance dans le modèle en production. La synthèse du chapitre tient en six étapes : explorer, traiter les manquants, encoder selon la nature, détecter les outliers et recalibrer, éviter le leakage avec split puis fit puis transform, encapsuler dans un Pipeline.
+  verifier:
+    question: Quel est le bon ordre pour éviter le data leakage ?
+    reponse: >-
+      Split train et test en premier, fit du Pipeline sur le train uniquement,
+      puis transform et prédiction sur le test jamais vu.
