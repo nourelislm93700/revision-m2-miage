@@ -8,12 +8,12 @@ etiquette: Entraînement créé
 but: 'Concevoir des jeux de tests en boîte noire pour nextVersion : réduire la combinatoire avec all-pairs, partitionner en classes d’équivalence, tester
   aux limites, et dresser une table de décision.'
 revoir:
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
+- texte: 'Classes d’équivalence'
+  lien: '#/cours/ctaq/ctaq03/ctaq03-s04'
+- texte: 'Tables de décision et don’t care'
+  lien: '#/cours/ctaq/ctaq03/ctaq03-s06'
+- texte: 'Tester aux limites'
+  lien: '#/cours/ctaq/ctaq03/ctaq03-s08'
 execution: 'Réel : les ateliers sont en Python et tournent dans ton navigateur. Ils vérifient tes jeux de tests, ils n’exécutent pas nextVersion lui-même.'
 jeux: 'Rien à charger. Le sujet : nextVersion(maj, min, pat, rt) calcule la version suivante sous les plafonds du registre. Valeurs du sujet : MJ=9, MJS=8,
   MPE=9, MPS=4, MPL=4, MNE=9, MNS=9, MNL=2. Maturités : Expérimentale (maj=0), Stable (1 à 8), Legacy (maj=9). Aucun corrigé du professeur n’a été trouvé.'

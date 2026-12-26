@@ -8,12 +8,12 @@ etiquette: Entraînement créé
 but: 'Comprendre trois échecs de la recherche dense pure, et le moteur qui répare chacun : un identifiant exact (BM25), un document périmé (filtre de métadonnées),
   une réponse écrite nulle part (SQL). Les ateliers reproduisent les contrôles de la démo, en Python.'
 revoir:
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
+- texte: 'Trois questions que le RAG ne savait pas traiter'
+  lien: '#/cours/llm/llm03/llm03-s01'
+- texte: 'BM25, la formule terme à terme'
+  lien: '#/cours/llm/llm03/llm03-s03'
+- texte: 'Lab 3 : recherche hybride (les trois moteurs)'
+  lien: '#/td/llm/lab3'
 execution: 'Réel : les ateliers Python tournent dans ton navigateur et reproduisent les contrôles de la démonstration (correspondance exacte, filtre de
   fraîcheur, taux de retour). La démo complète (vecteurs creux/denses, MiniLM) se lance dans le notebook ; ici tu écris la logique des trois réparations,
   exécutable tout de suite.'

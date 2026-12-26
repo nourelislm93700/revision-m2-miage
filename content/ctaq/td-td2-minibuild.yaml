@@ -8,12 +8,12 @@ etiquette: Entraînement créé
 but: 'Construire un mini-gestionnaire de dépendances en TDD : écrire le test qui échoue, le code minimal, puis remanier. Pratiquer les doublures (bouchon,
   pilote), les trois niveaux de test du cycle en V, et lire la couverture.'
 revoir:
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
+- texte: 'Les cinq doublures de test (bouchon, pilote…)'
+  lien: '#/cours/ctaq/ctaq04/ctaq04-s08'
+- texte: 'Le cycle en V et les niveaux de test'
+  lien: '#/cours/ctaq/ctaq02/ctaq02-s01'
+- texte: 'Couvertures simples C0 et C1'
+  lien: '#/cours/ctaq/ctaq04/ctaq04-s03'
 execution: 'Réel : les ateliers Python tournent dans ton navigateur et modélisent le cœur de minibuild. Le vrai projet est en Java : tu l’écris dans ton
   IDE et tu le lances hors IDE avec « ./gradlew test ». Les ateliers te font écrire la même logique, exécutable tout de suite.'
 jeux: 'Rien à charger. minibuild lit un fichier de build (une ligne « project nom », puis des lignes « dependency group:artifact:version »), interroge un

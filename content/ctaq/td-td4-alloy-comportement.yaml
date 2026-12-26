@@ -9,12 +9,12 @@ but: 'Modéliser l’évolution du registre dans le temps : état var, actions (
   le scénario d’une attaque de la chaîne d’approvisionnement. Les ateliers Python font tourner la sémantique temporelle et les actions, pour les comprendre
   en les écrivant.'
 revoir:
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
+- texte: 'Une action : garde, effet, frame conditions'
+  lien: '#/cours/ctaq/alloy-04/alloy04-s03'
+- texte: 'La logique temporelle : futur et passé'
+  lien: '#/cours/ctaq/alloy-04/alloy04-s06'
+- texte: 'Sûreté et vivacité, équité'
+  lien: '#/cours/ctaq/alloy-04/alloy04-s09'
 execution: 'Réel : les ateliers Python tournent dans ton navigateur. Une trace est une liste d’états ; tu écris les opérateurs temporels (toujours, finalement,
   une fois) et les actions (garde, effet, frame) dessus. Le vrai modèle s’écrit et se vérifie dans l’Alloy Analyzer 6 (run/check sur toutes les traces,
   dans les bornes) ; ici tu écris la logique sur une trace donnée, pour la tester tout de suite.'

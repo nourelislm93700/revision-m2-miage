@@ -7,10 +7,10 @@ source:
 etiquette: Entraînement créé
 but: Comprendre, sans l’exploiter, pourquoi un tampon trop petit laisse écraser l’adresse de retour, lire la pile comme gdb, et écrire la version corrigée.
 revoir:
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
+- texte: 'Attaques sur l’intégrité'
+  lien: '#/cours/ssi/ssi01/ssi01-s06'
+- texte: 'Fonctions à sens unique et hachage'
+  lien: '#/cours/ssi/ssi02/ssi02-s06'
 execution: 'Pour rester sûr, ce TD ne lance ni code machine ni shellcode. Les ateliers sont en Python et modélisent la pile : ils tournent vraiment dans
   ton navigateur. Le vrai TD se fait en C avec gcc et gdb ; les commandes exactes sont dans les réponses.'
 jeux: 'Rien à charger. Le programme C vulnérable et sa correction sont donnés dans les réponses, et testés hors du site avec gcc 13, gdb et AddressSanitizer.

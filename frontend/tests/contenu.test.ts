@@ -31,4 +31,27 @@ describe('contenu', () => {
       if (q.type === 'associer') for (const p of q.paires) expect(q.options, q.id).toContain(p.droite)
     }
   })
+
+  // Les liens « revoir » (#/cours/<matiere>/<coursId>/<sectionId>) doivent pointer vers une section qui existe.
+  it('n’a aucun lien « revoir » cassé', () => {
+    const matiere = (f: string) => f.split(/[/\\]/).at(-2)!
+    const sections = new Set<string>()
+    const coursIds = new Set<string>()
+    for (const f of fichiers) {
+      const c = lire(f) as { id?: string; sections?: { id: string }[] }
+      if (c.sections && c.id) {
+        coursIds.add(`${matiere(f)}/${c.id}`)
+        for (const s of c.sections) sections.add(`${matiere(f)}/${c.id}/${s.id}`)
+      }
+    }
+    const casses: string[] = []
+    for (const f of fichiers) {
+      for (const m of readFileSync(f, 'utf8').matchAll(/#\/cours\/([^\s"'`)]+)/g)) {
+        const p = m[1].replace(/[.,]+$/, '').split('/')
+        if (p.length >= 3 && !sections.has(p.slice(0, 3).join('/'))) casses.push(`${f} → #/cours/${m[1]}`)
+        else if (p.length === 2 && !coursIds.has(p.join('/'))) casses.push(`${f} → #/cours/${m[1]}`)
+      }
+    }
+    expect(casses).toEqual([])
+  })
 })

@@ -8,12 +8,12 @@ etiquette: Entraînement créé
 but: 'Modéliser la structure de minibuild en Alloy : signatures et champs, facts, navigation (., ~, ^, *), assertions et check, instances de test. Les ateliers
   Python font tourner la même sémantique relationnelle, pour la comprendre en l’écrivant.'
 revoir:
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
-- texte: texte
-  lien: '#/lien'
+- texte: 'Le dot join : avant, arrière, fermeture'
+  lien: '#/cours/ctaq/alloy-02/alloy02-s06'
+- texte: 'Assert et check : prétendre contre forcer'
+  lien: '#/cours/ctaq/alloy-03/alloy03-s01'
+- texte: 'Les limites d’une analyse bornée'
+  lien: '#/cours/ctaq/alloy-03/alloy03-s08'
 execution: 'Réel : les ateliers Python tournent dans ton navigateur. Ils modélisent la sémantique relationnelle d’Alloy (une relation = un ensemble de couples)
   : jointure, transposée, fermeture, resolve. Le vrai modèle s’écrit et se vérifie dans l’Alloy Analyzer 6 (run, check) ; ici tu écris la logique que l’Analyzer
   calcule, pour la tester tout de suite.'
