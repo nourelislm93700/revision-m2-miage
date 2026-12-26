@@ -2,6 +2,13 @@
 
 ## En préparation
 
+(rien pour l'instant)
+
+## v0.6.0, 26 décembre 2026
+
+- R : « R, tidyverse et statistique descriptive » devient une matière à part entière, séparée de l'Analyse de données (cours, quiz et TP noté des chauves-souris).
+- Analyse : schémas des architectures Kappa et Medallion (Bronze, Silver, Gold), par ChatGPT.
+- Qualité : liens « revoir » des TD réparés et protégés par un test ; couverture du comparateur de résultats SQL.
 - Analyse : TP Data Visualisation (6 ateliers) et TP Lac de données (5 ateliers), avec Kafka, MinIO et les graphiques simulés.
 - Analyse : TP SmartTraffic (6 ateliers) et fiche de synthèse de tout le cours. Tous les TP d'Analyse sont couverts.
 - Analyse : schéma de l'architecture Lambda, par ChatGPT.
