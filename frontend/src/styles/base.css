@@ -206,11 +206,6 @@ details summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
 .etapes li.fait::after { background: var(--encre); }
 
 .carte-memo { background: var(--carte); min-height: 15rem; padding: 2rem; display: grid; align-content: center; gap: 1.2rem; font-size: 1.3rem; border-top: 8px solid var(--ligne); }
-/* Bonus de rapidité restant, et fin de partie du Défi éclair */
-.chrono { height: 8px; background: var(--trait); }
-.chrono::before { content: ''; display: block; height: 100%; background: var(--ligne); transform-origin: left; }
-.mission { justify-self: start; border: 5px solid var(--bon); color: var(--bon); padding: 0.5rem 1.1rem 0.3rem; font-size: 1.6rem; font-weight: 850; }
-
 .md > * + * { margin-top: 0.8rem; }
 .md ul, .md ol { padding-left: 1.3rem; list-style: disc; }
 .md ol { list-style: decimal; }
@@ -235,15 +230,6 @@ details summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
   .reseau button::before { transition: border-color 0.2s, background 0.2s; }
   .verdict { animation: apparait 0.18s ease-out; }
   @keyframes apparait { from { opacity: 0; } }
-  .anime-juste { animation: monte 0.35s ease-out; }
-  .anime-faux { animation: secoue 0.35s ease-in-out; }
-  .mission { animation: tampon 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
-  .chrono::before { animation: vide 20s linear forwards; }
-  .chrono.arret::before { animation-play-state: paused; }
-  @keyframes monte { from { opacity: 0; transform: translateY(0.6rem); } }
-  @keyframes secoue { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
-  @keyframes tampon { from { opacity: 0; transform: scale(1.8); } }
-  @keyframes vide { to { transform: scaleX(0); } }
 }
 
 

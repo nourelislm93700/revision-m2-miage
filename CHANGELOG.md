@@ -2,7 +2,7 @@
 
 ## En préparation
 
-- Sons et voix : sons originaux dans les quiz, les ateliers et le Défi éclair, animations des réponses, lecture à voix haute des cours et des questions. Deux voix de synthèse au choix, CJ et Lucia. Les sons et les commentaires sont coupés par défaut.
+(rien pour l'instant)
 
 ## v0.6.0, 26 décembre 2026
 
