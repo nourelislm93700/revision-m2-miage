@@ -84,6 +84,10 @@ def espace(jeu="spark"):
         import mini_flink as f
 
         env.update(f.installer())
+    elif jeu == "graphe":
+        import donnees_graphe
+
+        env.update(donnees_graphe.espace())
     elif jeu == "dataframe":
         import mini_dataframe as d
 
@@ -97,7 +101,12 @@ def espace(jeu="spark"):
 
 
 def _simple(x):
-    """Ramène les objets de numpy et de pandas à des valeurs Python."""
+    """Ramène les objets de numpy, de pandas et de rdflib à des valeurs Python."""
+    if hasattr(x, "toPython"):
+        v = x.toPython()
+        return str(v) if isinstance(v, str) else v
+    if type(x).__name__ == "ResultRow":
+        x = tuple(x)
     if hasattr(x, "to_dict") and hasattr(x, "columns"):
         return {str(c): _simple(x[c]) for c in x.columns}
     if hasattr(x, "tolist"):

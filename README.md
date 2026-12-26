@@ -39,7 +39,7 @@ Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`
 | Deep Learning | 05/01, après-midi | Chapitres 1 à 11 | TP1 à TP6, TD7, TD8, TP sentiment (166 questions, 44 ateliers), exercices RNN et LSTM (15 questions, 7 ateliers) | 11 |
 | Recherche et développement 2 | À confirmer | Méthode empirique, projet GitSkills | Statistiques du projet (10 questions, 4 ateliers) | 1 |
 | SSI | 18/01 | 3 cours | Après le 05/01 | 3 |
-| LLM | 18/01 | Sessions 1 à 5 | Lab 1 (18 questions, 4 ateliers), Lab 2 (18 questions, 6 ateliers), Lab 3 (18 questions, 5 ateliers). Suite en cours | 5 |
+| LLM | 18/01 | Sessions 1 à 5 | Lab 1 (18 questions, 4 ateliers), Lab 2 (18 questions, 6 ateliers), Lab 3 (18 questions, 5 ateliers), Lab 4 (18 questions, 5 ateliers). Suite en cours | 5 |
 | CTAQ | 22/01 | 4 cours de tests. Alloy : en relecture | Après le 05/01 | 4. Alloy : en relecture |
 
 Détail, sujet par sujet : [couverture des TD](docs/couverture.md).
@@ -62,6 +62,7 @@ Comprendre, prédire, ordonner, compléter, écrire, refaire. Un code est « acq
 - **R** : réel, avec webR. Les verbes dplyr et purrr du cours sont reproduits, le tidyverse complet n’est pas livré.
 - **Hadoop** : simulé. Un petit moteur MapReduce en Python applique les règles du TP : texte entre le map et le reduce, tri, combiner, partition par `crc32`.
 - **MongoDB** : simulé. Les requêtes et les pipelines sont vraiment calculés, par la bibliothèque mingo. La validation, les index et `explain` sont imités.
+- **Graphes** (Lab 4 de LLM) : rdflib et SPARQL sont réels, dans le navigateur.
 - **Kafka** (TP Kafka) : simulé. Clés, partitions, offsets, commits et pannes suivent les règles de confluent-kafka. Il n'y a pas de serveur. SQLite est réel.
 - **Kafka, MinIO et graphiques** (TP Lac et Dataviz) : simulés, avec les mêmes noms de fonctions que les vraies bibliothèques.
 - **Données** : créées pour le site, avec les colonnes des TP, sauf quand la page du TD indique les données de l’énoncé.

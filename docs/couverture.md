@@ -52,5 +52,5 @@ Vérifiée le 26 décembre 2026, en comparant les numéros des sujets à ceux du
 | Matière | Cours et quiz | TD |
 | --- | --- | --- |
 | SSI | 3 cours | Manquants |
-| LLM | Sessions 1 à 5 | Labs 1, 2 et 3 couverts. Lab 4, démonstration 3 et TP KG-RAG : manquants |
+| LLM | Sessions 1 à 5 | Labs 1 à 4 couverts. Démonstration 3 et TP KG-RAG : manquants |
 | CTAQ | Tests : disponibles. Alloy : en relecture | TD1 à TD4 manquants |

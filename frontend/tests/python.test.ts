@@ -18,9 +18,9 @@ beforeAll(async () => {
   const paquets: { url: string; pur: boolean }[] = JSON.parse(readFileSync(`${dossier}/paquets.json`, 'utf8'))
   await py.loadPackage(paquets.filter((p) => !p.pur).map((p) => resolve(dossier, p.url)), { messageCallback: () => {} })
   for (const p of paquets.filter((x) => x.pur)) py.unpackArchive(new Uint8Array(readFileSync(resolve(dossier, p.url))), 'wheel')
-  for (const n of ['donnees_ml', 'outils_simules']) py.FS.writeFile(`${n}.py`, readFileSync(`src/moteurs/${n}.py`, 'utf8'))
+  for (const n of ['donnees_ml', 'outils_simules', 'donnees_graphe']) py.FS.writeFile(`${n}.py`, readFileSync(`src/moteurs/${n}.py`, 'utf8'))
 }, 120_000)
-afterAll(() => { if (mesurer) bilanPython(py, ['minispark.py', 'mini_mapreduce.py', 'mini_kafka.py', 'mini_dataframe.py', 'mini_flink.py', 'mini_keras.py', 'donnees.py', 'banc.py', 'donnees_ml.py', 'outils_simules.py']) })
+afterAll(() => { if (mesurer) bilanPython(py, ['minispark.py', 'mini_mapreduce.py', 'mini_kafka.py', 'mini_dataframe.py', 'mini_flink.py', 'mini_keras.py', 'donnees.py', 'banc.py', 'donnees_ml.py', 'outils_simules.py', 'donnees_graphe.py']) })
 
 function verifier(code: string, ex: Pick<Exercice, 'solution' | 'verif'> & { jeu?: string }): ResultatPython {
   py.globals.set('_demande', JSON.stringify({ code, solution: ex.solution, tests: ex.verif.tests ?? [], jeu: ex.jeu ?? 'spark' }))
@@ -162,6 +162,14 @@ describe('Labs de LLM', () => {
     ['lab3-sql', '1.0 * ', ''],
     ['lab3-routeur', 'IDENTIFIANT.search(question)', 'IDENTIFIANT.search(texte)'],
     ['lab3-routeur', 'question.lower()', 'question'],
+    ['lab4-triplets', 'NB.contient, uri("produit", ref)', 'NB.contient, Literal(ref)'],
+    ['lab4-triplets', ', datatype=XSD.date', ''],
+    ['lab4-extraire', '\\| commande', '| commande'],
+    ['lab4-sparql', '?c nb:contient ?p', '?x nb:contient ?p'],
+    ['lab4-chemin', '^nb:modifie', 'nb:modifie'],
+    ['lab4-chemin', '^nb:regit', 'nb:regit'],
+    ['lab4-controle', ' && ?q != rdf:type', ''],
+    ['lab4-controle', '{ ?x ?p ?o }\n          UNION\n', ''],
   ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
     const e = m(id).ecrire
     expect(e.solution).toContain(avant)

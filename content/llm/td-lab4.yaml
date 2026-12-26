@@ -1,0 +1,1001 @@
+id: lab4
+titre: 'Lab 4 : construire et interroger un graphe'
+langage: python
+source:
+  fichier: lab4_students.ipynb
+  question: Parties A à F, et rédaction
+etiquette: Correction générée
+but: Transformer une base et un journal en triplets, puis répondre avec SPARQL à une question qui traverse quatre sources. Enfin, contrôler le graphe.
+revoir:
+- texte: La réponse est un chemin
+  lien: '#/cours/llm/llm04/llm04-s01'
+- texte: Tout est un triplet
+  lien: '#/cours/llm/llm04/llm04-s02'
+- texte: Des choses, pas des chaînes
+  lien: '#/cours/llm/llm04/llm04-s03'
+- texte: Colonne ou nœud ?
+  lien: '#/cours/llm/llm04/llm04-s04'
+- texte: Trois routes d’extraction
+  lien: '#/cours/llm/llm04/llm04-s08'
+- texte: Provenance
+  lien: '#/cours/llm/llm04/llm04-s09'
+- texte: SPARQL et chemins
+  lien: '#/cours/llm/llm04/llm04-s10'
+execution: 'Réel : rdflib et SPARQL tournent dans ton navigateur, comme dans le lab. Le premier lancement charge moins de 1 Mo en plus de Python.'
+jeux: 'Les ateliers utilisent un petit graphe de 141 triplets, créé pour le site : graphe(). Préfixe nb:. Les fonctions uri("produit", "CA-10") et triplets(g)
+  sont données. Les nombres écrits dans les réponses viennent du vrai notebook, exécuté en entier. Aucun corrigé du professeur n’a été trouvé.'
+parties:
+- titre: 'Partie A : premiers triplets'
+  questions:
+  - num: A, cours
+    enonce: Dans un triplet, qu’est-ce qui peut être une valeur simple (littéral) ?
+    source:
+      fichier: lab4_students.ipynb
+      question: A, cours
+    reponse: 'Seulement l’**objet**. Le sujet et le prédicat sont toujours des URI.
+
+
+      `nm:ticket_T_9188 rdfs:label "Ticket T-9188"` : l’objet est un texte.
+
+      `nm:ticket_T_9188 nm:concernsOrder nm:order_…` : l’objet est un nœud, donc on peut **continuer le chemin**.'
+  - num: A, TODO
+    enonce: Ajoute à la main les trois triplets du ticket T-9188. Combien de triplets au total ?
+    source:
+      fichier: lab4_students.ipynb
+      question: A, TODO
+    reponse: '`KG.add((t, RDF.type, NM.Ticket))`
+
+      `KG.add((t, RDFS.label, Literal("Ticket T-9188")))`
+
+      `KG.add((t, NM.concernsOrder, uri("order", "NM-2025-77031")))`
+
+
+      Total : **5**, avec les deux du comité.
+
+
+      Piège : `add` prend **un seul** argument, un tuple. D’où les doubles parenthèses.'
+    morceau: lab4-triplets
+  - num: A, URI
+    enonce: Pourquoi transformer SW-X3-BLK en product_SW_X3_BLK ?
+    source:
+      fichier: lab4_students.ipynb
+      question: A, URI
+    reponse: 'Une URI n’accepte pas les espaces, et un caractère comme `/` change son sens. Le genre au début (`product_`) évite que deux choses différentes
+      aient le même nom.
+
+
+      Surtout, **toutes** les sources doivent fabriquer la même URI. Sinon, on a deux nœuds pour une seule chose, et le chemin est coupé.'
+- titre: 'Partie B : de la base au graphe'
+  questions:
+  - num: B, TODO
+    enonce: Transforme la table orders. Combien de triplets sont ajoutés ?
+    source:
+      fichier: lab4_students.ipynb
+      question: B, TODO
+    reponse: '400 commandes × 5 triplets = **2 000** : le type, le produit, la date, le montant et la provenance. Le graphe passe de 93 à 2 093.
+
+
+      La **clé étrangère** `sku` devient une **arête** vers le produit. Si tu écris `Literal(sku)`, tu obtiens un texte : le chemin s’arrête là.'
+    morceau: lab4-triplets
+  - num: B, choix
+    enonce: Pourquoi category devient-elle un nœud, alors que c’est un texte dans la table ?
+    source:
+      fichier: lab4_students.ipynb
+      question: B, choix
+    reponse: 'Parce qu’on veut lui **accrocher** d’autres arêtes : la règle de délai pointe vers la catégorie. On ne peut rien accrocher à un littéral.
+
+
+      La règle : si on veut dire quelque chose **sur** cette valeur, c’est un nœud. Le prix, lui, reste un littéral.'
+- titre: 'Partie C : du texte au graphe'
+  questions:
+  - num: C, TODO
+    enonce: Écris l’expression régulière qui trouve les couples ticket et commande.
+    source:
+      fichier: lab4_students.ipynb
+      question: C, TODO
+    reponse: '`r"Ticket (T-\d+) \| order (NM-\d{4}-\d{5})"` → **3 couples**.
+
+
+      La barre verticale veut dire « ou » : il faut l’échapper, `\|`. Le mot « Ticket » au début est utile : la commande NM-2024-88412 est citée **deux
+      fois** dans le journal.'
+    morceau: lab4-extraire
+  - num: C, règle en plus
+    enonce: Comment ajoutes-tu que T-9144 a été retardé par la panne ?
+    source:
+      fichier: lab4_students.ipynb
+      question: C, règle en plus
+    reponse: '`KG.add((uri("ticket", "T-9144"), NM.causedBy, incident))`
+
+
+      Ce triplet vient d’une phrase lue par un **humain**. Une expression régulière ne comprend pas « delayed by the March warehouse outage ». C’est ce
+      qu’un LLM ferait, avec un risque d’erreur.'
+  - num: C, provenance
+    enonce: À quoi sert wasDerivedFrom ?
+    source:
+      fichier: lab4_students.ipynb
+      question: C, provenance
+    reponse: 'À répondre à « **qui le dit ?** ». Le notebook compte 410 entités venues de la base, 4 de la page des retours, 3 des minutes, 3 du journal
+      et 1 du post-mortem.
+
+
+      Si une source est fausse, on sait quels nœuds vérifier ou enlever.'
+- titre: 'Partie D : interroger'
+  questions:
+  - num: D, Q2
+    enonce: Trouve les tickets qui concernent un produit Electronics.
+    source:
+      fichier: lab4_students.ipynb
+      question: D, Q2
+    reponse: 'Quatre motifs reliés par des variables communes : ticket → commande → produit → catégorie. Chaque variable commune est une **jointure**.
+
+
+      Résultat : les 3 tickets. T-9101 et T-9188 pour SoundWave X3 (black), T-9144 pour NovaView 55 QLED. L’ordre peut changer : sans `ORDER BY`, il n’est
+      pas garanti.'
+    morceau: lab4-sparql
+  - num: D, Q3
+    enonce: Quel comité a pris la décision qui s’applique au produit du ticket T-9188 ? Donne le chemin.
+    source:
+      fichier: lab4_students.ipynb
+      question: D, Q3
+    reponse: 'ticket → commande → produit → catégorie ← règle → politique ← décision → comité.
+
+
+      Sept pas, dont **deux à l’envers** (`^`) : la règle pointe vers la catégorie, et la décision pointe vers la politique. Réponse : **Logistics Committee**.'
+    morceau: lab4-chemin
+  - num: D, regard critique
+    enonce: Ce chemin prouve-t-il que la décision s’applique vraiment à cette commande ?
+    source:
+      fichier: lab4_students.ipynb
+      question: D, regard critique
+    reponse: '**Non.** J’ai lancé le même chemin pour T-9101 et T-9144 : même réponse. Il dit seulement que la décision modifie la **politique** qui couvre
+      la catégorie.
+
+
+      La décision 1 concerne les achats de Noël. La commande de T-9188 date du **2 juin 2025**. Pour être exact, il faudrait une arête sur la période, et
+      un filtre sur la date.
+
+
+      Un chemin donne un lien, pas toujours une règle.'
+    morceau: lab4-chemin
+    note: 'Cette remarque n’est pas dans le sujet : c’est un complément.'
+  - num: D, comparer
+    enonce: Pourquoi BM25, les vecteurs et RRF échouaient-ils sur cette question ?
+    source:
+      fichier: lab4_students.ipynb
+      question: D, comparer
+    reponse: Aucun texte ne contient à la fois le ticket **et** le comité. Les mots sont là, mais dans quatre sources. Une recherche trouve des textes **un
+      par un**. Elle ne suit pas les liens.
+- titre: 'Partie E : contrôler'
+  questions:
+  - num: E, arêtes cassées
+    enonce: Que vérifie le premier contrôle ?
+    source:
+      fichier: lab4_students.ipynb
+      question: E, arêtes cassées
+    reponse: 'Que chaque commande pointe vers un produit qui **existe**, avec un type. Résultat : **0** problème.
+
+
+      Un graphe RDF n’a pas de clé étrangère : il accepte n’importe quelle arête. C’est à toi de vérifier.'
+    morceau: lab4-controle
+  - num: E, TODO
+    enonce: Quels nœuds n’ont pas de type ? Erreur, ou choix ?
+    source:
+      fichier: lab4_students.ipynb
+      question: E, TODO
+    reponse: '**Trois** : doc_novamart_db, doc_support_tickets et doc_incident_pm.
+
+
+      Les deux autres documents (meeting_notes et returns_page) ont le type `Document`. C’est donc une **incohérence**, pas un choix.
+
+
+      Le remède : donner le type dans `add_provenance`, pour que toute source soit typée au moment où on la cite.'
+    morceau: lab4-controle
+- titre: Rédaction
+  questions:
+  - num: Rédaction 1
+    enonce: Donne une question qu’un dictionnaire de métadonnées ne peut pas résoudre, mais qu’une arête résout.
+    source:
+      fichier: lab4_students.ipynb
+      question: Rédaction 1
+    reponse: '« Quel comité a décidé la règle du produit de T-9188 ? »
+
+
+      Une métadonnée décrit **un** morceau : on peut filtrer dessus. Il manque l’opération **suivre un lien** d’un objet à un autre, plusieurs fois de suite
+      : la **jointure**.'
+  - num: Rédaction 2
+    enonce: Classe les trois routes d’extraction par confiance. Laquelle casse en premier ?
+    source:
+      fichier: lab4_students.ipynb
+      question: Rédaction 2
+    reponse: '1. **La base** : structure fixe, types connus.
+
+      2. **L’expression régulière** : exacte tant que le format ne change pas.
+
+      3. **L’humain** : comprend tout, mais peut se tromper, et ne se met pas à jour seul.
+
+
+      L’expression régulière casse en premier, et **sans bruit** : si « order » devient « commande », elle trouve 0 couple. On le voit en comptant : 3 tickets
+      attendus, 0 trouvé.'
+    morceau: lab4-extraire
+  - num: Rédaction 3
+    enonce: Quelle règle simple évite les nœuds sans type ?
+    source:
+      fichier: lab4_students.ipynb
+      question: Rédaction 3
+    reponse: « Un nœud reçoit son type **au moment où il est créé**. » On passe par une seule fonction, qui ajoute le type et le nom. Puis on lance le contrôle
+      après chaque import.
+  - num: Rédaction 4
+    enonce: Que coûte ce petit graphe ? Et pour toute l’entreprise ?
+    source:
+      fichier: lab4_students.ipynb
+      question: Rédaction 4
+    reponse: 'Les 2 127 triplets sont presque tous automatiques. Le vrai coût, ce sont les **décisions humaines** : choisir les classes, les prédicats,
+      ce qui est un nœud, et écrire à la main les décisions du comité.
+
+
+      Ce coût suit le nombre de **sortes** de choses, pas le nombre de lignes. Un LLM peut proposer des triplets depuis les textes, mais il faut les **vérifier**
+      et garder leur provenance.'
+morceaux:
+- id: lab4-triplets
+  titre: D’une table à des triplets
+  langage: python
+  source:
+    fichier: lab4_students.ipynb
+    question: Partie B, TODO
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `ajouter_commandes(g, lignes)`. `lignes` est une liste de `(id, ref, jour, montant)`. Pour chaque commande, ajoute à `g` cinq triplets
+      : type `NB.Commande` ; `NB.contient` vers le **produit** ; `NB.jour`, un littéral de type `XSD.date` ; `NB.montant`, un littéral ; `NB.vientDe` vers
+      `uri("doc", "base")`. Renvoie `g`. Aide : `uri("commande", id)`, `uri("produit", ref)`.'
+    jeu: graphe
+    depart: "def ajouter_commandes(g, lignes):\n    "
+    solution: |
+      def ajouter_commandes(g, lignes):
+          for num, ref, jour, montant in lignes:
+              c = uri("commande", num)
+              g.add((c, RDF.type, NB.Commande))
+              g.add((c, NB.contient, uri("produit", ref)))
+              g.add((c, NB.jour, Literal(jour, datatype=XSD.date)))
+              g.add((c, NB.montant, Literal(montant)))
+              g.add((c, NB.vientDe, uri("doc", "base")))
+          return g
+    verif:
+      tests:
+      - nom: Une commande, cinq triplets
+        appel: triplets(ajouter_commandes(vide(), [("C-1", "CA-10", "2026-01-15", 90.0)]))
+        attendu: solution
+      - nom: Le produit est un nœud, pas un texte
+        appel: (uri("commande", "C-1"), NB.contient, uri("produit", "CA-10")) in ajouter_commandes(vide(), [("C-1", "CA-10", "2026-01-15", 90.0)])
+        attendu: 'True'
+      - nom: Toute la table
+        appel: len(ajouter_commandes(vide(), boutique().execute("SELECT * FROM commandes").fetchall()))
+        attendu: '80'
+      - nom: Ajouter deux fois ne change rien
+        appel: len(ajouter_commandes(ajouter_commandes(vide(), [("C-1", "CA-10", "2026-01-15", 90.0)]), [("C-1", "CA-10", "2026-01-15", 90.0)]))
+        attendu: '5'
+    indices:
+    - 'Crée d’abord le nœud : c = uri("commande", num).'
+    - 'add prend un tuple : g.add((c, RDF.type, NB.Commande)).'
+    - 'Pour la date : Literal(jour, datatype=XSD.date). Pour le produit : uri("produit", ref), pas Literal.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Le graphe est modifié sur place.
+    sans: Rien.
+    apres: Graphe vide.
+  - l: 2
+    fait: Parcourt les lignes.
+    pourquoi: Une ligne = une entité.
+    sans: Une seule commande.
+    apres: C-1, CA-10…
+  - l: 3
+    fait: Fabrique le nœud.
+    pourquoi: La même URI sera utilisée par les tickets.
+    sans: Le lien avec les tickets est coupé.
+    apres: nb:commande_C_1
+  - l: 4
+    fait: Donne le type.
+    pourquoi: Sans type, les requêtes « a nb:Commande » l’ignorent.
+    sans: Nœud sans type.
+    apres: 1 triplet
+  - l: 5
+    fait: Relie au produit.
+    pourquoi: La clé étrangère devient une arête.
+    sans: Avec un littéral, le chemin s’arrête.
+    apres: 2 triplets
+  - l: 6
+    fait: Ajoute la date.
+    pourquoi: xsd:date permet de comparer des dates.
+    sans: Un simple texte.
+    apres: 3 triplets
+  - l: 7
+    fait: Ajoute le montant.
+    pourquoi: 'Une valeur : un littéral suffit.'
+    sans: Montant perdu.
+    apres: 4 triplets
+  - l: 8
+    fait: Note la source.
+    pourquoi: Pour savoir qui le dit.
+    sans: Impossible de vérifier plus tard.
+    apres: 5 triplets
+  - l: 9
+    fait: Renvoie le graphe.
+    pourquoi: Pratique pour enchaîner.
+    sans: None.
+    apres: Graphe rempli.
+  predire:
+    question: Tu lances deux fois ta fonction sur les mêmes lignes. Combien de triplets en plus la deuxième fois ?
+    choix:
+    - texte: 'Zéro : un graphe est un ensemble de triplets'
+      juste: true
+      pourquoi: Le même triplet n’existe qu’une fois. Un INSERT en SQL ferait un doublon ou une erreur.
+    - texte: Autant que la première fois
+      juste: false
+      pourquoi: Ce serait vrai avec une liste.
+    - texte: Une erreur s’affiche
+      juste: false
+      pourquoi: Ajouter un triplet déjà là ne fait rien.
+  trous:
+  - - uri
+    - RDF.type
+    - NB.contient
+    - Literal
+    - NB.vientDe
+  - - uri("commande", num)
+    - uri("produit", ref)
+    - datatype=XSD.date
+    - uri("doc", "base")
+  - - g.add((c, RDF.type, NB.Commande))
+    - g.add((c, NB.contient, uri("produit", ref)))
+    - g.add((c, NB.jour, Literal(jour, datatype=XSD.date)))
+  refaire:
+    consigne: 'Écris une conversion pour **n’importe quelle** table : `convertir(genre, lignes, liens)`. `lignes` est une liste de dictionnaires, chacun
+      avec une clé `"id"`. Pour chaque ligne : type `NB[genre.capitalize()]`. Puis pour chaque autre colonne : si elle est dans `liens` (`{colonne: genre
+      visé}`), une **arête** vers `uri(genre visé, valeur)` ; sinon un **littéral**. Le prédicat est `NB[colonne]`. Une valeur `None` ne donne **aucun**
+      triplet. Renvoie un nouveau graphe (`vide()`).'
+    jeu: graphe
+    depart: "def convertir(genre, lignes, liens):\n    "
+    solution: |
+      def convertir(genre, lignes, liens):
+          g = vide()
+          for ligne in lignes:
+              s = uri(genre, ligne["id"])
+              g.add((s, RDF.type, NB[genre.capitalize()]))
+              for colonne, valeur in ligne.items():
+                  if colonne == "id" or valeur is None:
+                      continue
+                  objet = uri(liens[colonne], valeur) if colonne in liens else Literal(valeur)
+                  g.add((s, NB[colonne], objet))
+          return g
+    verif:
+      tests:
+      - nom: Un lien et une valeur
+        appel: 'triplets(convertir("retour", [{"id": "R1", "commande": "C-1", "motif": "taille"}], {"commande": "commande"}))'
+        attendu: '["nb:retour_R1 nb:commande nb:commande_C_1", "nb:retour_R1 nb:motif \"taille\"", "nb:retour_R1 rdf:type nb:Retour"]'
+      - nom: Une valeur absente
+        appel: 'triplets(convertir("retour", [{"id": "R2", "motif": None}], {}))'
+        attendu: '["nb:retour_R2 rdf:type nb:Retour"]'
+      - nom: Aucune ligne
+        appel: len(convertir("retour", [], {}))
+        attendu: '0'
+  pieges:
+  - si: NB\.contient,\s*Literal
+    alors: 'Un littéral coupe le chemin. Relie la commande au nœud du produit : uri("produit", ref).'
+  - si: \.add\(\s*[a-z]\s*,
+    alors: 'add prend un seul argument : un tuple. Ajoute des parenthèses : g.add((s, p, o)).'
+- id: lab4-extraire
+  titre: D’un journal à des triplets
+  langage: python
+  source:
+    fichier: lab4_students.ipynb
+    question: Partie C, TODO
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `extraire(g, journal)`. Chaque ticket est écrit : `Ticket T-101 | commande C-2026-000 | texte`. Pour chaque ticket, ajoute : le type
+      `NB.Ticket`, `NB.concerne` vers la commande, et `NB.vientDe` vers `uri("doc", "journal")`. Renvoie la **liste des couples** `(ticket, commande)`,
+      dans l’ordre du texte. Le texte d’essai est `JOURNAL`.'
+    jeu: graphe
+    depart: "def extraire(g, journal):\n    "
+    solution: |
+      import re
+
+      def extraire(g, journal):
+          couples = re.findall(r"Ticket (T-\d+) \| commande (C-\d{4}-\d{3})", journal)
+          for ticket, commande in couples:
+              t = uri("ticket", ticket)
+              g.add((t, RDF.type, NB.Ticket))
+              g.add((t, NB.concerne, uri("commande", commande)))
+              g.add((t, NB.vientDe, uri("doc", "journal")))
+          return couples
+    verif:
+      tests:
+      - nom: Trois couples
+        appel: extraire(vide(), JOURNAL)
+        attendu: '[("T-101", "C-2026-000"), ("T-102", "C-2026-006"), ("T-103", "C-2026-011")]'
+      - nom: Les triplets d’un ticket
+        appel: '(lambda g: (extraire(g, "Ticket T-7 | commande C-2026-001 | rien"), triplets(g))[1])(vide())'
+        attendu: '["nb:ticket_T_7 nb:concerne nb:commande_C_2026_001", "nb:ticket_T_7 nb:vientDe nb:doc_journal", "nb:ticket_T_7 rdf:type nb:Ticket"]'
+      - nom: Une commande citée sans ticket est ignorée
+        appel: extraire(vide(), "La commande C-2026-003 est citée ici.")
+        attendu: '[]'
+    indices:
+    - findall avec deux groupes entre parenthèses renvoie des couples.
+    - 'La barre verticale s’échappe : \|. Les chiffres : \d+, \d{4}, \d{3}.'
+    - 'Utilise uri("commande", …) : la même URI que celle de la base.'
+  lignes:
+  - l: 1
+    fait: Importe les expressions régulières.
+    pourquoi: Le journal est régulier.
+    sans: NameError.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Un graphe et un texte.
+    sans: Rien.
+    apres: JOURNAL
+  - l: 4
+    fait: Trouve les couples.
+    pourquoi: Les parenthèses gardent les deux numéros.
+    sans: Sans \ devant |, le motif veut dire « ou ».
+    apres: 3 couples
+  - l: 5
+    fait: Parcourt les couples.
+    pourquoi: Un ticket à la fois.
+    sans: Rien n’est ajouté.
+    apres: T-101, C-2026-000
+  - l: 6
+    fait: Fabrique le nœud.
+    pourquoi: Même règle de nom partout.
+    sans: Deux nœuds pour un ticket.
+    apres: nb:ticket_T_101
+  - l: 7
+    fait: Donne le type.
+    pourquoi: Le ticket devient trouvable.
+    sans: Nœud sans type.
+    apres: 1 triplet
+  - l: 8
+    fait: Relie à la commande.
+    pourquoi: C’est le pont entre le texte et la base.
+    sans: Le ticket reste isolé.
+    apres: 2 triplets
+  - l: 9
+    fait: Note la source.
+    pourquoi: Ce fait vient du journal.
+    sans: On ne sait pas qui le dit.
+    apres: 3 triplets
+  - l: 10
+    fait: Renvoie les couples.
+    pourquoi: On peut compter et vérifier.
+    sans: None.
+    apres: 3 couples
+  predire:
+    question: 'Le journal change : « commande » devient « cde ». Que fait ta fonction ?'
+    choix:
+    - texte: Elle renvoie une liste vide, sans erreur
+      juste: true
+      pourquoi: C’est un échec silencieux. Il faut compter les tickets trouvés.
+    - texte: Elle s’arrête avec une erreur
+      juste: false
+      pourquoi: findall renvoie simplement une liste vide.
+    - texte: Elle trouve quand même les tickets
+      juste: false
+      pourquoi: Le motif exige le mot « commande ».
+  trous:
+  - - findall
+    - uri
+    - NB.concerne
+    - return couples
+  - - (T-\d+)
+    - \|
+    - (C-\d{4}-\d{3})
+    - uri("commande", commande)
+  - - re.findall(r"Ticket (T-\d+) \| commande (C-\d{4}-\d{3})", journal)
+    - g.add((t, NB.concerne, uri("commande", commande)))
+  refaire:
+    consigne: 'Écris `controler(journal)` pour voir les oublis. Renvoie `(attendus, trouves, rates)`. `attendus` : nombre de lignes qui **commencent** par
+      `Ticket`. `trouves` : nombre de ces lignes qui respectent le format `Ticket T-… | commande C-AAAA-NNN |`. `rates` : la liste des lignes fautives,
+      telles quelles.'
+    jeu: graphe
+    depart: "def controler(journal):\n    "
+    solution: |
+      import re
+
+      def controler(journal):
+          lignes = [l for l in journal.split("\n") if l.startswith("Ticket")]
+          motif = re.compile(r"Ticket T-\d+ \| commande C-\d{4}-\d{3} \|")
+          rates = [l for l in lignes if not motif.match(l)]
+          return len(lignes), len(lignes) - len(rates), rates
+    verif:
+      tests:
+      - nom: Journal correct
+        appel: controler(JOURNAL)
+        attendu: (3, 3, [])
+      - nom: Une ligne mal écrite
+        appel: controler("Ticket T-1 | commande C-2026-001 | ok\nTicket T-2 | cde C-2026-002 | ko")
+        attendu: (2, 1, ["Ticket T-2 | cde C-2026-002 | ko"])
+      - nom: Aucun ticket
+        appel: controler("rien")
+        attendu: (0, 0, [])
+  pieges:
+  - si: \)\s\|\s?commande
+    alors: La barre veut dire « ou » dans une expression régulière. Écris \|.
+- id: lab4-sparql
+  titre: Une jointure en SPARQL
+  langage: python
+  source:
+    fichier: lab4_students.ipynb
+    question: Partie D, Q2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `tickets_de(g, categorie)`. `categorie` est un **nom**, comme `"Son"`. Renvoie la liste des `(nom du ticket, nom du produit)` dont
+      le produit est dans cette catégorie, triée par nom de ticket. Chemin : ticket `nb:concerne` commande `nb:contient` produit `nb:dansCategorie` catégorie.
+      Les noms sont des `rdfs:label`. Les préfixes `nb:`, `rdf:` et `rdfs:` sont déjà connus. Passe la valeur avec `initBindings={"nom": Literal(categorie)}`.'
+    jeu: graphe
+    depart: "def tickets_de(g, categorie):\n    lignes = g.query(\"\"\"\n        SELECT ?ticket ?produit WHERE {\n          \n        }\n        ORDER BY\
+      \ ?ticket\n    \"\"\", initBindings={\"nom\": Literal(categorie)})\n    return [(str(l.ticket), str(l.produit)) for l in lignes]"
+    solution: |
+      def tickets_de(g, categorie):
+          lignes = g.query("""
+              SELECT ?ticket ?produit WHERE {
+                ?t a nb:Ticket ; rdfs:label ?ticket ; nb:concerne ?c .
+                ?c nb:contient ?p .
+                ?p rdfs:label ?produit ; nb:dansCategorie ?cat .
+                ?cat rdfs:label ?nom .
+              }
+              ORDER BY ?ticket
+          """, initBindings={"nom": Literal(categorie)})
+          return [(str(l.ticket), str(l.produit)) for l in lignes]
+    verif:
+      tests:
+      - nom: Son
+        appel: tickets_de(graphe(), "Son")
+        attendu: '[("Ticket T-101", "Casque")]'
+      - nom: Mode
+        appel: tickets_de(graphe(), "Mode")
+        attendu: '[("Ticket T-102", "Veste")]'
+      - nom: Aucun ticket
+        appel: tickets_de(graphe(), "Épicerie")
+        attendu: '[]'
+      - nom: Un ticket en plus
+        appel: '(lambda g: (g.add((uri("ticket", "T-001"), RDF.type, NB.Ticket)), g.add((uri("ticket", "T-001"), RDFS.label, Literal("Ticket T-001"))),
+          g.add((uri("ticket", "T-001"), NB.concerne, uri("commande", "C-2026-005"))), tickets_de(g, "Son"))[-1])(graphe())'
+        attendu: '[("Ticket T-001", "Enceinte"), ("Ticket T-101", "Casque")]'
+    indices:
+    - « a » veut dire rdf:type. Le point-virgule garde le même sujet, le point termine.
+    - 'Une variable répétée fait la jointure : ?c est l’objet de nb:concerne et le sujet de nb:contient.'
+    - 'Finis par ?cat rdfs:label ?nom : ?nom reçoit la valeur de initBindings.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Un graphe et un nom.
+    sans: Rien.
+    apres: '"Son"'
+  - l: 2
+    fait: Lance la requête.
+    pourquoi: Le texte est entre guillemets triples.
+    sans: Rien.
+    apres: Rien encore.
+  - l: 3
+    fait: Choisit les colonnes.
+    pourquoi: Deux noms lisibles, pas des URI.
+    sans: On afficherait des URI.
+    apres: ?ticket ?produit
+  - l: 4
+    fait: Trouve les tickets.
+    pourquoi: ; garde ?t comme sujet.
+    sans: Tout nœud qui « concerne » passerait.
+    apres: 3 tickets
+  - l: 5
+    fait: Va de la commande au produit.
+    pourquoi: '?c est commun aux deux lignes : c’est la jointure.'
+    sans: Tous les produits sont mélangés.
+    apres: 3 couples
+  - l: 6
+    fait: Prend le nom et la catégorie.
+    pourquoi: Le produit a une arête vers sa catégorie.
+    sans: Pas de filtre possible.
+    apres: Casque, Son
+  - l: 7
+    fait: Compare le nom de la catégorie.
+    pourquoi: ?nom vaut "Son" grâce à initBindings.
+    sans: Toutes les catégories passent.
+    apres: 1 ligne
+  - l: 8
+    fait: Ferme le motif.
+    pourquoi: Fin de WHERE.
+    sans: Erreur de syntaxe.
+    apres: —
+  - l: 9
+    fait: Trie.
+    pourquoi: Sinon l’ordre change d’une fois à l’autre.
+    sans: Ordre non garanti.
+    apres: T-101
+  - l: 10
+    fait: Donne la valeur de ?nom.
+    pourquoi: Plus sûr que de coller du texte.
+    sans: Une apostrophe casse la requête.
+    apres: '"Son"'
+  - l: 11
+    fait: Transforme en liste.
+    pourquoi: str enlève l’emballage de rdflib.
+    sans: Des objets Literal.
+    apres: '[("Ticket T-101", "Casque")]'
+  predire:
+    question: Tu écris ?x nb:contient ?p au lieu de ?c nb:contient ?p. Que se passe-t-il ?
+    choix:
+    - texte: 'Le ticket n’est plus relié au produit : chaque ticket sort avec tous les produits commandés de la catégorie'
+      juste: true
+      pourquoi: Sans variable commune, SPARQL fait toutes les combinaisons, comme un produit cartésien.
+    - texte: Aucun résultat
+      juste: false
+      pourquoi: ?x trouve toutes les commandes, donc il y a trop de lignes.
+    - texte: Une erreur de syntaxe
+      juste: false
+      pourquoi: La requête est valable, mais elle ne dit pas ce que tu veux.
+  trous:
+  - - SELECT
+    - a nb:Ticket
+    - nb:concerne
+    - nb:contient
+    - nb:dansCategorie
+  - - nb:concerne ?c
+    - ?c nb:contient ?p
+    - ?cat rdfs:label ?nom
+    - ORDER BY
+  - - ?t a nb:Ticket ; rdfs:label ?ticket ; nb:concerne ?c .
+    - ?c nb:contient ?p .
+    - ?p rdfs:label ?produit ; nb:dansCategorie ?cat .
+  refaire:
+    consigne: 'Écris `commandes_par_categorie(g)` avec `GROUP BY`. Renvoie la liste des `(nom de la catégorie, nombre de commandes)`, de la plus commandée
+      à la moins commandée. À égalité : ordre alphabétique du nom.'
+    jeu: graphe
+    depart: "def commandes_par_categorie(g):\n    "
+    solution: |
+      def commandes_par_categorie(g):
+          lignes = g.query("""
+              SELECT ?nom (COUNT(?c) AS ?n) WHERE {
+                ?c a nb:Commande ; nb:contient ?p .
+                ?p nb:dansCategorie ?cat .
+                ?cat rdfs:label ?nom .
+              }
+              GROUP BY ?nom
+              ORDER BY DESC(?n) ?nom
+          """)
+          return [(str(l.nom), int(l.n)) for l in lignes]
+    verif:
+      tests:
+      - nom: Les quatre catégories
+        appel: commandes_par_categorie(graphe())
+        attendu: '[("Mode", 6), ("Son", 5), ("Épicerie", 3), ("Maison", 2)]'
+      - nom: Graphe vide
+        appel: commandes_par_categorie(vide())
+        attendu: '[]'
+  pieges:
+  - si: nb:dansCategorie\s+"
+    alors: La catégorie est un nœud, pas un texte. Passe par ?cat, puis ?cat rdfs:label.
+- id: lab4-chemin
+  titre: Suivre un chemin de sept pas
+  langage: python
+  source:
+    fichier: lab4_students.ipynb
+    question: Partie D, Q3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `comite_pour(g, ticket)`. `ticket` est un numéro, comme `"T-101"`. Renvoie le **nom** du comité, ou `None`. Le chemin : ticket `concerne`
+      commande `contient` produit `dansCategorie` catégorie, puis une règle qui **`regit`** cette catégorie, `partieDe` une politique, puis une décision
+      qui la **`modifie`**, `decidePar` un comité. Utilise **un seul** chemin SPARQL : `/` enchaîne, `^` remonte une arête.'
+    jeu: graphe
+    depart: "def comite_pour(g, ticket):\n    lignes = g.query(\"\"\"\n        SELECT DISTINCT ?nom WHERE {\n          ?t \n        }\n    \"\"\", initBindings={\"\
+      t\": uri(\"ticket\", ticket)})\n    return next((str(l.nom) for l in lignes), None)"
+    solution: |
+      def comite_pour(g, ticket):
+          lignes = g.query("""
+              SELECT DISTINCT ?nom WHERE {
+                ?t nb:concerne / nb:contient / nb:dansCategorie /
+                   ^nb:regit / nb:partieDe / ^nb:modifie / nb:decidePar ?comite .
+                ?comite rdfs:label ?nom .
+              }
+          """, initBindings={"t": uri("ticket", ticket)})
+          return next((str(l.nom) for l in lignes), None)
+    verif:
+      tests:
+      - nom: Le ticket T-101
+        appel: comite_pour(graphe(), "T-101")
+        attendu: '"Comité logistique"'
+      - nom: Un ticket inconnu
+        appel: comite_pour(graphe(), "T-999")
+        attendu: None
+      - nom: Sans décision, plus de réponse
+        appel: '(lambda g: (g.remove((uri("decision", "D1"), NB.modifie, None)), comite_pour(g, "T-101"))[1])(graphe())'
+        attendu: None
+      - nom: Sans règle pour cette catégorie
+        appel: '(lambda g: (g.remove((uri("regle", "Son"), None, None)), comite_pour(g, "T-101"), comite_pour(g, "T-102"))[1:])(graphe())'
+        attendu: (None, "Comité logistique")
+    indices:
+    - Écris les sept prédicats dans l’ordre, séparés par /.
+    - 'Deux arêtes vont dans l’autre sens : la règle regit la catégorie, et la décision modifie la politique. Mets ^ devant.'
+    - Finis par ?comite, puis demande son rdfs:label.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Un seul point de départ.
+    sans: Rien.
+    apres: '"T-101"'
+  - l: 2
+    fait: Lance la requête.
+    pourquoi: Une seule requête suffit.
+    sans: Il faudrait sept boucles.
+    apres: —
+  - l: 3
+    fait: Demande le nom.
+    pourquoi: 'DISTINCT : une seule fois, même avec plusieurs chemins.'
+    sans: Des doublons possibles.
+    apres: ?nom
+  - l: 4
+    fait: Trois pas en avant.
+    pourquoi: Du ticket à la catégorie.
+    sans: Le chemin ne part pas.
+    apres: nb:cat_Son
+  - l: 5
+    fait: Quatre pas, dont deux à l’envers.
+    pourquoi: ^ suit une arête de l’objet vers le sujet.
+    sans: 'Aucun résultat : l’arête n’existe pas dans ce sens.'
+    apres: nb:comite_Logistique
+  - l: 6
+    fait: Prend le nom.
+    pourquoi: Lisible pour un humain.
+    sans: Une URI.
+    apres: '"Comité logistique"'
+  - l: 7
+    fait: Ferme le motif.
+    pourquoi: Fin de WHERE.
+    sans: Erreur de syntaxe.
+    apres: —
+  - l: 8
+    fait: Fixe le départ.
+    pourquoi: ?t devient le ticket demandé.
+    sans: On part de tous les tickets.
+    apres: nb:ticket_T_101
+  - l: 9
+    fait: Prend le premier, ou None.
+    pourquoi: next évite une erreur si rien n’est trouvé.
+    sans: IndexError.
+    apres: '"Comité logistique"'
+  predire:
+    question: Tu oublies le ^ devant nb:modifie. Que renvoie la requête ?
+    choix:
+    - texte: 'Rien : aucune arête modifie ne part de la politique'
+      juste: true
+      pourquoi: Pas d’erreur, juste un résultat vide. Vérifie toujours le sens des arêtes.
+    - texte: La même réponse, car SPARQL lit dans les deux sens
+      juste: false
+      pourquoi: Une arête a un sens. ^ est là pour ça.
+    - texte: Une erreur de syntaxe
+      juste: false
+      pourquoi: La requête reste correcte.
+  trous:
+  - - nb:concerne
+    - nb:contient
+    - nb:dansCategorie
+    - nb:partieDe
+    - nb:decidePar
+  - - ^nb:regit
+    - ^nb:modifie
+    - ?comite rdfs:label ?nom
+  - - ?t nb:concerne / nb:contient / nb:dansCategorie /
+    - ^nb:regit / nb:partieDe / ^nb:modifie / nb:decidePar ?comite .
+  refaire:
+    consigne: 'Fais le même voyage en Python. Écris `suivre(g, depart, etapes)`. `etapes` est une liste de textes : `"concerne"` suit l’arête, `"^regit"`
+      la **remonte**. Le prédicat est `NB[nom]`. À chaque pas, garde **tous** les nœuds atteints. Renvoie la liste triée des nœuds d’arrivée, en écriture
+      courte (`court(x)`). Aide : `g.objects(noeud, p)` et `g.subjects(p, noeud)`.'
+    jeu: graphe
+    depart: "def suivre(g, depart, etapes):\n    "
+    solution: |
+      def suivre(g, depart, etapes):
+          noeuds = {depart}
+          for e in etapes:
+              p = NB[e.lstrip("^")]
+              if e.startswith("^"):
+                  noeuds = {s for n in noeuds for s in g.subjects(p, n)}
+              else:
+                  noeuds = {o for n in noeuds for o in g.objects(n, p)}
+          return sorted(court(n) for n in noeuds)
+    verif:
+      tests:
+      - nom: Jusqu’à la catégorie
+        appel: suivre(graphe(), uri("ticket", "T-101"), ["concerne", "contient", "dansCategorie"])
+        attendu: '["nb:cat_Son"]'
+      - nom: Le chemin complet
+        appel: suivre(graphe(), uri("ticket", "T-101"), ["concerne", "contient", "dansCategorie", "^regit", "partieDe", "^modifie", "decidePar"])
+        attendu: '["nb:comite_Logistique"]'
+      - nom: Plusieurs arrivées
+        appel: suivre(graphe(), uri("comite", "Logistique"), ["^decidePar"])
+        attendu: '["nb:decision_D1", "nb:decision_D2"]'
+      - nom: Une arête absente
+        appel: suivre(graphe(), uri("ticket", "T-101"), ["contient"])
+        attendu: '[]'
+  pieges:
+  - si: (?<!\^)nb:regit|(?<!\^)nb:modifie
+    alors: Cette arête va dans l’autre sens. Mets ^ devant pour la remonter.
+- id: lab4-controle
+  titre: Contrôler le graphe
+  langage: python
+  source:
+    fichier: lab4_students.ipynb
+    question: Partie E
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `sans_type(g)` : la liste triée des nœuds (écriture courte, avec `court`) qui apparaissent comme **sujet ou objet** d’une arête, mais
+      n’ont **aucun** `rdf:type`. Ignore les littéraux, et les objets de `rdf:type` (ce sont des classes). Fais-le en SPARQL, avec `UNION` et `FILTER NOT
+      EXISTS`.'
+    jeu: graphe
+    depart: "def sans_type(g):\n    lignes = g.query(\"\"\"\n        SELECT DISTINCT ?x WHERE {\n          \n        }\n    \"\"\")\n    return sorted(court(l.x)\
+      \ for l in lignes)"
+    solution: |
+      def sans_type(g):
+          lignes = g.query("""
+              SELECT DISTINCT ?x WHERE {
+                { ?x ?p ?o }
+                UNION
+                { ?s ?q ?x . FILTER(isIRI(?x) && ?q != rdf:type) }
+                FILTER NOT EXISTS { ?x a ?type }
+              }
+          """)
+          return sorted(court(l.x) for l in lignes)
+    verif:
+      tests:
+      - nom: Le graphe du site
+        appel: sans_type(graphe())
+        attendu: '["nb:doc_base", "nb:doc_journal"]'
+      - nom: Un sujet sans type
+        appel: '(lambda g: (g.add((uri("robot", "1"), RDFS.label, Literal("R1"))), sans_type(g))[1])(vide())'
+        attendu: '["nb:robot_1"]'
+      - nom: Une classe n’est pas une erreur
+        appel: '(lambda g: (g.add((uri("robot", "1"), RDF.type, NB.Robot)), sans_type(g))[1])(vide())'
+        attendu: '[]'
+      - nom: Graphe vide
+        appel: sans_type(vide())
+        attendu: '[]'
+    indices:
+    - 'Deux façons d’apparaître : sujet { ?x ?p ?o }, ou objet { ?s ?q ?x }.'
+    - 'Pour l’objet : FILTER(isIRI(?x) && ?q != rdf:type).'
+    - 'Après l’union : FILTER NOT EXISTS { ?x a ?type }.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Un contrôle à lancer après chaque import.
+    sans: Rien.
+    apres: 141 triplets
+  - l: 2
+    fait: Lance la requête.
+    pourquoi: SPARQL sait dire « il n’existe pas ».
+    sans: —
+    apres: —
+  - l: 3
+    fait: Chaque nœud une seule fois.
+    pourquoi: Un nœud apparaît dans beaucoup de triplets.
+    sans: Des doublons.
+    apres: ?x
+  - l: 4
+    fait: Prend tous les sujets.
+    pourquoi: Un sujet sans type est suspect.
+    sans: On oublie les nœuds sans arête entrante.
+    apres: Sujets
+  - l: 5
+    fait: Ajoute l’autre cas.
+    pourquoi: UNION réunit deux listes.
+    sans: Un seul des deux cas.
+    apres: —
+  - l: 6
+    fait: Prend les objets qui sont des nœuds.
+    pourquoi: On enlève les textes, et les classes.
+    sans: NB.Produit serait signalé.
+    apres: + doc_base, doc_journal
+  - l: 7
+    fait: Garde ceux qui n’ont pas de type.
+    pourquoi: C’est la question.
+    sans: Tous les nœuds sortent.
+    apres: 2 nœuds
+  - l: 8
+    fait: Ferme le motif.
+    pourquoi: Fin de WHERE.
+    sans: Erreur de syntaxe.
+    apres: —
+  - l: 9
+    fait: Fin de la requête.
+    pourquoi: Pas de paramètre ici.
+    sans: Erreur de syntaxe.
+    apres: —
+  - l: 10
+    fait: Trie les noms courts.
+    pourquoi: Plus facile à lire et à comparer.
+    sans: Des URI dans un ordre variable.
+    apres: '["nb:doc_base", "nb:doc_journal"]'
+  predire:
+    question: Un graphe RDF peut-il refuser une arête vers un produit qui n’existe pas ?
+    choix:
+    - texte: 'Non : il accepte tout, il faut contrôler soi-même'
+      juste: true
+      pourquoi: 'Pas de clé étrangère en RDF. C’est le monde ouvert : absent ne veut pas dire faux.'
+    - texte: Oui, comme une clé étrangère en SQL
+      juste: false
+      pourquoi: RDF n’a pas cette contrainte par défaut.
+    - texte: Oui, si le prédicat a un nom
+      juste: false
+      pourquoi: Le nom du prédicat ne contrôle rien.
+  trous:
+  - - UNION
+    - isIRI
+    - NOT EXISTS
+  - - '{ ?x ?p ?o }'
+    - ?q != rdf:type
+    - ?x a ?type
+  - - '{ ?s ?q ?x . FILTER(isIRI(?x) && ?q != rdf:type) }'
+    - FILTER NOT EXISTS { ?x a ?type }
+  refaire:
+    consigne: 'Écris `aretes_cassees(g)` : les couples `(commande, produit)`, en écriture courte et triés, où une commande `nb:contient` un produit qui
+      n’a **pas** le type `nb:Produit`. En SPARQL ou en Python, comme tu veux.'
+    jeu: graphe
+    depart: "def aretes_cassees(g):\n    "
+    solution: |
+      def aretes_cassees(g):
+          lignes = g.query("""
+              SELECT ?c ?p WHERE {
+                ?c nb:contient ?p .
+                FILTER NOT EXISTS { ?p a nb:Produit }
+              }
+          """)
+          return sorted((court(l.c), court(l.p)) for l in lignes)
+    verif:
+      tests:
+      - nom: Aucun problème
+        appel: aretes_cassees(graphe())
+        attendu: '[]'
+      - nom: Un produit inconnu
+        appel: '(lambda g: (g.add((uri("commande", "X"), NB.contient, uri("produit", "ZZ"))), aretes_cassees(g))[1])(graphe())'
+        attendu: '[("nb:commande_X", "nb:produit_ZZ")]'
+      - nom: Un nœud avec un autre type
+        appel: '(lambda g: (g.add((uri("commande", "X"), NB.contient, uri("comite", "Logistique"))), aretes_cassees(g))[1])(graphe())'
+        attendu: '[("nb:commande_X", "nb:comite_Logistique")]'
+  pieges:
+  - si: FILTER\s+NOT\s*\(
+    alors: La négation s’écrit FILTER NOT EXISTS { motif }.
+squelettes:
+- titre: Créer un graphe
+  code: |
+    from rdflib import Graph, Namespace, Literal, RDF, RDFS
+    from rdflib.namespace import XSD
+    NM = Namespace("http://novamart.example/kg#")
+    KG = Graph()
+    KG.bind("nm", NM)
+    KG.add((NM.order_1, RDF.type, NM.Order))
+    KG.add((NM.order_1, NM.containsProduct, NM.product_A))               # arête
+    KG.add((NM.order_1, NM.orderDate, Literal("2026-01-15", datatype=XSD.date)))
+    KG.serialize("kg.ttl", format="turtle")
+- titre: Requête complète, avec préfixes
+  code: |
+    q = """
+    PREFIX nm: <http://novamart.example/kg#>
+    PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+    SELECT ?tlabel ?plabel WHERE {
+      ?t a nm:Ticket ; rdfs:label ?tlabel ; nm:concernsOrder ?o .
+      ?o nm:containsProduct ?p .
+      ?p nm:inCategory nm:cat_Electronics ; rdfs:label ?plabel .
+    }"""
+    for ligne in KG.query(q):
+        print(ligne.tlabel, ligne.plabel)
+- titre: Chemin
+  code: |
+    nm:ticket_T_9188 nm:concernsOrder / nm:containsProduct / nm:inCategory /
+        ^nm:governsCategory / nm:partOf / ^nm:amends / nm:decidedBy ?comite .
+- titre: Compter et contrôler
+  code: |
+    SELECT ?src (COUNT(?e) AS ?n) WHERE { ?e nm:wasDerivedFrom ?src }
+    GROUP BY ?src ORDER BY DESC(?n)
+
+    FILTER NOT EXISTS { ?x a ?type }      # sans type

@@ -16,6 +16,7 @@
 - LLM : Lab 1, recherche TF-IDF et prompt ancré (18 questions, 4 ateliers).
 - LLM : Lab 2, découpage, recall@k, MRR et re-ranking (18 questions, 6 ateliers).
 - LLM : Lab 3, BM25, RRF, filtres, SQL et routage (18 questions, 5 ateliers).
+- LLM : Lab 4, triplets, SPARQL et contrôle d'un graphe (18 questions, 5 ateliers). rdflib tourne vraiment dans le navigateur.
 - CTAQ : quatre cours de tests et leurs quiz, par Lucia.
 - Couverture des TD, question par question : `docs/couverture.md`.
 - Correction : les notes des TD n'affichent plus de `**` ni d'accents graves.
