@@ -327,7 +327,11 @@ function executer(jeu: string, code: string, appel?: string, sortie: string[] = 
     ISODate: (t?: string) => (t ? new Date(t) : new Date()),
     NumberInt: Math.trunc, NumberLong: Number, Int32: Math.trunc, Long: Number, Double: Number, NumberDecimal: Number,
   }
-  // Le code tourne dans un worker, coupé après 10 secondes. eval rend la dernière expression, comme mongosh.
+  // Point chaud Sonar (eval / new Function) assumé et sûr dans ce contexte : on exécute le code
+  // que l'étudiant écrit LUI-MÊME, dans SON navigateur, dans un worker isolé coupé après 10 secondes.
+  // Aucune donnée tierce ni entrée réseau n'est évaluée. C'est le même rôle que pyodide (Python) ou
+  // sql.js (SQL), que Sonar ne signale pas seulement parce qu'ils sont précompilés en WebAssembly.
+  // eval rend la dernière expression, comme mongosh. À revoir en « Safe » dans SonarCloud.
   const lancer = new Function('_env', '_code', 'with (_env) { return eval(_code) }') as (e: object, c: string) => unknown
   return resoudre(lancer(env, `${nettoyer(code)}\n;${appel && appel !== '_' ? `(${appel})` : ''}`))
 }
