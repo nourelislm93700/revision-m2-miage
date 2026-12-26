@@ -1,0 +1,900 @@
+id: td2-minibuild
+titre: 'TD2 : minibuild en TDD (tests unitaires, intégration, validation)'
+langage: python
+source:
+  fichier: TD2.pdf
+  question: Parties 1 à 6
+etiquette: Entraînement créé
+but: 'Construire un mini-gestionnaire de dépendances en TDD : écrire le test qui échoue, le code minimal, puis remanier. Pratiquer les doublures (bouchon,
+  pilote), les trois niveaux de test du cycle en V, et lire la couverture.'
+revoir:
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+execution: 'Réel : les ateliers Python tournent dans ton navigateur et modélisent le cœur de minibuild. Le vrai projet est en Java : tu l’écris dans ton
+  IDE et tu le lances hors IDE avec « ./gradlew test ». Les ateliers te font écrire la même logique, exécutable tout de suite.'
+jeux: 'Rien à charger. minibuild lit un fichier de build (une ligne « project nom », puis des lignes « dependency group:artifact:version »), interroge un
+  registre et calcule la fermeture transitive des dépendances. Le vrai projet est en Java (Gradle, JUnit 5, Hamcrest, Mockito, JaCoCo) ; ici tu écris la
+  même logique en Python, pour la tester en direct. Aucun corrigé du professeur n’a été repris : les réponses sont rédigées pour réviser.'
+parties:
+- titre: 'Parties 1-2 : outils et premiers cycles TDD'
+  questions:
+  - num: Q2
+    enonce: À quoi servent JUnit, Hamcrest, Mockito et JaCoCo ? Lequel n’est pas une bibliothèque de test ?
+    source:
+      fichier: TD2.pdf
+      question: Q2
+    reponse: '- **JUnit** : lance les tests et fournit les assertions de base (`assertEquals`, `assertThrows`).
+
+      - **Hamcrest** : des *matchers* lisibles et composables (`assertThat(x, is(...))`, `containsInAnyOrder`), avec de meilleurs messages d’échec.
+
+      - **Mockito** : crée des doublures (bouchons/espions) pour isoler le composant testé.
+
+      - **JaCoCo** : **mesure la couverture** du code par les tests. C’est le seul qui n’est **pas** une bibliothèque de test : il observe l’exécution,
+      il ne teste rien.'
+  - num: Q3
+    enonce: Construis la task list initiale de minibuild à partir de la description du système.
+    source:
+      fichier: TD2.pdf
+      question: Q3
+    reponse: 'Une tâche par brique, de la plus élémentaire à l’orchestration :
+
+
+      1. `Gav` : découper et valider une coordonnée.
+
+      2. Stockage : `put` / `get` (Optional).
+
+      3. `BufferedLineReader` : lire ligne à ligne.
+
+      4. Parser : lignes → projet (nom + dépendances), lignes vides ignorées, ligne inconnue refusée.
+
+      5. Registre : publier / chercher, **refuser la republication**.
+
+      6. Résolveur : fermeture transitive, cas du **cycle**, deux versions gardées.
+
+      7. `BuildTool` : enchaîner parseur puis résolveur.
+
+
+      On ajoute les cas découverts en chemin (coordonnée invalide, cycle…).'
+  - num: Q5
+    enonce: 'Technique « Fake it » : `parse` renvoie une constante et le test passe. Quelle information apparaît dans le test ET dans le code ? Pourquoi
+      est-ce le signe qu’il reste du travail ?'
+    source:
+      fichier: TD2.pdf
+      question: Q5
+    reponse: 'La **valeur attendue** (« org.acme ») est écrite en dur **des deux côtés** : dans le test et dans le code. Un code qui recopie la réponse
+      du test ne calcule rien ; la duplication entre test et code signale que le comportement n’est pas encore spécifié. On lève cette duplication en **triangulant**
+      (un second cas).'
+    morceau: ct2-gav
+  - num: Q7
+    enonce: Les coordonnées « org.acme:lib-a:1.0.0 » et « org.other:lib-c:3.0.0 » sont-elles dans la même classe d’équivalence (TD1) ? Pourquoi trianguler
+      en demande quand même deux ?
+    source:
+      fichier: TD2.pdf
+      question: Q7
+    reponse: 'Oui : ce sont deux représentants de la **même** classe valide « chaîne bien formée à trois parties ». Au sens du TD1, un seul suffirait. Mais
+      la triangulation ne cherche pas à couvrir des classes : elle sert à **forcer le code à se généraliser**. Avec un seul cas, « Fake it » (renvoyer une
+      constante) passe ; le second cas, différent, rend la constante intenable et oblige à écrire le vrai découpage.'
+  - num: Q9
+    enonce: Détermine les classes d’équivalence invalides de `Gav.parse`, et le piège du découpage.
+    source:
+      fichier: TD2.pdf
+      question: Q9
+    reponse: 'Une par faute, un test chacune : chaîne **vide** ; **trop peu** de parties (`org.acme:lib-a`) ; **trop** de parties ; partie **vide** au début
+      (`:lib-a:1.0.0`), au milieu (`org.acme::1.0.0`) ou à la fin (`org.acme:lib-a:`) ; partie faite d’**espaces** ; **absence** (null). En Java, `null`
+      lève `NullPointerException` (absence de valeur, pas chaîne mal formée) ; les autres lèvent `IllegalArgumentException`. **Piège Java** : `"a:b:".split(":")`
+      ne rend que 2 parties (les vides finales sont supprimées) — il faut `split(":", -1)`. En Python, `"a:b:".split(":")` garde la partie vide finale :
+      le piège ne s’y pose pas.'
+    morceau: ct2-gav
+  - num: Q10
+    enonce: En TDD sur le stockage, pourquoi `get` renvoie-t-il un `Optional` plutôt que `null` ou une exception pour une coordonnée absente ?
+    source:
+      fichier: TD2.pdf
+      question: Q10
+    reponse: 'Parce que « absent » est un résultat **normal**, pas une erreur. `Optional` oblige l’appelant à traiter le cas vide (il ne peut pas l’oublier
+      comme un `null`), sans le coût et le bruit d’une exception, qu’on réserve aux vraies anomalies. Le type dit la vérité : « peut-être une valeur ».'
+    morceau: ct2-registre
+- titre: 'Partie 3 : tests unitaires et doublures'
+  questions:
+  - num: Q13
+    enonce: Un bouchon « simule le comportement » d’un appelé. En quoi `verify` va-t-il au-delà ? Distingue test orienté état et test orienté interaction.
+    source:
+      fichier: TD2.pdf
+      question: Q13
+    reponse: 'Le bouchon **fournit** des réponses au composant testé ; il ne vérifie rien. `verify` **observe** après coup les appels reçus (lesquels, combien
+      de fois) : la doublure sert alors de mouchard. Test orienté **état** : on vérifie la **valeur** renvoyée par le SUT. Test orienté **interaction**
+      : on vérifie **comment** le SUT a parlé à ses collaborateurs. L’état dit *quoi*, l’interaction dit *comment*.'
+  - num: Doublures
+    enonce: Nomme les cinq doublures de Meszaros et ce que Mockito en fait.
+    source:
+      fichier: TD2.pdf
+      question: Doublures
+    reponse: '- **Dummy** : objet passé mais jamais utilisé (remplit une signature).
+
+      - **Fake** : implémentation qui marche, avec un raccourci (ex. stockage en mémoire) la rendant impropre à la production.
+
+      - **Stub (bouchon)** : réponses en dur, ne vérifie rien.
+
+      - **Spy** : bouchon qui **enregistre** les appels, vérifiés après coup.
+
+      - **Mock** : attentes **programmées avant** l’exécution, vérifiées par la doublure elle-même.
+
+
+      Mockito ne distingue pas ces rôles : le même objet `mock(...)` est un **stub** quand on programme ses réponses (`when`), un **spy** quand on vérifie
+      après coup (`verify`). Mockito ne fournit pas de *mock* au sens de Meszaros.'
+  - num: Q16
+    enonce: Pour la règle de non-republication du registre, le test vérifie-t-il un état, une interaction, ou les deux ?
+    source:
+      fichier: TD2.pdf
+      question: Q16
+    reponse: 'Les deux, selon l’outil. Avec un **bouchon** de stockage, on ne peut vérifier que l’**état** : publier une coordonnée déjà présente lève l’exception
+      (`assertThrows`). Pour vérifier en plus que le registre **n’a pas réécrit** le stockage (interaction), il faut un **spy** : `verify(stockage, never()).put(...)`.
+      La règle « on ne republie pas » se teste bien par l’interaction : on veut garantir qu’aucune écriture n’a eu lieu.'
+    morceau: ct2-registre
+  - num: Q17
+    enonce: Écris la description du test d’état du résolveur (lib-a → lib-b → lib-c).
+    source:
+      fichier: TD2.pdf
+      question: Q17
+    reponse: '`[IRegistry | lookup(a) ↦ Some(A), lookup(b) ↦ Some(B), lookup(c) ↦ Some(C)]s ⊢ resolve({a}) ⇒ {a, b, c}` où A dépend de b, B de c, C de rien.
+      On vérifie la **valeur** renvoyée : d’abord `assertEquals(Set.of(a,b,c), …)`, puis `assertThat(…, containsInAnyOrder(a, b, c))`. Le matcher Hamcrest
+      donne un message d’échec qui liste les éléments en trop ou manquants.'
+    morceau: ct2-resolveur
+  - num: Q18
+    enonce: Écris la description du test d’interaction, et dis ce qu’il capture de plus que l’état.
+    source:
+      fichier: TD2.pdf
+      question: Q18
+    reponse: '`[IRegistry | lookup ↦ … ]sp ⊢ resolve({a}) ⇒ ∀ g ∈ {a,b,c} · lookup(g) ×1`. On vérifie avec `verify(registry).lookup(g)` que le registre
+      est interrogé **pour chacune** des trois coordonnées, **une seule fois**. Le test d’état dit que le résultat est bon ; celui-ci garantit en plus **l’efficacité
+      et l’absence de re-visite** : même résultat atteint sans interroger deux fois la même coordonnée (utile pour le diamant et le cycle).'
+    morceau: ct2-resolveur
+  - num: Q19
+    enonce: 'Le cas du cycle (lib-c dépend de lib-a) : que se passe-t-il, et le test d’interaction aide-t-il à diagnostiquer ?'
+    source:
+      fichier: TD2.pdf
+      question: Q19
+    reponse: 'Une version récursive naïve **ne termine pas** (ou lève un dépassement de pile) : elle revient sans fin sur lib-a → lib-c → lib-a. Il faut
+      **mémoriser les coordonnées déjà vues** et s’arrêter dessus. Le test d’**interaction** aide : il montre qu’une coordonnée est interrogée **plus d’une
+      fois**, ce qui pointe la re-visite — le test d’**état**, lui, ne finit même pas de s’exécuter.'
+    morceau: ct2-resolveur
+  - num: Q20
+    enonce: 'Un test d’interaction est plus précis mais plus fragile : donne un exemple sur le résolveur, et la règle à en tirer.'
+    source:
+      fichier: TD2.pdf
+      question: Q20
+    reponse: 'Si on remanie le résolveur pour **mettre en cache** les dépendances déjà lues, il interrogera le registre **une seule fois** par coordonnée
+      même en losange ; un `verify(…, times(2))` écrit pour l’ancienne version **casse**, alors que le résultat observable est inchangé. Règle : réserver
+      `verify` à ce qui fait **partie du contrat** (ne pas republier, interroger chaque coordonnée au moins une fois), pas aux détails d’implémentation.'
+- titre: 'Partie 4 : intégration (graphe d’appel)'
+  questions:
+  - num: Q23
+    enonce: Donne la hauteur et la profondeur de chaque composant. Que remarques-tu ?
+    source:
+      fichier: TD2.pdf
+      question: Q23
+    reponse: 'Hauteur = plus long chemin vers une feuille (sans appelé) ; profondeur = plus long chemin depuis la racine (sans appelant).
+
+
+      | Composant | Hauteur | Profondeur |
+
+      |---|---|---|
+
+      | BuildTool | 3 | 0 |
+
+      | LineBasedPomParser | 1 | 1 |
+
+      | AllVersionsResolver | 2 | 1 |
+
+      | StorageBasedRegistry | 1 | 2 |
+
+      | InMemoryStorage | 0 | 3 |
+
+      | BufferedLineReader | 0 | 2 |
+
+
+      Le graphe n’est **pas équilibré** : les deux branches sous BuildTool n’ont pas la même longueur (côté résolveur elle vaut 3, côté parseur 2). C’est
+      ce déséquilibre qui fait que l’ordre descendant et l’ordre ascendant ne rangent pas les composants pareil.'
+    morceau: ct2-resolveur
+  - num: Q24
+    enonce: Propose un ordre d’intégration **descendant** (composants, interface testée, bouchons).
+    source:
+      fichier: TD2.pdf
+      question: Q24
+    reponse: 'On part de la racine, on simule le bas :
+
+
+      | Étape | Ajouté | Interface testée | Bouchons |
+
+      |---|---|---|---|
+
+      | 1 | BuildTool, Parser | BuildTool–Parser | lecteur, résolveur |
+
+      | 2 | AllVersionsResolver | BuildTool–Resolver | lecteur, registre |
+
+      | 3 | BufferedLineReader | Parser–LineReader | registre |
+
+      | 4 | StorageBasedRegistry | Resolver–Registry | stockage |
+
+      | 5 | InMemoryStorage | Registry–Storage | — |
+
+
+      **Aucun pilote** : le test appelle directement la racine `build(...)`. Les étapes 2 et 3 sont permutables.'
+  - num: Q30
+    enonce: 'Compare descendante et ascendante : pilotes, bouchons, détection. Laquelle ici ?'
+    source:
+      fichier: TD2.pdf
+      question: Q30
+    reponse: '| Critère | Descendante | Ascendante |
+
+      |---|---|---|
+
+      | Pilotes | **0** | **3** |
+
+      | Bouchons | **4** (lecteur, résolveur, registre, stockage) | 0 |
+
+      | Défauts de structure | tôt (étape 1) | tard (étape 4) |
+
+      | Interfaces bas niveau | tard (étape 5) | tôt (étape 1) |
+
+
+      **Ici : descendante.** Le risque est dans l’enchaînement (BuildTool → résolveur), les feuilles sont simples (stockage mémoire, adaptateur), et Mockito
+      rend les bouchons peu coûteux. Les pilotes de l’ascendante sont des tests écrits pour une seule étape, vite jetés.'
+  - num: Q31
+    enonce: 'La voie « big bang » (tout d’un coup) : coût en pilotes/bouchons ? Pourquoi déconseillée ?'
+    source:
+      fichier: TD2.pdf
+      question: Q31
+    reponse: 'Coût **apparent nul** : ni pilote ni bouchon, on branche tout et on lance. Déconseillée (C2) : quand un test échoue, on ne sait **pas quelle
+      interface** est en cause ; les tests ne peuvent pas être **préparés à l’avance** par étapes ; la planification est difficile ; et on tombe dans une
+      boucle « corriger → casser ailleurs ». L’intégration incrémentale échange ce coût nul contre la **localisation** des défauts.'
+- titre: 'Parties 5-6 : validation et couverture'
+  questions:
+  - num: Q35
+    enonce: Un test de validation qui échoue te dit-il quel composant est fautif ? Compare aux trois niveaux.
+    source:
+      fichier: TD2.pdf
+      question: Q35
+    reponse: 'Non : le test de validation exerce **tout le système** en boîte noire ; un échec dit « le résultat est faux », pas **où**. Un test **unitaire**
+      qui échoue pointe **un** composant. Un test d’**intégration** pointe **une interface** entre composants. Les trois sont **complémentaires** : l’unitaire
+      localise, l’intégration vérifie les jointures, la validation confirme que l’ensemble répond à la spécification. On a besoin des trois.'
+  - num: Q36
+    enonce: Pourquoi le cours veut-il une équipe **indépendante** pour la validation, mais pas pour les autres niveaux ?
+    source:
+      fichier: TD2.pdf
+      question: Q36
+    reponse: 'Parce que la validation confronte le système à la **spécification** et à l’intention du client : celui qui a écrit le code a les mêmes angles
+      morts que son code (il teste ce qu’il a pensé, pas ce qu’il a oublié). Un regard indépendant casse ce biais. Pour les tests **unitaires** et d’**intégration**,
+      qui vérifient la construction interne, le développeur est le mieux placé : il connaît les composants et leurs interfaces. Avoir écrit seul les trois
+      niveaux (comme dans ce TD) affaiblit surtout la **validation**.'
+  - num: Q37
+    enonce: Quel taux de couverture attends-tu, l’essentiel ayant été écrit en TDD ?
+    source:
+      fichier: TD2.pdf
+      question: Q37
+    reponse: '**Proche de 100 %** : en TDD, aucune ligne n’est écrite sans un test qui l’exige, donc presque tout est exécuté par au moins un test. Pas
+      forcément 100 % : le code **non** écrit en TDD (records engendrés, messages d’exceptions, branches défensives) peut rester non couvert.'
+  - num: Q40
+    enonce: Un fort taux garantit-il l’absence de défauts ? À quels critères correspondent instructions et branches ? Donne un défaut non vu malgré 100
+      %.
+    source:
+      fichier: TD2.pdf
+      question: Q40
+    reponse: 'Non. JaCoCo mesure les **instructions** (critère **C0**) et les **branches** (critère **C1**). Contre-exemple réel : la version récursive
+      naïve du résolveur est couverte à 100 % (instructions **et** branches) par les tests d’un graphe sans cycle, mais elle **ne termine pas** sur un cycle.
+      Même 100 % des branches ne l’attrape pas : le défaut tient à un **chemin** (revenir sur une coordonnée déjà vue), pas à une branche jamais exécutée.
+      Il a fallu un **test de plus** (le cycle), pas plus de couverture.'
+    morceau: ct2-resolveur
+morceaux:
+- id: ct2-gav
+  titre: Découper et valider une coordonnée (Gav)
+  langage: python
+  source:
+    fichier: TD2.pdf
+    question: Partie 2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `parse(chaine)` : découpe une coordonnée `group:artifact:version` et renvoie le triplet `(group, artifact, version)`. Lève `ValueError`
+      si la chaîne est `None`, ou si elle n’a pas exactement 3 parties, ou si une partie est vide ou faite d’espaces.'
+    jeu: spark
+    depart: "def parse(chaine):\n    "
+    solution: |
+      def parse(chaine):
+          if chaine is None:
+              raise ValueError("coordonnée absente")
+          parties = chaine.split(":")
+          if len(parties) != 3 or any(not p.strip() for p in parties):
+              raise ValueError("coordonnée mal formée")
+          return tuple(parties)
+    verif:
+      tests:
+      - nom: Coordonnée bien formée
+        appel: parse("org.acme:lib-a:1.0.0")
+        attendu: ("org.acme", "lib-a", "1.0.0")
+      - nom: Un autre représentant
+        appel: parse("org.other:lib-c:3.0.0")[0]
+        attendu: '"org.other"'
+      - nom: Trop peu de parties
+        appel: 'erreur(lambda: parse("org.acme:lib-a"))'
+        attendu: '"ValueError"'
+      - nom: Trop de parties
+        appel: 'erreur(lambda: parse("a:b:c:d"))'
+        attendu: '"ValueError"'
+      - nom: Partie du milieu vide
+        appel: 'erreur(lambda: parse("org.acme::1.0.0"))'
+        attendu: '"ValueError"'
+      - nom: Partie finale vide
+        appel: 'erreur(lambda: parse("a:b:"))'
+        attendu: '"ValueError"'
+      - nom: Absence (None)
+        appel: 'erreur(lambda: parse(None))'
+        attendu: '"ValueError"'
+    indices:
+    - 'None à part : c’est une absence, pas une chaîne mal formée.'
+    - split(":") en Python garde les parties vides finales (contrairement à Java).
+    - Exactement 3 parties, et aucune vide après strip().
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une chaîne en entrée.
+    sans: Rien.
+    apres: '"org.acme:lib-a:1.0.0"'
+  - l: 2
+    fait: None d’abord ?
+    pourquoi: L’absence se traite à part.
+    sans: None planterait sur .split.
+    apres: parse(None)
+  - l: 3
+    fait: Lève pour l’absence.
+    pourquoi: Une faute isolée.
+    sans: —
+    apres: ValueError
+  - l: 4
+    fait: 'Découpe sur « : ».'
+    pourquoi: Python garde les vides finales.
+    sans: —
+    apres: '["org.acme","lib-a","1.0.0"]'
+  - l: 5
+    fait: Vérifie 3 parties non vides.
+    pourquoi: Ni trop, ni trop peu, ni vide.
+    sans: Une coordonnée bancale passerait.
+    apres: len == 3
+  - l: 6
+    fait: Lève si mal formée.
+    pourquoi: L’autre faute.
+    sans: —
+    apres: ValueError
+  - l: 7
+    fait: Renvoie le triplet.
+    pourquoi: Groupe, artefact, version.
+    sans: None.
+    apres: ("org.acme","lib-a","1.0.0")
+  predire:
+    question: En Python, que vaut "org.acme:lib-a:".split(":") ?
+    choix:
+    - texte: '["org.acme", "lib-a", ""] — la partie vide finale est gardée'
+      juste: true
+      pourquoi: Python garde les vides finales ; c’est pourquoi any(not p.strip()) l’attrape. En Java il faudrait split(":", -1).
+    - texte: '["org.acme", "lib-a"] — la partie vide est supprimée'
+      juste: false
+      pourquoi: Ça, c’est le comportement de Java (split sans limite).
+    - texte: '["org.acme:lib-a:"] — rien n’est découpé'
+      juste: false
+      pourquoi: split(":") découpe bien à chaque deux-points.
+  trous:
+  - - chaine.split(":")
+    - len(parties) != 3
+    - return tuple(parties)
+  - - 'if chaine is None:'
+    - any(not p.strip() for p in parties)
+    - raise ValueError
+  - - parties = chaine.split(":")
+    - 'if len(parties) != 3 or any(not p.strip() for p in parties):'
+    - return tuple(parties)
+  refaire:
+    consigne: 'Écris `valide(chaine)` : renvoie `True` si la chaîne est une coordonnée bien formée (exactement 3 parties non vides), `False` sinon, y compris
+      pour `None`. N’utilise pas d’exception.'
+    jeu: spark
+    depart: "def valide(chaine):\n    "
+    solution: |
+      def valide(chaine):
+          if not isinstance(chaine, str):
+              return False
+          parties = chaine.split(":")
+          return len(parties) == 3 and all(p.strip() for p in parties)
+    verif:
+      tests:
+      - nom: Valide
+        appel: valide("g:a:1")
+        attendu: 'True'
+      - nom: Trop peu
+        appel: valide("g:a")
+        attendu: 'False'
+      - nom: Vide au milieu
+        appel: valide("g::1")
+        attendu: 'False'
+      - nom: None
+        appel: valide(None)
+        attendu: 'False'
+  pieges:
+  - si: split\(":", *-1\)
+    alors: 'En Python, split(":") garde déjà les parties vides finales : le -1 de Java est inutile.'
+  - si: len\(parties\) *< *3
+    alors: 'Trop de parties est aussi invalide : exige exactement 3 (==), pas « au moins 3 ».'
+- id: ct2-pom
+  titre: Parser le fichier de build
+  langage: python
+  source:
+    fichier: TD2.pdf
+    question: Partie 2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `parse(lignes)` (le cœur de LineBasedPomParser) : `lignes` est une liste de chaînes. Renvoie `(nom, deps)` : le nom du projet (ligne
+      `project nom`) et la liste des coordonnées déclarées (lignes `dependency gav`). Ignore les lignes vides. Lève `ValueError` sur une ligne inconnue.'
+    jeu: spark
+    depart: "def parse(lignes):\n    "
+    solution: |
+      def parse(lignes):
+          nom = None
+          deps = []
+          for ligne in lignes:
+              mots = ligne.split()
+              if not mots:
+                  continue
+              if mots[0] == "project":
+                  nom = mots[1]
+              elif mots[0] == "dependency":
+                  deps.append(mots[1])
+              else:
+                  raise ValueError("ligne inconnue : " + ligne)
+          return (nom, deps)
+    verif:
+      tests:
+      - nom: Projet seul
+        appel: parse(["project mon-app"])
+        attendu: ("mon-app", [])
+      - nom: Une dépendance
+        appel: parse(["project mon-app", "dependency org.acme:lib-a:1.0.0"])
+        attendu: ("mon-app", ["org.acme:lib-a:1.0.0"])
+      - nom: Lignes vides ignorées
+        appel: parse(["project a", "", "dependency g:x:1", "dependency g:y:2"])
+        attendu: ("a", ["g:x:1", "g:y:2"])
+      - nom: Ligne inconnue
+        appel: 'erreur(lambda: parse(["projet a"]))'
+        attendu: '"ValueError"'
+      - nom: Fichier vide
+        appel: parse([])
+        attendu: (None, [])
+    indices:
+    - ligne.split() sans argument découpe sur les espaces et ignore ceux en trop.
+    - 'Une ligne vide donne une liste de mots vide : on la saute.'
+    - project fixe le nom, dependency ajoute une coordonnée, le reste est une erreur.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une liste de lignes.
+    sans: Rien.
+    apres: '["project mon-app", …]'
+  - l: 2
+    fait: Nom encore inconnu.
+    pourquoi: On le remplira à la ligne project.
+    sans: —
+    apres: None
+  - l: 3
+    fait: Liste de dépendances vide.
+    pourquoi: On y ajoutera au fil des lignes.
+    sans: —
+    apres: '[]'
+  - l: 4
+    fait: Parcourt chaque ligne.
+    pourquoi: Une passe suffit.
+    sans: —
+    apres: '"dependency g:x:1"'
+  - l: 5
+    fait: Découpe en mots.
+    pourquoi: Sépare le mot-clé de son argument.
+    sans: —
+    apres: '["dependency","g:x:1"]'
+  - l: 6
+    fait: Ligne vide ?
+    pourquoi: Aucun mot.
+    sans: Plantage sur mots[0].
+    apres: mots == []
+  - l: 7
+    fait: On la saute.
+    pourquoi: Les lignes vides sont ignorées.
+    sans: —
+    apres: continue
+  - l: 8
+    fait: Mot-clé project ?
+    pourquoi: Déclare le nom.
+    sans: —
+    apres: '"project"'
+  - l: 9
+    fait: Garde le nom.
+    pourquoi: Deuxième mot.
+    sans: —
+    apres: '"mon-app"'
+  - l: 10
+    fait: Mot-clé dependency ?
+    pourquoi: Déclare une coordonnée.
+    sans: —
+    apres: '"dependency"'
+  - l: 11
+    fait: Ajoute la coordonnée.
+    pourquoi: Deuxième mot.
+    sans: —
+    apres: '"g:x:1"'
+  - l: 12
+    fait: Sinon, ligne inconnue.
+    pourquoi: Le format est strict.
+    sans: Une faute de frappe passerait.
+    apres: '"projet" → erreur'
+  - l: 13
+    fait: Lève l’erreur.
+    pourquoi: On refuse la ligne.
+    sans: —
+    apres: ValueError
+  - l: 14
+    fait: Renvoie nom et dépendances.
+    pourquoi: Le projet décrit.
+    sans: None.
+    apres: ("mon-app", [...])
+  predire:
+    question: Que renvoie parse(["project app", "", "dependency g:x:1"]) ?
+    choix:
+    - texte: ("app", ["g:x:1"]) — la ligne vide est ignorée
+      juste: true
+      pourquoi: 'Une ligne vide donne mots == [] : on fait continue, sans erreur.'
+    - texte: Une ValueError sur la ligne vide
+      juste: false
+      pourquoi: La ligne vide est sautée, pas refusée.
+    - texte: ("app", ["", "g:x:1"]) — la vide devient une dépendance
+      juste: false
+      pourquoi: On ne garde comme dépendance que les lignes « dependency … ».
+  trous:
+  - - ligne.split()
+    - mots[0] == "dependency"
+    - return (nom, deps)
+  - - 'if not mots:'
+    - nom = mots[1]
+    - deps.append(mots[1])
+  - - mots = ligne.split()
+    - 'elif mots[0] == "dependency":'
+    - raise ValueError
+  refaire:
+    consigne: 'Écris `noms_projets(fichiers)` : `fichiers` est une liste de fichiers, chaque fichier étant une liste de lignes. Renvoie la liste des noms
+      de projet (mot après `project`), dans l’ordre, en ignorant un fichier sans ligne project.'
+    jeu: spark
+    depart: "def noms_projets(fichiers):\n    "
+    solution: |
+      def noms_projets(fichiers):
+          noms = []
+          for lignes in fichiers:
+              for ligne in lignes:
+                  mots = ligne.split()
+                  if mots and mots[0] == "project":
+                      noms.append(mots[1])
+                      break
+          return noms
+    verif:
+      tests:
+      - nom: Deux fichiers
+        appel: noms_projets([["project a", "dependency g:x:1"], ["project b"]])
+        attendu: '["a", "b"]'
+      - nom: Un fichier sans project
+        appel: noms_projets([["dependency g:x:1"], ["project c"]])
+        attendu: '["c"]'
+      - nom: Aucun fichier
+        appel: noms_projets([])
+        attendu: '[]'
+  pieges:
+  - si: open\(|readline|BufferedReader
+    alors: 'Aucun fichier à ouvrir ici : on reçoit déjà les lignes en mémoire.'
+- id: ct2-registre
+  titre: 'Registre : publier sans republier'
+  langage: python
+  source:
+    fichier: TD2.pdf
+    question: Parties 2-3
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `publier(stockage, gav, deps)` et `chercher(stockage, gav)`. `stockage` est un dictionnaire coordonnée → dépendances. `publier` enregistre,
+      mais **lève `ValueError`** si la coordonnée est déjà présente (règle de non-republication). `chercher` renvoie les dépendances, ou `None` si absente.
+    jeu: spark
+    depart: "def publier(stockage, gav, deps):\n    "
+    solution: |
+      def publier(stockage, gav, deps):
+          if gav in stockage:
+              raise ValueError("déjà publié : " + gav)
+          stockage[gav] = deps
+      def chercher(stockage, gav):
+          return stockage.get(gav)
+    verif:
+      tests:
+      - nom: Chercher une coordonnée publiée
+        appel: 'chercher({"g:a:1": ["g:b:2"]}, "g:a:1")'
+        attendu: '["g:b:2"]'
+      - nom: 'Absente : None'
+        appel: chercher({}, "g:x:9")
+        attendu: None
+      - nom: Publier puis retrouver
+        appel: '(lambda s={}: (publier(s, "g:a:1", ["d"]), chercher(s, "g:a:1"))[1])()'
+        attendu: '["d"]'
+      - nom: Republier est refusé
+        appel: 'erreur(lambda: publier({"g:a:1": []}, "g:a:1", []))'
+        attendu: '"ValueError"'
+      - nom: Un refus n’écrase pas l’original
+        appel: '(lambda s={"g:a:1": ["vieux"]}: (erreur(lambda: publier(s, "g:a:1", ["neuf"])), s["g:a:1"])[1])()'
+        attendu: '["vieux"]'
+    indices:
+    - 'Comme Maven Central : une coordonnée publiée ne change plus.'
+    - Teste la présence AVANT d’écrire, sinon tu écrases.
+    - .get renvoie None pour une clé absente, sans lever d’erreur.
+  lignes:
+  - l: 1
+    fait: Déclare publier.
+    pourquoi: Le stockage, la coordonnée, ses dépendances.
+    sans: Rien.
+    apres: s, "g:a:1", [...]
+  - l: 2
+    fait: Déjà présente ?
+    pourquoi: La règle de non-republication.
+    sans: On écraserait l’original.
+    apres: '"g:a:1" in s ?'
+  - l: 3
+    fait: Refuse par une exception.
+    pourquoi: On ne republie pas.
+    sans: —
+    apres: ValueError
+  - l: 4
+    fait: Sinon, enregistre.
+    pourquoi: Première publication.
+    sans: —
+    apres: s["g:a:1"] = [...]
+  - l: 5
+    fait: Déclare chercher.
+    pourquoi: Le stockage, la coordonnée.
+    sans: Rien.
+    apres: s, "g:a:1"
+  - l: 6
+    fait: Renvoie, ou None si absente.
+    pourquoi: .get évite l’erreur de clé.
+    sans: KeyError sur une absente.
+    apres: '["g:b:2"] ou None'
+  predire:
+    question: Pourquoi tester la présence AVANT d’écrire dans publier ?
+    choix:
+    - texte: Sinon on écrase silencieusement l’artefact déjà publié
+      juste: true
+      pourquoi: 'La règle « on ne republie pas » protège l’original : il faut lever avant toute écriture.'
+    - texte: Pour aller plus vite
+      juste: false
+      pourquoi: Ce n’est pas une question de vitesse mais de correction.
+    - texte: Parce que .get plante sinon
+      juste: false
+      pourquoi: .get ne plante jamais ; c’est publier qui doit refuser.
+  trous:
+  - - if gav in stockage
+    - raise ValueError
+    - return stockage.get(gav)
+  - - 'def publier(stockage, gav, deps):'
+    - stockage[gav] = deps
+    - 'def chercher(stockage, gav):'
+  - - 'if gav in stockage:'
+    - stockage[gav] = deps
+    - return stockage.get(gav)
+  refaire:
+    consigne: 'Écris `publier_tout(stockage, artefacts)` : `artefacts` est une liste de `(gav, deps)`. Publie chacun, mais **ignore** (sans lever) ceux
+      dont la coordonnée est déjà présente. Renvoie le nombre réellement publiés.'
+    jeu: spark
+    depart: "def publier_tout(stockage, artefacts):\n    "
+    solution: |
+      def publier_tout(stockage, artefacts):
+          n = 0
+          for gav, deps in artefacts:
+              if gav not in stockage:
+                  stockage[gav] = deps
+                  n += 1
+          return n
+    verif:
+      tests:
+      - nom: Deux nouveaux
+        appel: publier_tout({}, [("g:a:1", []), ("g:b:2", [])])
+        attendu: '2'
+      - nom: Un doublon ignoré
+        appel: 'publier_tout({"g:a:1": []}, [("g:a:1", ["x"]), ("g:b:2", [])])'
+        attendu: '1'
+      - nom: Doublon dans la liste
+        appel: publier_tout({}, [("g:a:1", []), ("g:a:1", [])])
+        attendu: '1'
+  pieges:
+  - si: return +stockage\[gav\]
+    alors: 'Pour une coordonnée absente, stockage[gav] lève KeyError : renvoie plutôt stockage.get(gav), donc None.'
+  - si: stockage\[gav\] *= *deps\s*\n\s*if +gav +in
+    alors: 'Teste la présence AVANT d’écrire : sinon tu écrases l’artefact déjà publié.'
+- id: ct2-resolveur
+  titre: Fermeture transitive, sûre aux cycles
+  langage: python
+  source:
+    fichier: TD2.pdf
+    question: Partie 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `resoudre(directes, deps_de)` : le cœur de AllVersionsResolver. `directes` est l’ensemble des dépendances directes ; `deps_de[gav]`
+      donne les dépendances directes d’une coordonnée (le registre bouchonné). Renvoie la **fermeture transitive** (toutes les coordonnées atteignables,
+      elles-mêmes comprises). Le code doit **terminer même en présence d’un cycle**.'
+    jeu: spark
+    depart: "def resoudre(directes, deps_de):\n    "
+    solution: |
+      def resoudre(directes, deps_de):
+          resultat = set()
+          a_faire = list(directes)
+          while a_faire:
+              gav = a_faire.pop()
+              if gav in resultat:
+                  continue
+              resultat.add(gav)
+              for suivant in deps_de.get(gav, []):
+                  a_faire.append(suivant)
+          return resultat
+    verif:
+      tests:
+      - nom: Sans dépendance
+        appel: 'resoudre({"a"}, {"a": []})'
+        attendu: '{"a"}'
+      - nom: Chaîne a→b→c
+        appel: 'resoudre({"a"}, {"a": ["b"], "b": ["c"], "c": []})'
+        attendu: '{"a", "b", "c"}'
+      - nom: 'Cycle a→b→a : termine'
+        appel: 'resoudre({"a"}, {"a": ["b"], "b": ["a"]})'
+        attendu: '{"a", "b"}'
+      - nom: Deux versions gardées
+        appel: 'resoudre({"a1", "a2"}, {"a1": ["c"], "a2": ["c"], "c": []})'
+        attendu: '{"a1", "a2", "c"}'
+      - nom: 'Losange : c vu une fois'
+        appel: 'resoudre({"a"}, {"a": ["b", "c"], "b": ["d"], "c": ["d"], "d": []})'
+        attendu: '{"a", "b", "c", "d"}'
+    indices:
+    - Un ensemble « déjà vus » est ce qui coupe les cycles.
+    - On empile les coordonnées à traiter, on dépile jusqu’à épuisement.
+    - Si la coordonnée est déjà dans le résultat, on ne la retraite pas.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Les directes, et le registre bouchonné.
+    sans: Rien.
+    apres: '{"a"}, {...}'
+  - l: 2
+    fait: Résultat vide au départ.
+    pourquoi: On va le remplir.
+    sans: —
+    apres: set()
+  - l: 3
+    fait: Pile des coordonnées à traiter.
+    pourquoi: Les directes, pour commencer.
+    sans: —
+    apres: '["a"]'
+  - l: 4
+    fait: Tant qu’il reste à faire.
+    pourquoi: On vide la pile.
+    sans: —
+    apres: while a_faire
+  - l: 5
+    fait: Dépile une coordonnée.
+    pourquoi: La prochaine à traiter.
+    sans: —
+    apres: '"a"'
+  - l: 6
+    fait: Déjà vue ?
+    pourquoi: C’est ce qui coupe le cycle.
+    sans: Boucle infinie sur un cycle.
+    apres: '"a" in resultat ?'
+  - l: 7
+    fait: On la saute.
+    pourquoi: Déjà dans la fermeture.
+    sans: —
+    apres: continue
+  - l: 8
+    fait: Ajoute au résultat.
+    pourquoi: Elle fait partie de la fermeture.
+    sans: —
+    apres: resultat.add("a")
+  - l: 9
+    fait: Empile ses dépendances.
+    pourquoi: Pour les traiter à leur tour.
+    sans: On raterait les transitives.
+    apres: deps_de["a"]
+  - l: 10
+    fait: Chacune à faire.
+    pourquoi: On les ajoute à la pile.
+    sans: —
+    apres: a_faire.append(...)
+  - l: 11
+    fait: Renvoie la fermeture.
+    pourquoi: Toutes les coordonnées atteintes.
+    sans: None.
+    apres: '{"a","b","c"}'
+  predire:
+    question: Face à un cycle a→b→a, que fait une version récursive naïve SANS ensemble de « déjà vus » ?
+    choix:
+    - texte: Elle ne termine pas (récursion infinie)
+      juste: true
+      pourquoi: 'a appelle b, b rappelle a, sans fin : c’est le défaut révélé à la question 19, que la couverture ne voit pas.'
+    - texte: Elle renvoie {a} et s’arrête
+      juste: false
+      pourquoi: 'Rien ne l’arrête : elle retourne sur a indéfiniment.'
+    - texte: Elle lève une ValueError
+      juste: false
+      pourquoi: Aucune garde ne lève ; elle boucle jusqu’au dépassement de pile.
+  trous:
+  - - resultat = set()
+    - 'if gav in resultat:'
+    - return resultat
+  - - a_faire = list(directes)
+    - resultat.add(gav)
+    - a_faire.append(suivant)
+  - - 'while a_faire:'
+    - 'if gav in resultat:'
+    - 'for suivant in deps_de.get(gav, []):'
+  refaire:
+    consigne: 'Écris `profondeur(gav, deps_de)` : la longueur du plus long chemin de dépendances depuis `gav` (0 si aucune dépendance). Suppose qu’il n’y
+      a **pas** de cycle.'
+    jeu: spark
+    depart: "def profondeur(gav, deps_de):\n    "
+    solution: |
+      def profondeur(gav, deps_de):
+          suivants = deps_de.get(gav, [])
+          if not suivants:
+              return 0
+          return 1 + max(profondeur(s, deps_de) for s in suivants)
+    verif:
+      tests:
+      - nom: Aucune dépendance
+        appel: 'profondeur("c", {"c": []})'
+        attendu: '0'
+      - nom: Chaîne de 2
+        appel: 'profondeur("a", {"a": ["b"], "b": ["c"], "c": []})'
+        attendu: '2'
+      - nom: 'Losange : plus long chemin'
+        appel: 'profondeur("a", {"a": ["b", "c"], "b": ["d"], "c": [], "d": []})'
+        attendu: '2'
+  pieges:
+  - si: return[^\n]*resoudre\(
+    alors: Une récursion qui se rappelle sans mémoriser les coordonnées déjà vues ne termine pas sur un cycle (question 19).
+  - si: list\(resultat\)
+    alors: 'Le résultat est déjà un ensemble : ne le reconvertis pas en liste.'
+squelettes:
+- titre: Découper et valider (Gav)
+  code: |
+    def parse(chaine):
+        if chaine is None: raise ValueError("absente")
+        parties = chaine.split(":")                 # Python garde les vides finales
+        if len(parties) != 3 or any(not p.strip() for p in parties):
+            raise ValueError("mal formée")
+        return tuple(parties)
+- titre: Parser le fichier de build
+  code: |
+    nom, deps = None, []
+    for ligne in lignes:
+        mots = ligne.split()
+        if not mots: continue                       # ligne vide ignorée
+        if mots[0] == "project": nom = mots[1]
+        elif mots[0] == "dependency": deps.append(mots[1])
+        else: raise ValueError("ligne inconnue")
+- titre: 'Registre : non-republication'
+  code: |
+    def publier(stockage, gav, deps):
+        if gav in stockage: raise ValueError("déjà publié")   # on ne republie pas
+        stockage[gav] = deps
+- titre: Fermeture transitive, sûre aux cycles
+  code: |
+    resultat, a_faire = set(), list(directes)
+    while a_faire:
+        gav = a_faire.pop()
+        if gav in resultat: continue                # coupe les cycles
+        resultat.add(gav)
+        a_faire += deps_de.get(gav, [])

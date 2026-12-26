@@ -201,6 +201,20 @@ describe('TD CTAQ et SSI', () => {
     expect(e.solution).toContain(avant)
     expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
   })
+
+  it.each([
+    ['ct2-gav', 'len(parties) != 3', 'len(parties) < 3'],
+    ['ct2-gav', 'chaine.split(":")', 'chaine.split(":", 2)'],
+    ['ct2-pom', 'mots[0] == \"dependency\"', 'True'],
+    ['ct2-pom', 'if not mots:', 'if mots:'],
+    ['ct2-registre', 'if gav in stockage:', 'if gav not in stockage:'],
+    ['ct2-resolveur', 'if gav in resultat:', 'if gav not in resultat:'],
+    ['ct2-resolveur', 'a_faire.append(suivant)', 'pass'],
+  ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
+    const e = ctM(id).ecrire
+    expect(e.solution).toContain(avant)
+    expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
+  })
 })
 
 describe('scikit-learn dans le navigateur', () => {

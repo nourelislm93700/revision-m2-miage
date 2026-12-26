@@ -40,7 +40,7 @@ Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`
 | Recherche et développement 2 | À confirmer | Méthode empirique, projet GitSkills | Statistiques du projet (10 questions, 4 ateliers) | 1 |
 | SSI | 18/01 | 3 cours | TD dépassement de tampon (15 questions, 4 ateliers), rappels Linux et crypto du TD1 | 3 |
 | LLM | 18/01 | Sessions 1 à 5 | Lab 1 (18 questions, 4 ateliers), Lab 2 (18 questions, 6 ateliers), Lab 3 (18 questions, 5 ateliers), Lab 4 (18 questions, 5 ateliers), entraînement au TP final KG-RAG (18 questions, 6 ateliers) | 5 |
-| CTAQ | 22/01 | 8 cours (4 tests + 4 Alloy) et leurs quiz | TD1 nextVersion : all-pairs, classes, limites, tables (17 questions, 4 ateliers). TD2 à TD4 à venir | 4. Alloy : en relecture |
+| CTAQ | 22/01 | 8 cours (4 tests + 4 Alloy) et leurs quiz | TD1 nextVersion (17 q, 4 ateliers) et TD2 minibuild/TDD (21 q, 4 ateliers). TD3-TD4 Alloy à venir | 4. Alloy : en relecture |
 
 Détail, sujet par sujet : [couverture des TD](docs/couverture.md).
 
