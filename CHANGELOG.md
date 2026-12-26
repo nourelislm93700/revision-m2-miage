@@ -19,6 +19,7 @@
 - LLM : Lab 4, triplets, SPARQL et contrôle d'un graphe (18 questions, 5 ateliers). rdflib tourne vraiment dans le navigateur.
 - LLM : entraînement au TP final KG-RAG (18 questions, 6 ateliers). Ce n'est pas un corrigé du rendu noté.
 - CTAQ : 4 cours Alloy et leurs quiz (lot 12, par Lucia), fusionnés.
+- CTAQ : TD3 minibuild en Alloy, structure (15 questions, 4 ateliers Python modélisant la sémantique relationnelle : jointure, transposée, fermeture ^/*, resolve, acyclique, conflit).
 - CTAQ : TD2 minibuild en TDD (21 questions, 4 ateliers Python : Gav, parser, registre non-republication, fermeture transitive sûre aux cycles).
 - CTAQ : TD1 nextVersion, conception de tests boîte noire (17 questions, 4 ateliers : all-pairs, classes, limites, tables de décision).
 - SSI : TD dépassement de tampon, pédagogique, sans shellcode ni générateur d'attaque (15 questions, 4 ateliers qui modélisent la pile en Python).

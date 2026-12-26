@@ -215,6 +215,18 @@ describe('TD CTAQ et SSI', () => {
     expect(e.solution).toContain(avant)
     expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
   })
+
+  it.each([
+    ['ct3-naviguer', 'if b == b2', 'if b != b2'],
+    ['ct3-fermeture', 'resultat = set(R)', 'resultat = set()'],
+    ['ct3-resolve', 'atteints = set(directes)', 'atteints = set()'],
+    ['ct3-contraintes', 'cloture = set(dep)', 'cloture = set()'],
+    ['ct3-contraintes', 'x != y and gn[x] == gn[y]', 'x == y and gn[x] == gn[y]'],
+  ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
+    const e = ctM(id).ecrire
+    expect(e.solution).toContain(avant)
+    expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
+  })
 })
 
 describe('scikit-learn dans le navigateur', () => {

@@ -1,0 +1,757 @@
+id: td3-alloy-structure
+titre: 'TD3 : minibuild en Alloy (structure)'
+langage: python
+source:
+  fichier: TD3.pdf
+  question: Parties 0 à 4
+etiquette: Entraînement créé
+but: 'Modéliser la structure de minibuild en Alloy : signatures et champs, facts, navigation (., ~, ^, *), assertions et check, instances de test. Les ateliers
+  Python font tourner la même sémantique relationnelle, pour la comprendre en l’écrivant.'
+revoir:
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+execution: 'Réel : les ateliers Python tournent dans ton navigateur. Ils modélisent la sémantique relationnelle d’Alloy (une relation = un ensemble de couples)
+  : jointure, transposée, fermeture, resolve. Le vrai modèle s’écrit et se vérifie dans l’Alloy Analyzer 6 (run, check) ; ici tu écris la logique que l’Analyzer
+  calcule, pour la tester tout de suite.'
+jeux: 'Rien à charger. On modélise la structure de minibuild : coordonnées (Coord), artefacts publiés (Artifact), projets (Project), et les dépendances
+  (relations entre eux). En Alloy, tout est relation ; ici une relation est un ensemble de couples Python, et on écrit les opérateurs d’Alloy (., ~, ^,
+  *) dessus. Aucun corrigé du professeur n’a été repris.'
+parties:
+- titre: 'Partie 0 : prise en main d’Alloy'
+  questions:
+  - num: Q0.1
+    enonce: '`sig Personne { parents: set Personne }` et `one sig Alice extends Personne {}`, `run {} for 3`. Combien d’atomes Alice ? Au plus combien de
+      personnes ? Avec `one` au lieu de `set` ?'
+    source:
+      fichier: TD3.pdf
+      question: Q0.1
+    reponse: '`one sig Alice` ⇒ **exactement un** atome Alice dans chaque instance. Au plus **3** personnes (la portée `for 3` borne chaque signature).
+      Avec `parents : one Personne`, **chaque** personne a **exactement un** parent : dans toute instance, tout le monde a un parent (donc au moins un cycle,
+      l’univers étant fini) — la multiplicité du champ est une contrainte imposée à toutes les instances.'
+  - num: Q0.2
+    enonce: 'Dans l’évaluateur : que désignent `Alice.parents`, `parents.Alice`, `~parents`, `Alice.^parents` ? Que remarques-tu entre `parents.Alice` et
+      `Alice.~parents` ?'
+    source:
+      fichier: TD3.pdf
+      question: Q0.2
+    reponse: '- `Alice.parents` : les **parents** d’Alice (navigation **avant**).
+
+      - `parents.Alice` : ceux dont Alice est le parent, ses **enfants** (navigation **arrière**).
+
+      - `~parents` : la relation **inverse** (couples retournés).
+
+      - `Alice.^parents` : tous ses **ancêtres** (fermeture transitive).
+
+
+      `parents.Alice` et `Alice.~parents` donnent **le même ensemble** : naviguer en arrière le long de `parents`, c’est naviguer en avant le long de `~parents`.
+      D’où `check { all p | parents.p = p.~parents }` sans contre-exemple.'
+    morceau: ct3-naviguer
+  - num: Q0.3
+    enonce: 'Deux `check` : `pas_son_propre_parent` et `ancetre_commun`. Lequel trouve un contre-exemple ? L’autre est-il démontré ? Le piège de la sur-contrainte
+      ?'
+    source:
+      fichier: TD3.pdf
+      question: Q0.3
+    reponse: '`ancetre_commun` (« deux personnes ont toujours un ancêtre commun ») est **faux** : contre-exemple, deux personnes sans aucun ancêtre partagé.
+      `pas_son_propre_parent` ne trouve rien **dans la portée**, mais n’est **pas démontré** : l’analyse est **bornée** (ici `for 4`), elle ne prouve rien
+      au-delà. Avec `parents : one Personne`, l’univers fini force un cycle : `pas_son_propre_parent` peut alors échouer, et surtout `run {}` peut ne plus
+      avoir d’instance — c’est la **sur-contrainte**, qu’on documente avec `expect`.'
+  - num: Q0.4
+    enonce: La contrainte « personne n’est son propre parent » en trois styles. Pourquoi `check { nav iff pw and nav iff pf }` trouve-t-il un contre-exemple,
+      alors que les trois sont équivalentes ?
+    source:
+      fichier: TD3.pdf
+      question: Q0.4
+    reponse: '**Précédence** : `and` lie **plus fort** que `iff`. La formule se lit `nav iff (pw and nav) iff pf`, qui n’est **pas** la conjonction des
+      deux équivalences. Il faut écrire les deux `iff` sur deux lignes, ou parenthéser : `(nav iff pw) and (nav iff pf)`. À retenir : un `check` qui échoue
+      peut venir d’une **erreur dans la propriété elle-même**, pas du modèle. Les trois styles : navigationnel (`.`, le plus lisible), pointwise (`->`,
+      proche du français, verbeux), pointfree (`&`, `iden`, le plus court mais le plus dur à lire).'
+    morceau: ct3-naviguer
+  - num: Assert/pred
+    enonce: Quelle différence entre une assertion et un prédicat ? Pourquoi des prédicats ici ?
+    source:
+      fichier: TD3.pdf
+      question: Assert/pred
+    reponse: 'Une **assertion** est une propriété **nommée à vérifier** (`check`) : on prétend qu’elle est toujours vraie, l’Analyzer cherche un contre-exemple.
+      Un **prédicat** est une **formule nommée réutilisable** : on peut l’employer **dans d’autres formules** (ici les deux membres d’un `iff`), ce qu’on
+      ne peut pas faire d’une assertion. `no p | p in p.parents` (« il n’existe pas… ») équivaut à `all p | p not in p.parents` (« pour tout… non »), comme
+      ¬∃x P(x) ≡ ∀x ¬P(x).'
+- titre: 'Parties 1-2 : du texte au modèle, puis contraindre'
+  questions:
+  - num: Q1
+    enonce: Relève les ensembles et relations du domaine. Qui devient signature, qui devient champ ? Faut-il une signature pour le registre ? Pour la coordonnée
+      ?
+    source:
+      fichier: TD3.pdf
+      question: Q1
+    reponse: 'Signatures : **Coord** (groupe, nom, version), **Artifact**, **Project**. Champs : `Artifact.coord : one Coord` ; `Artifact.deps : set Coord`
+      (dépendances directes) ; `Project.directDeps : set Coord`. Le **registre** n’a pas besoin de signature : « publié » = « être un atome de Artifact
+      » ; l’ensemble des Artifact **est** le registre. La **coordonnée** mérite une signature : c’est une identité à part entière (groupe/nom/version),
+      partagée entre projet et artefact, et sur laquelle portent des contraintes (unicité, non-republication).'
+  - num: Q4
+    enonce: Deux coordonnées distinctes doivent différer par groupe, nom ou version. Pourquoi Alloy produit-il des instances où ce n’est pas le cas ?
+    source:
+      fichier: TD3.pdf
+      question: Q4
+    reponse: 'Parce qu’un modèle **ne contraint que ce qu’on écrit** : par défaut, deux atomes Coord différents peuvent porter les **mêmes** groupe, nom
+      et version — rien ne l’interdit. On ajoute un `fact unique_coords` : `all disj c1, c2 : Coord | c1.grp != c2.grp or c1.nom != c2.nom or c1.ver !=
+      c2.ver`, ou en quantifiant `all g, n, v | lone (grp.g & nom.n & ver.v)`. C’est le principe du modèle **sous-contraint** : on resserre jusqu’à ne garder
+      que les instances réalistes.'
+  - num: Q5
+    enonce: 'La non-republication : une coordonnée n’est celle que d’un seul artefact. Navigue-t-on en avant ou en arrière ? Pourquoi vérifier avant d’imposer
+      le fact ?'
+    source:
+      fichier: TD3.pdf
+      question: Q5
+    reponse: 'Règle de **Maven Central** (TD2) : un artefact publié ne change plus. Sur le champ `coord : Artifact -> one Coord`, « une coordonnée appartient
+      à au plus un artefact » se lit en **arrière** : `all c : Coord | lone coord.c` (`coord.c` = les artefacts de coordonnée c). Avant d’en faire un `fact`,
+      on vérifie par `check` que les trois écritures (nav/pw/pf) sont **équivalentes**, et par un `run { not no_republication_nav }` qu’une republication
+      est **possible** tant qu’on n’impose rien — sinon on risque d’imposer un fact qui, par erreur, **vide** le modèle de ses instances.'
+  - num: Q6-Q7
+    enonce: '`no_self_dependency`, et faut-il imposer que toute dépendance soit publiée ?'
+    source:
+      fichier: TD3.pdf
+      question: Q6-Q7
+    reponse: '`no_self_dependency` : `no a : Artifact | a.coord in a.deps`. Imposer que **toute** dépendance soit publiée serait **trop fort** : au TD2
+      (Q34), le résolveur **échoue** justement quand une dépendance n’est pas publiée — c’est un cas à **représenter**, pas à interdire. On écrit donc un
+      **prédicat** `coherent_registry` (optionnel), pas un fact, et un `run` qui produit un registre cohérent avec au moins une dépendance.'
+- titre: 'Partie 3 : vérifier et tester'
+  questions:
+  - num: Q8
+    enonce: Définis `dependsOn` (artefact → artefact) et `resolve[p]` (fermeture transitive des dépendances d’un projet).
+    source:
+      fichier: TD3.pdf
+      question: Q8
+    reponse: '`dependsOn = { a1 -> a2 | a2.coord in a1.deps }`, soit en relationnel `deps.~coord` (de l’artefact vers ses dépendances, puis vers les artefacts
+      qui les portent). `resolve[p]` = les dépendances directes **et** toutes leurs transitives : `p.directDeps + p.directDeps.~coord.^dependsOn.coord`.
+      On navigue : coordonnées directes → artefacts qui les portent (`~coord`) → leur fermeture `^dependsOn` → leurs coordonnées. C’est le même calcul que
+      le résolveur du TD2.'
+    morceau: ct3-resolve
+  - num: Q9
+    enonce: Le modèle est-il fidèle au code ? Que fait `resolve` quand une dépendance transitive n’est pas publiée, comparé au code du TD2 ?
+    source:
+      fichier: TD3.pdf
+      question: Q9
+    reponse: 'Le code du TD2 (Q34) **lève une exception** dès qu’une dépendance atteignable n’est pas publiée. Le modèle, lui, **ignore** silencieusement
+      la coordonnée non publiée (pas d’artefact → pas de `.deps` → elle n’étend pas la fermeture) : `resolve` rend **moins** que ce que le code exige. On
+      écrit `unresolvable[p]` (avec la fermeture **réflexive**-transitive `*`) pour caractériser les cas d’échec du code, et on vérifie que **hors** de
+      ces cas, `resolve` ne rend que des coordonnées publiées. Le modèle révèle ainsi un **écart spécification/code**.'
+  - num: Q10
+    enonce: Assertion `acyclic` (aucun artefact ne dépend transitivement de lui-même). Contre-exemple ? Faut-il en faire un fact ? Lien avec TD2 Q19 ?
+    source:
+      fichier: TD3.pdf
+      question: Q10
+    reponse: '`assert acyclic { no a : Artifact | a in a.^dependsOn }`, `check acyclic`. **Contre-exemple trouvé** : deux artefacts dont chacun dépend de
+      la coordonnée de l’autre (`no_self_dependency` n’interdit que le cycle de **longueur 1**). **Ne pas** en faire un fact : rien dans les règles de minibuild
+      n’interdit un cycle entre artefacts publiés, et le TD2 (Q19) exige au contraire que le résolveur **termine** sur un cycle. Le modèle confirme que
+      le cas est possible ; c’est au code d’y survivre.'
+    morceau: ct3-contraintes
+  - num: Q11
+    enonce: 'Prédicat `conflict[p]` : la fermeture de p contient deux versions d’un même artefact. Quel choix du TD2 retrouve-t-on ?'
+    source:
+      fichier: TD3.pdf
+      question: Q11
+    reponse: '`conflict[p] = some disj c1, c2 : resolve[p] | c1.grp = c2.grp and c1.nom = c2.nom` (même groupe et nom, versions différentes). Un tel projet
+      **existe** (`run`) : on retrouve le choix du TD2 de **ne pas résoudre les conflits** — minibuild garde les deux versions. L’analyse montre qu’une
+      des deux coordonnées en conflit peut être **non publiée** (donc jamais une dépendance transitive réelle), et qu’un artefact peut dépendre d’une **autre
+      version de lui-même** — le modèle ne dit pas laquelle est plus récente (pas d’ordre sur les versions).'
+    morceau: ct3-contraintes
+  - num: Q12
+    enonce: 'Instances de test avec `expect` : un test positif (exemple mon-app/lib-a/lib-b/lib-c) et un test négatif (deux artefacts même coordonnée).
+      À quels tests du TD2 correspondent-ils ?'
+    source:
+      fichier: TD3.pdf
+      question: Q12
+    reponse: 'Positif (`expect 1`) : un `run` décrivant l’exemple du TD2 où `resolve` rend bien `{lib-a, lib-b, lib-c}` — c’est le **test de validation**
+      du TD2 (Q32). Négatif (`expect 0`) : deux artefacts publiés sous la même coordonnée ne doivent exister dans **aucune** instance une fois `no_republication`
+      imposé — c’est le test **unitaire de non-republication** (TD2 Q16). `expect` documente le résultat attendu : 1 = une instance existe, 0 = aucune (propriété
+      garantie dans la portée).'
+- titre: 'Partie 4 : bilan'
+  questions:
+  - num: Q13
+    enonce: 'Compare ce que les tests (TD2) et l’analyse du modèle (TD3) ont appris sur minibuild : quoi, avec quelle garantie, pour quel coût ?'
+    source:
+      fichier: TD3.pdf
+      question: Q13
+    reponse: '- **Tests (TD2)** : portent sur le **code réel** ; chacun vérifie **un cas choisi** ; ils ont trouvé des défauts d’**implémentation** (résolveur
+      naïf qui ne termine pas sur un cycle, dépendance absente). Garantie : **seulement pour les cas écrits**. Coût : écrire chaque cas.
+
+      - **Modèle (TD3)** : porte sur la **spécification**, pas le code ; l’analyse explore **toutes les instances jusqu’à la portée** ; elle a fait surgir
+      d’elle-même des cas non cherchés (cycles, conflits, écart resolve/code). Garantie : **bornée** à la portée (pas une preuve). Coût : écrire le modèle,
+      portées modestes (explosion combinatoire).
+
+
+      Les deux sont **complémentaires** : le modèle explore, les tests confrontent au code réel.'
+morceaux:
+- id: ct3-naviguer
+  titre: Naviguer dans une relation (. et ~)
+  langage: python
+  source:
+    fichier: TD3.pdf
+    question: Partie 0
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'En Alloy, une relation binaire est un ensemble de couples. Écris `joindre(R, S)` : la composition `R.S` (couples `(a, c)` tels qu’il existe
+      `b` avec `(a, b)` dans R et `(b, c)` dans S). Écris `transpose(R)` : la relation inverse `~R` (chaque couple retourné).'
+    jeu: spark
+    depart: "def joindre(R, S):\n    "
+    solution: |
+      def joindre(R, S):
+          return {(a, c) for (a, b) in R for (b2, c) in S if b == b2}
+      def transpose(R):
+          return {(b, a) for (a, b) in R}
+    verif:
+      tests:
+      - nom: Composer deux relations
+        appel: joindre({("x", "y")}, {("y", "z")})
+        attendu: '{("x", "z")}'
+      - nom: Aucun maillon commun
+        appel: joindre({("x", "y")}, {("w", "z")})
+        attendu: set()
+      - nom: Chaîne a→b→c→d
+        appel: joindre({("a", "b")}, joindre({("b", "c")}, {("c", "d")}))
+        attendu: '{("a", "d")}'
+      - nom: Inverser une relation
+        appel: transpose({("a", "b"), ("c", "d")})
+        attendu: '{("b", "a"), ("d", "c")}'
+      - nom: parents.Alice = Alice.~parents
+        appel: joindre({("enf", "alice")}, {("alice", "x")}) == joindre({("enf", "alice")}, transpose({("x", "alice")}))
+        attendu: 'True'
+    indices:
+    - 'R.S recolle sur l’élément du milieu : la 2e composante de R doit égaler la 1re de S.'
+    - '~R retourne chaque couple : (a, b) devient (b, a).'
+    - Naviguer en arrière le long de R, c’est naviguer en avant le long de ~R.
+  lignes:
+  - l: 1
+    fait: Déclare la jointure.
+    pourquoi: Deux relations.
+    sans: Rien.
+    apres: R, S
+  - l: 2
+    fait: Recolle sur le milieu.
+    pourquoi: La 2e de R égale la 1re de S.
+    sans: On joindrait n’importe quoi.
+    apres: '{("x","z")}'
+  - l: 3
+    fait: Déclare la transposée.
+    pourquoi: Une relation.
+    sans: Rien.
+    apres: R
+  - l: 4
+    fait: Retourne chaque couple.
+    pourquoi: (a, b) devient (b, a).
+    sans: Relation non inversée.
+    apres: '{("b","a"),...}'
+  predire:
+    question: Si parents = {(Alice, Bob), (Bob, Carol)}, que vaut transpose(parents), c.-à-d. ~parents ?
+    choix:
+    - texte: '{(Bob, Alice), (Carol, Bob)} — la relation « est parent de »'
+      juste: true
+      pourquoi: '~parents retourne chaque couple : enfant→parent devient parent→enfant.'
+    - texte: '{(Alice, Bob), (Bob, Carol)} — inchangée'
+      juste: false
+      pourquoi: La transposée retourne les couples, elle ne les laisse pas en place.
+    - texte: '{(Alice, Carol)} — les grands-parents'
+      juste: false
+      pourquoi: Ça, c’est une composition (parents.parents), pas la transposée.
+  trous:
+  - - for (a, b) in R
+    - if b == b2
+    - '{(b, a) for (a, b) in R}'
+  - - '{(a, c)'
+    - for (b2, c) in S
+    - 'def transpose(R):'
+  - - return {(a, c) for (a, b) in R for (b2, c) in S if b == b2}
+    - 'def transpose(R):'
+    - return {(b, a) for (a, b) in R}
+  refaire:
+    consigne: 'Écris `enfants(parents, p)` : à partir de la relation `parents` (couples `(enfant, parent)`) et d’une personne `p`, renvoie l’ensemble des
+      enfants de `p` (navigation arrière : ceux dont `p` est le parent).'
+    jeu: spark
+    depart: "def enfants(parents, p):\n    "
+    solution: |
+      def enfants(parents, p):
+          return {e for (e, par) in parents if par == p}
+    verif:
+      tests:
+      - nom: Les enfants de Bob
+        appel: enfants({("alice", "bob"), ("carl", "bob"), ("bob", "dan")}, "bob")
+        attendu: '{"alice", "carl"}'
+      - nom: Personne sans enfant
+        appel: enfants({("a", "b")}, "z")
+        attendu: set()
+  pieges:
+  - si: if a == b2
+    alors: 'On joint sur le milieu : 2e composante de R contre 1re de S, soit b == b2, pas a.'
+- id: ct3-fermeture
+  titre: Fermeture transitive ^ et réflexive-transitive *
+  langage: python
+  source:
+    fichier: TD3.pdf
+    question: Partie 0
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `fermeture(R)` : la fermeture transitive `^R` (tous les couples reliés par un chemin de longueur ≥ 1). Écris `fermeture_reflexive(R,
+      atomes)` : la fermeture réflexive-transitive `*R`, soit `^R` plus l’identité `(x, x)` pour chaque atome.'
+    jeu: spark
+    depart: "def fermeture(R):\n    "
+    solution: |
+      def fermeture(R):
+          resultat = set(R)
+          while True:
+              nouveau = resultat | {(a, c) for (a, b) in resultat for (b2, c) in R if b == b2}
+              if nouveau == resultat:
+                  return resultat
+              resultat = nouveau
+      def fermeture_reflexive(R, atomes):
+          return fermeture(R) | {(x, x) for x in atomes}
+    verif:
+      tests:
+      - nom: Chaîne a→b→c
+        appel: fermeture({("a", "b"), ("b", "c")})
+        attendu: '{("a", "b"), ("b", "c"), ("a", "c")}'
+      - nom: 'Cycle : les boucles apparaissent'
+        appel: fermeture({("a", "b"), ("b", "a")})
+        attendu: '{("a", "b"), ("b", "a"), ("a", "a"), ("b", "b")}'
+      - nom: Relation vide
+        appel: fermeture(set())
+        attendu: set()
+      - nom: '* ajoute l’identité'
+        appel: fermeture_reflexive({("a", "b")}, {"a", "b"})
+        attendu: '{("a", "b"), ("a", "a"), ("b", "b")}'
+    indices:
+    - On ajoute les chemins plus longs jusqu’à stabilité (point fixe).
+    - À chaque tour, on compose ce qu’on a trouvé avec R.
+    - '*R, c’est ^R plus tous les couples (x, x) : la relation identité.'
+  lignes:
+  - l: 1
+    fait: Déclare la fermeture.
+    pourquoi: Une relation.
+    sans: Rien.
+    apres: R
+  - l: 2
+    fait: Part des couples de R.
+    pourquoi: Chemins de longueur 1.
+    sans: —
+    apres: set(R)
+  - l: 3
+    fait: Boucle jusqu’à stabilité.
+    pourquoi: On cherche un point fixe.
+    sans: —
+    apres: while True
+  - l: 4
+    fait: Ajoute les chemins plus longs.
+    pourquoi: Compose le trouvé avec R.
+    sans: On raterait les longs chemins.
+    apres: a→b→c
+  - l: 5
+    fait: Stable ?
+    pourquoi: Plus rien de nouveau.
+    sans: Boucle infinie.
+    apres: nouveau == resultat
+  - l: 6
+    fait: Renvoie la fermeture.
+    pourquoi: Tous les chemins.
+    sans: —
+    apres: '{(a,c),...}'
+  - l: 7
+    fait: Sinon on continue.
+    pourquoi: Encore un tour.
+    sans: —
+    apres: resultat = nouveau
+  - l: 8
+    fait: Déclare la réflexive.
+    pourquoi: Une relation, les atomes.
+    sans: Rien.
+    apres: R, atomes
+  - l: 9
+    fait: Ajoute l’identité.
+    pourquoi: ^R plus les (x, x).
+    sans: '* se confondrait avec ^.'
+    apres: + {(x,x)}
+  predire:
+    question: Quelle est la différence entre ^R (fermeture) et *R (fermeture réflexive-transitive) ?
+    choix:
+    - texte: '*R = ^R plus l’identité (x, x) pour chaque atome'
+      juste: true
+      pourquoi: '* ajoute les chemins de longueur 0 : chaque atome se relie à lui-même.'
+    - texte: Aucune, ce sont deux notations du même ensemble
+      juste: false
+      pourquoi: '* contient en plus les couples (x, x).'
+    - texte: ^R contient l’identité, *R ne la contient pas
+      juste: false
+      pourquoi: 'C’est l’inverse : c’est * qui ajoute l’identité.'
+  trous:
+  - - resultat = set(R)
+    - 'if nouveau == resultat:'
+    - return fermeture(R) |
+  - - 'while True:'
+    - for (b2, c) in R
+    - '{(x, x) for x in atomes}'
+  - - nouveau = resultat | {(a, c) for (a, b) in resultat for (b2, c) in R if b == b2}
+    - resultat = nouveau
+    - return fermeture(R) | {(x, x) for x in atomes}
+  refaire:
+    consigne: 'Écris `atteignables(R, depart)` : l’ensemble des atomes atteignables depuis `depart` en suivant R (transitivement), sans inclure `depart`
+      lui-même sauf s’il est sur un cycle.'
+    jeu: spark
+    depart: "def atteignables(R, depart):\n    "
+    solution: |
+      def atteignables(R, depart):
+          atteints = set()
+          file = [b for (a, b) in R if a == depart]
+          while file:
+              x = file.pop()
+              if x not in atteints:
+                  atteints.add(x)
+                  file += [b for (a, b) in R if a == x]
+          return atteints
+    verif:
+      tests:
+      - nom: Chaîne
+        appel: atteignables({("a", "b"), ("b", "c")}, "a")
+        attendu: '{"b", "c"}'
+      - nom: Cycle inclut le départ
+        appel: atteignables({("a", "b"), ("b", "a")}, "a")
+        attendu: '{"a", "b"}'
+      - nom: Cul-de-sac
+        appel: atteignables({("a", "b")}, "b")
+        attendu: set()
+  pieges:
+  - si: for \(b2, c\) in resultat
+    alors: 'Itère sur R, pas sur resultat deux fois : nouveau = resultat composé avec R.'
+- id: ct3-resolve
+  titre: 'resolve : fermeture transitive des dépendances'
+  langage: python
+  source:
+    fichier: TD3.pdf
+    question: Partie 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `resoudre(directes, depends_on)` : comme `resolve[p]` d’Alloy. `directes` est l’ensemble des coordonnées directes d’un projet ; `depends_on`
+      est la relation `(coord, coord_dont_elle_dépend)`. Renvoie la **fermeture transitive** : les directes et toutes leurs dépendances, sûre aux cycles.'
+    jeu: spark
+    depart: "def resoudre(directes, depends_on):\n    "
+    solution: |
+      def resoudre(directes, depends_on):
+          atteints = set(directes)
+          file = list(directes)
+          while file:
+              c = file.pop()
+              for (a, b) in depends_on:
+                  if a == c and b not in atteints:
+                      atteints.add(b)
+                      file.append(b)
+          return atteints
+    verif:
+      tests:
+      - nom: Chaîne a→b→c
+        appel: resoudre({"a"}, {("a", "b"), ("b", "c")})
+        attendu: '{"a", "b", "c"}'
+      - nom: 'Cycle : termine'
+        appel: resoudre({"a"}, {("a", "b"), ("b", "a")})
+        attendu: '{"a", "b"}'
+      - nom: Deux versions gardées
+        appel: resoudre({"a1", "a2"}, {("a1", "c"), ("a2", "c")})
+        attendu: '{"a1", "a2", "c"}'
+      - nom: Aucune dépendance
+        appel: resoudre({"a"}, set())
+        attendu: '{"a"}'
+    indices:
+    - 'Le projet résout SES directes incluses : pars de set(directes).'
+    - On empile, on suit depends_on, on marque les atteints.
+    - « déjà atteint » coupe les cycles.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Les directes, la relation.
+    sans: Rien.
+    apres: '{"a"}, {...}'
+  - l: 2
+    fait: Part des directes.
+    pourquoi: Elles font partie du résultat.
+    sans: On les oublierait.
+    apres: set(directes)
+  - l: 3
+    fait: Pile à traiter.
+    pourquoi: Les directes d’abord.
+    sans: —
+    apres: '["a"]'
+  - l: 4
+    fait: Tant qu’il reste.
+    pourquoi: On vide la pile.
+    sans: —
+    apres: while file
+  - l: 5
+    fait: Dépile une coordonnée.
+    pourquoi: La prochaine.
+    sans: —
+    apres: '"a"'
+  - l: 6
+    fait: Parcourt la relation.
+    pourquoi: Cherche ses dépendances.
+    sans: —
+    apres: (a, b) in depends_on
+  - l: 7
+    fait: Dépendance nouvelle ?
+    pourquoi: a == c, et pas déjà vue.
+    sans: Boucle infinie sur un cycle.
+    apres: b not in atteints
+  - l: 8
+    fait: Marque atteinte.
+    pourquoi: Elle rejoint la fermeture.
+    sans: —
+    apres: atteints.add(b)
+  - l: 9
+    fait: À traiter à son tour.
+    pourquoi: Pour les transitives.
+    sans: On raterait les indirectes.
+    apres: file.append(b)
+  - l: 10
+    fait: Renvoie la fermeture.
+    pourquoi: Toutes les atteintes.
+    sans: None.
+    apres: '{"a","b","c"}'
+  predire:
+    question: 'resolve calcule la fermeture transitive des dépendances directes, directes comprises. Pour mon-app → lib-a → lib-c et mon-app → lib-b, resolve
+      rend :'
+    choix:
+    - texte: '{lib-a, lib-b, lib-c} — les directes et la transitive lib-c'
+      juste: true
+      pourquoi: 'C’est la fermeture transitive : directes (lib-a, lib-b) plus l’indirecte lib-c.'
+    - texte: '{lib-c} — seulement la dépendance transitive'
+      juste: false
+      pourquoi: Les directes sont incluses dans le résultat.
+    - texte: '{lib-a, lib-b} — seulement les directes'
+      juste: false
+      pourquoi: Il manque lib-c, atteinte via lib-a.
+  trous:
+  - - atteints = set(directes)
+    - b not in atteints
+    - return atteints
+  - - file = list(directes)
+    - 'if a == c and b not in atteints:'
+    - file.append(b)
+  - - 'while file:'
+    - atteints.add(b)
+    - return atteints
+  refaire:
+    consigne: 'Écris `depend_de(depends_on, x, y)` : renvoie `True` si `x` dépend de `y`, directement ou transitivement, `False` sinon. Sûr aux cycles.'
+    jeu: spark
+    depart: "def depend_de(depends_on, x, y):\n    "
+    solution: |
+      def depend_de(depends_on, x, y):
+          atteints = set()
+          file = [b for (a, b) in depends_on if a == x]
+          while file:
+              c = file.pop()
+              if c == y:
+                  return True
+              if c not in atteints:
+                  atteints.add(c)
+                  file += [b for (a, b) in depends_on if a == c]
+          return False
+    verif:
+      tests:
+      - nom: Dépendance transitive
+        appel: depend_de({("a", "b"), ("b", "c")}, "a", "c")
+        attendu: 'True'
+      - nom: Pas de lien
+        appel: depend_de({("a", "b")}, "a", "z")
+        attendu: 'False'
+      - nom: 'Cycle : termine'
+        appel: depend_de({("a", "b"), ("b", "a")}, "a", "z")
+        attendu: 'False'
+  pieges:
+  - si: atteints = set\(\)\s*\n\s*file = \[\]
+    alors: 'Pars des dépendances directes de x, pas d’une file vide : file = [b for (a,b) in depends_on if a == x].'
+- id: ct3-contraintes
+  titre: 'Vérifier le modèle : acyclique et conflit'
+  langage: python
+  source:
+    fichier: TD3.pdf
+    question: Parties 3-4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `acyclique(dep)` : `True` si aucun atome ne dépend transitivement de lui-même (`no a | a in a.^dependsOn`), `False` sinon. Écris `conflit(coords,
+      gn)` : `True` si deux coordonnées **distinctes** de `coords` ont le même groupe et nom (`gn[c]` renvoie le couple `(groupe, nom)`), c.-à-d. deux versions
+      en conflit.'
+    jeu: spark
+    depart: "def acyclique(dep):\n    "
+    solution: |
+      def acyclique(dep):
+          cloture = set(dep)
+          while True:
+              plus = cloture | {(a, c) for (a, b) in cloture for (b2, c) in dep if b == b2}
+              if plus == cloture:
+                  break
+              cloture = plus
+          return not any(a == b for (a, b) in cloture)
+      def conflit(coords, gn):
+          for x in coords:
+              for y in coords:
+                  if x != y and gn[x] == gn[y]:
+                      return True
+          return False
+    verif:
+      tests:
+      - nom: 'Chaîne : acyclique'
+        appel: acyclique({("a", "b"), ("b", "c")})
+        attendu: 'True'
+      - nom: Cycle long
+        appel: acyclique({("a", "b"), ("b", "a")})
+        attendu: 'False'
+      - nom: Auto-dépendance
+        appel: acyclique({("a", "a")})
+        attendu: 'False'
+      - nom: Deux versions en conflit
+        appel: 'conflit({"a1", "a2"}, {"a1": ("g", "x"), "a2": ("g", "x")})'
+        attendu: 'True'
+      - nom: Groupes/noms différents
+        appel: 'conflit({"a1", "b1"}, {"a1": ("g", "x"), "b1": ("g", "y")})'
+        attendu: 'False'
+    indices:
+    - Un cycle = un couple (a, a) dans la fermeture transitive.
+    - On calcule la fermeture, puis on cherche une boucle (a, a).
+    - Un conflit oppose deux coordonnées DIFFÉRENTES de même groupe et nom.
+  lignes:
+  - l: 1
+    fait: Déclare acyclique.
+    pourquoi: La relation de dépendance.
+    sans: Rien.
+    apres: '{("a","b"),...}'
+  - l: 2
+    fait: Part des couples donnés.
+    pourquoi: Chemins de longueur 1.
+    sans: —
+    apres: set(dep)
+  - l: 3
+    fait: Boucle jusqu’à stabilité.
+    pourquoi: Point fixe de la fermeture.
+    sans: —
+    apres: while True
+  - l: 4
+    fait: Compose avec dep.
+    pourquoi: Chemins plus longs.
+    sans: On raterait les cycles longs.
+    apres: a→b→a
+  - l: 5
+    fait: Stable ?
+    pourquoi: Plus rien de nouveau.
+    sans: Boucle infinie.
+    apres: plus == cloture
+  - l: 6
+    fait: On s’arrête.
+    pourquoi: Fermeture complète.
+    sans: —
+    apres: break
+  - l: 7
+    fait: Sinon on continue.
+    pourquoi: Encore un tour.
+    sans: —
+    apres: cloture = plus
+  - l: 8
+    fait: Pas de boucle (a, a) ?
+    pourquoi: Un cycle = un atome sur lui-même.
+    sans: Un cycle passerait inaperçu.
+    apres: not any(...)
+  - l: 9
+    fait: Déclare conflit.
+    pourquoi: Les coordonnées, leur (groupe, nom).
+    sans: Rien.
+    apres: coords, gn
+  - l: 10
+    fait: Chaque coordonnée…
+    pourquoi: On compare les paires.
+    sans: —
+    apres: x
+  - l: 11
+    fait: …contre chaque autre.
+    pourquoi: Toutes les paires.
+    sans: —
+    apres: y
+  - l: 12
+    fait: Distinctes, même groupe/nom ?
+    pourquoi: Deux versions en conflit.
+    sans: Une coordonnée se comparerait à elle-même.
+    apres: x != y
+  - l: 13
+    fait: Conflit trouvé.
+    pourquoi: —
+    sans: —
+    apres: 'True'
+  - l: 14
+    fait: Sinon, aucun conflit.
+    pourquoi: —
+    sans: —
+    apres: 'False'
+  predire:
+    question: En Alloy, check acyclic trouve un contre-exemple. Faut-il en faire un fact dans minibuild ?
+    choix:
+    - texte: 'Non : un cycle entre artefacts publiés est possible, le résolveur doit y survivre (TD2 Q19)'
+      juste: true
+      pourquoi: Rien dans les règles n’interdit le cycle ; le modèle confirme le cas, c’est au code d’y résister.
+    - texte: Oui, toujours, pour garder un modèle propre
+      juste: false
+      pourquoi: 'Ce serait sur-contraindre : on interdirait un cas que la spécification autorise.'
+    - texte: Oui, pour que resolve soit plus rapide
+      juste: false
+      pourquoi: La performance du code ne se décide pas par un fact du modèle.
+  trous:
+  - - cloture = set(dep)
+    - a == b for (a, b) in cloture
+    - gn[x] == gn[y]
+  - - 'while True:'
+    - return not any(a == b for (a, b) in cloture)
+    - 'if x != y and gn[x] == gn[y]:'
+  - - plus = cloture | {(a, c) for (a, b) in cloture for (b2, c) in dep if b == b2}
+    - 'def conflit(coords, gn):'
+    - return True
+  refaire:
+    consigne: 'Écris `self_dependant(dep)` : l’ensemble des atomes qui dépendent **directement** d’eux-mêmes (couples `(a, a)` de `dep`).'
+    jeu: spark
+    depart: "def self_dependant(dep):\n    "
+    solution: |
+      def self_dependant(dep):
+          return {a for (a, b) in dep if a == b}
+    verif:
+      tests:
+      - nom: Une auto-dépendance
+        appel: self_dependant({("a", "a"), ("a", "b")})
+        attendu: '{"a"}'
+      - nom: Aucune
+        appel: self_dependant({("a", "b"), ("b", "c")})
+        attendu: set()
+      - nom: Deux
+        appel: self_dependant({("a", "a"), ("b", "b")})
+        attendu: '{"a", "b"}'
+  pieges:
+  - si: if x == y and
+    alors: 'Un conflit oppose deux coordonnées DIFFÉRENTES : exige x != y, sinon toute coordonnée « se contredit » elle-même.'
+squelettes:
+- titre: Naviguer (. et ~)
+  code: |
+    joindre = lambda R, S: {(a, c) for (a, b) in R for (b2, c) in S if b == b2}   # R.S
+    transpose = lambda R: {(b, a) for (a, b) in R}                                 # ~R
+    # parents.Alice == Alice.~parents : arrière le long de R = avant le long de ~R
+- titre: Fermeture ^ et *
+  code: |
+    # ^R : ajouter les chemins plus longs jusqu'à stabilité (point fixe)
+    # *R : ^R plus l'identité {(x, x) for x in atomes}
+- titre: resolve
+  code: |
+    atteints, file = set(directes), list(directes)
+    while file:
+        c = file.pop()
+        for (a, b) in depends_on:
+            if a == c and b not in atteints:          # déjà atteint -> coupe les cycles
+                atteints.add(b); file.append(b)
+- titre: Vérifier
+  code: |
+    # acyclique : aucun (a, a) dans la fermeture transitive de dep
+    # conflit : deux coordonnées DISTINCTES de même (groupe, nom)
+    # acyclic n'est PAS un fact : un cycle est permis (TD2 Q19)
