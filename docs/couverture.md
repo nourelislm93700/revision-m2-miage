@@ -24,7 +24,7 @@ Vérifiée le 26 décembre 2026, en comparant les numéros des sujets à ceux du
 | TP1 MongoDB (NoSQL) | Q1 à Q30 | Couvert | Le replica set et la panne |
 | TP2 MongoDB (NoSQL) | Q1 à Q62, le sujet n'a pas de Q12 | Couvert | Le cluster et le sharding |
 | TP Hadoop | Q1 à Q49 | Couvert | HDFS et YARN |
-| TP Spark RDD | Exercices 0 à 14, défi, Q1 à Q42 | Partiel : Q40 absente | Q40 demande de lancer la cellule de bilan du notebook |
+| TP Spark RDD | Exercices 0 à 14, défi, Q1 à Q42 | Couvert | Lancer les cellules dans Spark pour voir le bilan en vrai |
 | TP Spark DataFrames | Exercices 0 à 9, Q1 à Q35 | Couvert | L'interface de Spark |
 | TP Kafka | Q1.1 à Q6.3 | Couvert | La panne d'un vrai broker |
 | TP Flink | Q1.1 à Q7.2 | Couvert | L'interface de Flink |
@@ -59,6 +59,5 @@ Vérifiée le 26 décembre 2026, en comparant les numéros des sujets à ceux du
 ## Manques signalés (en attente de Nour)
 
 - **TD IMDB (Deep Learning)** : sujet introuvable. Le site propose 15 exercices tirés du chapitre 11, mais le vrai énoncé manque.
-- **TP Spark RDD, Q40 (TDM)** : demande de lancer la cellule de bilan du notebook ; non reprise faute de nombres réels.
 - **LLM, Démonstration 3** : manquante.
 - **RD2** : sources présentes, date et feu vert à confirmer.

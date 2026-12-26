@@ -1346,6 +1346,16 @@ parties:
         - nom: 10 itérations
           appel: sorted((p, round(r, 3)) for p, r in pagerank(sc.parallelize([("A", ["B", "C"]), ("B", ["C"]), ("C", ["A"])]), 10).collect())
           attendu: solution
+  - num: Q40
+    enonce: Exécuter la cellule de bilan (`bilan()`) et vérifier que tous les contrôles sont [OK]. Que fait cette cellule, et que doit-elle
+      afficher si tous les exercices passent ?
+    source:
+      fichier: TP_Spark_RDD.ipynb
+      question: Q40
+    reponse: |-
+      `bilan()` est un **récapitulatif** : chaque appel à `controle(nom, obtenu, attendu)` a enregistré son résultat (OK, DIFFÉRENT ou À FAIRE) dans `_RESULTATS`. `bilan()` regroupe ces résultats **par exercice** et affiche, pour chacun, le nombre de contrôles OK, différents et à faire, puis un total.
+
+      Si tous les exercices exécutés passent, chaque ligne porte la mention « terminé » (aucun DIFFÉRENT, aucun À FAIRE) et le total se lit « N OK, 0 différents, 0 à faire ». C’est la **vérification finale** du notebook : un seul [DIFFÉRENT] suffit à faire tomber le bilan, et pointe l’exercice à reprendre. Le bilan ne couvre que les cellules **effectivement exécutées** depuis l’ouverture du notebook : si une cellule n’a pas été lancée, son contrôle n’apparaît pas.
   - num: Q41
     enonce: Quels exercices auraient demandé plusieurs jobs MapReduce ? Cite deux opérations qui existent en Spark et qu’il fallait écrire à la
       main.

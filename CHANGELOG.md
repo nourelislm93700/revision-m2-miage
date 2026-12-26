@@ -19,6 +19,7 @@
 - LLM : Lab 4, triplets, SPARQL et contrôle d'un graphe (18 questions, 5 ateliers). rdflib tourne vraiment dans le navigateur.
 - LLM : entraînement au TP final KG-RAG (18 questions, 6 ateliers). Ce n'est pas un corrigé du rendu noté.
 - CTAQ : 4 cours Alloy et leurs quiz (lot 12, par Lucia), fusionnés.
+- TDM : ajouter la Q40 du TP Spark RDD (la cellule de bilan), qui complète le TP (Q1 à Q42).
 - CTAQ : TD4 minibuild en Alloy, comportement (12 questions, 4 ateliers Python : opérateurs temporels, action publish garde/effet/frame, invariant de sûreté, exposition supply-chain). Les 4 TD de CTAQ sont désormais couverts.
 - CTAQ : TD3 minibuild en Alloy, structure (15 questions, 4 ateliers Python modélisant la sémantique relationnelle : jointure, transposée, fermeture ^/*, resolve, acyclique, conflit).
 - CTAQ : TD2 minibuild en TDD (21 questions, 4 ateliers Python : Gav, parser, registre non-republication, fermeture transitive sûre aux cycles).
