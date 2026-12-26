@@ -1,0 +1,358 @@
+id: ctaq02-quiz
+titre: 'Tests et cycle de vie logiciel'
+source:
+  fichier: CTAQ_test_C2.pdf
+etiquette: Entraînement créé
+questions:
+- id: ctaq02-q01
+  type: unique
+  titre: 'Correspondance dans le cycle en V'
+  enonce: 'Dans le cycle en V, à quelle phase de conception les tests de validation répondent-ils ?'
+  choix:
+  - texte: 'À la conception détaillée des modules'
+    juste: false
+    pourquoi: 'La conception détaillée répond aux tests unitaires, module par module.'
+  - texte: 'Aux spécifications fonctionnelles'
+    juste: true
+    pourquoi: 'Les tests de validation vérifient le logiciel par rapport aux spécifications fonctionnelles.'
+  - texte: 'À la conception globale du système'
+    juste: false
+    pourquoi: 'La conception globale répond à l''intégration et à ses tests.'
+  - texte: 'À la programmation et au codage'
+    juste: false
+    pourquoi: 'Le codage est au bas du V, avant les tests unitaires.'
+  aRetenir: 'Lis le V en miroir : spécifications fonctionnelles et validation, conception globale et intégration, conception détaillée et tests unitaires.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 14
+- id: ctaq02-q02
+  type: multiple
+  titre: 'UP et XP'
+  enonce: 'Quelles affirmations sur UP et XP sont vraies ?'
+  choix:
+  - texte: 'UP est piloté par les cas d''utilisation'
+    juste: true
+    pourquoi: 'UP est piloté par les cas d''utilisation et centré sur l''architecture.'
+  - texte: 'XP intègre le code en continu, souvent'
+    juste: true
+    pourquoi: 'XP prévoit une intégration continue, plusieurs fois par jour.'
+  - texte: 'UP valide seulement la dernière nouveauté livrée'
+    juste: false
+    pourquoi: 'La validation est refaite sur l''ensemble à chaque itération.'
+  - texte: 'XP vise les très gros logiciels de plus de 50 KLOC'
+    juste: false
+    pourquoi: 'XP est plutôt adapté aux petits logiciels, de moins de 50 KLOC.'
+  - texte: 'En XP, le client écrit les tests fonctionnels'
+    juste: true
+    pourquoi: 'L''utilisateur apprend à écrire les cas de tests fonctionnels, aidé par le testeur.'
+  aRetenir: 'UP répète un cycle en V en miniature à chaque itération ; XP mise sur petites releases, binôme et intégration continue.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 17
+- id: ctaq02-q03
+  type: unique
+  titre: 'Test unitaire, cas normal'
+  enonce: 'Que vérifie ce test unitaire de la classe qui manipule des chemins Unix ?'
+  code: |-
+    Path p = new Path("/usr/include/stdlib.h");
+    assertEquals("stdlib.h", p.getLastComponent());
+  choix:
+  - texte: 'Le premier composant du chemin Unix donné'
+    juste: false
+    pourquoi: 'Le premier composant serait « usr », pas « stdlib.h ».'
+  - texte: 'Le dernier composant du chemin donné'
+    juste: true
+    pourquoi: 'La fonction extrait le dernier composant du chemin, ici « stdlib.h ».'
+  - texte: 'L''existence du fichier sur le disque'
+    juste: false
+    pourquoi: 'Le test porte sur la chaîne de caractères, pas sur le disque.'
+  - texte: 'La longueur totale du chemin donné'
+    juste: false
+    pourquoi: 'Aucune longueur n''est comparée dans cette assertion.'
+  aRetenir: 'C''est le cas normal : un chemin complet, et le dernier composant attendu est « stdlib.h ».'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 29
+- id: ctaq02-q04
+  type: unique
+  titre: 'Test unitaire, cas limite'
+  enonce: 'À quelle catégorie ce test unitaire appartient-il ?'
+  code: |-
+    Path p = new Path("/");
+    assertEquals("", p.getLastComponent());
+  choix:
+  - texte: 'À un cas normal du chemin complet'
+    juste: false
+    pourquoi: 'Le cas normal utilise un chemin complet comme « /usr/include/stdlib.h ».'
+  - texte: 'À un cas aux limites du chemin'
+    juste: true
+    pourquoi: 'Le chemin réduit à « / » est le cas limite, avec une chaîne vide attendue.'
+  - texte: 'À un cas d''erreur du chemin donné'
+    juste: false
+    pourquoi: 'Le cas d''erreur présenté utilise un fichier inexistant dans le chemin.'
+  - texte: 'À un test d''intégration du chemin'
+    juste: false
+    pourquoi: 'Tester une fonction d''un composant relève des tests unitaires.'
+  aRetenir: 'Pour chaque fonction, prévois cas normaux, cas aux limites et cas d''erreur.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 29
+- id: ctaq02-q05
+  type: unique
+  titre: 'Effort d''intégration selon COCOMO'
+  enonce: 'Un projet est estimé à 2 000 jours d''effort total. Selon COCOMO, quel effort d''intégration dois-tu prévoir ?'
+  choix:
+  - texte: 'De 40 à 70 jours d''intégration'
+    juste: false
+    pourquoi: 'Ce serait 2 à 3,5 % de l''effort, dix fois moins que COCOMO.'
+  - texte: 'De 400 à 700 jours d''intégration'
+    juste: true
+    pourquoi: 'COCOMO donne 20 à 35 % de 2 000 jours, soit 400 à 700 jours.'
+  - texte: 'De 200 à 350 jours d''intégration'
+    juste: false
+    pourquoi: 'Ce serait 10 à 17,5 % de l''effort total estimé.'
+  - texte: 'De 800 à 1 000 jours d''intégration'
+    juste: false
+    pourquoi: 'Ce serait 40 à 50 % de l''effort, au-dessus de la fourchette COCOMO.'
+  aRetenir: 'Selon COCOMO, l''intégration consomme de 20 à 35 % de l''effort total de développement.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 12
+- id: ctaq02-q06
+  type: unique
+  titre: 'Couverture du graphe de contrôle'
+  enonce: 'Le graphe de contrôle d''une fonction compte 8 arcs. Tes tests en couvrent 6. Quel est ton taux de couverture ?'
+  choix:
+  - texte: 'Un taux de couverture de 60 % seulement'
+    juste: false
+    pourquoi: '6 arcs sur 8 donnent 75 %, pas 60 %.'
+  - texte: 'Un taux de couverture de 75 %'
+    juste: true
+    pourquoi: '6 divisé par 8 donne 0,75, soit 75 % des arcs couverts.'
+  - texte: 'Un taux de couverture de 80 %'
+    juste: false
+    pourquoi: '80 % correspondrait à 6,4 arcs sur 8, ce qui est impossible ici.'
+  - texte: 'Un taux de couverture de 25 %'
+    juste: false
+    pourquoi: '25 % est la part des arcs non couverts, 2 sur 8.'
+  aRetenir: 'Le graphe de contrôle doit être couvert, si possible, à 100 %, chaque arc comptant.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 23
+- id: ctaq02-q07
+  type: ordre
+  titre: 'Intégration descendante, exemple du cours'
+  enonce: 'Remets les étapes de l''intégration descendante de l''exemple du cours dans l''ordre.'
+  etapes:
+  - 'Étape 1 : C1 et C3, tests de l''interface I-13'
+  - 'Étape 2 : ajout de C2, tests de l''interface I-12'
+  - 'Étape 3 : ajout de C4, tests de l''interface I-24'
+  - 'Étape 4 : ajout de C5, tests des interfaces I-25 et I-45'
+  aRetenir: 'En descendante, tu pars des composants de plus haut niveau et tu ajoutes les autres un par un, en testant chaque interface au passage.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 40
+- id: ctaq02-q08
+  type: associer
+  titre: 'Stratégies d''intégration'
+  enonce: 'Associe chaque description à sa stratégie d''intégration.'
+  options:
+  - 'Big-bang'
+  - 'Lots fonctionnels'
+  - 'Incrémentale descendante'
+  - 'Incrémentale ascendante'
+  - 'Incrémentale mixte'
+  paires:
+  - gauche: 'Tous les composants assemblés en même temps'
+    droite: 'Big-bang'
+  - gauche: 'Des sous-ensembles cohérents, peu de dépendances'
+    droite: 'Lots fonctionnels'
+  - gauche: 'Haut niveau d''abord, bas niveau simulé'
+    droite: 'Incrémentale descendante'
+  - gauche: 'Bas niveau d''abord, pilotes simulés'
+    droite: 'Incrémentale ascendante'
+  aRetenir: 'La mixte combine descendante et ascendante : réutilisables et critiques tôt, machine cible à la fin.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 31
+- id: ctaq02-q09
+  type: multiple
+  titre: 'Défauts typiques des composants'
+  enonce: 'Quels défauts typiques les tests de composants cherchent-ils à découvrir ?'
+  choix:
+  - texte: 'Une variable utilisée sans initialisation'
+    juste: true
+    pourquoi: 'C''est même l''erreur de codage la plus fréquente selon le cours.'
+  - texte: 'Une condition inversée dans le code'
+    juste: true
+    pourquoi: 'Les conditions inversées font partie des erreurs de codage typiques.'
+  - texte: 'Un format de message mal décrit par l''émetteur'
+    juste: false
+    pourquoi: 'C''est un défaut typique d''interface, cherché en intégration.'
+  - texte: 'Une sortie de boucle trop prématurée'
+    juste: true
+    pourquoi: 'La sortie de boucle prématurée est une erreur de codage typique.'
+  - texte: 'Un routage de message défaillant'
+    juste: false
+    pourquoi: 'Le défaut de routage concerne les interfaces par messages, en intégration.'
+  aRetenir: 'En composant, tu cherches des erreurs de codage ; en intégration, des défauts d''interface.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 27
+- id: ctaq02-q10
+  type: associer
+  titre: 'Niveaux de tests et objets testés'
+  enonce: 'Associe chaque objet testé à son niveau de tests.'
+  options:
+  - 'Tests de composants'
+  - 'Tests d''intégration'
+  - 'Tests de validation / système'
+  - 'Tests d''acceptation'
+  paires:
+  - gauche: 'Une classe, un module ou une librairie'
+    droite: 'Tests de composants'
+  - gauche: 'Les interfaces entre les composants'
+    droite: 'Tests d''intégration'
+  - gauche: 'Le logiciel complet, en boîte noire'
+    droite: 'Tests de validation / système'
+  - gauche: 'La conformité aux besoins du client'
+    droite: 'Tests d''acceptation'
+  aRetenir: 'Les niveaux suivent les phases du cycle de vie : composants, intégration, validation / système, acceptation.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 22
+- id: ctaq02-q11
+  type: unique
+  titre: 'Objectif des tests d''acceptation'
+  enonce: 'Quel est l''objectif principal des tests d''acceptation ?'
+  choix:
+  - texte: 'Trouver le plus d''anomalies possible avant livraison'
+    juste: false
+    pourquoi: 'La recherche d''anomalies n''est pas leur objectif principal.'
+  - texte: 'Vérifier la conformité aux exigences'
+    juste: true
+    pourquoi: 'Ils s''assurent du fonctionnement en conformité avec besoins et spécifications.'
+  - texte: 'Couvrir tous les arcs du code source'
+    juste: false
+    pourquoi: 'La couverture des arcs relève des tests de composants, boîte blanche.'
+  - texte: 'Tester les interfaces entre modules'
+    juste: false
+    pourquoi: 'Les interfaces entre composants relèvent des tests d''intégration.'
+  aRetenir: 'Acceptation égale conformité aux exigences, pas chasse aux anomalies.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 47
+- id: ctaq02-q12
+  type: associer
+  titre: 'Types de tests'
+  enonce: 'Associe chaque description à son type de tests.'
+  options:
+  - 'Tests fonctionnels'
+  - 'Tests non fonctionnels'
+  - 'Tests structurels'
+  - 'Tests de confirmation'
+  - 'Tests de régression'
+  paires:
+  - gauche: 'Comportement extérieur, en boîte noire'
+    droite: 'Tests fonctionnels'
+  - gauche: 'Le « comment » : performance, fiabilité'
+    droite: 'Tests non fonctionnels'
+  - gauche: 'Couverture du code et des branchements'
+    droite: 'Tests structurels'
+  - gauche: 'Retester un défaut après sa correction'
+    droite: 'Tests de confirmation'
+  aRetenir: 'La régression répète les tests après modification pour trouver les défauts introduits par le changement.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 50
+cartes:
+- id: ctaq02-c01
+  recto: 'Que couvre la VV&T dans un cycle de vie ?'
+  verso: 'La validation, la vérification et les tests couvrent l''ensemble des phases du cycle de vie logiciel, quel que soit le modèle.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 3
+- id: ctaq02-c02
+  recto: 'Qu''est-ce que le coût de non-qualité (CONQ) ?'
+  verso: 'Les perturbations et coûts générés tout au long du cycle de vie par des besoins mal exprimés, incomplets, ambigus ou contradictoires.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 6
+- id: ctaq02-c03
+  recto: 'À quoi sert la traçabilité des exigences ?'
+  verso: 'À garantir l''exhaustivité des spécifications fonctionnelles et celle de la couverture fonctionnelle des tests de validation.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 8
+- id: ctaq02-c04
+  recto: 'Qu''est-ce qu''une architecture testable ?'
+  verso: 'Une architecture qui minimise le volume de tests nécessaires à la validation ; sa simplicité est corrélée au volume de tests à produire et à gérer.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 9
+- id: ctaq02-c05
+  recto: 'Que se passe-t-il sans tests unitaires ?'
+  verso: 'L''intégration est détournée de son objectif principal, les tests des interfaces entre modules.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 11
+- id: ctaq02-c06
+  recto: 'Quelle part d''effort pour l''intégration selon COCOMO ?'
+  verso: 'De 20 à 35 % de l''effort total de développement, selon la complexité du projet.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 12
+- id: ctaq02-c07
+  recto: 'Comment les tests se placent-ils en UP ?'
+  verso: 'Ils s''intègrent dans chaque itération et la validation est refaite sur l''ensemble à chaque itération.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 16
+- id: ctaq02-c08
+  recto: 'Pilote ou bouchon : qui appelle le composant ?'
+  verso: 'Le pilote lit les données de test, les passe au module à tester et recueille les résultats ; le bouchon simule ce que le composant appelle.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 25
+- id: ctaq02-c09
+  recto: 'Quand un composant est-il testé unitairement ?'
+  verso: 'Lorsque toutes les fonctions qui le composent ont été testées unitairement, cas normaux, limites et d''erreur.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 26
+- id: ctaq02-c10
+  recto: 'Pourquoi le big-bang est-il risqué ?'
+  verso: 'Erreurs très difficiles à localiser, tests impossibles à préparer à l''avance, planification difficile, risque de boucle sans fin de corrections.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 32
+- id: ctaq02-c11
+  recto: 'Quels modules intégrer dès que possible ?'
+  verso: 'Ceux devant être fortement testés, à forte probabilité de défauts, et à fonctionnalités les plus critiques.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 39
+- id: ctaq02-c12
+  recto: 'Dans quel environnement valider le système ?'
+  verso: 'Le plus proche possible de l''environnement cible, pour ne pas manquer les défauts qui ne se révèlent que dans l''environnement final.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 44
+- id: ctaq02-c13
+  recto: 'Niveau de tests ou type de tests ?'
+  verso: 'Les niveaux suivent les phases du cycle de vie ; les types sont transverses et peuvent se trouver à différents niveaux.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 50
+- id: ctaq02-c14
+  recto: 'Confirmation ou régression ?'
+  verso: 'La confirmation reteste un défaut corrigé ; la régression répète les tests après modification pour trouver les défauts introduits par le changement.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 55
+- id: ctaq02-c15
+  recto: 'À quoi sert l''analyse d''impact ?'
+  verso: 'À déterminer comment un système existant est affecté par des modifications, pour décider de la quantité de tests de régression.'
+  source:
+    fichier: CTAQ_test_C2.pdf
+    page: 57

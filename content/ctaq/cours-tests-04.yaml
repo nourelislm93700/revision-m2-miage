@@ -1,0 +1,285 @@
+id: ctaq04
+titre: 'Tests boîte blanche, couverture et outils de test'
+source:
+  fichier: CTAQ_test_C4.pdf
+resume: 'Tu pars de la problématique du test dynamique, puis tu dérives des tests boîte blanche à partir du graphe de contrôle et du flot de données, avec les couvertures C0, C1, C1-p, MCC et MC/DC. La suite logique, ce sont les outils de test : JUnit 5 et Hamcrest pour écrire les tests, les doublures de test avec Mockito et EasyMock pour isoler le composant testé, le BDD avec Cucumber, et JaCoCo pour mesurer la couverture.'
+sections:
+- id: ctaq04-s01
+  titre: 'Test dynamique : problématique, oracle et boîte blanche'
+  pages: 'CTAQ_test_C4.pdf p. 2, 4-10'
+  texte: |-
+    En test dynamique, tu exécutes le programme avec des valeurs en entrée et tu observes son comportement. En test statique, tu analyses sans exécuter : revue, ou analyse automatique de propriétés et de règles de codage.
+
+    Le processus de test dynamique enchaîne la génération des données de test, l'exécution du programme P, puis la comparaison du résultat à la spécification S grâce à un oracle, qui donne un verdict vrai ou faux. Les difficultés sont de construire l'oracle, de trouver le critère d'arrêt, et, en cas de verdict faux, de localiser le défaut et de poser le diagnostic.
+
+    La problématique : soit D le domaine d'entrée d'un programme P spécifié par S, tu voudrais garantir que pour toute donnée x de D, P(x) = S(x). Mais le test exhaustif est impossible dans la plupart des cas : D est trop grand, voire infini, et ce serait trop long et trop coûteux. La solution adoptée est de chercher un ensemble TI de données de test, fini, inclus dans D et bien plus petit, tel que si P(x) = S(x) pour tout x de TI, alors P(x) = S(x) pour tout x de D. Le critère d'arrêt est alors : les données de test forment TI. Reste le problème central : comment construire TI ?
+
+    Pour générer les données, le test fonctionnel (boîte noire) utilise la description des fonctionnalités du programme, alors que le test structurel (boîte blanche) utilise sa structure interne. Les tests boîte blanche utilisent la structure pour dériver des cas de test : au niveau unitaire, le code (instructions, conditions, branchement) ; au niveau intégration, le graphe d'appel entre modules ; au niveau système, les menus et les processus. Ils complètent les tests boîte noire en étudiant la réalisation, et non la spécification, et ils sont associés à des critères de couverture : tous les appels de sous-programmes ou méthodes, toutes les instructions, toutes les conditions, toutes les utilisations d'une variable, etc.
+
+    En pratique, tu conçois d'abord les scénarios à partir des spécifications (boîte noire), tu déduis les jeux de valeurs avec les méthodes d'abstraction (pairwise, partition, table de décisions), tu joues les tests en mesurant la couverture obtenue, puis tu complètes par des cas boîte blanche pour obtenir une meilleure couverture ou mettre en avant un défaut structurel. Les outils sont importants pour mesurer et compléter.
+
+    **Exemple.** Tu testes d'abord une fonction à partir de sa spécification, tu mesures la couverture de tes jeux de test, puis tu ajoutes un cas qui force le passage dans une branche jamais exécutée.
+
+    **Piège.** Ne confonds pas les deux sources de cas de test : la boîte noire part des fonctionnalités décrites, la boîte blanche part de la structure interne. La seconde complète la première, elle ne la remplace pas.
+  verifier:
+    question: 'Pourquoi le test exhaustif est-il impossible, et quelle solution le cours adopte-t-il ?'
+    reponse: 'Le domaine d''entrée D est trop grand, voire infini, donc tester toutes les données serait trop long et trop coûteux. On cherche un ensemble TI fini et bien plus petit, inclus dans D, tel que la réussite sur TI donne confiance pour tout D ; le critère d''arrêt est d''avoir couvert TI.'
+- id: ctaq04-s02
+  titre: 'Graphe de contrôle et chemins : l''exemple du PGCD'
+  pages: 'CTAQ_test_C4.pdf p. 11-18'
+  texte: |-
+    Pour le code, deux familles de méthodes boîte blanche sont utilisées : la dérivation de jeux de tests à partir du graphe de contrôle, où tu suis l'enchaînement des opérations pour couvrir toutes les instructions, tous les chemins ou des critères affaiblis ; et la dérivation à partir du flot de données, où tu suis la vie des variables (définition, utilisation, destruction) pour couvrir toutes les affectations, toutes les utilisations, ou des critères affaiblis.
+
+    Le test à partir du graphe de contrôle est la technique de test structurel la plus ancienne, la base de beaucoup d'autres tests, détaillée et complexe, utilisée principalement pour les tests unitaires et de composants, basée sur les chemins d'exécution, avec de très nombreux types de couverture possibles, et associée à de nombreuses normes de certification du logiciel.
+
+    Un chemin est une suite d'arcs reliant un point d'entrée du programme à un point de sortie. Il y a beaucoup de chemins possibles, et certains chemins sont impossibles : par exemple, si un arc impose x := y avec y > 0, un arc suivant qui exige x < 0 ne peut pas être emprunté dans la foulée. Le support distingue à ce propos la logique de comportement et la logique structurelle.
+
+    Un graphe de contrôle est constitué d'arcs et de sommets. Chaque sommet représente une ou plusieurs instructions. Chaque arc représente un saut d'instruction : soit un départ conditionnel, sur deux branches ou plus, soit la jonction de branches incidentes. Le graphe permet de construire les chemins. C'est un organigramme simplifié : points de décision, jonctions, et blocs séquentiels, c'est-à-dire des suites d'instructions sans entrées latérales (goto) ni rupture de séquence (break).
+
+    L'exemple du support est le PGCD de deux nombres, avec la précondition : p et q entiers naturels positifs. Le bloc B1 lit p et q, le prédicat P1 teste p <> q, le prédicat P2 teste p > q, le bloc B2 fait p := p - q, le bloc B3 fait q := q - p, et le bloc B4 retourne p.
+
+    ```text
+    read(p, q)          // B1
+    while p <> q do     // P1
+      if p > q          // P2
+        then p := p - q // B2
+        else q := q - p // B3
+    return p            // B4
+    ```
+
+    La notion de couverture consiste à analyser, pour un ensemble de cas ou de valeurs de test, la partie du graphe ou du code couverte ou non couverte, testée ou non testée. Avec p = 1 et q = 2, l'exécution passe par B1, P1 (p <> q vrai), P2 (p > q faux), donc B3, puis P1 à nouveau, et enfin B4.
+
+    **Exemple.** Avec p = 1 et q = 2, tu couvres B3 (q := q - p) mais pas B2 (p := p - q) : une partie du graphe reste non couverte, donc non testée.
+
+    **Piège.** Un chemin dessiné dans le graphe n'est pas forcément exécutable : certains chemins sont impossibles à cause des valeurs prises par les variables. Ne compte pas un chemin impossible dans tes objectifs de couverture.
+  verifier:
+    question: 'Dans l''exemple du PGCD, quel bloc n''est pas couvert par le cas p = 1, q = 2, et pourquoi ?'
+    reponse: 'Le bloc B2 (p := p - q) n''est pas couvert, car p > q est faux avec p = 1 et q = 2 : l''exécution passe par B3 (q := q - p), puis p = q = 1 et la boucle s''arrête.'
+- id: ctaq04-s03
+  titre: 'Couvertures simples C0, C1, C-i, C infini et leurs limites'
+  pages: 'CTAQ_test_C4.pdf p. 19-24'
+  texte: |-
+    Le cours définit plusieurs niveaux, ou objectifs, de couverture simples. C0 : tester toutes les instructions (nœuds « fonction ») au moins une fois. C1 : tester toutes les décisions possibles au moins une fois, ou toutes les branches. C-i : tester toutes les branches (C1) mais en passant i fois dans chaque boucle, ce sont les i-chemins. C infini : tester tous les chemins possibles.
+
+    Trois remarques à retenir : C infini est virtuellement impossible ; C1 et C0 sont différents ; en pratique, le test d'un programme simple consiste à satisfaire C0 et C1, mais dans le cas des systèmes critiques, il faut aller plus loin que C0 et C1.
+
+    Sur le graphe du PGCD, tous les nœuds (C0) sont couverts par les deux séquences (E, B1, P1, P2, B2, P1, B4, S) et (E, B1, P1, P2, B3, P1, B4, S), où E est l'entrée et S la sortie. Toutes les décisions, ou toutes les branches (C1), demandent les mêmes séquences dans cet exemple. Tous les 1-chemins (C-1) ajoutent la séquence sans passage dans la boucle : (E, B1, P1, B4, S). Tous les 2-chemins (C-2) ajoutent les séquences avec deux passages dans la boucle, en combinant B2 et B3 : B2 puis B2, B2 puis B3, B3 puis B2, B3 puis B3.
+
+    Mais la couverture C1 n'est souvent pas suffisante. Le support montre un graphe où x = 0 en haut, puis y = 5 / x en bas : on peut obtenir une couverture C1 à 100 % sans jamais exécuter les chemins de droite, et on ne verra donc pas le problème de la division par zéro quand on emprunte le chemin concerné. Autrement dit, chaque branche a été prise au moins une fois, mais pas dans l'enchaînement qui déclenche le défaut.
+
+    C'est pour cela que le cours enchaîne sur l'amélioration des critères de couverture de base C0 et C1, avec des couvertures avancées : le passé dans une exécution, c'est-à-dire le chemin, influe fortement sur le futur, et les défauts complexes proviennent d'enchaînements particuliers d'actions.
+
+    **Exemple.** Pour le PGCD, satisfaire C0 demande au moins deux cas : un avec p > q pour couvrir B2, un avec p < q pour couvrir B3. Un seul cas ne couvre pas toutes les instructions.
+
+    **Piège.** C1 à 100 % ne veut pas dire « aucun défaut » : un enchaînement particulier de branches, jamais exécuté ensemble, peut cacher un défaut, comme la division par zéro de l'exemple.
+  verifier:
+    question: 'Quelle est la différence entre C0, C1 et C-i ?'
+    reponse: 'C0 demande de tester toutes les instructions au moins une fois, C1 toutes les décisions ou branches au moins une fois, et C-i toutes les branches en passant i fois dans chaque boucle (les i-chemins).'
+- id: ctaq04-s04
+  titre: 'Flot de données : annotations d, u, c, p, k et séquences statiques'
+  pages: 'CTAQ_test_C4.pdf p. 26-33'
+  texte: |-
+    Pour suivre les enchaînements qui créent les défauts complexes, tu peux te focaliser sur l'accès aux données, avec un graphe de flot de données, ou sur les décisions et les branchements, avec des critères de couverture spécifiques. Cette section traite le flot de données.
+
+    Les données modifient fortement le comportement du programme. Tu peux améliorer la qualité des tests basés sur le graphe de contrôle en choisissant des chemins avec des critères d'exploration de l'histoire des données. C'est une méthode de test structurel plus sévère que la couverture de toutes les alternatives ou de tous les arcs : elle couvre l'intervalle entre le test de tous les chemins (C infini) et ceux de toutes les alternatives (C1) et de tous les sommets (C0). Typiquement, elle permet de vérifier qu'une variable a bien été initialisée avant d'être utilisée.
+
+    Le principe : pour chaque variable, tu annotes le graphe de contrôle avec l'état de la variable, fichier y compris. Les états sont : d, définie ; u, utilisée ; c, utilisée pour un calcul (donnée) ; p, utilisée dans un prédicat (contrôle) ; k, détruite (killed en anglais). Dans l'exemple du PGCD annoté par rapport à p : B1 définit p (d), P1 et P2 l'utilisent dans un prédicat (p-use), B2 l'utilise pour un calcul et le redéfinit (c-use, d), B4 l'utilise pour un calcul (c-use), et à la sortie S, p est détruit (k).
+
+    En utilisation statique, la succession des états de chaque variable donne des expressions régulières, par exemple (ud)* ou (dduru + pu), et l'étude de ces expressions permet de détecter des cas pathologiques. Les séquences d'erreur et d'alarme sont composées de deux caractères. Séquence d'erreur : ku, référence d'une variable indéfinie, qui se décline en kc et kp selon que la référence sert au calcul ou au test. Séquences d'alarme : dd, double définition d'une variable ; dk, destruction de la valeur d'une variable.
+
+    Les neuf séquences typiques sont : dd, probablement pas de problème ; dk, probablement une erreur ; du, le cas normal, définition puis utilisation ; kd, autre cas normal, destruction puis redéfinition ; kk, bizarre ; ku, une erreur certainement ; ud, pas une erreur si redéfinition ; uk, cas normal ; uu, cas normal.
+
+    Pour construire les expressions régulières : une séquence A puis B donne AB, un choix entre A et B donne A + B, une boucle sur A donne A* ou A+. Le langage reconnu est celui de l'automate correspondant au graphe de contrôle. Il se simplifie avec le théorème de Huang (1979) : si une chaîne T de deux caractères est une sous-chaîne de ABnC, quel que soit n > 0, alors T est une sous-chaîne de AB2C. Corollaire : tu peux substituer à X* la chaîne 1 + X2, suffisant pour détecter si une séquence de caractères est présente ou pas dans X*, et X2 à X+.
+
+    **Exemple.** Dans le code ci-dessous, l'expression régulière de x est kd*p, qui se simplifie en k(1 + d2)p = (kp + kd2p). Le terme kp montre une erreur potentielle : si la boucle ne tourne jamais, x est utilisé dans le test sans avoir été défini. C'est utilisé dans de nombreux outils, compilateurs compris, sensibles aux faux warnings.
+
+    ```text
+    Integer x, z;
+    get(z);
+    for i := 0 to z loop
+        x := A(i);
+    end loop;
+    if x = 0 then ....
+    ```
+
+    **Piège.** Ne confonds pas erreur et alarme : ku est une erreur certainement, alors que dd et dk sont des séquences d'alarme, à examiner mais pas forcément fautives.
+  verifier:
+    question: 'Que signifient les états d, c, p et k pour une variable, et quelle séquence est une erreur certaine ?'
+    reponse: 'd : variable définie ; c : utilisée pour un calcul ; p : utilisée dans un prédicat ; k : détruite. La séquence ku, utilisation après destruction, est une erreur certainement, car la variable est indéfinie.'
+- id: ctaq04-s05
+  titre: 'Critères de flot de données : AD, ACU, APU, AU, ADUP'
+  pages: 'CTAQ_test_C4.pdf p. 34-44'
+  texte: |-
+    En utilisation dynamique du flot de données, tu définis les chemins à parcourir pour suivre l'évolution des états et découvrir par des tests dynamiques des erreurs liées à l'utilisation des variables. Tu choisis les chemins selon des critères de couverture des chemins liant les définitions et les utilisations, avec C pour mettre en avant les calculs et P pour mettre en avant le contrôle. Dans tous les critères ci-dessous, sauf le dernier, il n'y a pas de nouvelle définition de la variable entre la définition et l'utilisation.
+
+    AD, All Definitions : les chemins qui couvrent, pour chaque variable, chaque définition avec au moins une utilisation, C ou P, après la définition. ACU, All Computation Uses : chaque définition avec toutes les utilisations de calcul (C). ACU + P, All Computation Uses + Predicate : toutes les utilisations de calcul (C) et au moins une utilisation prédicat (P). APU, All Predicate Uses : chaque définition avec toutes les utilisations de prédicats (P). APU + C, All Predicate Uses + Computation : toutes les utilisations de prédicats (P) et au moins une utilisation de calcul (C). AU, All Uses : chaque définition avec toutes ses utilisations, P et C. ADUP, All Definitions Uses Paths : chaque définition avec toutes ses utilisations, P et C, sans restriction sur une potentielle nouvelle définition avant l'utilisation ; c'est un critère très difficile à atteindre.
+
+    La sévérité des critères va du peu sévère au très sévère : C0 (instructions), puis C1 (branches), puis ACU, AD et APU, puis ACU + P et APU + C, puis AU, puis ADUP, et tout en haut, tous les chemins.
+
+    Une fois un ensemble de chemins choisi, il faut générer des cas de test pour parcourir ces chemins : c'est un problème difficile. Tu peux le faire manuellement en essayant de télécommander les branchements, ce qui demande de grands efforts, ou l'automatiser avec l'exécution symbolique, technique statique très puissante mais complexe à mettre en œuvre.
+
+    En conclusion, les tests flot de données permettent une recherche efficace des erreurs. Ils permettent d'identifier le cône d'influence, ou tranche, du programme relatif à une instance de la variable x, c'est-à-dire toutes les instructions qui affectent la variable choisie ; dans le développement, tu peux enlever de ce cône les instructions dont tu es sûr du comportement, jusqu'à trouver le défaut. Les symboles d, k, u et d'autres peuvent aussi être associés à d'autres éléments : fichiers d'entrée-sortie, ressources, etc. Mais ces tests sont complexes à mettre en œuvre, donc utilisés principalement dans les méthodes formelles.
+
+    **Exemple.** Pour une définition de p dans B2 du PGCD, AU demande de couvrir toutes ses utilisations : les prédicats P1 et P2, le calcul dans B2 et le retour dans B4, sans redéfinition entre la définition et chaque utilisation.
+
+    **Piège.** ADUP n'est pas « AU en un peu plus fort » au sens anodin : sans la restriction « pas de nouvelle définition avant l'utilisation », le critère est très difficile à atteindre. Ne le vise pas par défaut.
+  verifier:
+    question: 'Quelle est la différence entre AD, AU et ADUP ?'
+    reponse: 'AD couvre chaque définition avec au moins une utilisation, AU avec toutes ses utilisations de calcul et de prédicat sans nouvelle définition entre les deux, et ADUP avec toutes ses utilisations sans restriction sur une nouvelle définition avant l''utilisation, ce qui le rend très difficile à atteindre.'
+- id: ctaq04-s06
+  titre: 'Décisions et conditions : C1, C1-p, MCC, MC/DC et bilan'
+  pages: 'CTAQ_test_C4.pdf p. 45-52, 54-55'
+  texte: |-
+    L'autre façon de suivre les enchaînements est de te focaliser sur les décisions et les branchements, avec des critères de couverture spécifiques. L'exemple fil rouge du support est la fonction ci-dessous, où la décision combine trois conditions : a > 0, b > 0 et c > 0.
+
+    ```java
+    int f1(int a, int b, int c) {
+        if ((a > 0) && ((b > 0) || (c > 0))) {
+            // I1
+        }
+        // I2
+    }
+    ```
+
+    Couverture toutes les décisions (C1) : avec a = 1, b = 1, c = 1, C0 est satisfait mais un défaut situé en I2, en erreur si c <= 0 ou b <= 0, n'est pas détecté. Viser C1 permet de le détecter, par exemple avec a = 1, b = -1, c = 0, qui rend la décision fausse.
+
+    Couverture toutes les conditions (C1-p) : avec a = 1, b = 1, c = 1 et a = 1, b = -1, c = 0, C1 est satisfait, mais un défaut en I2, en erreur si a <= 0, n'est pas détecté, car a > 0 n'a jamais été faux. Viser C1 n'est pas suffisant, il faut viser toutes les conditions : en ajoutant a = 0, b = 1, c = 1, chaque condition a pris les valeurs vrai et faux, et le défaut est détecté.
+
+    Couverture multiples conditions (MCC) : avec les trois cas précédents, C0, C1 et toutes les conditions sont satisfaits, mais un défaut en I2, en erreur si b <= 0 et a > 0 et c > 0, n'est toujours pas détecté. Il faudrait viser toutes les combinaisons de conditions, soit 2 puissance n combinaisons pour n conditions : ici 8 cas pour 3 conditions.
+
+    Couverture MC/DC, Modified Conditions / Decision Coverage : dès que a = 0, la décision est fausse. MC/DC réduit la combinatoire MCC en se focalisant sur les conditions importantes, celles qui ont un impact sur les décisions. Dans la norme DO 178 C, MC/DC s'ajoute à C0 (chaque instruction invoquée au moins une fois, chaque point d'entrée et de sortie invoqué au moins une fois), à C1 (chaque branchement prend tous ses résultats possibles, chaque expression booléenne non constante évalue à vrai et à faux) et à C1-p (chaque condition non constante évalue à vrai et à faux), avec l'exigence propre : chaque condition non constante a été montrée comme affectant indépendamment le résultat de l'expression. Le support signale différentes interprétations, par exemple pour (A and B) or (A and C), et donne la table de vérité complète des 8 combinaisons de a > 0, b > 0, c > 0.
+
+    Le bilan du cours : la couverture C0 est simple à obtenir mais ne garantit pas grand-chose ; les couvertures C1 et C1-p apportent plus d'assurance mais restent faibles ; la couverture MCC est la plupart du temps inenvisageable ; la couverture MC/DC offre un bon compromis entre qualité de la couverture et simplicité de mise en œuvre. Et aucune couverture ne remplacera la réflexion.
+
+    En conclusion des tests boîte blanche : technique efficace lorsque tu disposes du code, ou des dépendances entre modules ou classes ; elle permet de détecter des erreurs non détectées par les tests boîte noire ; les techniques qui réduisent la combinatoire des tests boîte noire (partitionnement, limites, tableaux) peuvent aussi être employées en boîte blanche ; les critères de couverture peuvent être réutilisés pour mesurer la qualité et l'avancée de tests boîte noire ; et les tests statiques du code permettent d'obtenir une très bonne garantie pour des logiciels sensibles, proche de la preuve.
+
+    **Exemple.** Pour montrer que b > 0 affecte indépendamment la décision, tu compares un cas où b > 0 est vrai et la décision vraie, par exemple a = 1, b = 1, c = 0, à un cas où seul b > 0 change, a = 1, b = -1, c = 0, et la décision devient fausse.
+
+    **Piège.** Toutes les conditions (C1-p) ne suffit pas : chaque condition peut avoir pris vrai et faux sans que la combinaison fautive ait été testée. C'est exactement le trou que MCC comble au prix de 2 puissance n cas, et que MC/DC comble en ne gardant que les conditions qui influencent indépendamment la décision.
+  verifier:
+    question: 'Pourquoi MCC est-elle rarement envisageable, et quel compromis MC/DC propose-t-elle ?'
+    reponse: 'MCC demande toutes les combinaisons de conditions, soit 2 puissance n cas pour n conditions, ce qui explose vite. MC/DC ne garde que les cas montrant que chaque condition affecte indépendamment le résultat de la décision : bon compromis entre qualité de couverture et simplicité de mise en œuvre.'
+- id: ctaq04-s07
+  titre: 'Outils : écrire et exécuter des tests avec JUnit 5 et Hamcrest'
+  pages: 'slides_02-test-05-outils.pdf p. 5-14'
+  texte: |-
+    Les outils de test sont la suite logique du cours 4 : une fois tes cas de test conçus, il faut les écrire, les exécuter, isoler le composant testé, puis mesurer la couverture. JUnit 5 est le framework de référence pour les tests en Java. JUnit Jupiter est son modèle de programmation, avec les annotations org.junit.jupiter.api.*. Une version 6 existe désormais, mais ce cours et les TD utilisent JUnit 5.
+
+    Anatomie d'un test : une classe de tests, des méthodes annotées @Test, et chaque test suit le schéma préparer, exécuter le composant testé, vérifier.
+
+    ```java
+    class DiscountTest {                       // remise de 10 % au-delà de 100
+        @Test
+        void appliqueDixPourCentAuDelaDeCent() {
+            Discount remise = new Discount();                  // préparer
+            double resultat = remise.apply(150.0);             // exécuter
+            assertEquals(135.0, resultat, 0.001);              // vérifier
+        }
+
+        @Test
+        void refuseUnMontantNegatif() {
+            Discount remise = new Discount();
+            assertThrows(IllegalArgumentException.class, () -> remise.apply(-1.0));
+        }
+    }
+    ```
+
+    Les assertions principales : assertEquals(attendu, obtenu), avec l'attendu en premier, sinon le message d'échec est trompeur, et une variante avec tolérance pour les double ; assertTrue et assertFalse ; assertNull et assertNotNull ; assertThrows, qui vérifie qu'un appel lève une exception et la renvoie ; assertAll, qui regroupe plusieurs vérifications, toutes évaluées même si l'une échoue. Toutes acceptent un dernier paramètre optionnel : le message affiché en cas d'échec. Elles sont dans la classe org.junit.jupiter.api.Assertions. Il n'y a pas d'assertThat dans JUnit Jupiter : c'est Hamcrest qui le fournit.
+
+    La fixture est le contexte dans lequel s'exécute un test. JUnit crée une nouvelle instance de la classe de tests pour chaque méthode de test, comportement par défaut : les tests n'interfèrent pas entre eux. @BeforeEach et @AfterEach s'exécutent avant et après chaque test ; @BeforeAll et @AfterAll une fois pour toute la classe, en méthodes static. Chaque test doit pouvoir s'exécuter seul et dans n'importe quel ordre : aucun test ne dépend du résultat d'un autre, la fixture reconstruit l'état avant chaque test. L'ordre d'exécution n'est pas celui du fichier : JUnit utilise un ordre déterministe mais volontairement non évident. @TestMethodOrder permet de l'imposer, mais en avoir besoin signale souvent une dépendance cachée entre tests. Une suite regroupe des classes de tests pour les exécuter ensemble, avec @Suite et @SelectClasses ou @SelectPackages ; elle est réutilisée pour exécuter les scénarios Cucumber. Pour aller plus loin : @DisplayName pour un nom lisible dans les rapports, @Disabled pour désactiver un test en disant pourquoi, @Tag pour étiqueter et ne lancer qu'une catégorie, @Timeout pour faire échouer un test trop long, @ParameterizedTest pour un même test sur plusieurs jeux de valeurs.
+
+    Hamcrest est une bibliothèque de matchers pour des assertions lisibles : des assertions qui décrivent une propriété attendue, collections et chaînes par exemple, plutôt qu'une égalité stricte, avec des messages d'échec explicites. Une assertion générique, assertThat(valeur, matcher), remplace assertEquals et consorts. Les matchers se composent : is et equalTo pour l'égalité, containsInAnyOrder pour une collection contenant exactement ces éléments, ordre indifférent, hasSize pour la taille, hasItem pour la présence d'un élément, startsWith pour le préfixe d'une chaîne, not pour la négation, allOf et anyOf pour la conjonction et la disjonction.
+
+    **Exemple.** Sur un panier contenant les références A puis B, dans l'ordre d'ajout, assertThat(panier.refs(), hasSize(2)), hasItem("A"), containsInAnyOrder("B", "A"), not(hasItem("C")) et allOf(hasItem("A"), hasItem("B")) sont tous vrais.
+
+    **Piège.** Dans assertEquals, mets toujours l'attendu en premier : inversé, le test échoue toujours quand il doit échouer, mais le message d'échec devient trompeur. Et ne cherche pas assertThat dans JUnit Jupiter : il vient de Hamcrest.
+  verifier:
+    question: 'Comment JUnit garantit-il l''indépendance des tests, et à quoi sert la fixture ?'
+    reponse: 'JUnit crée une nouvelle instance de la classe de tests pour chaque méthode de test, et la fixture, le contexte d''exécution reconstruit avant chaque test avec @BeforeEach, repart d''un état propre : chaque test peut s''exécuter seul et dans n''importe quel ordre.'
+- id: ctaq04-s08
+  titre: 'Outils : les cinq doublures de test pour isoler le composant'
+  pages: 'slides_02-test-05-outils.pdf p. 17-19, 21-31, 33'
+  texte: |-
+    Un test unitaire exerce un seul composant, tous ses collaborateurs étant remplacés par des doublures : sans cela, l'échec d'un test ne permet pas de localiser le défaut. Un test d'intégration exerce, lui, l'interface entre deux composants réels, les composants non encore intégrés restant simulés par des pilotes (appelants) et des bouchons (appelés). Dans les deux cas, tu remplaces un collaborateur par un objet de substitution, et la question est : par quoi, exactement ?
+
+    Une doublure de test, test double, est le terme générique pour tout objet de substitution utilisé à la place d'un objet réel, à des fins de test, par analogie avec la doublure de cinéma. La terminologie, standardisée par Gerard Meszaros et diffusée par Martin Fowler, compte cinq catégories. Stub, Spy et Mock sont trois façons de se placer sur l'interaction entre le composant testé et son collaborateur : le Stub fournit des entrées, Spy et Mock donnent accès aux sorties, mais différemment. Le Fake remplace tout le collaborateur par une implémentation plus légère, sans jouer le rôle de point de contrôle ou d'observation. Le Dummy n'est même pas classé parmi les véritables doublures de test : il sert seulement à remplir une signature. Deux façons de vérifier un test : la vérification d'état, où tu observes le résultat après exécution, par exemple total(...) renvoie 20.0 ; et la vérification d'interaction, où tu vérifies que les bons appels ont été faits aux collaborateurs, par exemple send(...) appelé une fois, avec l'adresse du client.
+
+    Le fil rouge du support est un service de commande avec deux collaborateurs : IPriceProvider, qui donne le prix d'un article avec priceOf(ref), et INotifier, qui envoie un message avec send(to, message). OrderService reçoit les deux au constructeur ; total(refs) somme les prix des articles, et confirm(email, refs) envoie le total au client.
+
+    Dummy : objet passé en paramètre mais jamais utilisé, il sert uniquement à satisfaire une signature, sans aucune logique ; s'il est appelé, quelque chose s'est mal passé. Cas typique : le composant a besoin de tous ses collaborateurs au constructeur, mais un test donné n'en exerce qu'une partie. Dans l'exemple, le total d'une commande vide est nul : la boucle de total() n'appelle jamais priceOf, et total() ne notifie jamais, donc les deux collaborateurs sont des Dummy qui lèvent UnsupportedOperationException s'ils sont appelés.
+
+    Fake : implémentation qui fonctionne réellement, mais volontairement plus légère ou simplifiée qu'en production, utilisée quand le vrai collaborateur est indisponible, trop lent, ou a des effets de bord indésirables. Il répond vraiment, mais tu ne t'en sers pas pour vérifier les appels qu'il reçoit. Exemple : un catalogue de prix en mémoire, A à 12.0 et B à 8.0, à la place d'une vraie base ; le total de A et B vaut 20.0.
+
+    Stub : fournit des réponses programmées à l'avance aux appels du test. Il sert de point de contrôle : il force le composant testé à emprunter certains chemins via les entrées qu'il lui fournit. Il ne répond à rien d'autre que ce qui a été prévu, sans vraie logique, à la différence du Fake, et sans vérification des appels reçus : la vérification porte sur l'état, le résultat obtenu. Dans l'exemple, les réponses sont écrites en dur, A donne 12.0, B donne 8.0, le reste 0.0, à la différence du Fake et de son catalogue configurable.
+
+    Spy : un Stub qui, en plus, enregistre des informations sur la façon dont il a été appelé ; il sert de point d'observation pour les sorties indirectes du composant testé. Il sert à une vérification d'interaction : c'est le test qui consulte le journal du Spy, après coup. Dans l'exemple, SpyNotifier enregistre les messages envoyés et expose nombreDeMessages() ; après confirm(...), le test vérifie qu'il y a eu une seule notification.
+
+    Mock : objet pré-programmé avec des attentes qui forment une spécification des appels qu'il doit recevoir ; la vérification des sorties indirectes est déléguée à la doublure elle-même, et non au test. Il échoue dès qu'il reçoit un appel imprévu ; en fin de test, le test lui demande de contrôler que toutes ses attentes ont été satisfaites, mais les attentes et la vérification appartiennent à la doublure. Comme le Spy, il sert à une vérification d'interaction, mais c'est la doublure elle-même qui vérifie, à partir d'attentes installées avant l'exécution.
+
+    Le comparatif du support résume : le Dummy ne répond pas, n'enregistre pas, aucune vérification ; le Fake répond de façon réelle, n'enregistre pas, vérification d'état ; le Stub répond de façon programmée, n'enregistre pas, vérification d'état ; le Spy répond de façon programmée, enregistre, vérification d'interaction par le test ; le Mock répond de façon programmée, enregistre, vérification d'interaction par la doublure, et c'est le seul qui vérifie seul. Spy et Mock servent tous deux une vérification d'interaction ; ce qui les distingue, c'est qui vérifie, et quand : le test, après coup, pour le Spy ; la doublure, à partir d'attentes posées avant, pour le Mock.
+
+    **Exemple.** Pour tester total(List.of("A", "B")) = 20.0, tu peux utiliser un Fake, catalogue en mémoire configurable, ou un Stub, réponses écrites en dur : dans les deux cas, tu vérifies l'état, le total, pas les appels à priceOf.
+
+    **Piège.** Ne confonds pas Spy et Mock : les deux enregistrent et servent une vérification d'interaction, mais avec le Spy, le test consulte le journal après coup, alors qu'avec le Mock, les attentes sont posées avant l'exécution et la doublure vérifie elle-même.
+  verifier:
+    question: 'Quelle doublure choisis-tu pour vérifier qu''une notification a été envoyée, et qui fait la vérification ?'
+    reponse: 'Un Spy ou un Mock, car il s''agit d''une vérification d''interaction sur une sortie indirecte. Avec le Spy, le test consulte le journal après coup ; avec le Mock, les attentes sont installées avant l''exécution et la doublure vérifie elle-même.'
+- id: ctaq04-s09
+  titre: 'Outils : Mockito et EasyMock, deux philosophies de doublures'
+  pages: 'slides_02-test-05-outils.pdf p. 35-47'
+  texte: |-
+    Mockito est un framework Java de doublures de test. mock(Interface.class) crée un objet configurable, mais malgré son nom, ce n'est pas forcément un Mock au sens de Meszaros : avec when(...).thenReturn(...), il joue le rôle de Stub ; avec verify(...), écrit par le test après l'exécution, il joue le rôle de Spy ; et il n'y a pas de vrai Mock, attentes posées avant et vérifiées par la doublure, c'est EasyMock qui le fournit. L'API ne distingue pas ces deux rôles : un même mock(...) joue l'un ou l'autre selon l'usage que tu en fais dans le test, pas selon une classe différente. Un Spy est possible via spy(objetReel), mais ce n'est pas la même définition que le Test Spy de Meszaros : Mockito enrobe un objet réel existant plutôt que d'enregistrer les appels sur une implémentation dédiée, attention à la confusion de vocabulaire. Il n'y a pas d'aide directe pour Dummy ou Fake : ces deux catégories restent écrites à la main.
+
+    Les méthodes principales de Mockito : mock(Classe.class) crée une doublure dont tu peux programmer les réponses et vérifier les appels ; when(mock.methode(...)).thenReturn(valeur) ou .thenThrow(exception) programme une réponse, rôle Stub ; verify(mock).methode(...) vérifie après coup qu'un appel précis a eu lieu, rôle Spy ; verify(mock, times(n)) et verify(mock, never()) vérifient le nombre d'appels ; any(), eq(...) et contains(...) sont les matchers d'arguments de Mockito, même idée que Hamcrest, mais pour filtrer les arguments d'un appel dans when ou verify, pas pour une assertion ; spy(objetReel) enrobe un objet réel existant.
+
+    ```java
+    @Test
+    void calculeLeTotalAvecMockito() {
+        IPriceProvider prix = mock(IPriceProvider.class);
+        when(prix.priceOf("A")).thenReturn(12.0);
+        when(prix.priceOf("B")).thenReturn(8.0);
+        OrderService service = new OrderService(prix, new DummyNotifier());
+        assertEquals(20.0, service.total(List.of("A", "B")));
+        // aucun verify(...) : rôle d'un Stub
+    }
+    ```
+
+    En rôle Spy, après service.confirm(...), tu écris verify(notifier).send(eq("client@example.com"), contains("20.0")) et verify(notifier, never()).send(any(), contains("erreur")) : verify après coup, par le test, donc rôle d'un Spy.
+
+    EasyMock est un framework Java de vrais Mocks : même besoin que Mockito, autre philosophie, les attentes sont enregistrées avant l'exécution, puis la doublure vérifie elle-même qu'elles ont été satisfaites. Le principe se fait en trois temps : enregistrement (record), tu joues devant la doublure les appels qu'elle doit recevoir, avec les réponses à donner ; rejeu (replay), la doublure est confiée au composant testé, elle compare chaque appel reçu à ceux enregistrés et échoue dès un appel non attendu ; vérification (verify), la doublure contrôle que tous les appels attendus ont bien eu lieu. Les méthodes : mock(Interface.class) crée la doublure en mode enregistrement ; appeler une méthode void de la doublure enregistre cet appel comme attendu ; expect(doublure.methode(...)).andReturn(valeur) enregistre un appel attendu et la réponse à donner ; replay(doublure) termine l'enregistrement ; verify(doublure) fait vérifier par la doublure que tous les appels attendus ont bien eu lieu. Un appel non attendu fait échouer le test immédiatement, avec une AssertionError ; les variantes sont niceMock, tolérant, et strictMock, qui vérifie aussi l'ordre des appels.
+
+    Le comparatif final : avec Mockito, les attentes sont déclarées après l'exécution, le test vérifie, un appel non prévu est ignoré avec une réponse par défaut, et les rôles sont Stub et Spy ; avec EasyMock, les attentes sont déclarées avant l'exécution, la doublure vérifie, un appel non prévu donne un échec immédiat, et les rôles sont Stub et Mock. Le nom de la méthode, mock(...) dans les deux outils, ne dit pas quel type de doublure tu obtiens : c'est l'usage qui le dit.
+
+    **Exemple.** Le même test de confirmation s'écrit avec EasyMock en trois temps : tu enregistres notifier.send("client@example.com", "Commande confirmee : 20.0"), tu appelles replay(notifier), le composant testé utilise la doublure, puis verify(notifier) contrôle que l'appel attendu a bien eu lieu. Même principe que le MockNotifier écrit à la main, mais outillé.
+
+    **Piège.** Ne déduis jamais le type de doublure du nom mock(...) : avec Mockito, when(...).thenReturn(...) fait un Stub et verify(...) après coup fait un Spy, jamais un vrai Mock au sens de Meszaros.
+  verifier:
+    question: 'Qu''est-ce qui distingue Mockito d''EasyMock : quand les attentes sont-elles déclarées, et qui vérifie ?'
+    reponse: 'Avec Mockito, les attentes sont déclarées après l''exécution et c''est le test qui vérifie avec verify(...), rôle Spy. Avec EasyMock, les attentes sont enregistrées avant l''exécution, en mode record, puis la doublure vérifie elle-même après replay, rôle Mock.'
+- id: ctaq04-s10
+  titre: 'Outils : BDD avec Cucumber et couverture mesurée par JaCoCo'
+  pages: 'slides_02-test-05-outils.pdf p. 49-55'
+  texte: |-
+    Le Behaviour-Driven Development, BDD, proposé par Dan North en 2006, consiste à décrire le comportement attendu du système dans le langage du métier, sous forme de scénarios. Le gabarit d'un scénario est : Given some initial context, When an event occurs, Then ensure some outcomes. Given donne le contexte initial, When l'événement, Then les résultats attendus. Les scénarios servent à la fois de spécification lisible par le client et de tests exécutables. Le niveau naturel est celui des tests de validation, conduits avec une vue client.
+
+    Cucumber exécute des scénarios écrits en Gherkin, dans des fichiers .feature, avec les mots-clés Feature, Scenario, Given, When, Then, And et But.
+
+    ```gherkin
+    Feature: Confirmation de commande
+
+      Scenario: le client est notifié du montant de sa commande
+        Given un catalogue où A coûte 12.0 et B coûte 8.0
+        When le client "client@example.com" confirme une commande de A et B
+        Then il reçoit un message contenant "20.0"
+    ```
+
+    Chaque étape est reliée à une méthode Java par une expression, avec des paramètres comme {double} et {string} : ce sont les définitions d'étapes, ou step definitions. Cucumber ne fournit pas de doublures : dans l'exemple, on utilise Mockito, en rôle Spy, pour le notifier, et un Fake, le catalogue en mémoire, pour les prix. L'étape Then vérifie avec verify(notifier).send(eq(client), contains(texte)). Pour exécuter les scénarios avec JUnit, tu ajoutes les dépendances de test cucumber-java, cucumber-junit-platform-engine et junit-platform-suite, tu places les fichiers .feature dans les ressources de test, dans le même paquetage que les étapes, et tu écris une suite JUnit avec @Suite, @IncludeEngines("cucumber"), @SelectPackages et @ConfigurationParameter pour que Gradle ou l'IDE les découvrent.
+
+    JaCoCo mesure la couverture du code Java par les tests. Les compteurs mesurés sont, entre autres : les instructions, couverture C0, et les branches des if et switch, couverture C1, les critères du cours 4 ; plus les lignes, les méthodes, les classes et la complexité cyclomatique. Il n'y a pas de critère plus fort, conditions ou MC/DC par exemple : le cours 4 montre pourquoi C0 et C1 ne suffisent pas. Avec Gradle, tu actives le plugin jacoco, tu fais suivre les tests du rapport, et tu lances ./gradlew test jacocoTestReport pour obtenir le rapport HTML.
+
+    **Exemple.** Ton scénario Gherkin ci-dessus est à la fois la spécification lisible par le client et un test exécutable : le Given prépare le catalogue, le When confirme la commande, le Then vérifie le message contenant 20.0.
+
+    **Piège.** 100 % de couverture ne garantit pas l'absence de défauts : un code exécuté n'est pas pour autant correctement vérifié. Et JaCoCo ne mesure ni les conditions ni MC/DC, seulement des compteurs comme C0 et C1.
+  verifier:
+    question: 'Que mesure JaCoCo, et pourquoi 100 % de couverture ne suffit-il pas ?'
+    reponse: 'JaCoCo mesure des compteurs comme les instructions (C0), les branches des if et switch (C1), les lignes, méthodes, classes et la complexité cyclomatique, sans critère plus fort comme les conditions ou MC/DC. Et un code exécuté n''est pas pour autant correctement vérifié, donc 100 % ne garantit pas l''absence de défauts.'

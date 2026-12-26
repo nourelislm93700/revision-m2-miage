@@ -1,0 +1,377 @@
+id: ctaq04-quiz
+titre: 'Tests boîte blanche, couverture et outils de test'
+source:
+  fichier: CTAQ_test_C4.pdf
+etiquette: Entraînement créé
+questions:
+- id: ctaq04-q01
+  titre: 'Chemin du PGCD pour p = 1, q = 2'
+  type: unique
+  enonce: 'Tu exécutes le PGCD ci-dessous avec p = 1 et q = 2. Quel bloc de calcul est exécuté ?'
+  code: |-
+    read(p, q)          // B1
+    while p <> q do     // P1
+      if p > q          // P2
+        then p := p - q // B2
+        else q := q - p // B3
+    return p            // B4
+  choix:
+  - texte: 'B2, car p > q est vrai au premier tour'
+    juste: false
+    pourquoi: 'Avec p = 1 et q = 2, p > q est faux : B2 n''est pas exécuté.'
+  - texte: 'B3, car p > q est faux au premier tour'
+    juste: true
+    pourquoi: 'p = 1 < q = 2, donc le else s''exécute : q := q - p donne q = 1, puis la boucle s''arrête.'
+  - texte: 'B2 puis B3, en deux tours de boucle complets'
+    juste: false
+    pourquoi: 'Après B3, p = q = 1 : la boucle s''arrête, B2 n''est jamais exécuté.'
+  - texte: 'Aucun bloc, la boucle ne tourne jamais'
+    juste: false
+    pourquoi: 'p <> q est vrai au départ, donc la boucle tourne une fois.'
+  aRetenir: 'Un cas de test ne couvre qu''un chemin : p = 1, q = 2 couvre B3 mais pas B2, il faut un autre cas pour B2.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 18
+- id: ctaq04-q02
+  titre: 'Couvertures simples C0, C1, C-i, C infini'
+  type: multiple
+  enonce: 'Quelles affirmations sur les couvertures simples sont justes ?'
+  choix:
+  - texte: 'C0 teste toutes les instructions au moins une fois'
+    juste: true
+    pourquoi: 'C0 vise tous les nœuds fonction du graphe, au moins une fois.'
+  - texte: 'C1 teste toutes les décisions au moins une fois'
+    juste: true
+    pourquoi: 'C1 vise toutes les décisions possibles, ou toutes les branches.'
+  - texte: 'C-i passe i fois dans chaque boucle du code'
+    juste: true
+    pourquoi: 'C-i, ce sont les i-chemins : C1 en passant i fois dans chaque boucle.'
+  - texte: 'C infini est l''objectif visé en pratique courante des projets'
+    juste: false
+    pourquoi: 'C infini, tous les chemins, est virtuellement impossible ; en pratique on vise C0 et C1.'
+  - texte: 'C0 et C1 sont deux critères strictement identiques'
+    juste: false
+    pourquoi: 'Le cours insiste : C1 et C0 sont différents, instructions contre décisions.'
+  aRetenir: 'C0 instructions, C1 décisions ou branches, C-i i passages par boucle, C infini tous les chemins, virtuellement impossible.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 19
+- id: ctaq04-q03
+  titre: 'Boîte blanche en pratique, dans l''ordre'
+  type: ordre
+  enonce: 'Remets dans l''ordre les étapes d''utilisation des tests boîte blanche en pratique.'
+  etapes:
+  - 'Concevoir les scénarios de tests à partir des spécifications, en boîte noire'
+  - 'Déduire les jeux de valeurs avec les méthodes d''abstraction : pairwise, partition, table de décisions'
+  - 'Jouer les jeux de tests et mesurer la couverture obtenue'
+  - 'Compléter par des cas boîte blanche pour une meilleure couverture ou un défaut structurel'
+  aRetenir: 'On part de la spécification en boîte noire, on mesure la couverture, puis on complète en boîte blanche là où le code n''est pas couvert.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 10
+- id: ctaq04-q04
+  titre: 'Séquences d''états d''une variable'
+  type: associer
+  enonce: 'Associe chaque séquence d''états d''une variable à son interprétation.'
+  options:
+  - 'Le cas normal : définition puis utilisation'
+  - 'Une erreur certainement : variable indéfinie'
+  - 'Séquence d''alarme : double définition'
+  - 'Probablement une erreur : valeur détruite'
+  paires:
+  - gauche: 'du'
+    droite: 'Le cas normal : définition puis utilisation'
+  - gauche: 'ku'
+    droite: 'Une erreur certainement : variable indéfinie'
+  - gauche: 'dd'
+    droite: 'Séquence d''alarme : double définition'
+  - gauche: 'dk'
+    droite: 'Probablement une erreur : valeur détruite'
+  aRetenir: 'ku est l''erreur certaine, référence d''une variable indéfinie ; dd et dk sont des séquences d''alarme, du est le cas normal.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 31
+- id: ctaq04-q05
+  titre: 'Décision et conditions dans f1'
+  type: unique
+  enonce: 'Avec a = 1, b = -1 et c = 0, que vaut la décision du if ci-dessous ?'
+  code: |-
+    int f1(int a, int b, int c) {
+        if ((a > 0) && ((b > 0) || (c > 0))) {
+            // I1
+        }
+        // I2
+    }
+  choix:
+  - texte: 'Vraie, car a > 0 suffit à lui seul à rendre le && vrai'
+    juste: false
+    pourquoi: 'Le && exige aussi (b > 0) || (c > 0), qui est faux ici.'
+  - texte: 'Fausse, car b > 0 et c > 0 sont tous deux faux'
+    juste: true
+    pourquoi: 'a > 0 est vrai, mais (b > 0) || (c > 0) est faux, donc la décision est fausse et I2 est atteint.'
+  - texte: 'Vraie, car c = 0 rend c > 0 vrai par défaut'
+    juste: false
+    pourquoi: 'c = 0 donne c > 0 faux, pas vrai.'
+  - texte: 'Fausse, car a > 0 est faux avec a = 1 donné'
+    juste: false
+    pourquoi: 'a = 1 donne a > 0 vrai ; c''est le membre de droite du && qui est faux.'
+  aRetenir: 'Ce cas rend la décision fausse : avec a = 1, b = 1, c = 1, il satisfait C1, mais a > 0 n''a jamais été faux, donc pas toutes les conditions.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 47
+- id: ctaq04-q06
+  titre: 'MCC et MC/DC en nombres'
+  type: multiple
+  enonce: 'La décision combine trois conditions : a > 0, b > 0, c > 0. Quelles affirmations sont justes ?'
+  choix:
+  - texte: 'MCC demande 8 cas pour les 3 conditions combinées'
+    juste: true
+    pourquoi: 'MCC vise 2 puissance n combinaisons, soit 8 pour n = 3.'
+  - texte: 'MCC demande 3 cas seulement : un par condition de la décision'
+    juste: false
+    pourquoi: 'Un cas par condition, c''est l''esprit de C1-p, pas de MCC qui combine tout.'
+  - texte: 'MC/DC garde les conditions qui influencent la décision'
+    juste: true
+    pourquoi: 'MC/DC se focalise sur les conditions importantes, qui ont un impact sur la décision.'
+  - texte: 'MC/DC demande plus de cas que MCC sur cet exemple'
+    juste: false
+    pourquoi: 'MC/DC réduit la combinatoire MCC, donc demande moins de cas.'
+  - texte: 'Dès que a = 0, la décision entière devient fausse ici'
+    juste: true
+    pourquoi: 'Le && avec a > 0 en tête : a = 0 rend a > 0 faux, donc la décision fausse.'
+  aRetenir: 'MCC = 2 puissance n combinaisons, la plupart du temps inenvisageable ; MC/DC réduit la combinatoire aux conditions qui affectent indépendamment la décision.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 50
+- id: ctaq04-q07
+  titre: 'Erreur potentielle dans la boucle'
+  type: unique
+  enonce: 'Dans le code ci-dessous, quelle erreur potentielle l''expression kd*p révèle-t-elle pour x ?'
+  code: |-
+    Integer x, z;
+    get(z);
+    for i := 0 to z loop
+        x := A(i);
+    end loop;
+    if x = 0 then ....
+  choix:
+  - texte: 'x peut être utilisé sans avoir été défini avant'
+    juste: true
+    pourquoi: 'kd*p se simplifie en kp + kd2p : le terme kp est l''utilisation d''une variable indéfinie si la boucle ne tourne pas.'
+  - texte: 'x est défini deux fois de suite dans la boucle'
+    juste: false
+    pourquoi: 'La double définition serait la séquence dd, une alarme, pas le problème montré ici.'
+  - texte: 'x est détruit après son utilisation dans le test'
+    juste: false
+    pourquoi: 'La destruction après utilisation, uk, est un cas normal.'
+  - texte: 'x n''est jamais utilisé après la fin de la boucle'
+    juste: false
+    pourquoi: 'x est utilisé dans le prédicat if x = 0, c''est le p de kd*p.'
+  aRetenir: 'Le théorème de Huang simplifie kd*p en kp + kd2p : la présence de kp signale une erreur potentielle, utilisation avant définition.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 33
+- id: ctaq04-q08
+  titre: 'Bilan des couvertures et conclusion boîte blanche'
+  type: multiple
+  enonce: 'Quelles affirmations du bilan des couvertures sont justes ?'
+  choix:
+  - texte: 'C0 est simple à obtenir mais ne garantit pas grand-chose'
+    juste: true
+    pourquoi: 'C''est le bilan du cours : C0 simple, garantie faible.'
+  - texte: 'C1 et C1-p apportent plus d''assurance mais restent faibles'
+    juste: true
+    pourquoi: 'Le bilan les dit plus assurants que C0, mais encore faibles.'
+  - texte: 'MC/DC est un bon compromis qualité et simplicité'
+    juste: true
+    pourquoi: 'MC/DC offre un bon compromis entre qualité de couverture et simplicité de mise en œuvre.'
+  - texte: 'Une couverture à 100 % remplace toute réflexion du testeur'
+    juste: false
+    pourquoi: 'Le cours conclut au contraire : aucune couverture ne remplacera la réflexion.'
+  - texte: 'La boîte blanche ne sert qu''à mesurer les tests boîte noire'
+    juste: false
+    pourquoi: 'Elle détecte aussi des erreurs non détectées par les tests boîte noire, en plus de mesurer leur avancée.'
+  aRetenir: 'C0 faible, C1 et C1-p faibles aussi, MCC inenvisageable, MC/DC bon compromis, et aucune couverture ne remplace la réflexion.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 54
+- id: ctaq04-q09
+  titre: 'Lire un test JUnit 5'
+  type: unique
+  enonce: 'Dans ce test JUnit 5, que vérifie assertEquals(135.0, resultat, 0.001) ?'
+  code: |-
+    @Test
+    void appliqueDixPourCentAuDelaDeCent() {
+        Discount remise = new Discount();                  // préparer
+        double resultat = remise.apply(150.0);             // exécuter
+        assertEquals(135.0, resultat, 0.001);              // vérifier
+    }
+  choix:
+  - texte: 'Que resultat vaut 135.0, à 0.001 près tolérés'
+    juste: true
+    pourquoi: 'L''attendu est en premier, l''obtenu ensuite, avec une tolérance pour les double : 150.0 moins 10 % donne 135.0.'
+  - texte: 'Que resultat vaut 150.0, à 0.001 près tolérés'
+    juste: false
+    pourquoi: '150.0 est l''entrée ; la remise de 10 % au-delà de 100 donne 135.0.'
+  - texte: 'Que 135.0 est l''obtenu et resultat l''attendu'
+    juste: false
+    pourquoi: 'Dans assertEquals, l''attendu vient en premier, sinon le message d''échec est trompeur.'
+  - texte: 'Que apply lève une exception sur le montant 150.0'
+    juste: false
+    pourquoi: 'C''est assertThrows qui vérifie une exception, pas assertEquals.'
+  aRetenir: 'Un test JUnit suit préparer, exécuter, vérifier ; assertEquals(attendu, obtenu) met l''attendu en premier, avec tolérance pour les double.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 6
+- id: ctaq04-q10
+  titre: 'Les cinq doublures de test'
+  type: associer
+  enonce: 'Associe chaque doublure de test à son rôle dans le comparatif du cours.'
+  options:
+  - 'Ne répond pas, n''enregistre pas, remplit une signature'
+  - 'Répond pour de vrai, en version légère, sans enregistrer'
+  - 'Répond de façon programmée, sans enregistrer les appels'
+  - 'Enregistre les appels, le test vérifie après coup'
+  - 'Enregistre les appels et vérifie seule, attentes avant'
+  paires:
+  - gauche: 'Dummy'
+    droite: 'Ne répond pas, n''enregistre pas, remplit une signature'
+  - gauche: 'Fake'
+    droite: 'Répond pour de vrai, en version légère, sans enregistrer'
+  - gauche: 'Stub'
+    droite: 'Répond de façon programmée, sans enregistrer les appels'
+  - gauche: 'Spy'
+    droite: 'Enregistre les appels, le test vérifie après coup'
+  - gauche: 'Mock'
+    droite: 'Enregistre les appels et vérifie seule, attentes avant'
+  aRetenir: 'Dummy remplit, Fake répond pour de vrai, Stub répond programmé, Spy enregistre pour le test, Mock enregistre et vérifie seule.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 33
+- id: ctaq04-q11
+  titre: 'EasyMock en trois temps'
+  type: ordre
+  enonce: 'Remets dans l''ordre les trois temps d''un test avec EasyMock.'
+  etapes:
+  - 'Enregistrement (record) : jouer devant la doublure les appels attendus, avec les réponses à donner'
+  - 'Rejeu (replay) : confier la doublure au composant testé, qui compare chaque appel reçu à ceux enregistrés'
+  - 'Vérification (verify) : la doublure contrôle que tous les appels attendus ont bien eu lieu'
+  aRetenir: 'EasyMock outille le vrai Mock : attentes enregistrées avant l''exécution, échec dès un appel non attendu, vérification par la doublure.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 44
+- id: ctaq04-q12
+  titre: 'JaCoCo et les limites de la couverture mesurée'
+  type: multiple
+  enonce: 'Quelles affirmations sur JaCoCo sont justes ?'
+  choix:
+  - texte: 'JaCoCo mesure les instructions, couverture C0 du cours'
+    juste: true
+    pourquoi: 'Les instructions sont un compteur JaCoCo, et c''est la couverture C0.'
+  - texte: 'JaCoCo mesure les branches des if et switch, soit C1'
+    juste: true
+    pourquoi: 'Les branches des if/switch sont mesurées, et c''est la couverture C1.'
+  - texte: 'JaCoCo mesure aussi les conditions et le critère MC/DC complet'
+    juste: false
+    pourquoi: 'Pas de critère plus fort chez JaCoCo : ni conditions, ni MC/DC.'
+  - texte: '100 % de couverture garantit l''absence de défauts'
+    juste: false
+    pourquoi: 'Un code exécuté n''est pas pour autant correctement vérifié.'
+  - texte: 'JaCoCo compte lignes, méthodes, classes et complexité'
+    juste: true
+    pourquoi: 'Lignes, méthodes, classes et complexité cyclomatique font partie des compteurs mesurés.'
+  aRetenir: 'JaCoCo mesure C0, C1, lignes, méthodes, classes, complexité cyclomatique, mais ni conditions ni MC/DC, et 100 % ne garantit rien.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 54
+cartes:
+- id: ctaq04-c01
+  recto: 'Pourquoi le test exhaustif est-il impossible, et que cherche-t-on à la place ?'
+  verso: 'Le domaine d''entrée D est trop grand, voire infini : trop long et trop coûteux. On cherche TI, ensemble fini et bien plus petit inclus dans D, tel que réussir sur TI donne confiance pour tout D ; le critère d''arrêt est d''avoir couvert TI.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 6
+- id: ctaq04-c02
+  recto: 'Boîte noire contre boîte blanche : d''où viennent les cas de test ?'
+  verso: 'Boîte noire, test fonctionnel : de la description des fonctionnalités. Boîte blanche, test structurel : de la structure interne, code au niveau unitaire, graphe d''appel en intégration, menus et processus au niveau système.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 9
+- id: ctaq04-c03
+  recto: 'Qu''est-ce qu''un chemin, et tous les chemins du graphe sont-ils exécutables ?'
+  verso: 'Un chemin est une suite d''arcs reliant un point d''entrée à un point de sortie. Non : certains chemins sont impossibles, par exemple x := y avec y > 0 suivi d''un test x < 0.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 13
+- id: ctaq04-c04
+  recto: 'C0, C1, C-i, C infini : définitions ?'
+  verso: 'C0 : toutes les instructions au moins une fois. C1 : toutes les décisions ou branches au moins une fois. C-i : C1 en passant i fois dans chaque boucle. C infini : tous les chemins, virtuellement impossible.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 19
+- id: ctaq04-c05
+  recto: 'Pourquoi C1 à 100 % peut-il rater un défaut ?'
+  verso: 'Chaque branche peut avoir été prise au moins une fois sans que l''enchaînement fautif ait été exécuté : exemple du cours, x = 0 puis y = 5 / x, division par zéro jamais vue malgré C1 à 100 %.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 24
+- id: ctaq04-c06
+  recto: 'États d''une variable dans le flot de données : d, u, c, p, k ?'
+  verso: 'd définie, u utilisée, c utilisée pour un calcul, p utilisée dans un prédicat, k détruite (killed). On annote le graphe de contrôle avec ces états, pour chaque variable.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 28
+- id: ctaq04-c07
+  recto: 'Séquences ku, dd, dk : erreur ou alarme ?'
+  verso: 'ku est une erreur certainement : référence d''une variable indéfinie, déclinée en kc et kp. dd, double définition, et dk, destruction de la valeur, sont des séquences d''alarme.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 30
+- id: ctaq04-c08
+  recto: 'AD, AU, ADUP : quelle sévérité croissante ?'
+  verso: 'AD : chaque définition avec au moins une utilisation. AU : chaque définition avec toutes ses utilisations, calcul et prédicat, sans redéfinition entre les deux. ADUP : toutes les utilisations sans cette restriction, très difficile à atteindre, juste avant tous les chemins.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 41
+- id: ctaq04-c09
+  recto: 'C1-p, MCC, MC/DC : ce que chaque critère ajoute ?'
+  verso: 'C1-p : chaque condition prend vrai et faux. MCC : toutes les combinaisons de conditions, 2 puissance n cas, la plupart du temps inenvisageable. MC/DC : chaque condition affecte indépendamment la décision, bon compromis qualité et simplicité.'
+  source:
+    fichier: CTAQ_test_C4.pdf
+    page: 54
+- id: ctaq04-c10
+  recto: 'Anatomie d''un test JUnit 5 et ordre de assertEquals ?'
+  verso: 'Une classe de tests, des méthodes @Test, et pour chaque test : préparer, exécuter, vérifier. assertEquals(attendu, obtenu) met l''attendu en premier, avec tolérance pour les double, sinon le message d''échec est trompeur.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 7
+- id: ctaq04-c11
+  recto: 'Fixture et indépendance des tests JUnit ?'
+  verso: 'La fixture est le contexte d''exécution du test, reconstruit avant chaque test avec @BeforeEach. JUnit crée une nouvelle instance de la classe pour chaque méthode : chaque test s''exécute seul, dans n''importe quel ordre.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 8
+- id: ctaq04-c12
+  recto: 'Hamcrest : assertThat et matchers à connaître ?'
+  verso: 'assertThat(valeur, matcher) vient de Hamcrest, pas de JUnit Jupiter. Matchers : is, equalTo, containsInAnyOrder, hasSize, hasItem, startsWith, not, allOf, anyOf, qui se composent pour des assertions lisibles.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 13
+- id: ctaq04-c13
+  recto: 'Vérification d''état contre vérification d''interaction ?'
+  verso: 'État : observer le résultat après exécution, par exemple total(...) renvoie 20.0, avec Fake ou Stub. Interaction : vérifier les bons appels aux collaborateurs, par exemple send(...) une fois, avec Spy ou Mock.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 18
+- id: ctaq04-c14
+  recto: 'Mockito contre EasyMock : qui vérifie, et quand ?'
+  verso: 'Mockito : attentes après l''exécution, le test vérifie avec verify(...), rôles Stub et Spy, appel non prévu ignoré. EasyMock : attentes avant, la doublure vérifie, rôles Stub et Mock, appel non prévu en échec immédiat.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 47
+- id: ctaq04-c15
+  recto: 'BDD : gabarit Given, When, Then et outil Cucumber ?'
+  verso: 'Given le contexte initial, When l''événement, Then les résultats attendus, dans le langage du métier. Cucumber exécute ces scénarios Gherkin des fichiers .feature, reliés à des méthodes Java par les définitions d''étapes.'
+  source:
+    fichier: slides_02-test-05-outils.pdf
+    page: 49

@@ -1,0 +1,366 @@
+id: ctaq01-quiz
+titre: 'Quiz tests logiciels : aspects essentiels'
+source:
+  fichier: CTAQ_test_C1.pdf
+etiquette: Entraînement créé
+questions:
+- id: ctaq01-q01
+  type: unique
+  titre: Chaîne de l'erreur
+  enonce: 'Un programme contient un défaut qui n''est jamais exécuté. Que se produit-il selon la chaîne de l''erreur ?'
+  choix:
+  - texte: Aucune défaillance, car le défaut doit être exécuté.
+    juste: true
+    pourquoi: La chaîne est erreur humaine, défaut, puis défaillance si le défaut est exécuté.
+  - texte: Une panne, car tout défaut rend le système inutilisable.
+    juste: false
+    pourquoi: La panne rend le système inutilisable et exige un redémarrage, ce qui n'est pas dit ici.
+  - texte: Une défaillance, car tout défaut produit un effet visible.
+    juste: false
+    pourquoi: Sans exécution du défaut, il n'y a pas de résultat inattendu observé.
+  - texte: Rien du tout, car le défaut disparaît s'il n'est pas exécuté.
+    juste: false
+    pourquoi: Le défaut reste dans le logiciel, seul son effet ne se produit pas.
+  aRetenir: Erreur humaine, défaut, défaillance si le défaut est exécuté. Le défaut peut rester caché.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 4
+- id: ctaq01-q02
+  type: unique
+  titre: Calculer le test exhaustif
+  enonce: 'Tu additionnes deux nombres de 32 bits et tu testes 1 milliard de cas par seconde. Combien de temps pour tous les cas ?'
+  code: |-
+    cas = 2**64
+    rythme = 1_000_000_000  # cas par seconde
+  choix:
+  - texte: Plus de 500 ans, donc le test exhaustif est impossible.
+    juste: true
+    pourquoi: C'est l'exemple extrême du support, pour le principe 2.
+  - texte: Environ 64 secondes, car il y a 64 bits à tester.
+    juste: false
+    pourquoi: Tu confonds le nombre de bits et le nombre de cas, qui est 2 puissance 64.
+  - texte: Environ 32 ans, car chaque nombre fait 32 bits.
+    juste: false
+    pourquoi: Les cas se combinent, tu dois compter les paires, pas les bits seuls.
+  - texte: Quelques heures, car 1 milliard par seconde est très rapide.
+    juste: false
+    pourquoi: Même à ce rythme, 2 puissance 64 cas dépassent 500 ans.
+  aRetenir: Principe 2, les tests exhaustifs sont impossibles sauf cas triviaux. Ici, plus de 500 ans.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 14
+- id: ctaq01-q03
+  type: multiple
+  titre: Idées fausses sur les tests
+  enonce: Quelles affirmations le support présente-t-il comme des idées fausses ?
+  choix:
+  - texte: Il faut éliminer tous les défauts, même les cas irréalistes.
+    juste: true
+    pourquoi: Le support demande si tu dois tester une automobile à 500 km/h.
+  - texte: Je programme sans erreur, donc tester ne sert à rien.
+    juste: true
+    pourquoi: Les méthodes évoluées diminuent les défauts sans les éliminer.
+  - texte: Tester exige de l'expérience, du savoir-faire et des méthodes.
+    juste: false
+    pourquoi: C'est l'inverse qui est faux, croire que cela n'exige rien de tout cela.
+  - texte: La fiabilité monte en proportion des défauts corrigés.
+    juste: true
+    pourquoi: Un défaut restant dans une fonction toujours utilisée peut tout dégrader.
+  - texte: Les revues de code font gagner des heures de maintenance.
+    juste: false
+    pourquoi: Le support le dit comme un fait, 1 heure de revue en fait gagner de nombreuses.
+  aRetenir: Éliminer tous les défauts, programmer sans erreur, fiabilité proportionnelle, trois idées fausses.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 7
+- id: ctaq01-q04
+  type: associer
+  titre: Types de tests et leur cible
+  enonce: Associe chaque type de test à ce qu'il vise surtout.
+  options:
+  - Qualité du code
+  - Qualité des interfaces
+  - Vue fonctionnelle
+  - Exigences atteintes
+  paires:
+  - gauche: Tests unitaires de composants élémentaires
+    droite: Qualité du code
+  - gauche: Tests d'intégration entre modules
+    droite: Qualité des interfaces
+  - gauche: Tests de validation en boîte noire
+    droite: Vue fonctionnelle
+  - gauche: Tests d'acceptation, ou recette
+    droite: Exigences atteintes
+  aRetenir: Unitaire pour le code, intégration pour les interfaces, validation fonctionnelle, acceptation pour les exigences.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 10
+- id: ctaq01-q05
+  type: unique
+  titre: Lire un défaut dans le code
+  enonce: 'Ce code doit renvoyer vrai si l''âge est majeur. Pour quel âge vois-tu une défaillance ?'
+  code: |-
+    boolean majeur(int age) {
+      return age > 18;
+    }
+  choix:
+  - texte: À 18 ans, il renvoie faux au lieu de vrai.
+    juste: true
+    pourquoi: Le test strict exclut 18, c'est un cas aux limites non couvert.
+  - texte: À 17 ans, le code renvoie faux au lieu de vrai.
+    juste: false
+    pourquoi: À 17 ans, faux est le résultat attendu pour un mineur.
+  - texte: À 19 ans, le code renvoie vrai au lieu de faux.
+    juste: false
+    pourquoi: À 19 ans, vrai est le résultat attendu pour un majeur.
+  - texte: À 30 ans, le code renvoie vrai au lieu de faux.
+    juste: false
+    pourquoi: À 30 ans, le résultat est conforme à l'attente.
+  aRetenir: Les tests aux limites attrapent ce genre de défaut, ici la borne 18 exclue à tort.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 12
+- id: ctaq01-q06
+  type: ordre
+  titre: Le processus de test dans l'ordre
+  enonce: Remets les activités principales du processus de test dans l'ordre du support.
+  etapes:
+  - Planifier et contrôler les tests
+  - Analyser et concevoir les tests
+  - Implémenter et exécuter les tests
+  - Évaluer les critères de sortie et informer
+  - Mener les activités de clôture des tests
+  aRetenir: Planifier, analyser, implémenter, évaluer, clôturer. Ces activités peuvent se chevaucher.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 18
+- id: ctaq01-q07
+  type: multiple
+  titre: Principes 3, 4 et 5
+  enonce: Quelles affirmations sur les principes 3, 4 et 5 sont justes ?
+  choix:
+  - texte: Tester tôt, dès le début du cycle de développement.
+    juste: true
+    pourquoi: C'est le principe 3, avec des objectifs liés aux risques et à la qualité.
+  - texte: Les défauts se regroupent, selon la règle des 80/20.
+    juste: true
+    pourquoi: C'est le principe 4, un petit nombre de modules concentre la majorité.
+  - texte: Une suite de tests garde toujours son pouvoir de détection.
+    juste: false
+    pourquoi: Le paradoxe du pesticide dit que ce potentiel s'épuise avec le temps.
+  - texte: Tu dois renouveler les tests en changeant de point de vue.
+    juste: true
+    pourquoi: C'est le corollaire du principe 5, changer d'objectif et de stratégie.
+  - texte: Tester tôt veut dire tester seulement en recette finale.
+    juste: false
+    pourquoi: C'est l'inverse, tu commences le plus tôt possible dans le cycle.
+  aRetenir: Tester tôt, défauts regroupés en 80/20, pesticide qui épuise ta suite de tests.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 15
+- id: ctaq01-q08
+  type: unique
+  titre: Calculer le taux d'échec
+  enonce: 'Tu exécutes 200 cas de tests et 30 échouent. Quel est ton taux d''échec, métrique du contrôle des tests ?'
+  code: |-
+    executes = 200
+    echecs = 30
+    taux = echecs / executes
+  choix:
+  - texte: 15 pour cent des cas exécutés ont échoué.
+    juste: true
+    pourquoi: 30 divisé par 200 donne 0,15, soit 15 pour cent.
+  - texte: 30 pour cent des cas exécutés ont échoué.
+    juste: false
+    pourquoi: Tu reprends le nombre d'échecs sans le rapporter aux 200 cas.
+  - texte: 85 pour cent des cas exécutés ont échoué.
+    juste: false
+    pourquoi: 85 pour cent est la part des cas réussis, 170 sur 200.
+  - texte: 6,7 pour cent des cas exécutés ont échoué.
+    juste: false
+    pourquoi: Tu inverses le rapport, 200 divisé par 30 ne donne pas un taux.
+  aRetenir: Le contrôle des tests mesure les résultats, par exemple avec le taux d'échec. Ici, 15 pour cent.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 20
+- id: ctaq01-q09
+  type: unique
+  titre: Statique ou dynamique
+  enonce: 'Tu relis le code d''un collègue et tu repères un typage impropre, sans lancer le programme. Quel type de test est-ce ?'
+  choix:
+  - texte: Un test statique, par lecture et inspection du code.
+    juste: true
+    pourquoi: Les tests statiques reposent sur le traitement des sources, sans exécution.
+  - texte: Un test dynamique, par exécution du graphe de contrôle.
+    juste: false
+    pourquoi: Le dynamique repose sur l'exécution du code, absente ici.
+  - texte: Un test d'acceptation, par vérification des exigences.
+    juste: false
+    pourquoi: L'acceptation vérifie l'atteinte des exigences, en recette.
+  - texte: Un test non fonctionnel, par mesure de la performance.
+    juste: false
+    pourquoi: Le non fonctionnel vise fiabilité, performance, portabilité, pas la relecture.
+  aRetenir: Statique sans exécution, dynamique avec exécution. La relecture collégiale est statique.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 11
+- id: ctaq01-q10
+  type: unique
+  titre: Lire un échec et sa cause
+  enonce: 'Ce test échoue. Avant de corriger le code, que dois-tu faire selon le support ?'
+  code: |-
+    assertEquals(100, total(commande));
+    // résultat actuel : 90, résultat attendu : 100
+  choix:
+  - texte: Analyser la cause, code, données, doc ou procédure.
+    juste: true
+    pourquoi: Tu rédiges un rapport d'anomalie et tu analyses la cause avant de corriger.
+  - texte: Corriger le code tout de suite, sans autre vérification.
+    juste: false
+    pourquoi: La cause peut être dans les données, la documentation ou la procédure.
+  - texte: Supprimer le test, car un échec prouve qu'il est faux.
+    juste: false
+    pourquoi: Tu consignes le résultat et tu compares actuel et attendu, tu ne supprimes pas.
+  - texte: Arrêter la campagne, car les critères de sortie sont atteints.
+    juste: false
+    pourquoi: Un échec isolé ne dit rien des critères de sortie du plan.
+  aRetenir: Un échec a quatre causes possibles, code, données, documentation, procédure. Analyse avant de corriger.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 22
+- id: ctaq01-q11
+  type: unique
+  titre: Calculer MTBF et MTTR
+  enonce: 'Ton système tombe en panne, tu mets 2 heures à le remettre en route, et le temps moyen entre pannes est de 100 heures. Que valent MTBF et MTTR ?'
+  choix:
+  - texte: MTBF de 100 heures et MTTR de 2 heures.
+    juste: true
+    pourquoi: Le MTBF est le temps moyen de bon fonctionnement, le MTTR la remise en route.
+  - texte: MTBF de 2 heures et MTTR de 100 heures.
+    juste: false
+    pourquoi: Tu inverses les deux mesures, le MTBF doit être le plus long possible.
+  - texte: MTBF de 102 heures et MTTR de 98 heures.
+    juste: false
+    pourquoi: Tu additionnes et soustrais sans raison, les deux valeurs sont données.
+  - texte: MTBF de 50 heures et MTTR de 1 heure.
+    juste: false
+    pourquoi: Tu divises par deux sans raison, rien ne le demande ici.
+  aRetenir: MTBF long, temps moyen entre défaillances. MTTR court, temps moyen de remise en route.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 4
+- id: ctaq01-q12
+  type: multiple
+  titre: Qui fait quoi et psychologie
+  enonce: Quelles affirmations sur les rôles et la psychologie des tests sont justes ?
+  choix:
+  - texte: Les tests unitaires sont conduits par les développeurs.
+    juste: true
+    pourquoi: Ce sont des tests boîte blanche, avec le taux de couverture mesuré.
+  - texte: La validation doit être menée par une équipe indépendante.
+    juste: true
+    pourquoi: Elle se fait en boîte noire, avec une vue client, métier.
+  - texte: Succès égale aucun défaut mis en évidence, bonne approche.
+    juste: false
+    pourquoi: C'est la mauvaise approche. Aucun défaut trouvé égale échec, en bonne approche.
+  - texte: Tout logiciel réel possède des défauts, même après livraison.
+    juste: true
+    pourquoi: Les tests sont le dernier rempart contre les défauts résiduels.
+  - texte: Les managers adorent dépenser beaucoup pour découvrir des défauts.
+    juste: false
+    pourquoi: Ils peinent à dépenser pour un résultat négatif, la découverte de défauts.
+  aRetenir: Unitaires aux développeurs, validation indépendante. Aucun défaut trouvé est un échec, pas un succès.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 26
+cartes:
+- id: ctaq01-c01
+  recto: Quelle est la chaîne de l'erreur ?
+  verso: Erreur humaine, ou méprise, puis défaut logiciel, puis défaillance si le défaut est exécuté.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 4
+- id: ctaq01-c02
+  recto: Défaillance ou panne, quelle différence ?
+  verso: Défaillance, résultat inattendu ou service non délivré. Panne, système inutilisable, redémarrage nécessaire.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 4
+- id: ctaq01-c03
+  recto: Que sont le MTBF et le MTTR ?
+  verso: MTBF, temps moyen de bon fonctionnement entre défaillances, le plus long possible. MTTR, temps moyen de remise en route.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 4
+- id: ctaq01-c04
+  recto: Quelles sont les limites théoriques des tests ?
+  verso: Dans le cas général, indécidabilité de l'équivalence de deux programmes et de la terminaison d'un programme.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 5
+- id: ctaq01-c05
+  recto: Tester, est-ce seulement passer des tests ?
+  verso: Non. Tu planifies, spécifies, conçois, définis plates-formes et conditions d'arrêt, contrôles et traces vers les exigences.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 8
+- id: ctaq01-c06
+  recto: Que vaut le niveau 4 de maturité des tests ?
+  verso: Réduire le risque de non-fonctionnement perçu par l'usager à un niveau compatible avec la mission du système.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 9
+- id: ctaq01-c07
+  recto: Tests statiques contre tests dynamiques ?
+  verso: Statiques, traitement des sources sans exécution, lecture croisée et inspection. Dynamiques, exécution du code, structurels ou fonctionnels.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 11
+- id: ctaq01-c08
+  recto: Principe 1 des tests ?
+  verso: Les tests montrent la présence de défauts. Ils ne prouvent pas leur absence, ils réduisent la probabilité qu'il en reste de cachés.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 14
+- id: ctaq01-c09
+  recto: Principe 2 et son exemple chiffré ?
+  verso: Les tests exhaustifs sont impossibles. Addition de deux nombres de 32 bits, 2 puissance 64 cas, plus de 500 ans à 1 milliard par seconde.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 14
+- id: ctaq01-c10
+  recto: Principes 4 et 5 ?
+  verso: Regroupement des défauts, règle des 80/20. Paradoxe du pesticide, ta suite s'épuise, tu dois renouveler les tests et changer de point de vue.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 15
+- id: ctaq01-c11
+  recto: Principes 6 et 7 ?
+  verso: Les tests dépendent du contexte, commerce électronique contre radar. Illusion de l'absence de défaut, il faut aussi les qualités non fonctionnelles ISO 9126.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 16
+- id: ctaq01-c12
+  recto: Quelles sont les 5 activités du processus de test ?
+  verso: Planifier et contrôler, analyser et concevoir, implémenter et exécuter, évaluer les critères de sortie et informer, clôturer.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 18
+- id: ctaq01-c13
+  recto: Qu'est-ce qu'un vœu pieux en exigence ?
+  verso: Une exigence peu testable, comme « l'interface utilisateur doit être conviviale », repérée en évaluant la testabilité.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 21
+- id: ctaq01-c14
+  recto: Quels sont les mauvais critères d'arrêt des tests ?
+  verso: Plus de budget, plus de temps avec livraison demain, ou un nombre de défauts découverts jugé suffisant.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 23
+- id: ctaq01-c15
+  recto: Bonne approche psychologique des tests ?
+  verso: Tests égale assurance qualité. Aucun défaut mis en évidence égale échec, car tout logiciel réel possède des défauts.
+  source:
+    fichier: CTAQ_test_C1.pdf
+    page: 27

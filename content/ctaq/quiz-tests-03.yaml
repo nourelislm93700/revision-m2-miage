@@ -1,0 +1,340 @@
+id: ctaq03-quiz
+titre: 'Quiz tests boîte noire'
+source:
+  fichier: CTAQ_test_C3.pdf
+etiquette: Entraînement créé
+questions:
+- id: ctaq03-q01
+  type: unique
+  titre: Colonnes d'une table de décisions
+  enonce: 'C1 prend 3 valeurs, C2 en prend 2, C3 en prend 4, avec 4 actions. Combien de colonnes compte la table sans simplification ?'
+  choix:
+  - texte: 9 colonnes, la somme des valeurs.
+    juste: false
+    pourquoi: Les combinaisons se multiplient, elles ne s'additionnent pas.
+  - texte: 24 colonnes, le produit 3 x 2 x 4.
+    juste: true
+    pourquoi: Chaque colonne est une combinaison des valeurs des trois conditions.
+  - texte: 7 colonnes, conditions plus actions.
+    juste: false
+    pourquoi: 7 est le nombre de lignes, 3 conditions + 4 actions.
+  - texte: 12 colonnes, le produit 3 x 4 seulement.
+    juste: false
+    pourquoi: Tu oublies les 2 valeurs de C2 dans le produit.
+  aRetenir: 'Colonnes = produit des nombres de valeurs : 3 x 2 x 4 = 24. Lignes = conditions + actions.'
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 34
+- id: ctaq03-q02
+  type: unique
+  titre: Combinaisons du triangle
+  enonce: 'Le triangle a 9 conditions booléennes C1 à C9. Combien de combinaisons cela donne-t-il ?'
+  choix:
+  - texte: 81 combinaisons, soit 9 au carré.
+    juste: false
+    pourquoi: Chaque condition booléenne double le nombre de cas, ce n'est pas un carré.
+  - texte: 512 combinaisons, soit 2 puissance 9.
+    juste: true
+    pourquoi: 9 conditions booléennes donnent 2^9 combinaisons, table de 512 colonnes.
+  - texte: 18 combinaisons, soit 9 fois 2 valeurs.
+    juste: false
+    pourquoi: Les valeurs se combinent entre conditions, elles ne s'additionnent pas.
+  - texte: 256 combinaisons, soit 2 puissance 8.
+    juste: false
+    pourquoi: Il y a 9 conditions, pas 8, donc 2^9 et non 2^8.
+  aRetenir: 'N conditions booléennes donnent 2^N combinaisons : ici 512, d''où l''abstraction a priori.'
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 42
+- id: ctaq03-q03
+  type: multiple
+  titre: Classes du numéro de département
+  enonce: 'Une fonction attend un département entre 1 et 95. Quelles affirmations sur ses classes sont vraies ?'
+  choix:
+  - texte: 'La classe valide est [1 - 95], testée avec 11.'
+    juste: true
+    pourquoi: Un intervalle donne une classe valide dans l'intervalle.
+  - texte: 'Il y a deux classes invalides, une à chaque bout.'
+    juste: true
+    pourquoi: En dessous de 1 et au-dessus de 95, par exemple -30 et 100.
+  - texte: 'La valeur 95 appartient à une classe invalide.'
+    juste: false
+    pourquoi: 95 est la borne haute incluse de la classe valide.
+  - texte: 'Un seul cas invalide suffit pour couvrir les deux bouts à la fois.'
+    juste: false
+    pourquoi: Tu prends un cas par classe invalide, ne couvrant que cette classe.
+  aRetenir: 'Intervalle : 1 classe valide, 2 classes invalides, une à chaque bout.'
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 22
+- id: ctaq03-q04
+  type: unique
+  titre: Lire une condition aux limites
+  enonce: 'Le code ci-dessous valide un département. Quelle valeur révèle un mauvais opérateur si le code avait x > 1 au lieu de x >= 1 ?'
+  code: |-
+    boolean valide(int x) {
+      return x >= 1 && x <= 95;
+    }
+  choix:
+  - texte: 'La valeur 48, au milieu de l''intervalle valide.'
+    juste: false
+    pourquoi: Une valeur médiane passe avec les deux opérateurs, elle ne révèle rien.
+  - texte: 'La valeur 1, juste sur la borne basse incluse.'
+    juste: true
+    pourquoi: Avec x > 1, la valeur 1 serait rejetée à tort, c'est la frontière.
+  - texte: 'La valeur 100, largement au-dessus de la borne haute.'
+    juste: false
+    pourquoi: Elle est rejetée dans les deux versions, loin de la frontière basse.
+  - texte: 'La valeur -30, largement en dessous de la borne basse.'
+    juste: false
+    pourquoi: Elle est rejetée dans les deux versions, loin de la frontière basse.
+  aRetenir: 'Un mauvais opérateur de relation se révèle sur la valeur de frontière elle-même.'
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 57
+- id: ctaq03-q05
+  type: ordre
+  titre: Générer les cas par classes d'équivalence
+  enonce: Remets dans l'ordre les étapes de génération des cas de test par classes d'équivalence.
+  etapes:
+  - Choisir des cas couvrant le plus de classes valides possibles
+  - Choisir un cas de test par classe invalide, ne couvrant que cette classe
+  - Répéter jusqu'à ce que toutes les classes soient couvertes
+  aRetenir: D'abord les valides en regroupant, puis une invalide à la fois, jusqu'à couverture complète.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 21
+- id: ctaq03-q06
+  type: associer
+  titre: Heuristiques des classes d'équivalence
+  enonce: Associe chaque situation à la décomposition en classes du support.
+  options:
+  - '1 valide, 2 invalides'
+  - '1 valide, 1 invalide'
+  - '1 valide ou 1 par valeur, 1 invalide'
+  paires:
+  - gauche: 'Un intervalle de valeurs, par exemple 1 à 95'
+    droite: '1 valide, 2 invalides'
+  - gauche: 'Une contrainte à vérifier, premier caractère une lettre'
+    droite: '1 valide, 1 invalide'
+  - gauche: 'Un ensemble de valeurs, par exemple une énumération'
+    droite: '1 valide ou 1 par valeur, 1 invalide'
+  aRetenir: Intervalle et nombre N donnent deux invalides. Contrainte donne une invalide. Énumération peut donner une valide par valeur.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 23
+- id: ctaq03-q07
+  type: multiple
+  titre: Erreurs attrapées aux limites
+  enonce: Pour quels types d'erreurs le test aux limites est-il très efficace, selon le support ?
+  choix:
+  - texte: 'Un mauvais opérateur, X > 2 au lieu de X >= 2.'
+    juste: true
+    pourquoi: La valeur de frontière X = 2 révèle l'erreur.
+  - texte: 'Un échange de paramètres, 2x + 3y contre 3x + 2y.'
+    juste: true
+    pourquoi: Le support cite l'échange de paramètres parmi les cas efficaces.
+  - texte: 'Une faute d''orthographe ou de frappe dans un message affiché à l''écran.'
+    juste: false
+    pourquoi: Le support ne cite pas ce type d'erreur pour les limites.
+  - texte: 'Une frontière manquante dans la condition testée.'
+    juste: true
+    pourquoi: Le support cite la frontière manquante, par exemple (x + y > 0) ou (x + y <= 0).
+  aRetenir: Opérateur, borne, échange de paramètres, prédicat ajouté, frontière manquante, boucles et indices.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 57
+- id: ctaq03-q08
+  type: unique
+  titre: Cas aux limites d'une conjonction
+  enonce: 'Une condition est un AND de 3 conditions booléennes liées. Combien de cas aux limites construis-tu en pratique, hors valeurs médianes ?'
+  choix:
+  - texte: 3 cas, un par condition rendue fausse.
+    juste: false
+    pourquoi: Tu oublies le cas où toutes les conditions sont juste vraies.
+  - texte: 4 cas, un tout vrai et trois avec une fausse.
+    juste: true
+    pourquoi: Pour un AND de M conditions, 1 cas tout vrai et M cas avec une seule juste fausse.
+  - texte: 8 cas, toutes les combinaisons des 3 conditions.
+    juste: false
+    pourquoi: 2^3 est le théorique, la pratique du support réduit à 1 + M cas.
+  - texte: 6 cas, deux par condition de la conjonction.
+    juste: false
+    pourquoi: La règle est un cas tout vrai plus un cas par condition, pas deux.
+  aRetenir: 'AND de M conditions : 1 cas tout juste vrai, M cas avec une seule juste fausse. OR : symétrique.'
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 54
+- id: ctaq03-q09
+  type: ordre
+  titre: Construire une table par énumération
+  enonce: Remets dans l'ordre la méthode par énumération complète des combinaisons.
+  etapes:
+  - Identifier les variables et les conditions de décisions
+  - Identifier les actions résultantes
+  - Énumérer toutes les combinaisons possibles des décisions
+  - Simplifier par la méthode des don't care si nécessaire
+  aRetenir: Conditions, actions, énumération, puis simplification don't care si nécessaire et possible.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 40
+- id: ctaq03-q10
+  type: multiple
+  titre: Ce que la boîte noire fait et ne fait pas
+  enonce: Quelles affirmations sur les tests boîte noire sont vraies, selon la conclusion du support ?
+  choix:
+  - texte: Elle utilise les spécifications pour définir les cas.
+    juste: true
+    pourquoi: C'est son principe, générer depuis les spécifications, non le code.
+  - texte: Elle met en avant des oublis de réalisation.
+    juste: true
+    pourquoi: Le support le cite parmi ses forces, avec la concentration sur les fonctionnalités.
+  - texte: Elle détecte aussi tous les cas d'utilisation très particuliers du logiciel.
+    juste: false
+    pourquoi: Elle ne détecte pas les erreurs sur des cas ni nominaux ni aux limites.
+  - texte: Tôt, elle précise les spécifications du logiciel.
+    juste: true
+    pourquoi: Le support dit qu'elle permet d'éviter des erreurs de réalisation.
+  aRetenir: Efficace sur les fonctionnalités et les oublis, aveugle aux cas particuliers ni nominaux ni aux limites.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 68
+- id: ctaq03-q11
+  type: unique
+  titre: Date du Lendemain invalide
+  enonce: 'La méthode Lendemain reçoit les dates ci-dessous. Laquelle tombe dans une classe invalide ?'
+  code: |-
+    // A : jour = 29, mois = 2, année = 2004
+    // B : jour = 29, mois = 2, année = 2007
+    // C : jour = 15, mois = 2, année = 2000
+    // D : jour = 30, mois = 4, année = 2020
+  choix:
+  - texte: La date A, 29 février d'une année bissextile.
+    juste: false
+    pourquoi: 2004 est bissextile, le 29 février y est valide, classe a4.
+  - texte: La date B, 29 février d'une année non bissextile.
+    juste: true
+    pourquoi: 2007 n'est pas bissextile, jour > 28 en février, classe invalide b8.
+  - texte: La date C, 15 février d'une année multiple de 400.
+    juste: false
+    pourquoi: 2000 est bissextile et le 15 février est toujours valide.
+  - texte: La date D, 30 avril d'une année quelconque récente.
+    juste: false
+    pourquoi: Avril a 30 jours, la date respecte la contrainte a2.
+  aRetenir: 'Février non bissextile : jour <= 28. Février bissextile : jour <= 29.'
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 28
+- id: ctaq03-q12
+  type: associer
+  titre: Associer technique et principe
+  enonce: Associe chaque technique boîte noire à son principe.
+  options:
+  - Partitionner le domaine en classes valides et invalides
+  - Un cas de test par colonne de combinaisons
+  - Couvrir états, transitions et séquences invalides
+  - Modèle d'erreurs construit par expérience
+  paires:
+  - gauche: Classes d'équivalence
+    droite: Partitionner le domaine en classes valides et invalides
+  - gauche: Table de décisions
+    droite: Un cas de test par colonne de combinaisons
+  - gauche: Diagramme états/transitions
+    droite: Couvrir états, transitions et séquences invalides
+  - gauche: Error guessing
+    droite: Modèle d'erreurs construit par expérience
+  aRetenir: Classes, tables, limites et états/transitions sont les quatre grandes techniques du chapitre, plus l'error guessing.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 13
+cartes:
+- id: ctaq03-c01
+  recto: Test dynamique ou test statique ?
+  verso: Dynamique, tu exécutes avec des valeurs en entrée et tu observes. Statique, tu analyses sans exécuter, revue ou analyse automatique.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 2
+- id: ctaq03-c02
+  recto: Pourquoi le test exhaustif est-il impossible ?
+  verso: Le domaine d'entrée D est trop grand, voire infini, trop long et trop coûteux. Tu cherches un ensemble TI fini et bien plus petit qui représente D.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 5
+- id: ctaq03-c03
+  recto: À quoi sert l'oracle dans le test dynamique ?
+  verso: À comparer le résultat de l'exécution à la spécification et à rendre un verdict, vrai ou faux.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 4
+- id: ctaq03-c04
+  recto: Boîte noire ou boîte blanche, quelle source ?
+  verso: Boîte noire, la description des fonctionnalités et les spécifications. Boîte blanche, la structure interne du programme et la couverture du code.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 7
+- id: ctaq03-c05
+  recto: Quels sont les quatre critères d'arrêt cités ?
+  verso: Cas de tests prévus exécutés, critères de couverture obtenus, seuil d'erreurs atteint, ressources épuisées.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 11
+- id: ctaq03-c06
+  recto: C'est quoi l'error guessing ?
+  verso: Tu construis une liste et des modèles d'erreurs à partir de l'expérience du testeur, puis des cas de tests pour couvrir le modèle, et tu maintiens les modèles.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 15
+- id: ctaq03-c07
+  recto: Modèle d'erreur pour un tri de tableau ?
+  verso: Tableau vide, tableau trié, tableau trié à l'envers, grand tableau non trié, puis des cas de tests correspondants.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 16
+- id: ctaq03-c08
+  recto: Propriété des éléments d'une même classe d'équivalence ?
+  verso: Même comportement vis-à-vis de la propriété testée. Correct pour un élément veut dire correct pour tous, incorrect pour un veut dire incorrect pour tous.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 20
+- id: ctaq03-c09
+  recto: Année bissextile, règle du Lendemain ?
+  verso: Divisible par 4 et pas siècle, sauf si multiple de 400. Février a alors 29 jours, sinon 28.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 25
+- id: ctaq03-c10
+  recto: Limites du partitionnement en classes ?
+  verso: Résultats attendus des cas invalides pas toujours définis, très grand nombre de cas possible, méthode parfois complexe à mettre en œuvre.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 30
+- id: ctaq03-c11
+  recto: C'est quoi un don't care dans une table de décisions ?
+  verso: Une condition qui n'influence pas le résultat pour certains variants. Tu regroupes ces variants et tu notes la condition « - » dans le nouveau variant.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 36
+- id: ctaq03-c12
+  recto: Heuristique chaque condition / toutes conditions ?
+  verso: Un variant par condition vraie seule, les autres fausses, plus un variant tout faux et un variant tout vrai. Attention à ne pas supprimer de variants pertinents.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 44
+- id: ctaq03-c13
+  recto: Valeurs aux limites pour 1 à 95, large couverture ?
+  verso: 'Valide : 1, 2, 48, 94, 95. Invalides : -3000, -1, 0 et 96, 97, 1000.'
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 51
+- id: ctaq03-c14
+  recto: Le test aux limites remplace-t-il le partitionnement ?
+  verso: Non, il l'améliore mais ne le remplace pas. Construire les frontières est parfois complexe, avec des procédés d'approximation possibles.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 58
+- id: ctaq03-c15
+  recto: Forces et faiblesse des diagrammes états/transitions ?
+  verso: Description complète, cas bizarres pris en compte, utile pour les applications sensibles ou à forte interaction, s'automatise très bien. Faiblesse, explosion combinatoire.
+  source:
+    fichier: CTAQ_test_C3.pdf
+    page: 67
