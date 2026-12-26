@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { banqueDefi, generateur, melanger, pointsManche, tirage } from '../src/moteurs/jeux.ts'
+import { banqueAssocie, banqueDefi, generateur, melanger, pointsManche, tirage, tirageAssocie, tirageLigne } from '../src/moteurs/jeux.ts'
 import { tousMorceaux } from '../src/contenu/index.ts'
 import type { MorceauSitue } from '../src/contenu/index.ts'
 
@@ -89,5 +89,54 @@ describe('banque réelle du site', () => {
     expect(banque.length).toBeGreaterThan(100)
     expect(new Set(banque.map((m) => m.matiere)).size).toBeGreaterThan(3)
     for (const m of banque) expect(m.choix[m.bonne]).toBeTypeOf('string')
+  })
+})
+
+const carte = (recto: string, verso: string, matiere: string) => ({ recto, verso, matiere }) as import('../src/moteurs/jeux.ts').CarteSituee
+
+describe('banqueAssocie / tirageAssocie', () => {
+  const cartes = [carte('RDD', 'collection distribuée', 'tdm'), carte('map', 'transforme chaque élément', 'tdm'), carte('BM25', 'score lexical', 'llm')]
+  it('filtre par matière et garde recto/verso', () => {
+    const b = banqueAssocie(cartes, 'tdm')
+    expect(b).toHaveLength(2)
+    expect(b.map((p) => p.recto).sort()).toEqual(['RDD', 'map'])
+  })
+  it('tire n paires, deux colonnes de même taille, clés appariées', () => {
+    const paquet = tirageAssocie(banqueAssocie(cartes), 3, 7)
+    expect(paquet.gauche).toHaveLength(3)
+    expect(paquet.droite).toHaveLength(3)
+    expect(new Set(paquet.gauche.map((g) => g.cle))).toEqual(new Set(paquet.droite.map((d) => d.cle)))
+  })
+  it('est déterministe par graine', () => {
+    const a = tirageAssocie(banqueAssocie(cartes), 3, 42)
+    const b = tirageAssocie(banqueAssocie(cartes), 3, 42)
+    expect(a).toEqual(b)
+  })
+})
+
+const fauxCode = (id: string, matiere: string, langage: string, solution: string): MorceauSitue =>
+  ({
+    td: { id: 't-' + id, matiere, titre: 'TD ' + id } as MorceauSitue['td'],
+    morceau: { id, titre: 'Atelier ' + id, langage, ecrire: { solution } } as MorceauSitue['morceau'],
+  }) as MorceauSitue
+
+describe('tirageLigne', () => {
+  const morceaux = [
+    fauxCode('a', 'tdm', 'python', 'total = rdd.map(lambda x: x + 1)\nresultat = total.reduce(add)\nreturn resultat'),
+    fauxCode('b', 'tdm', 'python', 'compte = rdd.filter(lambda x: x > 0)\nvaleurs = compte.collect()\nprint(valeurs)'),
+    fauxCode('c', 'tdm', 'python', 'paires = rdd.flatMap(decouper)\ngroupes = paires.groupByKey()\nreturn groupes.count()'),
+  ]
+  it('masque une ligne et propose 4 choix dont la bonne', () => {
+    const manches = tirageLigne(morceaux, 'tdm', 3, 5)
+    expect(manches.length).toBeGreaterThan(0)
+    for (const m of manches) {
+      expect(m.choix).toHaveLength(4)
+      expect(m.choix[m.bonne]).toBeTypeOf('string')
+      expect(m.code).toContain('▮')
+      expect(new Set(m.choix).size).toBe(4) // pas de doublon
+    }
+  })
+  it('est déterministe par graine', () => {
+    expect(tirageLigne(morceaux, 'tdm', 3, 9).map((m) => m.cle)).toEqual(tirageLigne(morceaux, 'tdm', 3, 9).map((m) => m.cle))
   })
 })
