@@ -1,0 +1,720 @@
+id: td-bof
+titre: 'TD : dépassement de tampon (buffer overflow)'
+langage: python
+source:
+  fichier: SSI_1_TD1v3__.pdf
+  question: TD4 et 5, l’exploit du BOF
+etiquette: Entraînement créé
+but: Comprendre, sans l’exploiter, pourquoi un tampon trop petit laisse écraser l’adresse de retour, lire la pile comme gdb, et écrire la version corrigée.
+revoir:
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+execution: 'Pour rester sûr, ce TD ne lance ni code machine ni shellcode. Les ateliers sont en Python et modélisent la pile : ils tournent vraiment dans
+  ton navigateur. Le vrai TD se fait en C avec gcc et gdb ; les commandes exactes sont dans les réponses.'
+jeux: 'Rien à charger. Le programme C vulnérable et sa correction sont donnés dans les réponses, et testés hors du site avec gcc 13, gdb et AddressSanitizer.
+  La pile est modélisée pour un programme 32 bits, comme dans le sujet (registres %esp, %ebp, %eip). Aucun générateur d’attaque, aucun shellcode : on montre
+  la faille et la réparation.'
+parties:
+- titre: La mémoire et la pile
+  questions:
+  - num: Q1
+    enonce: Cite les cinq zones de la mémoire d’un programme Unix, de l’adresse basse à l’adresse haute.
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q1
+    reponse: '**text** (le code), **data** et **bss** (variables globales), le **tas** (malloc, monte vers le haut), la **pile** (variables locales et appels,
+      descend vers le bas).
+
+
+      Pile et tas grandissent l’un vers l’autre. La pile part du haut (0xbfffffff) et descend.'
+  - num: Q2
+    enonce: À quoi servent les registres %esp, %ebp et %eip ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q2
+    reponse: '- **%esp** pointe le **haut** de la pile (le dernier élément). Il baisse quand la pile grandit.
+
+      - **%ebp** pointe le **bas** du cadre de la fonction en cours.
+
+      - **%eip** pointe la **prochaine instruction**. C’est lui que l’attaque veut détourner.
+
+
+      Règle : %ebp ≥ %esp.'
+  - num: Q3
+    enonce: Après `call`, puis l’entrée d’une fonction, qu’y a-t-il dans la pile juste après les variables locales ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q3
+    reponse: 'Dans l’ordre, vers les adresses hautes : les **variables locales**, l’**ancien %ebp** sauvé, puis l’**adresse de retour** (l’ancien %eip).
+
+
+      `call` empile %eip. `leave` restaure %ebp et %esp. `ret` dépile l’adresse de retour dans %eip. C’est cette adresse que le dépassement vise.'
+    morceau: bof-pile
+- titre: Le bug
+  questions:
+  - num: Q4
+    enonce: Pourquoi `strcpy`, `sprintf` et `strcat` sont-elles dangereuses ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q4
+    reponse: 'Elles copient **sans vérifier** la taille de la destination. Avec une chaîne trop longue, elles écrivent **au-delà** du tampon.
+
+
+      Un tampon est un tableau de taille fixe, par exemple `char ch[16]`. Mettre 60 octets dedans écrase l’ancien %ebp, puis l’adresse de retour.'
+    morceau: bof-copie
+  - num: Q5
+    enonce: Le programme ne plante pas toujours à la copie. Quand plante-t-il ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q5
+    reponse: 'Au **`ret`**. Il continue tant qu’il n’utilise pas la valeur écrasée. Au retour de la fonction, %eip prend l’adresse écrasée et saute n’importe
+      où : erreur de segmentation.
+
+
+      Testé sur ce code (tampon de 16) : à 15 octets tout va bien, à 20 l’adresse de retour est touchée.'
+  - num: Q6
+    enonce: Voici le programme du TD. Où est la faille ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q6
+    reponse: "```c\nvoid saluer(const char *nom) {\n    char tampon[16];\n    strcpy(tampon, nom);          // <- aucune limite de taille\n    printf(\"\
+      Bonjour %s\\n\", tampon);\n}\n```\n\n`strcpy` copie tout `nom` dans `tampon[16]`. Si `nom` fait plus de 15 caractères, la copie **déborde** sur l’ancien\
+      \ %ebp puis sur l’adresse de retour."
+    morceau: bof-copie
+- titre: Observer avec gdb
+  questions:
+  - num: Q7
+    enonce: Avec quelles options compiler pour étudier le BOF, et pourquoi ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q7
+    reponse: '`gcc -o prog -ggdb -no-pie -fno-stack-protector prog.c`
+
+
+      - `-ggdb` : garder les symboles pour gdb.
+
+      - `-no-pie` : adresses fixes, plus faciles à lire.
+
+      - `-fno-stack-protector` : **enlever le canari**, sinon le programme s’arrête avant le `ret` et on ne voit pas l’écrasement.
+
+
+      On désactive aussi l’ASLR pour le TP, avec `setarch` (adresses stables).'
+  - num: Q8
+    enonce: Dans gdb, avec une entrée de 60 « A », qu’observe-t-on sur la pile ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q8
+    reponse: 'L’adresse de retour vaut **0x4141414141414141** : « A » répété (0x41). Testé ici :
+
+
+      ```
+
+      Program received signal SIGSEGV
+
+      #0  saluer (...) at vuln.c:8
+
+      #1  0x4141414141414141 in ?? ()
+
+      ```
+
+
+      Commandes utiles : `break saluer`, `info reg`, `x/40bx $esp`, `bt`. L’adresse de retour est devenue nos « A » : l’attaquant la remplacerait par une
+      adresse de son choix.'
+    morceau: bof-pile
+  - num: Q9
+    enonce: À partir de quelle taille d’entrée l’adresse de retour est-elle écrasée, pour `char tampon[16]` ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q9
+    reponse: 'Pour un programme **32 bits** : 16 octets de tampon, puis 4 octets d’ancien %ebp, donc l’adresse de retour commence à l’octet **20**.
+
+
+      - Jusqu’à 15 : correct.
+
+      - 16 à 19 : on écrase l’ancien %ebp.
+
+      - 20 et plus : on écrase l’adresse de retour.
+
+
+      En pratique on envoie des chaînes de plus en plus longues et on regarde dans gdb à partir de quand %eip est touché.'
+    morceau: bof-offset
+- titre: Corriger
+  questions:
+  - num: Q10
+    enonce: Réécris `saluer` sans dépassement possible.
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q10
+    reponse: "```c\nvoid saluer(const char *nom) {\n    char tampon[16];\n    snprintf(tampon, sizeof tampon, \"%s\", nom);   // au plus 15 caractères +\
+      \ le zéro final\n    printf(\"Bonjour %s\\n\", tampon);\n}\n```\n\n`snprintf` reçoit la **taille** et s’arrête avant de déborder. Testé avec 60 «\
+      \ A » : « Bonjour AAAAAAAAAAAAAAA », fin normale. Avec `strncpy`, penser à mettre soi-même le zéro final."
+    morceau: bof-copie
+  - num: Q11
+    enonce: Cite quatre protections contre le BOF, et ce que chacune fait.
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q11
+    reponse: '- **Canari** (`-fstack-protector`) : une valeur témoin entre le tampon et l’adresse de retour ; si elle change, arrêt avant le `ret`. Testé
+      : « stack smashing detected ».
+
+      - **ASLR** : adresses au hasard à chaque exécution, l’attaquant ne sait plus où sauter.
+
+      - **Pile non exécutable** : du code placé dans la pile ne s’exécute pas.
+
+      - **Fonctions à taille** (`strncpy`, `snprintf`) et **audit du code** : supprimer les fonctions dangereuses.'
+    morceau: bof-protections
+  - num: Q12
+    enonce: Avec libsafe, l’exploit échoue sur `Q05_bof_v3_d_*` mais peut réussir sur `Q05_bof_v3_s`. Pourquoi ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: Q12
+    reponse: '`Q05_bof_v3_s` est compilé en **statique**. libsafe est chargée avec `LD_PRELOAD` et remplace `strcpy`, `sprintf`, `strcat` à l’exécution.
+      Dans un binaire statique, ces fonctions sont **déjà incluses** : libsafe ne peut pas les remplacer.
+
+
+      Leçon : une protection ajoutée au chargement ne couvre pas un programme qui n’a plus rien à charger.'
+- titre: Rappels du TD1 (Linux et crypto)
+  questions:
+  - num: TD1, logs
+    enonce: Quelle est la différence entre une « facility » et un « level » dans syslog ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: TD1, logs
+    reponse: 'La **facility** (usine) dit **d’où** vient le message : `auth`, `kern`, `daemon`, `mail`, `cron`, `local0-7`… Le **level** dit la **gravité**
+      : `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info`, `debug`.
+
+
+      Une ligne de `/etc/syslog.conf` s’écrit `facility.level destination`, par exemple `kern.err /var/log/kernel/errors`.'
+  - num: TD1, openssl
+    enonce: Donne les commandes OpenSSL pour une clef RSA, sa clef publique et un certificat auto-signé.
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: TD1, openssl
+    reponse: '```
+
+      openssl genrsa -out cle.pem 2048
+
+      openssl rsa -in cle.pem -pubout -out cle.pub.pem
+
+      openssl req -new -x509 -key cle.pem -out cert.pem
+
+      ```
+
+
+      Un **résumé** est `openssl dgst -md5 fichier`. Une **signature** est un résumé **chiffré avec la clef privée** : `openssl dgst -sign cle.pem -out
+      sig fichier`.'
+  - num: TD1, stunnel
+    enonce: À quoi sert stunnel, et que chiffre-t-il ?
+    source:
+      fichier: SSI_1_TD1v3__.pdf
+      question: TD1, stunnel
+    reponse: 'stunnel met un **tunnel TLS** autour d’un service qui n’en a pas (par exemple netcat). Le client stunnel écoute en local en clair, chiffre,
+      et envoie au serveur stunnel, qui déchiffre et transmet au vrai service en local.
+
+
+      Seul le trajet **entre les deux stunnel** est chiffré. Les deux bouts locaux (client ↔ stunnel, stunnel ↔ service) restent en clair, sur la même machine.'
+morceaux:
+- id: bof-pile
+  titre: Modéliser la pile et l’écrasement
+  langage: python
+  source:
+    fichier: SSI_1_TD1v3__.pdf
+    question: Q3 et Q8
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Modélise une pile 32 bits. `copier(entree, taille_tampon)` renvoie un dictionnaire `{"tampon", "ebp", "retour", "deborde"}`. La pile contient,
+      dans l’ordre : le tampon (`taille_tampon` octets), l’ancien **ebp** (4 octets), l’**adresse de retour** (4 octets). On écrit `entree` octet par octet
+      depuis le début du tampon. Ce qui dépasse va dans ebp, puis dans retour, puis est perdu. `deborde` est vrai si au moins un octet de l’adresse de retour
+      est écrasé. Les octets non écrits valent `"·"`, et chaque champ est une **chaîne**.'
+    jeu: spark
+    depart: "def copier(entree, taille_tampon):\n    "
+    solution: "def copier(entree, taille_tampon):\n    pile = list(entree) + [\"·\"] * max(0, taille_tampon + 8 - len(entree))\n    return {\n        \"\
+      tampon\": \"\".join(pile[:taille_tampon]),\n        \"ebp\": \"\".join(pile[taille_tampon:taille_tampon + 4]),\n        \"retour\": \"\".join(pile[taille_tampon\
+      \ + 4:taille_tampon + 8]),\n        \"deborde\": len(entree) > taille_tampon + 4,\n    }\n"
+    verif:
+      tests:
+      - nom: Entrée courte
+        appel: copier("Alice", 16)
+        attendu: '{"tampon": "Alice···········", "ebp": "····", "retour": "····", "deborde": False}'
+      - nom: On touche l’ebp, pas le retour
+        appel: copier("A" * 18, 16)
+        attendu: '{"tampon": "AAAAAAAAAAAAAAAA", "ebp": "AA··", "retour": "····", "deborde": False}'
+      - nom: L’adresse de retour est écrasée
+        appel: copier("A" * 22, 16)
+        attendu: '{"tampon": "AAAAAAAAAAAAAAAA", "ebp": "AAAA", "retour": "AA··", "deborde": True}'
+      - nom: Le surplus est perdu
+        appel: copier("A" * 40, 16)["retour"]
+        attendu: '"AAAA"'
+      - nom: 'À la limite : 20 octets, retour intact'
+        appel: copier("A" * 20, 16)["deborde"]
+        attendu: 'False'
+    indices:
+    - 'La pile fait taille_tampon + 8 octets : tampon, ebp (4), retour (4).'
+    - 'Complète avec des "·" pour les octets non écrits : max(0, taille + 8 - len(entree)).'
+    - 'deborde devient vrai dès le 21e octet pour un tampon de 16 : len(entree) > taille + 4.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une entrée, une taille de tampon.
+    sans: Rien.
+    apres: '"Alice", 16'
+  - l: 2
+    fait: Construit la pile.
+    pourquoi: Les octets écrits, puis des "·".
+    sans: Les octets manquants font planter le découpage.
+    apres: '["A","l",…,"·",…]'
+  - l: 3
+    fait: Renvoie un dictionnaire.
+    pourquoi: Chaque zone à sa place.
+    sans: Rien.
+    apres: Rien encore.
+  - l: 4
+    fait: Le tampon.
+    pourquoi: Les premiers octets.
+    sans: —
+    apres: '"Alice···········"'
+  - l: 5
+    fait: L’ancien ebp.
+    pourquoi: Les 4 octets juste après.
+    sans: —
+    apres: '"····"'
+  - l: 6
+    fait: L’adresse de retour.
+    pourquoi: 'Les 4 octets suivants : la cible.'
+    sans: —
+    apres: '"····"'
+  - l: 7
+    fait: Déborde ?
+    pourquoi: Vrai si on dépasse tampon + ebp.
+    sans: On ne détecte pas l’attaque.
+    apres: 'False'
+  - l: 8
+    fait: Ferme le dictionnaire.
+    pourquoi: Une accolade par accolade ouverte.
+    sans: Erreur de syntaxe.
+    apres: Pile complète.
+  predire:
+    question: Pour char tampon[16] en 32 bits, à partir de combien d’octets l’adresse de retour est-elle touchée ?
+    choix:
+    - texte: 21 octets
+      juste: true
+      pourquoi: '16 pour le tampon, 4 pour l’ebp : le 21e octet entre dans l’adresse de retour.'
+    - texte: 17 octets
+      juste: false
+      pourquoi: Le 17e écrase l’ancien ebp, pas encore le retour.
+    - texte: 16 octets
+      juste: false
+      pourquoi: À 16, le tampon est juste plein.
+  trous:
+  - - max(0,
+    - taille_tampon + 8
+    - deborde
+  - - list(entree)
+    - pile[:taille_tampon]
+    - taille_tampon + 4:taille_tampon + 8
+    - len(entree) > taille_tampon + 4
+  - - pile = list(entree) + ["·"] * max(0, taille_tampon + 8 - len(entree))
+    - '"".join(pile[taille_tampon + 4:taille_tampon + 8])'
+    - len(entree) > taille_tampon + 4
+  refaire:
+    consigne: 'Écris `lecture_gdb(entree, taille_tampon)` : ce que gdb montrerait pour l’adresse de retour. Si elle est écrasée, renvoie le code hexadécimal
+      des octets qui l’occupent, de l’octet de poids faible au poids fort (comme la pile se lit), sous la forme `"0x41414141"`. Un octet non écrit vaut
+      `00`. Si elle n’est **pas** du tout touchée, renvoie `"intacte"`. Aide : `ord(c)` donne le code d’un caractère.'
+    jeu: spark
+    depart: "def lecture_gdb(entree, taille_tampon):\n    "
+    solution: "def lecture_gdb(entree, taille_tampon):\n    debut = taille_tampon + 4\n    octets = entree[debut:debut + 4]\n    if not octets:\n      \
+      \  return \"intacte\"\n    valeurs = [f\"{ord(c):02x}\" for c in octets] + [\"00\"] * (4 - len(octets))\n    return \"0x\" + \"\".join(reversed(valeurs))\n"
+    verif:
+      tests:
+      - nom: Pleine de A
+        appel: lecture_gdb("A" * 24, 16)
+        attendu: '"0x41414141"'
+      - nom: Un seul octet touché
+        appel: lecture_gdb("A" * 21, 16)
+        attendu: '"0x00000041"'
+      - nom: Retour intact
+        appel: lecture_gdb("A" * 20, 16)
+        attendu: '"intacte"'
+      - nom: Deux caractères différents
+        appel: lecture_gdb("B" * 20 + "CD", 16)
+        attendu: '"0x00004443"'
+  pieges:
+  - si: join\(valeurs\)(?!.*reversed)
+    alors: 'La pile se lit du poids faible au poids fort : inverse les octets avec reversed.'
+- id: bof-copie
+  titre: Copie sûre contre copie dangereuse
+  langage: python
+  source:
+    fichier: SSI_1_TD1v3__.pdf
+    question: Q4, Q6 et Q10
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Modélise `strcpy` et sa correction. `strcpy_modele(dest_taille, source)` : renvoie le nombre d’octets **écrits**, zéro final compris, **sans**
+      limite (c’est le bug). `copie_sure(dest_taille, source)` : comme `snprintf`, écrit au plus `dest_taille` octets, zéro final compris, et renvoie ce
+      nombre. Les deux renvoient aussi si la destination a **débordé**, sous la forme `(ecrits, deborde)`.'
+    jeu: spark
+    depart: "def copie_sure(dest_taille, source):\n    "
+    solution: "def strcpy_modele(dest_taille, source):\n    ecrits = len(source) + 1\n    return ecrits, ecrits > dest_taille\n\ndef copie_sure(dest_taille,\
+      \ source):\n    ecrits = min(len(source) + 1, dest_taille)\n    return ecrits, False\n"
+    verif:
+      tests:
+      - nom: strcpy déborde
+        appel: strcpy_modele(16, "A" * 20)
+        attendu: (21, True)
+      - nom: strcpy tient tout juste
+        appel: strcpy_modele(16, "bonjour")
+        attendu: (8, False)
+      - nom: copie sûre ne déborde jamais
+        appel: copie_sure(16, "A" * 20)
+        attendu: (16, False)
+      - nom: copie sûre, texte court
+        appel: copie_sure(16, "bonjour")
+        attendu: (8, False)
+    indices:
+    - 'Un texte de n caractères occupe n + 1 octets : le zéro final.'
+    - strcpy écrit tout, donc déborde dès que len(source) + 1 dépasse la taille.
+    - copie_sure prend le minimum entre ce qu’il faudrait et la place disponible.
+  lignes:
+  - l: 1
+    fait: Déclare la copie dangereuse.
+    pourquoi: Elle imite strcpy.
+    sans: Rien.
+    apres: 16, "AAAA…"
+  - l: 2
+    fait: Compte les octets.
+    pourquoi: Le zéro final compte.
+    sans: Un octet oublié.
+    apres: '21'
+  - l: 3
+    fait: Renvoie le compte et le débordement.
+    pourquoi: 'strcpy ne vérifie rien : il peut déborder.'
+    sans: On croit la copie sûre.
+    apres: (21, True)
+  - l: 4
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Déclare la copie sûre.
+    pourquoi: Elle imite snprintf.
+    sans: Rien.
+    apres: 16, "AAAA…"
+  - l: 6
+    fait: Limite à la taille.
+    pourquoi: 'min : on n’écrit jamais plus que la place.'
+    sans: Même bug que strcpy.
+    apres: '16'
+  - l: 7
+    fait: Renvoie le compte.
+    pourquoi: Jamais de débordement.
+    sans: —
+    apres: (16, False)
+  predire:
+    question: Pourquoi « bonjour » (7 lettres) occupe-t-il 8 octets ?
+    choix:
+    - texte: À cause du zéro final qui termine toute chaîne C
+      juste: true
+      pourquoi: En C, une chaîne finit par un octet 0. C’est aussi pourquoi un shellcode ne peut pas contenir 0x00.
+    - texte: À cause d’un espace ajouté
+      juste: false
+      pourquoi: Aucun espace n’est ajouté.
+    - texte: Par sécurité, C double le dernier octet
+      juste: false
+      pourquoi: C n’ajoute qu’un seul octet zéro.
+  trous:
+  - - len(source) + 1
+    - min(
+  - - ecrits > dest_taille
+    - min(len(source) + 1, dest_taille)
+    - 'False'
+  - - ecrits = len(source) + 1
+    - return ecrits, ecrits > dest_taille
+    - ecrits = min(len(source) + 1, dest_taille)
+    - return ecrits, False
+  refaire:
+    consigne: 'Repère les appels dangereux dans un code C. `dangers(code)` renvoie la liste triée, sans doublon, des noms de fonctions **sans contrôle de
+      taille** utilisées : parmi `strcpy`, `strcat`, `sprintf`, `gets`. Un nom compte seulement s’il est suivi d’une parenthèse (appel), éventuellement
+      avec des espaces. `strncpy` ou `snprintf` ne comptent pas.'
+    jeu: spark
+    depart: "def dangers(code):\n    "
+    solution: "import re\n\ndef dangers(code):\n    noms = (\"gets\", \"strcpy\", \"strcat\", \"sprintf\")\n    trouves = {n for n in noms if re.search(r\"\
+      (?<![a-z])\" + n + r\"\\s*\\(\", code)}\n    return sorted(trouves)\n"
+    verif:
+      tests:
+      - nom: Deux appels dangereux
+        appel: dangers("strcpy(a, b); x = snprintf(c, 8, d); strcat(a, e);")
+        attendu: '["strcat", "strcpy"]'
+      - nom: snprintf et strncpy sont sûrs
+        appel: dangers("snprintf(a, 8, b); strncpy(c, d, 8);")
+        attendu: '[]'
+      - nom: gets
+        appel: dangers("gets(ligne);")
+        attendu: '["gets"]'
+      - nom: Pas d’appel, juste le mot
+        appel: dangers("// ne pas utiliser strcpy ici")
+        attendu: '[]'
+  pieges:
+  - si: len\(source\)\b(?!.*\+ 1)
+    alors: 'Oublie pas le zéro final : un texte de n caractères occupe n + 1 octets.'
+- id: bof-offset
+  titre: Trouver la taille qui écrase le retour
+  langage: python
+  source:
+    fichier: SSI_1_TD1v3__.pdf
+    question: Q9
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Pour un programme 32 bits, l’adresse de retour commence après le tampon et l’ancien ebp (4 octets). Écris `offset_retour(taille_tampon)`
+      : le nombre d’octets à envoyer **avant** d’atteindre le premier octet de l’adresse de retour. Puis `classe(n, taille_tampon)` : `"ok"` si `n` octets
+      ne débordent pas du tampon, `"ebp"` si on écrase l’ancien ebp, `"retour"` si on atteint l’adresse de retour.'
+    jeu: spark
+    depart: "def classe(n, taille_tampon):\n    "
+    solution: "def offset_retour(taille_tampon):\n    return taille_tampon + 4\n\ndef classe(n, taille_tampon):\n    if n <= taille_tampon:\n        return\
+      \ \"ok\"\n    if n <= taille_tampon + 4:\n        return \"ebp\"\n    return \"retour\"\n"
+    verif:
+      tests:
+      - nom: Un tampon de 16
+        appel: offset_retour(16)
+        attendu: '20'
+      - nom: '16 octets : plein mais sûr'
+        appel: classe(16, 16)
+        attendu: '"ok"'
+      - nom: '18 octets : dans l’ebp'
+        appel: classe(18, 16)
+        attendu: '"ebp"'
+      - nom: '21 octets : dans le retour'
+        appel: classe(21, 16)
+        attendu: '"retour"'
+      - nom: Autre taille
+        appel: offset_retour(64)
+        attendu: '68'
+    indices:
+    - L’ebp sauvé fait 4 octets en 32 bits.
+    - 'Jusqu’à taille_tampon : on reste dans le tampon.'
+    - 'Entre +1 et +4 : l’ebp. Au-delà : l’adresse de retour.'
+  lignes:
+  - l: 1
+    fait: Déclare l’offset.
+    pourquoi: Tampon puis ebp.
+    sans: Rien.
+    apres: '16'
+  - l: 2
+    fait: Ajoute 4.
+    pourquoi: La taille de l’ebp en 32 bits.
+    sans: On viserait trop tôt.
+    apres: '20'
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la classe.
+    pourquoi: Trois cas possibles.
+    sans: Rien.
+    apres: 18, 16
+  - l: 5
+    fait: Dans le tampon ?
+    pourquoi: Jusqu’à la taille, rien n’est abîmé.
+    sans: On croit déborder trop tôt.
+    apres: Non pour 18.
+  - l: 6
+    fait: Dans l’ebp ?
+    pourquoi: Les 4 octets suivants.
+    sans: On confond ebp et retour.
+    apres: '18 ≤ 20 : oui.'
+  - l: 7
+    fait: Sinon, le retour.
+    pourquoi: La cible de l’attaque.
+    sans: —
+    apres: —
+  - l: 8
+    fait: Renvoie ebp.
+    pourquoi: On a touché l’ancien ebp.
+    sans: —
+    apres: '"ebp"'
+  - l: 9
+    fait: Sinon, le retour.
+    pourquoi: La cible de l’attaque.
+    sans: —
+    apres: '"retour"'
+  predire:
+    question: En 64 bits, l’adresse sauvée (rbp) fait 8 octets. Que devient l’offset pour un tampon de 16 ?
+    choix:
+    - texte: 24 octets
+      juste: true
+      pourquoi: 16 pour le tampon, 8 pour le rbp sauvé.
+    - texte: 20 octets
+      juste: false
+      pourquoi: 20, c’est le cas 32 bits (ebp sur 4 octets).
+    - texte: 16 octets
+      juste: false
+      pourquoi: Il reste le rbp sauvé à franchir.
+  trous:
+  - - taille_tampon + 4
+    - '"ok"'
+    - '"ebp"'
+    - '"retour"'
+  - - return taille_tampon + 4
+    - n <= taille_tampon
+    - n <= taille_tampon + 4
+  - - "def offset_retour(taille_tampon):\n    return taille_tampon + 4"
+    - "if n <= taille_tampon:\n        return \"ok\""
+  refaire:
+    consigne: 'Écris `plus_petite_taille(classe_de)` : la plus petite entrée (de 1 à 200) pour laquelle `classe_de(n)` vaut `"retour"`, ou `None` si aucune.
+      `classe_de` est une fonction `n → "ok"/"ebp"/"retour"`. Imite la recherche du TP : on allonge l’entrée jusqu’à toucher %eip.'
+    jeu: spark
+    depart: "def plus_petite_taille(classe_de):\n    "
+    solution: "def plus_petite_taille(classe_de):\n    for n in range(1, 201):\n        if classe_de(n) == \"retour\":\n            return n\n    return\
+      \ None\n"
+    verif:
+      tests:
+      - nom: Tampon de 16
+        appel: 'plus_petite_taille(lambda n: "retour" if n > 20 else "ok")'
+        attendu: '21'
+      - nom: Tampon de 64
+        appel: 'plus_petite_taille(lambda n: "retour" if n > 68 else "ok")'
+        attendu: '69'
+      - nom: Jamais atteint
+        appel: 'plus_petite_taille(lambda n: "ok")'
+        attendu: None
+  pieges:
+  - si: == "ok"
+    alors: On cherche la première taille qui atteint le retour, pas celle qui reste correcte.
+- id: bof-protections
+  titre: Quelle protection arrête quelle attaque
+  langage: python
+  source:
+    fichier: SSI_1_TD1v3__.pdf
+    question: Q11 et Q12
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Chaque protection arrête certaines étapes du BOF. `arrete(protection, etape)` renvoie `True` si la protection **empêche** l’étape. Règles
+      : `"canari"` arrête `"ecraser_retour"` (il détecte avant le ret) ; `"aslr"` arrête `"deviner_adresse"` ; `"pile_non_executable"` arrête `"executer_shellcode"`
+      ; `"fonctions_n"` arrête `"deborder"`. Toute autre paire : `False`.'
+    jeu: spark
+    depart: "def arrete(protection, etape):\n    "
+    solution: "def arrete(protection, etape):\n    regles = {\n        \"canari\": \"ecraser_retour\",\n        \"aslr\": \"deviner_adresse\",\n       \
+      \ \"pile_non_executable\": \"executer_shellcode\",\n        \"fonctions_n\": \"deborder\",\n    }\n    return regles.get(protection) == etape\n"
+    verif:
+      tests:
+      - nom: Le canari
+        appel: arrete("canari", "ecraser_retour")
+        attendu: 'True'
+      - nom: L’ASLR ne bloque pas le débordement
+        appel: arrete("aslr", "deborder")
+        attendu: 'False'
+      - nom: Pile non exécutable
+        appel: arrete("pile_non_executable", "executer_shellcode")
+        attendu: 'True'
+      - nom: Les fonctions à taille
+        appel: arrete("fonctions_n", "deborder")
+        attendu: 'True'
+      - nom: Protection inconnue
+        appel: arrete("magie", "deborder")
+        attendu: 'False'
+    indices:
+    - Un dictionnaire protection → étape bloquée.
+    - .get(protection) renvoie None si la protection est inconnue.
+    - On compare à l’étape demandée.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une protection, une étape.
+    sans: Rien.
+    apres: '"canari", …'
+  - l: 2
+    fait: Associe chaque protection à son étape.
+    pourquoi: Chaque défense agit à un endroit.
+    sans: On ne sait pas quoi bloque quoi.
+    apres: 4 règles
+  - l: 3
+    fait: Suite du dictionnaire.
+    pourquoi: —
+    sans: —
+    apres: —
+  - l: 4
+    fait: Compare.
+    pourquoi: get évite l’erreur si inconnu.
+    sans: KeyError sur "magie".
+    apres: 'True'
+  - l: 5
+    fait: La pile non exécutable.
+    pourquoi: Le shellcode ne tourne pas.
+    sans: —
+    apres: executer_shellcode
+  - l: 6
+    fait: Les fonctions à taille.
+    pourquoi: Elles bornent la copie.
+    sans: —
+    apres: deborder
+  - l: 7
+    fait: Ferme le dictionnaire.
+    pourquoi: Une accolade par accolade.
+    sans: Erreur de syntaxe.
+    apres: 4 règles
+  - l: 8
+    fait: Compare.
+    pourquoi: get évite l’erreur.
+    sans: KeyError sinon.
+    apres: 'True'
+  predire:
+    question: Pourquoi désactive-t-on le canari pour faire le TP ?
+    choix:
+    - texte: Sinon le programme s’arrête avant le ret, et on ne voit pas l’adresse écrasée
+      juste: true
+      pourquoi: 'C’est tout l’intérêt du canari : il casse l’étape qu’on veut observer.'
+    - texte: Parce que le canari ralentit le programme
+      juste: false
+      pourquoi: Ce n’est pas la raison dans ce TP.
+    - texte: Parce que gdb ne marche pas avec un canari
+      juste: false
+      pourquoi: gdb fonctionne, mais le programme s’arrête avant.
+  trous:
+  - - regles
+    - .get(protection)
+  - - '"canari": "ecraser_retour"'
+    - '"fonctions_n": "deborder"'
+    - == etape
+  - - '"pile_non_executable": "executer_shellcode"'
+    - return regles.get(protection) == etape
+  refaire:
+    consigne: 'Écris `libsafe_protege(binaire)`. libsafe est chargée par `LD_PRELOAD` et remplace les fonctions dangereuses, **sauf** dans un binaire **statique**.
+      `binaire` est un dictionnaire `{"statique": bool, "fonctions_dangereuses": bool}`. Renvoie `True` seulement si le binaire utilise des fonctions dangereuses
+      **et** n’est pas statique.'
+    jeu: spark
+    depart: "def libsafe_protege(binaire):\n    "
+    solution: "def libsafe_protege(binaire):\n    return binaire[\"fonctions_dangereuses\"] and not binaire[\"statique\"]\n"
+    verif:
+      tests:
+      - nom: 'Dynamique et vulnérable : protégé'
+        appel: 'libsafe_protege({"statique": False, "fonctions_dangereuses": True})'
+        attendu: 'True'
+      - nom: 'Statique : non protégé'
+        appel: 'libsafe_protege({"statique": True, "fonctions_dangereuses": True})'
+        attendu: 'False'
+      - nom: Aucune fonction dangereuse
+        appel: 'libsafe_protege({"statique": False, "fonctions_dangereuses": False})'
+        attendu: 'False'
+  pieges:
+  - si: \bor\b
+    alors: 'libsafe protège seulement si les deux conditions tiennent : fonctions dangereuses ET binaire non statique. Utilise and.'
+squelettes:
+- titre: Programme vulnérable (à ne lancer qu’en TP, isolé)
+  code: "void saluer(const char *nom) {\n    char tampon[16];\n    strcpy(tampon, nom);          // déborde si nom > 15 caractères\n    printf(\"Bonjour\
+    \ %s\\n\", tampon);\n}\n"
+- titre: Version corrigée
+  code: "void saluer(const char *nom) {\n    char tampon[16];\n    snprintf(tampon, sizeof tampon, \"%s\", nom);   // au plus 15 caractères\n    printf(\"\
+    Bonjour %s\\n\", tampon);\n}\n"
+- titre: Compiler et observer (hors du site)
+  code: "gcc -o prog -ggdb -no-pie -fno-stack-protector prog.c\ngdb ./prog\n  break saluer\n  run $(perl -e 'print \"A\"x60')\n  x/40bx $esp      # lire\
+    \ la pile\n  bt               # voir l'adresse de retour écrasée\n"
+- titre: Les protections
+  code: 'gcc -fstack-protector-strong prog.c   # canari : « stack smashing detected »
+
+    setarch -R ./prog                     # ASLR désactivé pour le TP seulement
+
+    '
