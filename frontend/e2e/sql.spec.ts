@@ -35,10 +35,13 @@ test('les niveaux 1 à 4 se terminent', async ({ page }) => {
   await page.getByRole('button', { name: 'Valider ma prédiction' }).click()
   await page.getByRole('link', { name: /Niveau suivant : Ordonner/ }).click()
   const lignes = page.locator('.ordonner code')
+  // Sans cette attente, une page pas encore affichée donne une liste vide, et le tri ne fait rien.
+  await expect(lignes).toHaveCount(3)
   for (const [i, debut] of ['SELECT', 'FROM', 'WHERE'].entries()) {
     let p = (await lignes.allTextContents()).findIndex((t) => t.startsWith(debut))
     for (; p > i; p--) await page.getByRole('button', { name: `Monter la ligne ${p + 1}` }).click()
   }
+  await expect(lignes).toHaveText([/^SELECT/, /^FROM/, /^WHERE/])
   await page.getByRole('button', { name: 'Vérifier l’ordre' }).click()
   await page.getByRole('link', { name: /Niveau suivant : Compléter/ }).click()
   for (const passe of [['distinct', 'where'], ['COUNT(DISTINCT movieId)', 'rating = 5'], ['SELECT COUNT(DISTINCT movieId) AS nb_films', 'WHERE rating = 5']]) {
