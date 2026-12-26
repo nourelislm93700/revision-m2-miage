@@ -1,0 +1,1052 @@
+id: lab2
+titre: 'Lab 2 : un pipeline RAG que l’on mesure'
+langage: python
+source:
+  fichier: lab2_rag_pipeline.ipynb
+  question: Parties A à D, et bonus
+etiquette: Correction générée
+but: 'Découper des documents, mesurer la recherche avec recall@k et MRR, reclasser les résultats, puis dire à quelle étape une réponse a échoué. L’idée
+  du lab : un chiffre pour chaque choix.'
+revoir:
+- texte: Le dilemme de taille
+  lien: '#/cours/llm/llm02/llm02-s03'
+- texte: La dilution d’embedding
+  lien: '#/cours/llm/llm02/llm02-s04'
+- texte: Quatre stratégies de chunking
+  lien: '#/cours/llm/llm02/llm02-s06'
+- texte: Gold set, recall@k, MRR
+  lien: '#/cours/llm/llm02/llm02-s09'
+- texte: Re-ranking et taxonomie des échecs
+  lien: '#/cours/llm/llm02/llm02-s10'
+execution: 'Réel : tes fonctions sont exécutées par Python dans ton navigateur. Elles n’ont besoin d’aucune bibliothèque. Les embeddings et le cross-encoder
+  ne tournent pas ici : lance-les dans Colab.'
+jeux: 'Les textes des ateliers sont créés pour le site. Les chiffres donnés dans les réponses viennent du vrai notebook, exécuté en entier avec le mode
+  de secours prévu par le sujet : TF-IDF, et re-ranking par mots communs. Avec les embeddings, tes chiffres seront différents. Aucun corrigé du professeur
+  n’a été trouvé.'
+parties:
+- titre: 'Partie A : découper'
+  questions:
+  - num: A.1
+    enonce: Écris le découpage à taille fixe, avec recouvrement. Combien de morceaux pour 50 caractères, taille 20, recouvrement 5 ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: A.1
+    reponse: 'On avance de **taille − recouvrement** = 15. Les débuts sont 0, 15, 30 et 45 : **4 morceaux**. Sans recouvrement : 3.
+
+
+      Le recouvrement évite de perdre une phrase coupée. Son prix : plus de morceaux, et du texte en double.'
+    morceau: lab2-fixe
+  - num: A.2
+    enonce: Écris le découpage par paragraphes. Que faire d’un paragraphe plus long que la limite ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: A.2
+    reponse: 'On le garde **entier**, seul dans son morceau. Le couper au milieu reviendrait au découpage fixe. La limite est donc souple : c’est écrit
+      dans l’énoncé.'
+    morceau: lab2-paragraphes
+  - num: A.3
+    enonce: 'Chaque morceau reçoit une ligne [Doc: titre]. À quoi sert-elle ?'
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: A.3
+    reponse: 'Un morceau isolé perd son contexte : « 30 jours » ne dit pas de quoi on parle. Avec l’en-tête :
+
+
+      - la **recherche** trouve mieux, car le titre est dans le vecteur ;
+
+      - le **modèle** sait d’où vient le texte, et peut le citer.'
+  - num: A.4
+    enonce: Que casse le découpage à 300 caractères dans la page des retours ? Que répare le découpage par paragraphes ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: A.4
+    reponse: '**À 300**, tout est coupé au mauvais endroit :
+
+
+      - le **tableau** est coupé dans la ligne « Clothing » : les lignes suivantes n’ont plus leurs titres de colonnes ;
+
+      - la **FAQ** est coupée au milieu d’une réponse (« with a government / ID ») ;
+
+      - la **clause 7** est coupée juste avant la définition de « defective ».
+
+
+      **Par paragraphes**, on obtient 2 morceaux, et rien n’est coupé. Mais la FAQ et la clause 7 sont **mélangées** dans le même morceau : deux sujets,
+      donc un vecteur moins précis.'
+    morceau: lab2-paragraphes
+- titre: 'Partie B : mesurer'
+  questions:
+  - num: B.1
+    enonce: Le bon document est au rang 3. Que valent recall@1, recall@3 et le rang réciproque ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: B.1
+    reponse: 'recall@1 = **0**, recall@3 = **1**, rang réciproque = **1/3**.
+
+
+      Le recall@k dit : « est-ce dedans ? ». Le MRR dit : « est-ce **haut** ? ».'
+    morceau: lab2-mesures
+    note: 'Dans ce lab, recall@k vaut 0 ou 1 par question : c’est un taux de réussite. Le vrai rappel est la part des bons documents retrouvés.'
+  - num: B.2
+    enonce: Compare les quatre configurations. Que montre le tableau ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: B.2
+    reponse: 'Avec TF-IDF :
+
+
+      - **documents entiers** : 8 morceaux, recall@1 0,75, MRR **0,825**
+
+      - **fixe 300** : 27 morceaux, 0,58, MRR 0,743
+
+      - **fixe 500, recouvrement 100** : 20 morceaux, 0,58, MRR 0,736
+
+      - **paragraphes ≤ 800** : 11 morceaux, 0,75, MRR **0,825**
+
+
+      Le recall@3 est le même partout (0,833). **Seul le MRR** montre la différence.'
+    morceau: lab2-documents
+  - num: B.3
+    enonce: Quelle configuration gagne en MRR, et pourquoi ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: B.3
+    reponse: 'Égalité entre **documents entiers** et **paragraphes**. Le découpage fixe perd sur deux questions : congé des nouveaux parents, et mot de
+      passe oublié. De petits morceaux coupés n’ont plus tous les mots utiles, et un autre document passe devant.
+
+
+      Cinq documents sur huit tiennent en un seul morceau de 800 caractères : ces deux configurations sont donc **presque les mêmes**. Sur de longs documents,
+      l’écart serait visible.'
+  - num: B.3, échecs
+    enonce: Deux questions échouent partout au top 3. Lesquelles, et à quelle étape est l’erreur ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: B.3, échecs
+    reponse: '- **« Will my money go back to the card I paid with? »** : le texte dit « refunds » et « original payment method ».
+
+      - **« Why did shipping stop at the warehouses this spring? »** : le texte dit « outage » et « March 4 ».
+
+
+      Le découpage n’y change rien : c’est l’étape **embedding**. TF-IDF ne voit pas les synonymes. Les embeddings ont été ajoutés pour ça.'
+  - num: Regrouper
+    enonce: Le classement donne des morceaux, mais le gold set donne des documents. Comment passer de l’un à l’autre ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: Regrouper
+    reponse: 'On parcourt les morceaux du meilleur au moins bon, et on garde chaque document **la première fois** qu’il apparaît. Son rang est donc celui
+      de son **meilleur** morceau.
+
+
+      Limite dite dans le lab : on gagne le point même si c’est le **mauvais morceau** du bon document.'
+    morceau: lab2-documents
+- titre: 'Partie C : reclasser'
+  questions:
+  - num: C.1
+    enonce: 'Pourquoi deux étapes : 20 candidats, puis 3 ?'
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: C.1
+    reponse: 'Le premier modèle encode la question et le texte **séparément** : très rapide, tout est déjà calculé. Le cross-encoder lit la question et
+      le texte **ensemble** : plus précis, mais une lecture par couple.
+
+
+      Impossible de tout lire avec le second. On lui donne donc seulement 20 candidats. Conséquence : si le bon morceau n’est **pas dans les 20**, il est
+      perdu.'
+    morceau: lab2-reclasser
+  - num: C.2
+    enonce: Trouve une question dont le premier document change. Est-ce mieux ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: C.2
+    reponse: 'Avec le re-ranking de secours (mots communs), le MRR **baisse** : 0,825 → **0,718**.
+
+
+      « I forgot my login credentials… » : it_faq était premier, returns_page passe devant. Le rang réciproque passe de 1 à 0,5. C’est **pire** : le seul
+      mot commun trouvé est « I ». Dans it_faq, « Forgot » est collé à un guillemet, donc il ne compte pas.
+
+
+      La leçon : ajouter une étape ne rend pas meilleur. **On mesure.**'
+    morceau: lab2-reclasser
+    note: Le sujet annonce cette baisse en mode de secours. Avec le vrai cross-encoder, refais la mesure dans Colab.
+- titre: 'Partie D : trouver l’étape qui échoue'
+  questions:
+  - num: D, numéro
+    enonce: '« Find order NM-2026-04213 » : quel est l’échec ?'
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: D, numéro
+    reponse: 'En TF-IDF, la recherche trouve api_doc (0,31), car ce numéro y sert d’**exemple**. Mais aucun document ne donne l’état de la commande : c’est
+      l’étape **corpus**. Le modèle doit s’abstenir.
+
+
+      Avec des embeddings, les numéros sont mal représentés : l’échec peut aussi venir de l’étape **embedding**.'
+  - num: D, moyenne
+    enonce: '« What is the average return window across categories? » : la recherche peut-elle régler ça ?'
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: D, moyenne
+    reponse: '**Non.** Elle trouve le bon tableau. Le reste est un **calcul** : 60 jours, 30 jours, 45 jours et **48 heures**. Le modèle doit convertir
+      les unités. S’il se trompe, l’étape est **génération**.
+
+
+      Ce genre de question va plutôt vers du SQL : c’est la session 3.'
+  - num: D, renvoi
+    enonce: '« What does "defective" mean in Clause 7? » : quel est l’échec ?'
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: D, renvoi
+    reponse: 'La clause renvoie aux « Warranty Terms », un document qui **n’existe pas** dans le corpus. C’est l’étape **corpus** : aucun réglage ne le
+      corrige. Le modèle peut seulement dire que les dégâts dus à une mauvaise utilisation sont exclus.'
+  - num: D, méthode
+    enonce: Donne une méthode pour trouver l’étape qui échoue.
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: D, méthode
+    reponse: 'Dans l’ordre :
+
+
+      1. La réponse est-elle dans les documents ? Non → **corpus**.
+
+      2. Est-elle entière dans un morceau ? Non → **découpage**.
+
+      3. Ce morceau est-il dans les 20 premiers ? Non → **embedding**.
+
+      4. Est-il dans les 3 envoyés ? Non → **classement**.
+
+      5. Le modèle l’a reçu, mais répond mal ? → **génération**.'
+    morceau: lab2-diagnostic
+- titre: 'Bonus : la taille des morceaux'
+  questions:
+  - num: Bonus 1
+    enonce: La courbe est plate à partir d’environ 800 caractères. Propriété du découpage, ou hasard de ce corpus ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: Bonus 1
+    reponse: '**Hasard du corpus.** Les documents font de 680 à 1 580 caractères. Au-delà de 800, presque tous tiennent en un seul morceau : changer la
+      taille ne change plus rien.'
+  - num: Bonus 2
+    enonce: Douze questions dans le gold set. Combien vaut une seule question ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: Bonus 2
+    reponse: '1 ÷ 12 = **0,083**. Un écart de recall de 0,08 est donc **une seule question** : ce n’est pas une tendance. Il faut beaucoup plus de questions
+      pour conclure.'
+  - num: Bonus 3
+    enonce: La courbe peut dire que 150 caractères suffisent. Faut-il le croire ?
+    source:
+      fichier: lab2_rag_pipeline.ipynb
+      question: Bonus 3
+    reponse: '**Non.** On mesure seulement si le bon **document** est trouvé, pas si le morceau **contient la réponse**. 150 caractères, c’est souvent une
+      phrase coupée : le modèle n’aurait rien à lire.
+
+
+      Avec TF-IDF, la taille 150 a d’ailleurs un MRR de 0,785, sous celui de 800 (0,833).'
+morceaux:
+- id: lab2-fixe
+  titre: Découper à taille fixe
+  langage: python
+  source:
+    fichier: lab2_rag_pipeline.ipynb
+    question: A.1
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `decouper(texte, taille=300, recouvre=0)`. Renvoie la liste des morceaux de `taille` caractères. Deux morceaux qui se suivent partagent
+      `recouvre` caractères. Le dernier peut être plus court. Si `recouvre` est supérieur ou égal à `taille`, lève une `ValueError`.
+    jeu: spark
+    depart: "def decouper(texte, taille=300, recouvre=0):\n    "
+    solution: |
+      def decouper(texte, taille=300, recouvre=0):
+          if recouvre >= taille:
+              raise ValueError("Le recouvrement doit être plus petit que la taille")
+          pas = taille - recouvre
+          return [texte[debut:debut + taille] for debut in range(0, len(texte), pas)]
+    verif:
+      tests:
+      - nom: Sans recouvrement
+        appel: decouper("abcdefghij", 4)
+        attendu: '["abcd", "efgh", "ij"]'
+      - nom: Avec recouvrement
+        appel: decouper("abcdefghij", 4, 1)
+        attendu: '["abcd", "defg", "ghij", "j"]'
+      - nom: 'Le test du lab : 50 caractères, 20 et 5'
+        appel: len(decouper("abcdefghij" * 5, 20, 5))
+        attendu: '4'
+      - nom: Texte vide
+        appel: decouper("", 10)
+        attendu: '[]'
+      - nom: 'Recouvrement trop grand : ValueError'
+        appel: 'erreur(lambda: decouper("abc", 3, 5))'
+        attendu: '"ValueError"'
+    indices:
+    - Le début avance de taille - recouvre.
+    - range(0, len(texte), pas) donne tous les débuts.
+    - 'texte[debut:debut + taille] ne plante pas à la fin du texte : il coupe.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: 300 et 0 par défaut, comme dans le lab.
+    sans: Rien.
+    apres: 10 caractères, taille 4, recouvrement 1.
+  - l: 2
+    fait: Contrôle le recouvrement.
+    pourquoi: Avec un pas nul ou négatif, on n’avance plus.
+    sans: range(0, n, 0) plante, avec un message peu clair.
+    apres: '1 < 4 : on continue.'
+  - l: 3
+    fait: Lève une erreur claire.
+    pourquoi: Mieux vaut arrêter tout de suite.
+    sans: Résultat vide ou erreur obscure.
+    apres: Rien.
+  - l: 4
+    fait: Calcule le pas.
+    pourquoi: Chaque morceau reprend la fin du précédent.
+    sans: Pas de recouvrement.
+    apres: '3'
+  - l: 5
+    fait: Découpe à chaque début.
+    pourquoi: La tranche s’arrête seule à la fin.
+    sans: Rien n’est renvoyé.
+    apres: '["abcd", "defg", "ghij", "j"]'
+  predire:
+    question: Taille 500, recouvrement 100. Où commence le troisième morceau ?
+    choix:
+    - texte: À 800
+      juste: true
+      pourquoi: 'Le pas vaut 400 : débuts 0, 400, 800.'
+    - texte: À 1 000
+      juste: false
+      pourquoi: Ce serait sans recouvrement.
+    - texte: À 900
+      juste: false
+      pourquoi: On avance de 400 à chaque fois, pas de 450.
+  trous:
+  - - ValueError
+    - pas
+    - return
+    - range
+  - - recouvre >= taille
+    - taille - recouvre
+    - debut + taille
+    - len(texte)
+  - - pas = taille - recouvre
+    - texte[debut:debut + taille] for debut in range(0, len(texte), pas)
+  refaire:
+    consigne: 'Écris `decouper_mots(texte, nb, recouvre)`. Même idée, mais en **mots** : chaque morceau a `nb` mots, et reprend les `recouvre` derniers
+      mots du précédent. Arrête-toi dès qu’un morceau contient le **dernier mot** : pas de petit morceau inutile à la fin. Texte vide : liste vide.'
+    jeu: spark
+    depart: "def decouper_mots(texte, nb, recouvre):\n    "
+    solution: |
+      def decouper_mots(texte, nb, recouvre):
+          mots = texte.split()
+          morceaux = []
+          for debut in range(0, len(mots), nb - recouvre):
+              morceaux.append(" ".join(mots[debut:debut + nb]))
+              if debut + nb >= len(mots):
+                  break
+          return morceaux
+    verif:
+      tests:
+      - nom: Six mots, par 3, un en commun
+        appel: decouper_mots("a b c d e f", 3, 1)
+        attendu: '["a b c", "c d e", "e f"]'
+      - nom: Pas de morceau inutile
+        appel: decouper_mots("a b c d e", 3, 1)
+        attendu: '["a b c", "c d e"]'
+      - nom: Texte plus court que nb
+        appel: decouper_mots("a b", 5, 2)
+        attendu: '["a b"]'
+      - nom: Texte vide
+        appel: decouper_mots("", 3, 1)
+        attendu: '[]'
+  pieges:
+  - si: range\(0,\s*len\(texte\),\s*taille\s*\)
+    alors: 'Tu avances de la taille entière : il n’y a plus de recouvrement.'
+- id: lab2-paragraphes
+  titre: Découper par paragraphes
+  langage: python
+  source:
+    fichier: lab2_rag_pipeline.ipynb
+    question: A.2
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `par_paragraphes(texte, maxi=800)`. Les paragraphes sont séparés par une ligne vide (`"\n\n"`). Réunis les paragraphes qui se suivent,
+      tant que le morceau fait **au plus** `maxi` caractères, séparateurs compris. Un paragraphe trop long reste seul, entier. Ignore les paragraphes vides.
+    jeu: spark
+    depart: "def par_paragraphes(texte, maxi=800):\n    "
+    solution: |
+      def par_paragraphes(texte, maxi=800):
+          morceaux, courant = [], ""
+          for p in texte.split("\n\n"):
+              p = p.strip()
+              if not p:
+                  continue
+              essai = courant + "\n\n" + p if courant else p
+              if courant and len(essai) > maxi:
+                  morceaux.append(courant)
+                  courant = p
+              else:
+                  courant = essai
+          if courant:
+              morceaux.append(courant)
+          return morceaux
+    verif:
+      tests:
+      - nom: Deux paragraphes réunis
+        appel: par_paragraphes("aaa\n\nbbb\n\nccc", 8)
+        attendu: '["aaa\n\nbbb", "ccc"]'
+      - nom: 'Un caractère de moins : ils ne tiennent plus'
+        appel: par_paragraphes("aaa\n\nbbb\n\nccc", 7)
+        attendu: '["aaa", "bbb", "ccc"]'
+      - nom: Un paragraphe trop long reste entier
+        appel: par_paragraphes("aa\n\nbbbbbbbbbb\n\ncc", 5)
+        attendu: '["aa", "bbbbbbbbbb", "cc"]'
+      - nom: Le premier est déjà trop long
+        appel: par_paragraphes("bbbbbbbbbb\n\ncc", 5)
+        attendu: '["bbbbbbbbbb", "cc"]'
+      - nom: Paragraphes vides
+        appel: par_paragraphes("aa\n\n\n\n  \n\nbb", 100)
+        attendu: '["aa\n\nbb"]'
+      - nom: Texte vide
+        appel: par_paragraphes("", 10)
+        attendu: '[]'
+    indices:
+    - Garde un morceau en cours, et essaie d’y ajouter le paragraphe suivant.
+    - Si l’essai dépasse maxi, range le morceau en cours et recommence avec p.
+    - Après la boucle, il reste un morceau à ranger. Compte aussi les deux caractères de "\n\n".
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: '800 : la valeur du lab.'
+    sans: Rien.
+    apres: '"aaa", "bbb", "ccc", maxi 8.'
+  - l: 2
+    fait: Prépare la liste et le morceau en cours.
+    pourquoi: On remplit peu à peu.
+    sans: NameError.
+    apres: '[] et ""'
+  - l: 3
+    fait: Parcourt les paragraphes.
+    pourquoi: Une ligne vide sépare deux idées.
+    sans: On couperait au milieu d’une phrase.
+    apres: '"aaa"'
+  - l: 4
+    fait: Enlève les espaces autour.
+    pourquoi: Les longueurs sont plus justes.
+    sans: Des lignes vides traînent.
+    apres: '"aaa"'
+  - l: 5
+    fait: Paragraphe vide ?
+    pourquoi: Plusieurs lignes vides de suite existent.
+    sans: Des séparateurs en trop.
+    apres: Non.
+  - l: 6
+    fait: Passe au suivant.
+    pourquoi: Il n’y a rien à garder.
+    sans: Le vide serait ajouté.
+    apres: Rien.
+  - l: 7
+    fait: Essaie d’ajouter.
+    pourquoi: On mesure le résultat complet, avec le séparateur.
+    sans: La limite serait fausse de 2 caractères.
+    apres: '"aaa\n\nbbb" : 8'
+  - l: 8
+    fait: Trop long ?
+    pourquoi: courant doit exister, sinon on rangerait du vide.
+    sans: Un morceau vide apparaît devant un long paragraphe.
+    apres: '8 > 8 : non.'
+  - l: 9
+    fait: Range le morceau.
+    pourquoi: Il est plein.
+    sans: Du texte est perdu.
+    apres: '["aaa\n\nbbb"]'
+  - l: 10
+    fait: Recommence avec p.
+    pourquoi: p ouvre le morceau suivant.
+    sans: Le paragraphe est perdu.
+    apres: '"ccc"'
+  - l: 11
+    fait: Sinon…
+    pourquoi: Il y a encore de la place.
+    sans: Rien.
+    apres: Rien.
+  - l: 12
+    fait: Garde l’essai.
+    pourquoi: Le morceau grandit.
+    sans: Le paragraphe est perdu.
+    apres: '"aaa\n\nbbb"'
+  - l: 13
+    fait: Reste-t-il du texte ?
+    pourquoi: La boucle ne range pas le dernier.
+    sans: Le dernier morceau est perdu.
+    apres: '"ccc"'
+  - l: 14
+    fait: Range-le.
+    pourquoi: C’est l’oubli classique.
+    sans: Il manque la fin du document.
+    apres: 2 morceaux.
+  - l: 15
+    fait: Renvoie la liste.
+    pourquoi: Fin.
+    sans: None.
+    apres: '["aaa\n\nbbb", "ccc"]'
+  predire:
+    question: Tu oublies les deux dernières lignes avant le return. Que se passe-t-il ?
+    choix:
+    - texte: La fin du document disparaît, sans erreur
+      juste: true
+      pourquoi: La recherche ne trouvera jamais cette partie. C’est un échec silencieux.
+    - texte: Une erreur s’affiche
+      juste: false
+      pourquoi: Rien ne plante.
+    - texte: Le dernier morceau est en double
+      juste: false
+      pourquoi: Il est absent, pas répété.
+  trous:
+  - - split
+    - strip
+    - continue
+    - append
+  - - '"\n\n"'
+    - len(essai) > maxi
+    - courant = p
+    - courant = essai
+  - - essai = courant + "\n\n" + p if courant else p
+    - 'if courant and len(essai) > maxi:'
+    - "if courant:\n        morceaux.append(courant)"
+  refaire:
+    consigne: 'Écris `par_titres(texte)`. Un titre est une ligne qui commence par `"## "`. Renvoie une liste de `(titre, contenu)` : le titre sans `"##
+      "`, et les lignes jusqu’au titre suivant, réunies par `"\n"` puis nettoyées avec `strip()`. Ce qui est avant le premier titre est ignoré.'
+    jeu: spark
+    depart: "def par_titres(texte):\n    "
+    solution: |
+      def par_titres(texte):
+          sections = []
+          for ligne in texte.split("\n"):
+              if ligne.startswith("## "):
+                  sections.append((ligne[3:].strip(), []))
+              elif sections:
+                  sections[-1][1].append(ligne)
+          return [(titre, "\n".join(lignes).strip()) for titre, lignes in sections]
+    verif:
+      tests:
+      - nom: Deux sections
+        appel: par_titres("# Doc\nintro\n## Congés\n\n28 jours.\nPar an.\n## VPN\nPortail.")
+        attendu: '[("Congés", "28 jours.\nPar an."), ("VPN", "Portail.")]'
+      - nom: Section vide
+        appel: par_titres("## A\n## B\nx")
+        attendu: '[("A", ""), ("B", "x")]'
+      - nom: Aucun titre
+        appel: par_titres("du texte")
+        attendu: '[]'
+  pieges:
+  - si: len\(courant\)\s*\+\s*len\(p\)\s*>\s*maxi
+    alors: 'Il manque les 2 caractères du séparateur : + 2.'
+- id: lab2-mesures
+  titre: recall@k et MRR
+  langage: python
+  source:
+    fichier: lab2_rag_pipeline.ipynb
+    question: B.1
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Deux fonctions. `rappel_a_k(classement, bons, k)` : **1** si au moins un bon document est dans les `k` premiers, sinon **0**. `rang_reciproque(classement,
+      bons)` : 1 ÷ rang du **premier** bon document, en comptant à partir de 1. **0.0** s’il est absent.'
+    jeu: spark
+    depart: "def rappel_a_k(classement, bons, k):\n    \n\ndef rang_reciproque(classement, bons):\n    "
+    solution: |
+      def rappel_a_k(classement, bons, k):
+          return int(any(d in bons for d in classement[:k]))
+
+      def rang_reciproque(classement, bons):
+          for rang, d in enumerate(classement, start=1):
+              if d in bons:
+                  return 1 / rang
+          return 0.0
+    verif:
+      tests:
+      - nom: 'Rang 3 : absent du top 1'
+        appel: rappel_a_k(["a", "b", "c", "d"], ["c"], 1)
+        attendu: '0'
+      - nom: 'Rang 3 : présent dans le top 3'
+        appel: rappel_a_k(["a", "b", "c", "d"], ["c"], 3)
+        attendu: '1'
+      - nom: Rang réciproque de 1/3
+        appel: rang_reciproque(["a", "b", "c", "d"], ["c"])
+        attendu: 1 / 3
+      - nom: 'Deux bons documents : le premier compte'
+        appel: rang_reciproque(["a", "b", "c"], ["c", "b"])
+        attendu: '0.5'
+      - nom: Absent
+        appel: (rappel_a_k(["a"], ["z"], 5), rang_reciproque(["a"], ["z"]))
+        attendu: (0, 0.0)
+    indices:
+    - classement[:k] donne les k premiers.
+    - any(...) dit si au moins un convient. int(True) vaut 1.
+    - enumerate(classement, start=1) donne le rang. Renvoie dès le premier trouvé.
+  lignes:
+  - l: 1
+    fait: Déclare la première mesure.
+    pourquoi: Une question à la fois.
+    sans: Rien.
+    apres: '["a", "b", "c", "d"], bon : c.'
+  - l: 2
+    fait: Cherche dans les k premiers.
+    pourquoi: any s’arrête au premier trouvé.
+    sans: Sans [:k], on trouve toujours.
+    apres: 'k = 3 : 1'
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la seconde mesure.
+    pourquoi: 'Pas de k : tout le classement compte.'
+    sans: Rien.
+    apres: Même classement.
+  - l: 5
+    fait: Parcourt avec le rang.
+    pourquoi: Le premier rang vaut 1.
+    sans: 'À partir de 0 : division par zéro.'
+    apres: 1, "a"
+  - l: 6
+    fait: Est-ce un bon document ?
+    pourquoi: bons peut en contenir plusieurs.
+    sans: Rien ne s’arrête.
+    apres: c, au rang 3.
+  - l: 7
+    fait: Renvoie l’inverse du rang.
+    pourquoi: 'Rang 1 : 1. Rang 2 : 0,5.'
+    sans: None.
+    apres: 0,333
+  - l: 8
+    fait: Aucun trouvé.
+    pourquoi: La question vaut zéro.
+    sans: None, et la moyenne plante.
+    apres: '0.0'
+  predire:
+    question: 'Trois questions : bons documents aux rangs 1, 2 et absent. Que vaut le MRR ?'
+    choix:
+    - texte: 0,5
+      juste: true
+      pourquoi: (1 + 0,5 + 0) ÷ 3.
+    - texte: 0,75
+      juste: false
+      pourquoi: 'Il faut compter la question ratée : on divise par 3.'
+    - texte: 1,5
+      juste: false
+      pourquoi: C’est le rang moyen des trouvés, pas le MRR.
+  trous:
+  - - any
+    - '[:k]'
+    - enumerate
+    - return 0.0
+  - - d in bons
+    - classement[:k]
+    - start=1
+    - 1 / rang
+  - - int(any(d in bons for d in classement[:k]))
+    - 'for rang, d in enumerate(classement, start=1):'
+    - return 1 / rang
+  refaire:
+    consigne: 'Écris `evaluer(resultats, k)`. `resultats` est une liste de `(classement, bons)`, une par question. Renvoie un dictionnaire : `rappel` =
+      la **moyenne** de la part des bons documents retrouvés dans les `k` premiers (2 bons, 1 trouvé : 0,5), et `mrr` = la moyenne des rangs réciproques.'
+    jeu: spark
+    depart: "def evaluer(resultats, k):\n    "
+    solution: |
+      def evaluer(resultats, k):
+          rappels, rangs = [], []
+          for classement, bons in resultats:
+              rappels.append(len(set(classement[:k]) & set(bons)) / len(bons))
+              rangs.append(next((1 / r for r, d in enumerate(classement, 1) if d in bons), 0.0))
+          return {"rappel": sum(rappels) / len(rappels), "mrr": sum(rangs) / len(rangs)}
+    verif:
+      tests:
+      - nom: Deux questions
+        appel: evaluer([(["a", "b", "c"], ["a", "c"]), (["x", "y"], ["y"])], 2)
+        attendu: '{"rappel": 0.75, "mrr": 0.75}'
+      - nom: Une question ratée
+        appel: evaluer([(["a", "b"], ["a"]), (["a", "b"], ["z"])], 2)
+        attendu: '{"rappel": 0.5, "mrr": 0.5}'
+      - nom: k trop petit
+        appel: evaluer([(["a", "b"], ["b"])], 1)
+        attendu: '{"rappel": 0.0, "mrr": 0.5}'
+  pieges:
+  - si: 'enumerate\(classement\)\s*:'
+    alors: 'Le premier rang doit valoir 1 : ajoute start=1.'
+- id: lab2-documents
+  titre: Du classement des morceaux à celui des documents
+  langage: python
+  source:
+    fichier: lab2_rag_pipeline.ipynb
+    question: B.2, rank_docs
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `classer_documents(morceaux)`. `morceaux` est une liste de `(score, document)`, **dans le désordre**. Renvoie les documents du meilleur
+      au moins bon, **sans doublon**. Un document a le rang de son **meilleur** morceau.
+    jeu: spark
+    depart: "def classer_documents(morceaux):\n    "
+    solution: |
+      def classer_documents(morceaux):
+          vus, classement = set(), []
+          for score, doc in sorted(morceaux, key=lambda m: -m[0]):
+              if doc not in vus:
+                  vus.add(doc)
+                  classement.append(doc)
+          return classement
+    verif:
+      tests:
+      - nom: Le meilleur morceau compte
+        appel: classer_documents([(0.2, "rh"), (0.5, "vpn"), (0.9, "rh"), (0.4, "api")])
+        attendu: '["rh", "vpn", "api"]'
+      - nom: Beaucoup de petits scores ne gagnent pas
+        appel: classer_documents([(0.3, "a"), (0.3, "a"), (0.3, "a"), (0.4, "b")])
+        attendu: '["b", "a"]'
+      - nom: Liste vide
+        appel: classer_documents([])
+        attendu: '[]'
+    indices:
+    - Trie d’abord les morceaux par score décroissant.
+    - Garde un ensemble des documents déjà vus.
+    - Ajoute le document seulement la première fois.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Un document a plusieurs morceaux.
+    sans: Rien.
+    apres: 4 morceaux, 3 documents.
+  - l: 2
+    fait: Prépare l’ensemble et la liste.
+    pourquoi: L’ensemble teste vite, la liste garde l’ordre.
+    sans: Un ensemble seul perd l’ordre.
+    apres: set() et []
+  - l: 3
+    fait: Parcourt du meilleur au moins bon.
+    pourquoi: Le moins inverse le tri.
+    sans: Le plus mauvais passe devant.
+    apres: 0,9 rh
+  - l: 4
+    fait: Déjà vu ?
+    pourquoi: On veut chaque document une fois.
+    sans: 'Des doublons : les rangs sont faux.'
+    apres: Non.
+  - l: 5
+    fait: Note qu’il est vu.
+    pourquoi: Pour les morceaux suivants.
+    sans: Le doublon passe.
+    apres: '{rh}'
+  - l: 6
+    fait: Ajoute-le.
+    pourquoi: C’est son meilleur morceau.
+    sans: Liste vide.
+    apres: '["rh"]'
+  - l: 7
+    fait: Renvoie le classement.
+    pourquoi: Prêt pour rappel_a_k.
+    sans: None.
+    apres: '["rh", "vpn", "api"]'
+  predire:
+    question: Un document a 20 morceaux, un autre un seul. Lequel est avantagé ici ?
+    choix:
+    - texte: 'Le premier : il a plus de chances d’avoir un bon morceau'
+      juste: true
+      pourquoi: 'On garde le meilleur score : plus d’essais, plus de chances.'
+    - texte: 'Le second : il est plus précis'
+      juste: false
+      pourquoi: Le nombre de morceaux ne donne pas de précision.
+    - texte: Aucun, car on enlève les doublons
+      juste: false
+      pourquoi: 'Les doublons sont enlevés après le tri : l’avantage reste.'
+  trous:
+  - - set()
+    - sorted
+    - add
+    - append
+  - - -m[0]
+    - doc not in vus
+    - vus.add(doc)
+    - classement.append(doc)
+  - - 'sorted(morceaux, key=lambda m: -m[0])'
+    - 'if doc not in vus:'
+  refaire:
+    consigne: Écris `limiter(morceaux, par_doc, k)`. Même liste de `(score, document)`. Renvoie les `k` meilleurs morceaux, mais **au plus** `par_doc` morceaux
+      du même document. Cela évite d’envoyer au modèle trois fois la même page.
+    jeu: spark
+    depart: "def limiter(morceaux, par_doc, k):\n    "
+    solution: |
+      from collections import Counter
+
+      def limiter(morceaux, par_doc, k):
+          pris, gardes = Counter(), []
+          for score, doc in sorted(morceaux, key=lambda m: -m[0]):
+              if pris[doc] < par_doc and len(gardes) < k:
+                  pris[doc] += 1
+                  gardes.append((score, doc))
+          return gardes
+    verif:
+      tests:
+      - nom: Un seul par document
+        appel: limiter([(0.9, "a"), (0.8, "a"), (0.7, "b"), (0.6, "c")], 1, 2)
+        attendu: '[(0.9, "a"), (0.7, "b")]'
+      - nom: Deux par document
+        appel: limiter([(0.9, "a"), (0.8, "a"), (0.7, "a"), (0.6, "c")], 2, 3)
+        attendu: '[(0.9, "a"), (0.8, "a"), (0.6, "c")]'
+      - nom: Moins de k résultats
+        appel: limiter([(0.5, "a"), (0.4, "a")], 1, 5)
+        attendu: '[(0.5, "a")]'
+  pieges:
+  - si: return\s+(list\()?set\(
+    alors: 'Un ensemble n’a pas d’ordre : le classement est perdu.'
+- id: lab2-reclasser
+  titre: Chercher large, puis reclasser
+  langage: python
+  source:
+    fichier: lab2_rag_pipeline.ipynb
+    question: C.1
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `chercher_puis_reclasser(question, textes, rapide, precis, n=20, k=3)`. `rapide` et `precis` sont des fonctions `(question, texte)
+      → score`. **Étape 1** : garde les `n` meilleurs textes selon `rapide`. **Étape 2** : note **seulement ceux-là** avec `precis`, et renvoie les `k`
+      meilleurs sous la forme `(texte, score)`, triés.'
+    jeu: spark
+    depart: "def chercher_puis_reclasser(question, textes, rapide, precis, n=20, k=3):\n    "
+    solution: |
+      def chercher_puis_reclasser(question, textes, rapide, precis, n=20, k=3):
+          candidats = sorted(textes, key=lambda t: -rapide(question, t))[:n]
+          notes = [(t, precis(question, t)) for t in candidats]
+          return sorted(notes, key=lambda c: -c[1])[:k]
+    verif:
+      tests:
+      - nom: Le second score décide de l’ordre
+        appel: 'chercher_puis_reclasser("q", ["a", "bb", "ccc", "dddd"], lambda q, t: len(t), lambda q, t: -len(t), 3, 2)'
+        attendu: '[("bb", -2), ("ccc", -3)]'
+      - nom: Un bon texte hors des n est perdu
+        appel: '[t for t, s in chercher_puis_reclasser("q", ["a", "bb", "ccc"], lambda q, t: len(t), lambda q, t: 100 if t == "a" else 0, 2, 3)]'
+        attendu: '["ccc", "bb"]'
+      - nom: Le modèle lent ne lit que n textes
+        appel: '(lambda lus: (chercher_puis_reclasser("q", [str(i) for i in range(50)], lambda q, t: int(t), lambda q, t: lus.append(t) or 0, 5, 3), len(lus))[1])([])'
+        attendu: '5'
+    indices:
+    - Trie avec rapide, puis coupe à n.
+    - Calcule precis une seule fois par candidat, dans une liste de couples.
+    - Trie ces couples par score décroissant, puis coupe à k.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: '20 puis 3 : les valeurs du lab.'
+    sans: Rien.
+    apres: 4 textes, n = 3, k = 2.
+  - l: 2
+    fait: 'Étape 1 : garde les n meilleurs.'
+    pourquoi: Rapide, sur tous les textes.
+    sans: Le modèle lent lirait tout.
+    apres: '["dddd", "ccc", "bb"]'
+  - l: 3
+    fait: 'Étape 2 : note les candidats.'
+    pourquoi: Une lecture par couple question-texte.
+    sans: Rien à reclasser.
+    apres: '[("dddd", -4), …]'
+  - l: 4
+    fait: Trie et garde les k meilleurs.
+    pourquoi: Le nouveau score remplace l’ancien.
+    sans: L’ordre de l’étape 1 reste.
+    apres: '[("bb", -2), ("ccc", -3)]'
+  predire:
+    question: Le bon texte est 25e à l’étape 1, et n vaut 20. Que peut faire le cross-encoder ?
+    choix:
+    - texte: 'Rien : il ne le voit pas'
+      juste: true
+      pourquoi: Le recall@20 de l’étape 1 est un plafond.
+    - texte: Le remonter en tête
+      juste: false
+      pourquoi: Il ne reçoit que 20 textes.
+    - texte: Le remonter, mais plus lentement
+      juste: false
+      pourquoi: Il n’est pas dans la liste.
+  trous:
+  - - sorted
+    - '[:n]'
+    - precis
+    - '[:k]'
+  - - -rapide(question, t)
+    - precis(question, t)
+    - -c[1]
+  - - 'sorted(textes, key=lambda t: -rapide(question, t))[:n]'
+    - '[(t, precis(question, t)) for t in candidats]'
+    - 'sorted(notes, key=lambda c: -c[1])[:k]'
+  refaire:
+    consigne: 'Écris le score de secours du lab, mais en mieux : `mots_communs(question, texte, vides)`. C’est la part des mots **différents** de la question
+      que l’on retrouve dans le texte. Tout en minuscules, sans ponctuation (`re.findall(r"\w+", …)`). Ignore les mots de l’ensemble `vides`. S’il ne reste
+      aucun mot : `0.0`.'
+    jeu: spark
+    depart: "def mots_communs(question, texte, vides):\n    "
+    solution: |
+      import re
+
+      def mots_communs(question, texte, vides):
+          q = set(re.findall(r"\w+", question.lower())) - set(vides)
+          if not q:
+              return 0.0
+          return len(q & set(re.findall(r"\w+", texte.lower()))) / len(q)
+    verif:
+      tests:
+      - nom: La ponctuation ne gêne pas
+        appel: 'mots_communs("Où est le VPN ?", "VPN : portail interne", {"où", "est", "le"})'
+        attendu: '1.0'
+      - nom: Un mot sur deux
+        appel: mots_communs("certificat VPN", "Le VPN est coupé", set())
+        attendu: '0.5'
+      - nom: Que des mots vides
+        appel: mots_communs("où est le", "le chat est où", {"où", "est", "le"})
+        attendu: '0.0'
+      - nom: Un mot répété compte une fois
+        appel: mots_communs("vpn vpn panne", "vpn", set())
+        attendu: '0.5'
+  pieges:
+  - si: precis\(question,\s*t\)\s*for\s*t\s*in\s*textes
+    alors: Le modèle lent lit tous les textes. Donne-lui seulement les candidats.
+- id: lab2-diagnostic
+  titre: Trouver l’étape qui échoue
+  langage: python
+  source:
+    fichier: lab2_rag_pipeline.ipynb
+    question: Partie D, taxonomie
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `etape(reponse, documents, morceaux, candidats, envoyes)`. `reponse` est le texte exact attendu. Les autres sont des listes de textes.
+      Renvoie la **première** étape qui échoue : `"corpus"`, `"découpage"`, `"embedding"`, `"classement"`, ou `"génération"` si tout est bon jusqu’au bout.
+      Une étape est bonne si **au moins un** texte contient `reponse`.'
+    jeu: spark
+    depart: "def etape(reponse, documents, morceaux, candidats, envoyes):\n    "
+    solution: |
+      def etape(reponse, documents, morceaux, candidats, envoyes):
+          etapes = [("corpus", documents), ("découpage", morceaux),
+                    ("embedding", candidats), ("classement", envoyes)]
+          for nom, textes in etapes:
+              if not any(reponse in t for t in textes):
+                  return nom
+          return "génération"
+    verif:
+      tests:
+      - nom: Absent des documents
+        appel: etape("28 jours", ["VPN"], ["VPN"], ["VPN"], ["VPN"])
+        attendu: '"corpus"'
+      - nom: Coupé en deux
+        appel: 'etape("28 jours", ["Congés : 28 jours"], ["Congés : 28", " jours"], [], [])'
+        attendu: '"découpage"'
+      - nom: Pas dans les candidats
+        appel: etape("28 jours", ["a 28 jours"], ["a 28 jours", "b"], ["b"], ["b"])
+        attendu: '"embedding"'
+      - nom: Perdu au reclassement
+        appel: etape("28 jours", ["a 28 jours"], ["a 28 jours", "b"], ["b", "a 28 jours"], ["b"])
+        attendu: '"classement"'
+      - nom: Le modèle l’avait sous les yeux
+        appel: etape("28 jours", ["28 jours"], ["28 jours"], ["28 jours"], ["28 jours"])
+        attendu: '"génération"'
+    indices:
+    - Mets les étapes dans l’ordre du pipeline, avec leur liste de textes.
+    - any(reponse in t for t in textes) dit si l’étape est bonne.
+    - 'Renvoie le nom dès la première étape mauvaise. Après la boucle : génération.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une liste de textes par étape.
+    sans: Rien.
+    apres: 'Réponse : « 28 jours ».'
+  - l: 2
+    fait: Commence la liste ordonnée.
+    pourquoi: L’ordre est celui du pipeline.
+    sans: On accuserait la mauvaise étape.
+    apres: corpus, découpage
+  - l: 3
+    fait: Finit la liste.
+    pourquoi: Candidats = top 20. Envoyés = top 3.
+    sans: Deux étapes oubliées.
+    apres: embedding, classement
+  - l: 4
+    fait: Parcourt les étapes.
+    pourquoi: La première qui échoue explique les suivantes.
+    sans: Une seule étape testée.
+    apres: corpus
+  - l: 5
+    fait: Aucun texte ne contient la réponse ?
+    pourquoi: Un seul suffit pour continuer.
+    sans: Rien n’est détecté.
+    apres: 'Non : on continue.'
+  - l: 6
+    fait: Donne le nom de l’étape.
+    pourquoi: Inutile de regarder plus loin.
+    sans: None.
+    apres: '"embedding"'
+  - l: 7
+    fait: Tout était bon avant.
+    pourquoi: Le modèle a reçu la réponse et l’a ratée.
+    sans: None.
+    apres: '"génération"'
+  predire:
+    question: La réponse est dans les documents, mais coupée entre deux morceaux. Que change un meilleur modèle d’embedding ?
+    choix:
+    - texte: 'Rien : aucun morceau ne contient la réponse entière'
+      juste: true
+      pourquoi: Il faut corriger le découpage, l’étape d’avant.
+    - texte: Il recolle les deux morceaux
+      juste: false
+      pourquoi: Il ne fait que des vecteurs.
+    - texte: Il trouve la réponse plus vite
+      juste: false
+      pourquoi: Elle n’existe plus en un seul morceau.
+  trous:
+  - - not
+    - any
+    - return nom
+    - '"génération"'
+  - - ("corpus", documents)
+    - ("embedding", candidats)
+    - reponse in t
+  - - ("embedding", candidats), ("classement", envoyes)
+    - 'if not any(reponse in t for t in textes):'
+  refaire:
+    consigne: 'Écris `bilan(journal)`. `journal` est une liste de noms d’étapes, un par échec. Renvoie la liste des `(étape, nombre)`, de la plus fréquente
+      à la moins fréquente. À égalité : dans l’ordre du **pipeline** (corpus, découpage, embedding, classement, génération). N’affiche pas les étapes sans
+      échec.'
+    jeu: spark
+    depart: "def bilan(journal):\n    "
+    solution: |
+      from collections import Counter
+
+      def bilan(journal):
+          ordre = ["corpus", "découpage", "embedding", "classement", "génération"]
+          comptes = Counter(journal)
+          return sorted(comptes.items(), key=lambda c: (-c[1], ordre.index(c[0])))
+    verif:
+      tests:
+      - nom: La plus fréquente d’abord
+        appel: bilan(["génération", "embedding", "embedding"])
+        attendu: '[("embedding", 2), ("génération", 1)]'
+      - nom: 'Égalité : ordre du pipeline'
+        appel: bilan(["génération", "corpus", "classement"])
+        attendu: '[("corpus", 1), ("classement", 1), ("génération", 1)]'
+      - nom: Aucun échec
+        appel: bilan([])
+        attendu: '[]'
+  pieges:
+  - si: if\s+not\s+all\(
+    alors: 'all veut la réponse dans tous les textes. Un seul suffit : any.'
+squelettes:
+- titre: Découper avec recouvrement
+  code: |
+    pas = taille - recouvre
+    morceaux = [texte[d:d + taille] for d in range(0, len(texte), pas)]
+- titre: Ajouter la provenance
+  code: |
+    morceaux = [{"doc": nom, "texte": f"[Doc : {titre}]\n{m}"} for m in decouper(texte)]
+- titre: Mesurer
+  code: |
+    rappel_k = int(any(d in bons for d in classement[:k]))
+    rr = next((1 / r for r, d in enumerate(classement, 1) if d in bons), 0.0)
+    mrr = sum(rangs) / len(rangs)             # moyenne sur toutes les questions
+- titre: Deux étapes (Colab)
+  code: |
+    from sentence_transformers import CrossEncoder
+    modele = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+    notes = modele.predict([(question, t) for t in candidats])     # 20 candidats
+    meilleurs = [candidats[i] for i in np.argsort(-notes)[:3]]

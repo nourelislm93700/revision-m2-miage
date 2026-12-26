@@ -44,11 +44,19 @@ def lire_csv(sc, nom):
     return sc.textFile(chemin(nom)).filter(lambda l: l != entete).map(lambda l: l.split(","))
 
 
+def _erreur(f):
+    """Nom de l'erreur levée par f, ou None. Sert aux tests qui attendent une erreur."""
+    try:
+        f()
+    except Exception as e:
+        return type(e).__name__
+
+
 def espace(jeu="spark"):
     """Variables disponibles dans l'éditeur."""
     global _jeu
     _jeu = jeu
-    env = {"__name__": "__main__", "math": math, "os": os}
+    env = {"__name__": "__main__", "math": math, "os": os, "erreur": _erreur}
     if jeu in ("ml", "outils"):
         import donnees_ml
         import outils_simules as o

@@ -119,12 +119,16 @@ describe('explications', () => {
   })
 })
 
-describe('Lab 1 de LLM', () => {
+describe('Labs de LLM', () => {
   const m = (id: string) => tds.flatMap((t) => t.morceaux).find((x) => x.id === id)!
   const reussi = (code: string, e: Exercice) => { const r = verifier(code, e); return !r.erreur && r.tests.every((t) => t.juste) }
   it('accepte une boucle et un cosinus calculé par scikit-learn', () => {
     expect(reussi('from sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.metrics.pairwise import cosine_similarity\ndef retrouver(question, docs, k=3):\n    v = TfidfVectorizer().fit(docs)\n    s = cosine_similarity(v.transform([question]), v.transform(docs))[0]\n    return sorted(((float(x), d) for x, d in zip(s, docs)), key=lambda t: -t[0])[:k]', m('lab1-recherche').ecrire)).toBe(true)
     expect(reussi('def similarites(E, q):\n    r = []\n    for l in E:\n        n = (l @ l) ** 0.5 * (q @ q) ** 0.5\n        r.append(l @ q / n if n else 0.0)\n    return r', m('lab1-cosinus').ecrire)).toBe(true)
+  })
+  it('accepte une boucle while pour découper, et une fonction max pour classer', () => {
+    expect(reussi('def decouper(texte, taille=300, recouvre=0):\n    if recouvre >= taille: raise ValueError("non")\n    r, d = [], 0\n    while d < len(texte):\n        r.append(texte[d:d+taille])\n        d += taille - recouvre\n    return r', m('lab2-fixe').ecrire)).toBe(true)
+    expect(reussi('def classer_documents(morceaux):\n    m = {}\n    for s, d in morceaux:\n        m[d] = max(s, m.get(d, s))\n    return sorted(m, key=m.get, reverse=True)', m('lab2-documents').ecrire)).toBe(true)
   })
   it.each([
     ['lab1-cosinus', 'where=normes > 0', 'where=normes >= 0'],
@@ -135,6 +139,18 @@ describe('Lab 1 de LLM', () => {
     ['lab1-prompt', 'je ne sais pas', 'fais de ton mieux'],
     ['lab1-echecs', ' or scores[premier] == 0', ''],
     ['lab1-echecs', 'np.argmax(scores)', 'np.max(scores)'],
+    ['lab2-fixe', 'pas = taille - recouvre', 'pas = taille'],
+    ['lab2-fixe', 'recouvre >= taille', 'False'],
+    ['lab2-paragraphes', '    if courant:\n        morceaux.append(courant)\n', ''],
+    ['lab2-paragraphes', 'if courant and len(essai) > maxi', 'if courant and len(courant) + len(p) > maxi'],
+    ['lab2-paragraphes', 'if courant and len(essai)', 'if len(essai)'],
+    ['lab2-mesures', 'start=1', 'start=2'],
+    ['lab2-mesures', 'classement[:k]', 'classement'],
+    ['lab2-documents', '-m[0]', 'm[0]'],
+    ['lab2-documents', 'if doc not in vus:', 'if True:'],
+    ['lab2-reclasser', 'for t in candidats', 'for t in textes'],
+    ['lab2-reclasser', '-c[1]', 'c[1]'],
+    ['lab2-diagnostic', 'not any(', 'not all('],
   ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
     const e = m(id).ecrire
     expect(e.solution).toContain(avant)
