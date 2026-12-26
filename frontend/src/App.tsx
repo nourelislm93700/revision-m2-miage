@@ -9,6 +9,7 @@ import { PageTd } from './pages/Td.tsx'
 import { matieres } from './config.ts'
 import { tousCours, tousQuiz, tousTd } from './contenu/index.ts'
 import { PageJeux } from './pages/Jeux.tsx'
+import { clic } from './sonClic.ts'
 import { useRoute } from './route.ts'
 
 const disponibles = matieres.filter((m) => [...tousTd, ...tousCours, ...tousQuiz].some((x) => x.matiere === m.id))
@@ -46,6 +47,15 @@ export function App() {
     // Les navigateurs récents renvoient une promesse : ne pas la rendre à React.
     void scrollTo(0, 0)
   }, [chemin])
+  useEffect(() => {
+    // Un bref clic de navigation quand on suit un lien interne (#/…). Pas de voix.
+    const surClic = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      if ((e.target as HTMLElement | null)?.closest('a[href^="#/"]')) clic()
+    }
+    document.addEventListener('click', surClic)
+    return () => document.removeEventListener('click', surClic)
+  }, [])
   const outilActif = outils.some(([l]) => chemin === l || chemin.startsWith(`${l}/`))
 
   return (
