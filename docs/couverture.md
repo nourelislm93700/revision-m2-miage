@@ -53,4 +53,4 @@ Vérifiée le 26 décembre 2026, en comparant les numéros des sujets à ceux du
 | --- | --- | --- |
 | SSI | 3 cours | TD buffer overflow couvert (pile modélisée en Python, sans shellcode). Rappels TD1 (Linux, OpenSSL, stunnel) en questions écrites. TD1 complet en commandes : non exécutable sur le site |
 | LLM | Sessions 1 à 5 | Labs 1 à 4 couverts. TP final KG-RAG : entraînement sur les mêmes idées, sans corrigé du rendu noté. Démonstration 3 : manquante |
-| CTAQ | Tests et Alloy : 8 cours et 8 quiz disponibles | TD1 (nextVersion), TD2 (minibuild TDD) et TD3 (Alloy structure : navigation ., ~, ^, *, resolve, acyclique, conflit) couverts. TD4 (Alloy comportement) : à venir |
+| CTAQ | Tests et Alloy : 8 cours et 8 quiz disponibles | TD1 (nextVersion), TD2 (minibuild TDD), TD3 (Alloy structure) et TD4 (Alloy comportement : LTL toujours/finalement/une fois, action publish, invariant de sûreté, exposition transitive) couverts. Les 4 TD de CTAQ sont en ligne |

@@ -1,0 +1,709 @@
+id: td4-alloy-comportement
+titre: 'TD4 : minibuild en Alloy (comportement, attaque)'
+langage: python
+source:
+  fichier: TD4.pdf
+  question: Parties 0 à 5
+etiquette: Entraînement créé
+but: 'Modéliser l’évolution du registre dans le temps : état var, actions (garde, effet, frame conditions), logique temporelle, sûreté et vivacité, sur
+  le scénario d’une attaque de la chaîne d’approvisionnement. Les ateliers Python font tourner la sémantique temporelle et les actions, pour les comprendre
+  en les écrivant.'
+revoir:
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+execution: 'Réel : les ateliers Python tournent dans ton navigateur. Une trace est une liste d’états ; tu écris les opérateurs temporels (toujours, finalement,
+  une fois) et les actions (garde, effet, frame) dessus. Le vrai modèle s’écrit et se vérifie dans l’Alloy Analyzer 6 (run/check sur toutes les traces,
+  dans les bornes) ; ici tu écris la logique sur une trace donnée, pour la tester tout de suite.'
+jeux: 'Rien à charger. Le registre évolue : des artefacts sont publiés les uns après les autres, et un jeton de publication peut fuiter vers un attaquant
+  (scénario d’attaque de la chaîne d’approvisionnement, à la Maven Central). Une trace est une liste d’états ; un état décrit ce qui est publié, qui l’a
+  publié, quels jetons ont fui. Les variables « fantômes » (ghost_) décrivent la réalité, que le registre ne voit pas. Aucun corrigé du professeur n’a été
+  repris.'
+parties:
+- titre: 'Partie 0 : prise en main du temps'
+  questions:
+  - num: Q0.1
+    enonce: '`run exemple {}` sur l’exemple des livres (var sig Emprunte). Combien d’états a une trace ? Sur quel état reboucle-t-elle ? En existe-t-il
+      une où rien ne se passe jamais ? Pourquoi est-elle acceptée ?'
+    source:
+      fichier: TD4.pdf
+      question: Q0.1
+    reponse: 'Une instance est une **trace infinie**, représentée en **lasso** : un préfixe fini puis un cycle (l’outil montre sur quel état la trace reboucle).
+      Il existe une trace où **rien ne se passe jamais** : le fact `transitions` autorise `rien` (le bégaiement) à chaque pas, donc une trace qui bégaie
+      à l’infini satisfait le modèle. Elle est acceptée parce que **ne rien faire est un comportement légal** : sans équité, rien n’oblige une action à
+      se produire.'
+    morceau: ct4-temporel
+  - num: Q0.2
+    enonce: 'Deux assertions : `always all l | rendre[l] implies once emprunter[l]` et `all l | always (l in Emprunte implies eventually l not in Emprunte)`.
+      Laquelle est sûreté, laquelle vivacité ?'
+    source:
+      fichier: TD4.pdf
+      question: Q0.2
+    reponse: '- La première (« on ne rend que ce qu’on a emprunté avant ») est une propriété de **sûreté** : sa violation se verrait sur un **préfixe fini**
+      (un `rendre` sans `emprunter` avant). *Rien de mauvais n’arrive jamais.*
+
+      - La seconde (« un livre emprunté finit toujours par être rendu ») est une propriété de **vivacité** : son contre-exemple est **infini** (un livre
+      gardé pour toujours, sur la boucle du lasso). *Quelque chose de bon finit par arriver.*
+
+
+      Une sûreté se réfute par un préfixe fini ; une vivacité, par un comportement infini.'
+    morceau: ct4-temporel
+- titre: 'Partie 1-2 : l’état variable et les actions'
+  questions:
+  - num: Q1b
+    enonce: Quand le registre fonctionne et qu’un jeton peut fuiter, qu’est-ce qui change dans le temps ? Qu’est-ce qui ne change pas (deps, Malicious,
+      owner) ?
+    source:
+      fichier: TD4.pdf
+      question: Q1b
+    reponse: '**Changent** (`var`) : `Published` (on publie), `ghost_Leaked` (un jeton fuit), `ghost_publisher` (l’auteur d’un artefact une fois publié).
+      **Ne changent pas** (statiques) : `deps` (les dépendances d’un artefact possible font partie de son contenu — une autre version serait un **autre**
+      artefact), `Malicious`/`ghost_Malicious` (vérolé ou non est une propriété du contenu, fixée), `owner` (la propriété d’un groupe est posée une fois).
+      On corrige les déclarations : seules les trois premières sont `var`.'
+  - num: Q1d
+    enonce: Au TD3, `no_republication` interdisait deux artefacts sous la même coordonnée. Pourquoi ne faut-il plus ce fact ici ?
+    source:
+      fichier: TD4.pdf
+      question: Q1d
+    reponse: 'Parce que le sens d’`Artifact` a **changé** : un atome n’est plus un artefact *publié*, mais un artefact **possible** — un contenu que quelqu’un
+      *pourrait* publier sous une coordonnée. Deux atomes de même coordonnée sont deux **candidats** (deux contenus possibles), pas deux publications. La
+      règle de non-republication devient **dynamique** : au plus un artefact **publié** (`in Published`) par coordonnée **à chaque instant** (invariant
+      de la question 5), pas une contrainte statique.'
+  - num: Q2
+    enonce: Écris `canPublish[a, x]` (garde de publish). Pourquoi ne faut-il pas mentionner `Malicious` dans la garde ?
+    source:
+      fichier: TD4.pdf
+      question: Q2
+    reponse: '`x` peut publier `a` s’il est le **propriétaire** du groupe de `a`, **ou** s’il est l’**attaquant** et que le jeton du propriétaire a **fui**
+      (`owner in ghost_Leaked`). On ne met **pas** `Malicious` dans la garde : le registre **ne voit pas** si un contenu est vérolé — il ne contrôle que
+      le **jeton**. Interdire la publication d’un artefact vérolé supposerait un savoir que le registre n’a pas ; un mainteneur honnête peut d’ailleurs
+      publier un bug sans le savoir (question 6, question 11).'
+    morceau: ct4-publier
+  - num: Q3c
+    enonce: On écrit « un artefact publié le reste » à partir de l’état, puis à partir de l’action. En retirant la frame condition sur Published de leak,
+      laquelle est la plus forte ?
+    source:
+      fichier: TD4.pdf
+      question: Q3c
+    reponse: 'Les deux écritures sont équivalentes **tant que les frame conditions sont correctes**. Si on **retire** la frame condition sur `Published`
+      dans `leak`, un artefact peut disparaître lors d’une fuite : l’écriture **sur l’état** (`always (a in Published implies always a in Published)`) **détecte**
+      le défaut (contre-exemple), tandis que l’écriture **sur l’action** (qui ne parle que de ce que fait `publish`) ne le voit pas. L’écriture **sur l’état
+      est la plus forte** : elle contraint **toutes** les transitions, pas seulement `publish`. On doit écrire des prédicats (pas des assertions) pour pouvoir
+      les mettre dans un `iff`.'
+- titre: 'Parties 3 : sûreté et invariants'
+  questions:
+  - num: Q5
+    enonce: 'Deux invariants : au plus un artefact publié par coordonnée, et « publié ssi un auteur est noté ». Qu’est-ce qui garantit chacun ?'
+    source:
+      fichier: TD4.pdf
+      question: Q5
+    reponse: 'Ce sont des propriétés de **sûreté** vérifiées à **chaque instant** (`always`). Ce qui les garantit n’est pas magique : c’est **l’effet de
+      `publish`**. « Un auteur ssi publié » tient parce que `publish` ajoute l’artefact à `Published` **et** note `ghost_publisher` dans le même pas, et
+      que les frame conditions empêchent l’un sans l’autre. « Au plus un par coordonnée » tient parce que la garde refuse de publier un artefact si sa coordonnée
+      est déjà prise. On le **vérifie** en retirant une ligne de `publish` à la fois : le `check` tombe en rouge, ce qui prouve que cette ligne contribuait.'
+  - num: Q6
+    enonce: '`honest_owners` et `attacker_model` : que supposent-ils ? Pourquoi des prédicats en précondition d’un `implies`, et pas des facts ?'
+    source:
+      fichier: TD4.pdf
+      question: Q6
+    reponse: '`honest_owners` : tout artefact publié **par un compte** (son `ghost_publisher` est un Account) n’est **pas** vérolé. `attacker_model` : tout
+      artefact publié **par l’attaquant** **est** vérolé. Ce sont des hypothèses sur les **acteurs**, comme un modèle d’attaque en test. On les met en **précondition**
+      d’un `implies` (hypothèses ⇒ propriété) plutôt qu’en **facts** pour pouvoir **vérifier la même propriété sans elles** et voir ce que l’hypothèse apporte
+      : un fact s’appliquerait partout et masquerait les contre-exemples qu’on veut justement examiner.'
+  - num: Q7c
+    enonce: '`owner_only` et `credentials_only` semblent dire « seul le propriétaire publie ». Laquelle dit ce qu’on veut ? Laquelle le registre peut-il
+      faire respecter ?'
+    source:
+      fichier: TD4.pdf
+      question: Q7c
+    reponse: '`owner_only` (« seul le **propriétaire** publie ») dit ce qu’on **voudrait**, mais elle est **fausse** : l’attaquant publie avec un jeton
+      volé. `credentials_only` (« tout artefact publié l’est par un acteur **qui détient le jeton** du propriétaire ») est **vraie**, et c’est la **seule**
+      que le registre peut faire respecter — c’est exactement ce que dit `canPublish`, présent dans la garde. Les deux parlent de `ghost_publisher`, l’auteur
+      réel, **que le registre ne connaît pas**. Un registre ne peut garantir que des propriétés sur **ce qu’il observe** (le jeton), pas sur l’identité
+      réelle : c’est la limite d’un contrôle par jeton.'
+- titre: 'Parties 4-5 : exposition, vivacité, bilan'
+  questions:
+  - num: Q8d
+    enonce: « Un projet exposé le reste toujours. » Est-ce une bonne nouvelle ? Que faudrait-il pour qu’un projet s’en sorte ?
+    source:
+      fichier: TD4.pdf
+      question: Q8d
+    reponse: '**Non**, ce n’est pas une bonne nouvelle : une fois exposé à un artefact vérolé, **rien ne permet de réparer**. Deux choix de modélisation
+      la rendent vraie : une version publiée **n’est jamais remplacée** par une version saine sous la même coordonnée, et les **dépendances d’un projet
+      ne sont jamais mises à jour** (elles sont statiques). Pour qu’un projet s’en sorte, il faudrait **une action** qui modifie les dépendances d’un projet
+      (passer à une version corrigée) — ce que le modèle actuel n’a pas.'
+  - num: Q10
+    enonce: 'Vivacité : « tout artefact sain finit par voir sa coordonnée publiée ». Pourquoi le contre-exemple n’est-il pas surprenant, et pourquoi l’équité
+      ne suffit-elle pas ?'
+    source:
+      fichier: TD4.pdf
+      question: Q10
+    reponse: 'Sans hypothèse, le contre-exemple est la trace qui **bégaie** : personne ne publie jamais — attendu, car **rien n’oblige** à agir. On ajoute
+      une **équité faible** : si un artefact sain reste **publiable** en permanence, son propriétaire finit par le publier. Même là, l’équité **ne suffit
+      pas** : deux artefacts sains peuvent **dépendre l’un de l’autre** (ni l’un ni l’autre n’est publiable tant que l’autre ne l’est pas), ou une coordonnée
+      être prise par un autre artefact. La vivacité ne tient que **restreinte** (dès que les dépendances sont publiées) et sous des hypothèses qu’un vrai
+      registre ne garantit pas.'
+  - num: Q12
+    enonce: Comment tester, sur l’implantation du TD2, « un artefact publié l’est pour toujours » et « tout artefact sain finit par être publié » ? Que
+      garantit chacun, test et modèle ?
+    source:
+      fichier: TD4.pdf
+      question: Q12
+    reponse: '« Publié pour toujours » (**sûreté**) se teste : quelques traces d’appels (`publish`, puis `publish` d’une autre version) suivies d’assertions
+      ; sous une hypothèse de régularité, des traces courtes suffisent. « Finit par être publié » (**vivacité**) **échappe au test** : sur une séquence
+      **finie**, la publication peut toujours venir plus tard. Le **test** porte sur l’**implantation réelle** mais ne voit que des traces finies et ne
+      montre jamais l’**absence** de défaut. L’**analyse du modèle** porte sur la **spécification**, explore **toutes les traces dans les bornes** et rend
+      le plus court contre-exemple, mais ne vaut que ce que valent le modèle et les propriétés, et ne prouve rien au-delà des bornes. On les **combine**
+      : le modèle sert de **contrat** (ce que le code doit faire), les tests vérifient que le code s’y conforme.'
+morceaux:
+- id: ct4-temporel
+  titre: Les opérateurs temporels sur une trace
+  langage: python
+  source:
+    fichier: TD4.pdf
+    question: Partie 0
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Une trace est une liste d’états ; `p` est un prédicat sur un état. Écris `toujours(trace, p)` (`always` : p vrai dans **tous** les états),
+      `finalement(trace, p)` (`eventually` : p vrai dans **au moins un** état), et `une_fois(trace, i, p)` (`once` : p vrai dans un état **jusqu’à i inclus**).'
+    jeu: spark
+    depart: "def toujours(trace, p):\n    "
+    solution: |
+      def toujours(trace, p):
+          return all(p(e) for e in trace)
+      def finalement(trace, p):
+          return any(p(e) for e in trace)
+      def une_fois(trace, i, p):
+          return any(p(trace[j]) for j in range(i + 1))
+    verif:
+      tests:
+      - nom: always vrai partout
+        appel: 'toujours([{1}, {1, 2}, {1, 2, 3}], lambda e: 1 in e)'
+        attendu: 'True'
+      - nom: always pris en défaut
+        appel: 'toujours([{1}, set()], lambda e: 1 in e)'
+        attendu: 'False'
+      - nom: eventually finit par
+        appel: 'finalement([set(), set(), {1}], lambda e: 1 in e)'
+        attendu: 'True'
+      - nom: eventually jamais
+        appel: 'finalement([set(), set()], lambda e: 1 in e)'
+        attendu: 'False'
+      - nom: once inclut le présent
+        appel: 'une_fois([set(), {1}, set()], 2, lambda e: 1 in e)'
+        attendu: 'True'
+      - nom: once pas encore
+        appel: 'une_fois([set(), set(), {1}], 1, lambda e: 1 in e)'
+        attendu: 'False'
+    indices:
+    - 'always = all : p dans chaque état. eventually = any : p dans au moins un.'
+    - once regarde le passé jusqu’à l’instant i, celui-ci compris.
+    - 'range(i + 1) inclut l’indice i : « jusqu’à maintenant ».'
+  lignes:
+  - l: 1
+    fait: Déclare always.
+    pourquoi: La trace, un prédicat.
+    sans: Rien.
+    apres: trace, p
+  - l: 2
+    fait: Vrai dans tous les états ?
+    pourquoi: all = pour tout.
+    sans: —
+    apres: True/False
+  - l: 3
+    fait: Déclare eventually.
+    pourquoi: La trace, un prédicat.
+    sans: Rien.
+    apres: trace, p
+  - l: 4
+    fait: Vrai dans au moins un ?
+    pourquoi: any = il existe.
+    sans: —
+    apres: True/False
+  - l: 5
+    fait: Déclare once.
+    pourquoi: La trace, l’instant i, un prédicat.
+    sans: Rien.
+    apres: trace, i, p
+  - l: 6
+    fait: Vrai à un instant ≤ i ?
+    pourquoi: range(i + 1) inclut i.
+    sans: once raterait l’instant présent.
+    apres: True/False
+  predire:
+    question: « rendre implies once emprunter » (on ne rend que ce qu’on a emprunté avant) est une propriété de…
+    choix:
+    - texte: 'sûreté : sa violation se voit sur un préfixe fini'
+      juste: true
+      pourquoi: 'Un rendre sans emprunter avant suffit à la réfuter : rien de mauvais n’arrive jamais.'
+    - texte: 'vivacité : son contre-exemple est infini'
+      juste: false
+      pourquoi: La vivacité, c’est « finit par » ; ici on interdit un mauvais préfixe.
+    - texte: 'équité : elle suppose que chaque action finit par se produire'
+      juste: false
+      pourquoi: L’équité est une hypothèse, pas une propriété à vérifier.
+  trous:
+  - - all(p(e) for e in trace)
+    - any(p(e) for e in trace)
+    - range(i + 1)
+  - - 'def toujours(trace, p):'
+    - 'def finalement(trace, p):'
+    - 'def une_fois(trace, i, p):'
+  - - return all(p(e) for e in trace)
+    - return any(p(e) for e in trace)
+    - return any(p(trace[j]) for j in range(i + 1))
+  refaire:
+    consigne: 'Écris `jamais(trace, p)` : `True` si `p` n’est vrai dans **aucun** état de la trace (la négation de `finalement`).'
+    jeu: spark
+    depart: "def jamais(trace, p):\n    "
+    solution: |
+      def jamais(trace, p):
+          return not any(p(e) for e in trace)
+    verif:
+      tests:
+      - nom: Jamais vrai
+        appel: 'jamais([set(), set()], lambda e: 1 in e)'
+        attendu: 'True'
+      - nom: Vrai une fois
+        appel: 'jamais([set(), {1}], lambda e: 1 in e)'
+        attendu: 'False'
+  pieges:
+  - si: range\(i\)\b
+    alors: 'once inclut l’instant présent i : parcours range(i + 1), pas range(i).'
+- id: ct4-publier
+  titre: 'L’action publish : garde, effet, frame'
+  langage: python
+  source:
+    fichier: TD4.pdf
+    question: Partie 2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `peut_publier(acteur, proprio, fuite, attaquant)` (la garde `canPublish`) : vrai si `acteur` est le propriétaire, ou s’il est l’attaquant
+      et que le jeton du propriétaire a fui (`proprio in fuite`). Écris `publier(publies, auteur, a, acteur)` (effet + frame) : renvoie le nouvel ensemble
+      publié et la nouvelle table des auteurs.'
+    jeu: spark
+    depart: "def peut_publier(acteur, proprio, fuite, attaquant):\n    "
+    solution: |
+      def peut_publier(acteur, proprio, fuite, attaquant):
+          return acteur == proprio or (acteur == attaquant and proprio in fuite)
+      def publier(publies, auteur, a, acteur):
+          return publies | {a}, {**auteur, a: acteur}
+    verif:
+      tests:
+      - nom: Le propriétaire publie
+        appel: peut_publier("o", "o", set(), "att")
+        attendu: 'True'
+      - nom: Attaquant sans fuite
+        appel: peut_publier("att", "o", set(), "att")
+        attendu: 'False'
+      - nom: Attaquant, jeton fui
+        appel: peut_publier("att", "o", {"o"}, "att")
+        attendu: 'True'
+      - nom: Un compte quelconque
+        appel: peut_publier("x", "o", {"o"}, "att")
+        attendu: 'False'
+      - nom: Publier ajoute et note l’auteur
+        appel: 'publier({"a1"}, {"a1": "o"}, "a2", "att")'
+        attendu: '({"a1", "a2"}, {"a1": "o", "a2": "att"})'
+    indices:
+    - Propriétaire, OU attaquant avec jeton du propriétaire fui.
+    - 'La garde ne parle pas du contenu (vérolé ou non) : le registre ne le voit pas.'
+    - publier ajoute a à Published et note son auteur, dans le même pas.
+  lignes:
+  - l: 1
+    fait: Déclare la garde.
+    pourquoi: Acteur, propriétaire, fuites, attaquant.
+    sans: Rien.
+    apres: '"att","o",{"o"},"att"'
+  - l: 2
+    fait: Propriétaire, ou attaquant avec jeton fui.
+    pourquoi: Deux façons de détenir le jeton.
+    sans: N’importe qui publierait.
+    apres: True/False
+  - l: 3
+    fait: Déclare l’action.
+    pourquoi: Publiés, auteurs, l’artefact, l’acteur.
+    sans: Rien.
+    apres: '{"a1"},{...},"a2","att"'
+  - l: 4
+    fait: Ajoute et note l’auteur.
+    pourquoi: Effet + frame dans le même pas.
+    sans: Publié sans auteur, ou l’inverse.
+    apres: ({"a1","a2"}, {...})
+  predire:
+    question: Pourquoi ne faut-il PAS mentionner Malicious (vérolé) dans la garde de publish ?
+    choix:
+    - texte: 'Le registre ne voit pas le contenu : il ne contrôle que le jeton'
+      juste: true
+      pourquoi: Un mainteneur honnête peut publier un bug sans le savoir ; le registre ne peut pas l’en empêcher.
+    - texte: Parce que cela rendrait le modèle plus lent
+      juste: false
+      pourquoi: Ce n’est pas une question de performance mais de ce que le registre observe.
+    - texte: Parce qu’un artefact vérolé n’est jamais publié
+      juste: false
+      pourquoi: 'Au contraire : le scénario du TD est justement la publication d’un artefact vérolé.'
+  trous:
+  - - acteur == proprio
+    - proprio in fuite
+    - '{**auteur, a: acteur}'
+  - - 'def peut_publier(acteur, proprio, fuite, attaquant):'
+    - acteur == attaquant and proprio in fuite
+    - publies | {a}
+  - - return acteur == proprio or (acteur == attaquant and proprio in fuite)
+    - 'def publier(publies, auteur, a, acteur):'
+    - 'return publies | {a}, {**auteur, a: acteur}'
+  refaire:
+    consigne: 'Écris `piratages(auteur, attaquant)` : l’ensemble des artefacts publiés par l’attaquant (ceux dont l’auteur noté est `attaquant`).'
+    jeu: spark
+    depart: "def piratages(auteur, attaquant):\n    "
+    solution: |
+      def piratages(auteur, attaquant):
+          return {a for a, x in auteur.items() if x == attaquant}
+    verif:
+      tests:
+      - nom: Un piratage
+        appel: 'piratages({"a1": "o", "a2": "att"}, "att")'
+        attendu: '{"a2"}'
+      - nom: Aucun
+        appel: 'piratages({"a1": "o"}, "att")'
+        attendu: set()
+  pieges:
+  - si: malicious|vérol|verole
+    alors: 'La garde et l’auteur ne parlent pas du contenu vérolé : le registre ne le voit pas (Q2).'
+- id: ct4-surete
+  titre: Un invariant de sûreté sur la trace
+  langage: python
+  source:
+    fichier: TD4.pdf
+    question: Partie 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `publie_pour_toujours(trace)` : `trace` est la liste des ensembles `Published` à chaque état ; renvoie `True` si un artefact publié
+      le **reste** (Published ne fait que croître). Écris `un_seul_par_coord(publies, coord_de)` : `True` si au plus un artefact publié par coordonnée (`coord_de[a]`
+      donne la coordonnée de `a`).'
+    jeu: spark
+    depart: "def publie_pour_toujours(trace):\n    "
+    solution: |
+      def publie_pour_toujours(trace):
+          for i in range(len(trace) - 1):
+              if not trace[i] <= trace[i + 1]:
+                  return False
+          return True
+      def un_seul_par_coord(publies, coord_de):
+          vus = set()
+          for a in publies:
+              c = coord_de[a]
+              if c in vus:
+                  return False
+              vus.add(c)
+          return True
+    verif:
+      tests:
+      - nom: Published croît
+        appel: publie_pour_toujours([set(), {"a"}, {"a", "b"}])
+        attendu: 'True'
+      - nom: Un artefact disparaît
+        appel: publie_pour_toujours([{"a", "b"}, {"a"}])
+        attendu: 'False'
+      - nom: Une seule version publiée
+        appel: 'un_seul_par_coord({"a1"}, {"a1": "g:x"})'
+        attendu: 'True'
+      - nom: Deux versions de la même coord
+        appel: 'un_seul_par_coord({"a1", "a2"}, {"a1": "g:x", "a2": "g:x"})'
+        attendu: 'False'
+      - nom: Rien de publié
+        appel: un_seul_par_coord(set(), {})
+        attendu: 'True'
+    indices:
+    - « reste publié » = chaque état est un sous-ensemble du suivant.
+    - <= entre ensembles teste l’inclusion.
+    - Une coordonnée déjà vue parmi les publiés casse l’invariant.
+  lignes:
+  - l: 1
+    fait: Déclare l’invariant.
+    pourquoi: La trace des Published.
+    sans: Rien.
+    apres: '[set(),{"a"},...]'
+  - l: 2
+    fait: Parcourt les transitions.
+    pourquoi: Chaque état vers le suivant.
+    sans: —
+    apres: i, i+1
+  - l: 3
+    fait: Published croît-il ?
+    pourquoi: 'Inclusion : état ⊆ suivant.'
+    sans: Une disparition passerait.
+    apres: '{"a"} <= {"a","b"}'
+  - l: 4
+    fait: Sinon, cassé.
+    pourquoi: Un artefact a disparu.
+    sans: —
+    apres: 'False'
+  - l: 5
+    fait: Tenu partout.
+    pourquoi: Monotone.
+    sans: —
+    apres: 'True'
+  - l: 6
+    fait: Déclare l’unicité.
+    pourquoi: Publiés, leur coordonnée.
+    sans: Rien.
+    apres: '{"a1"},{...}'
+  - l: 7
+    fait: Coordonnées déjà vues.
+    pourquoi: Pour détecter un doublon.
+    sans: —
+    apres: set()
+  - l: 8
+    fait: Chaque artefact publié.
+    pourquoi: On lit sa coordonnée.
+    sans: —
+    apres: a
+  - l: 9
+    fait: Sa coordonnée.
+    pourquoi: —
+    sans: —
+    apres: '"g:x"'
+  - l: 10
+    fait: Déjà prise ?
+    pourquoi: Deux versions publiées.
+    sans: Un conflit passerait.
+    apres: c in vus
+  - l: 11
+    fait: Cassé.
+    pourquoi: —
+    sans: —
+    apres: 'False'
+  - l: 12
+    fait: Note la coordonnée.
+    pourquoi: —
+    sans: —
+    apres: vus.add(c)
+  - l: 13
+    fait: Sinon, tenu.
+    pourquoi: Au plus une par coord.
+    sans: —
+    apres: 'True'
+  predire:
+    question: « Un artefact publié le reste pour toujours » est une propriété de sûreté. Qu’est-ce qui la garantit dans le modèle ?
+    choix:
+    - texte: La frame condition sur Published dans chaque action (rien ne le retire)
+      juste: true
+      pourquoi: Sans cette frame condition, une action comme leak pourrait faire disparaître un artefact (Q3b).
+    - texte: Le fact init qui vide le registre au départ
+      juste: false
+      pourquoi: init contraint l’état initial, pas la persistance ensuite.
+    - texte: L’hypothèse d’équité faible
+      juste: false
+      pourquoi: L’équité sert la vivacité, pas cette propriété de sûreté.
+  trous:
+  - - trace[i] <= trace[i + 1]
+    - 'if c in vus:'
+    - vus.add(c)
+  - - 'for i in range(len(trace) - 1):'
+    - c = coord_de[a]
+    - return False
+  - - 'if not trace[i] <= trace[i + 1]:'
+    - 'def un_seul_par_coord(publies, coord_de):'
+    - return True
+  refaire:
+    consigne: 'Écris `monotone_jusqua(trace, k)` : `True` si Published ne fait que croître sur les `k` premières transitions (indices 0 à k-1), sans regarder
+      au-delà.'
+    jeu: spark
+    depart: "def monotone_jusqua(trace, k):\n    "
+    solution: |
+      def monotone_jusqua(trace, k):
+          for i in range(k):
+              if not trace[i] <= trace[i + 1]:
+                  return False
+          return True
+    verif:
+      tests:
+      - nom: Croît sur 2 pas
+        appel: monotone_jusqua([set(), {"a"}, {"a", "b"}], 2)
+        attendu: 'True'
+      - nom: Casse après
+        appel: monotone_jusqua([set(), {"a"}, set()], 1)
+        attendu: 'True'
+      - nom: Casse dans la fenêtre
+        appel: monotone_jusqua([set(), {"a"}, set()], 2)
+        attendu: 'False'
+  pieges:
+  - si: trace\[i\] >= trace\[i \+ 1\]|trace\[i \+ 1\] <= trace\[i\]
+    alors: '« reste publié » veut Published croissant : trace[i] <= trace[i + 1], pas l’inverse.'
+- id: ct4-exposition
+  titre: 'Exposition : résoudre parmi les publiés'
+  langage: python
+  source:
+    fichier: TD4.pdf
+    question: Partie 4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `resoudre_publies(directes, deps_de, publies)` : comme `resolve` du TD3, mais ne suit **que** les artefacts publiés (coordonnées dans
+      `publies`). Puis `expose(directes, deps_de, publies, malicious)` : `True` si la fermeture contient une coordonnée d’artefact vérolé publié (`malicious`).'
+    jeu: spark
+    depart: "def resoudre_publies(directes, deps_de, publies):\n    "
+    solution: |
+      def resoudre_publies(directes, deps_de, publies):
+          atteints = set()
+          file = [c for c in directes if c in publies]
+          while file:
+              c = file.pop()
+              if c not in atteints:
+                  atteints.add(c)
+                  for d in deps_de.get(c, []):
+                      if d in publies:
+                          file.append(d)
+          return atteints
+      def expose(directes, deps_de, publies, malicious):
+          return bool(resoudre_publies(directes, deps_de, publies) & malicious)
+    verif:
+      tests:
+      - nom: Chaîne publiée
+        appel: 'resoudre_publies({"a"}, {"a": ["b"], "b": ["c"]}, {"a", "b", "c"})'
+        attendu: '{"a", "b", "c"}'
+      - nom: 'Dépendance non publiée : non suivie'
+        appel: 'resoudre_publies({"a"}, {"a": ["b"]}, {"a"})'
+        attendu: '{"a"}'
+      - nom: Exposé transitivement
+        appel: 'expose({"a"}, {"a": ["b"], "b": ["m"]}, {"a", "b", "m"}, {"m"})'
+        attendu: 'True'
+      - nom: Pas de vérolé atteint
+        appel: 'expose({"a"}, {"a": ["b"]}, {"a", "b"}, {"m"})'
+        attendu: 'False'
+    indices:
+    - 'On ne suit que ce qui est publié : filtre les directes, et chaque dépendance.'
+    - « déjà atteint » coupe les cycles.
+    - exposé = la fermeture rencontre une coordonnée vérolée (intersection non vide).
+  lignes:
+  - l: 1
+    fait: Déclare la résolution.
+    pourquoi: Directes, dépendances, publiés.
+    sans: Rien.
+    apres: '{"a"},{...},{...}'
+  - l: 2
+    fait: Atteints, vide au départ.
+    pourquoi: On va le remplir.
+    sans: —
+    apres: set()
+  - l: 3
+    fait: Directes publiées seulement.
+    pourquoi: On ne part que du publié.
+    sans: On suivrait du non-publié.
+    apres: '[c si publié]'
+  - l: 4
+    fait: Tant qu’il reste.
+    pourquoi: On vide la pile.
+    sans: —
+    apres: while file
+  - l: 5
+    fait: Dépile.
+    pourquoi: La prochaine.
+    sans: —
+    apres: c
+  - l: 6
+    fait: Pas déjà vue ?
+    pourquoi: Coupe les cycles.
+    sans: Boucle infinie.
+    apres: c not in atteints
+  - l: 7
+    fait: Marque atteinte.
+    pourquoi: Dans la fermeture.
+    sans: —
+    apres: atteints.add(c)
+  - l: 8
+    fait: Ses dépendances.
+    pourquoi: Les transitives.
+    sans: —
+    apres: deps_de[c]
+  - l: 9
+    fait: Seulement si publiée.
+    pourquoi: On ne suit que le publié.
+    sans: On suivrait du non-publié.
+    apres: d in publies
+  - l: 10
+    fait: À traiter.
+    pourquoi: —
+    sans: —
+    apres: file.append(d)
+  - l: 11
+    fait: Renvoie la fermeture.
+    pourquoi: Les coordonnées atteintes.
+    sans: None.
+    apres: '{"a","b","c"}'
+  - l: 12
+    fait: Déclare exposé.
+    pourquoi: Directes, deps, publiés, vérolés.
+    sans: Rien.
+    apres: '..., malicious'
+  - l: 13
+    fait: Fermeture ∩ vérolés non vide ?
+    pourquoi: Un vérolé est atteint.
+    sans: On raterait l’exposition indirecte.
+    apres: True/False
+  predire:
+    question: expose est vrai même si le projet ne dépend PAS directement de l’artefact vérolé. Pourquoi est-ce important ?
+    choix:
+    - texte: 'L’exposition passe par la fermeture transitive : une dépendance lointaine suffit'
+      juste: true
+      pourquoi: 'C’est le cœur d’une attaque de la chaîne d’approvisionnement : le vérolé arrive par transitivité.'
+    - texte: 'Ce n’est pas important : seules les dépendances directes comptent'
+      juste: false
+      pourquoi: 'Justement non : resolve suit les dépendances transitivement.'
+    - texte: Parce que expose ignore les artefacts publiés
+      juste: false
+      pourquoi: Au contraire, il ne suit que les publiés.
+  trous:
+  - - file = [c for c in directes if c in publies]
+    - 'if d in publies:'
+    - '& malicious'
+  - - atteints = set()
+    - 'if c not in atteints:'
+    - 'def expose(directes, deps_de, publies, malicious):'
+  - - 'while file:'
+    - file.append(d)
+    - return bool(resoudre_publies(directes, deps_de, publies) & malicious)
+  refaire:
+    consigne: 'Écris `coords_vulnerables(publies, vulnerable)` : les coordonnées publiées qui sont vulnérables (intersection de `publies` et `vulnerable`).
+      Une vulnérabilité (future CVE) n’est pas forcément une attaque.'
+    jeu: spark
+    depart: "def coords_vulnerables(publies, vulnerable):\n    "
+    solution: |
+      def coords_vulnerables(publies, vulnerable):
+          return publies & vulnerable
+    verif:
+      tests:
+      - nom: Une vulnérable publiée
+        appel: coords_vulnerables({"a", "b"}, {"b", "c"})
+        attendu: '{"b"}'
+      - nom: Aucune
+        appel: coords_vulnerables({"a"}, {"c"})
+        attendu: set()
+  pieges:
+  - si: d in directes
+    alors: Pour la partie transitive, suis les dépendances de c (deps_de[c]), pas les directes du projet.
+squelettes:
+- titre: Opérateurs temporels
+  code: |
+    toujours   = lambda trace, p: all(p(e) for e in trace)     # always
+    finalement = lambda trace, p: any(p(e) for e in trace)     # eventually
+    une_fois   = lambda trace, i, p: any(p(trace[j]) for j in range(i + 1))  # once (<= i)
+    # sûreté : réfutée par un préfixe fini ; vivacité : par une trace infinie
+- titre: L’action publish
+  code: |
+    def peut_publier(acteur, proprio, fuite, attaquant):       # garde (pas de contenu !)
+        return acteur == proprio or (acteur == attaquant and proprio in fuite)
+    def publier(publies, auteur, a, acteur):                   # effet + frame
+        return publies | {a}, {**auteur, a: acteur}
+- titre: Invariant de sûreté
+  code: |
+    # un artefact publié le reste : Published croît
+    all(trace[i] <= trace[i + 1] for i in range(len(trace) - 1))
+- titre: Exposition
+  code: |
+    # resolve limité aux publiés, puis intersection avec les vérolés
+    expose = bool(resoudre_publies(directes, deps_de, publies) & malicious)
+    # exposé un jour -> exposé toujours : pas de bonne nouvelle (rien ne répare)

@@ -227,6 +227,18 @@ describe('TD CTAQ et SSI', () => {
     expect(e.solution).toContain(avant)
     expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
   })
+
+  it.each([
+    ['ct4-temporel', 'return all(p(e) for e in trace)', 'return any(p(e) for e in trace)'],
+    ['ct4-publier', 'proprio in fuite', 'proprio not in fuite'],
+    ['ct4-surete', 'trace[i] <= trace[i + 1]', 'trace[i] >= trace[i + 1]'],
+    ['ct4-exposition', 'if d in publies:', 'if d not in publies:'],
+    ['ct4-exposition', ') & malicious', ') | malicious'],
+  ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
+    const e = ctM(id).ecrire
+    expect(e.solution).toContain(avant)
+    expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
+  })
 })
 
 describe('scikit-learn dans le navigateur', () => {
