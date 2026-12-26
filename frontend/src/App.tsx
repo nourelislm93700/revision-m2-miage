@@ -17,7 +17,7 @@ const liens: [string, string][] = [
   ['', 'Aujourd’hui'], ...disponibles.map((m): [string, string] => [`matiere/${m.id}`, m.sigle]),
 ]
 const outils: [string, string][] = [
-  ['jeu', 'Jeux'], ['cartes', 'Flashcards'], ['erreurs', 'Erreurs'], ['examen', 'Examen blanc'],
+  ['cartes', 'Flashcards'], ['erreurs', 'Erreurs'], ['examen', 'Examen blanc'],
   ['notebook', 'Notebook'], ['squelettes', 'Squelettes'], ['reglages', 'Réglages'],
 ]
 
@@ -65,6 +65,7 @@ export function App() {
         <a className="nom" href="#/">Révision M2 MIAGE</a>
         <nav aria-label="Navigation principale">
           {liens.map(([l, n]) => <a key={l} href={`#/${l}`} aria-current={chemin === l || (l && chemin.startsWith(`${l}/`)) || (['cours', 'td'].includes(r[0]) && l === `matiere/${r[1]}`) ? 'page' : undefined}>{n}</a>)}
+          <a href="#/jeu" aria-current={chemin === 'jeu' || chemin.startsWith('jeu/') ? 'page' : undefined}>Jeux</a>
           <details className="nav-outils" open={outilActif}>
             <summary aria-current={outilActif ? 'page' : undefined}>Outils</summary>
             <div className="nav-menu">

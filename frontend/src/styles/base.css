@@ -267,3 +267,13 @@ details summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
   .nav-outils { position: static; }
   .nav-menu { top: auto; right: 1rem; left: 1rem; }
 }
+
+/* Jeux */
+.lien-sobre { border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
+.carte-jeu { display: grid; gap: 0.3rem; text-align: left; width: 100%; background: var(--carte); border: 2px solid var(--trait); border-left: 8px solid var(--ligne); padding: 1rem 1.2rem; color: var(--encre); cursor: pointer; }
+.carte-jeu:hover { border-color: var(--ligne); }
+.carte-jeu strong { font-size: 1.15rem; }
+.carte-jeu span { color: var(--gris); font-size: 0.95rem; }
+.associe { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1rem; align-items: start; }
+.btn.mono { font-family: var(--mono); text-align: left; white-space: pre-wrap; word-break: break-word; font-weight: 600; }
+.btn.rate { border-color: var(--mauvais); color: var(--mauvais); }

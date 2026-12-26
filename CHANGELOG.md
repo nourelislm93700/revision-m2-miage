@@ -2,6 +2,7 @@
 
 ## En préparation
 
+- Jeux : deux nouveaux modes en plus du Défi éclair — « Ligne manquante » (retrouver une ligne de code cachée parmi quatre du même langage) et « Associe » (relier chaque terme à son explication, depuis les flashcards). « Jeux » est désormais un lien direct dans la barre de navigation.
 - Son : un bref clic de navigation, synthétisé par le navigateur (sans fichier ni voix). Activé par défaut, coupable dans Réglages.
 
 ## v0.6.0, 26 décembre 2026
