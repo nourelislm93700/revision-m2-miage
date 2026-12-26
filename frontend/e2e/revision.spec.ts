@@ -5,6 +5,7 @@ test('une question ratée va au carnet, puis en sort', async ({ page }) => {
   await page.getByRole('radio', { name: /FIFO/ }).check()
   await page.getByRole('button', { name: 'Valider' }).click()
   await expect(page.locator('.verdict')).toContainText('Pas encore')
+  await page.locator('.nav-outils > summary').click()
   await page.getByRole('link', { name: 'Erreurs' }).click()
   await page.getByRole('link', { name: /Un reducer beaucoup plus lent/ }).click()
   await page.getByRole('radio', { name: /saler la clé/ }).check()

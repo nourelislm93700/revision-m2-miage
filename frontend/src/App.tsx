@@ -12,7 +12,10 @@ import { useRoute } from './route.ts'
 
 const disponibles = matieres.filter((m) => [...tousTd, ...tousCours, ...tousQuiz].some((x) => x.matiere === m.id))
 const liens: [string, string][] = [
-  ['', 'Aujourd’hui'], ...disponibles.map((m): [string, string] => [`matiere/${m.id}`, m.sigle]), ['cartes', 'Flashcards'], ['erreurs', 'Erreurs'], ['examen', 'Examen blanc'],
+  ['', 'Aujourd’hui'], ...disponibles.map((m): [string, string] => [`matiere/${m.id}`, m.sigle]),
+]
+const outils: [string, string][] = [
+  ['cartes', 'Flashcards'], ['erreurs', 'Erreurs'], ['examen', 'Examen blanc'],
   ['notebook', 'Notebook'], ['squelettes', 'Squelettes'], ['reglages', 'Réglages'],
 ]
 
@@ -42,6 +45,7 @@ export function App() {
     // Les navigateurs récents renvoient une promesse : ne pas la rendre à React.
     void scrollTo(0, 0)
   }, [chemin])
+  const outilActif = outils.some(([l]) => chemin === l || chemin.startsWith(`${l}/`))
 
   return (
     <>
@@ -50,6 +54,12 @@ export function App() {
         <a className="nom" href="#/">Révision M2 MIAGE</a>
         <nav aria-label="Navigation principale">
           {liens.map(([l, n]) => <a key={l} href={`#/${l}`} aria-current={chemin === l || (l && chemin.startsWith(`${l}/`)) || (['cours', 'td'].includes(r[0]) && l === `matiere/${r[1]}`) ? 'page' : undefined}>{n}</a>)}
+          <details className="nav-outils" open={outilActif}>
+            <summary aria-current={outilActif ? 'page' : undefined}>Outils</summary>
+            <div className="nav-menu">
+              {outils.map(([l, n]) => <a key={l} href={`#/${l}`} aria-current={chemin === l || chemin.startsWith(`${l}/`) ? 'page' : undefined}>{n}</a>)}
+            </div>
+          </details>
         </nav>
       </div></header>
       {page(r, theme, setTheme)}
