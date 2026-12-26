@@ -16,8 +16,6 @@ Site de révision interactif pour le M2 MIAGE (Paris Nanterre). Trois objectifs 
 | **Lucia Caminos** | <img src="docs/agents/lucia-caminos.png" alt="Lucia Caminos, de GTA VI" width="96"> | Vice City | Cours et quiz, à partir des supports |
 | **CJ** | <img src="docs/agents/cj.png" alt="CJ, de GTA San Andreas" width="96"> | Los Santos | Schémas (en cours) |
 
-![Accueil](docs/captures/accueil.png)
-
 ## Lancer le site
 
 Avec [Docker Desktop](https://www.docker.com/products/docker-desktop/), dans le dossier du projet :
@@ -47,8 +45,6 @@ Détail, sujet par sujet : [couverture des TD](docs/couverture.md).
 ## Un atelier, six niveaux
 
 Comprendre, prédire, ordonner, compléter, écrire, refaire. Un code est « acquis » seulement après les niveaux 5 et 6 réussis sans aide, à deux jours différents.
-
-![Atelier](docs/captures/atelier.png)
 
 ## Ce qui est réel, ce qui est simulé
 
