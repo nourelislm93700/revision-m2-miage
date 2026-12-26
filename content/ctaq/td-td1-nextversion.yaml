@@ -1,0 +1,756 @@
+id: td1-nextversion
+titre: 'TD1 : tester nextVersion (all-pairs, classes, tables)'
+langage: python
+source:
+  fichier: TD1.pdf
+  question: Parties 2 à 5
+etiquette: Entraînement créé
+but: 'Concevoir des jeux de tests en boîte noire pour nextVersion : réduire la combinatoire avec all-pairs, partitionner en classes d’équivalence, tester
+  aux limites, et dresser une table de décision.'
+revoir:
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+execution: 'Réel : les ateliers sont en Python et tournent dans ton navigateur. Ils vérifient tes jeux de tests, ils n’exécutent pas nextVersion lui-même.'
+jeux: 'Rien à charger. Le sujet : nextVersion(maj, min, pat, rt) calcule la version suivante sous les plafonds du registre. Valeurs du sujet : MJ=9, MJS=8,
+  MPE=9, MPS=4, MPL=4, MNE=9, MNS=9, MNL=2. Maturités : Expérimentale (maj=0), Stable (1 à 8), Legacy (maj=9). Aucun corrigé du professeur n’a été trouvé.'
+parties:
+- titre: 'Partie 2 : All-pairs (All-N)'
+  questions:
+  - num: Q1
+    enonce: authentifier(nav, os, langue, mode) a 4, 3, 3 et 2 valeurs. Combien de tests pour une couverture exhaustive, et pourquoi est-ce un problème
+      ?
+    source:
+      fichier: TD1.pdf
+      question: Q1
+    reponse: '4 × 3 × 3 × 2 = **72** tests. Le nombre de combinaisons **explose** avec les paramètres : au-delà de quelques paramètres, on ne peut plus
+      tout tester en un temps raisonnable.'
+    morceau: ct-allpairs
+  - num: Q2
+    enonce: Range les paramètres par taille décroissante et construis le squelette All-2. Combien de lignes ?
+    source:
+      fichier: TD1.pdf
+      question: Q2
+    reponse: 'Ordre : nav (4), os (3), langue (3), mode (2). Le squelette All-2 prend **toutes les combinaisons des 2 premiers** : 4 × 3 = **12 lignes**.
+      Les paramètres suivants complètent ces lignes, sans en ajouter.'
+  - num: Q3
+    enonce: Comment compléter langue et mode sans ajouter de lignes, et que faut-il vérifier ?
+    source:
+      fichier: TD1.pdf
+      question: Q3
+    reponse: 'On remplit les colonnes restantes en réutilisant les 12 lignes, de façon que **chaque paire de valeurs entre deux paramètres quelconques**
+      apparaisse au moins une fois. Un simple remplissage cyclique laisse des paires manquantes : il faut vérifier la couverture, et corriger les lignes
+      fautives.'
+    morceau: ct-allpairs
+  - num: Q4
+    enonce: Quel est le gain par rapport à l’exhaustif, et la limite d’all-pairs ?
+    source:
+      fichier: TD1.pdf
+      question: Q4
+    reponse: 'On passe de 72 à **12 tests** environ, pour une couverture de toutes les **paires**. La limite : all-pairs ne teste pas les bugs qui n’apparaissent
+      qu’avec **trois** valeurs particulières ensemble (il faudrait All-3).'
+  - num: Q5
+    enonce: Peut-on appliquer All-N directement à nextVersion(maj, min, pat, rt) ? Quel est le problème ?
+    source:
+      fichier: TD1.pdf
+      question: Q5
+    reponse: '**Non.** `min` et `pat` ont de très grands domaines (0 à 9). Prendre toutes leurs valeurs ferait exploser la table. Il faut d’abord **remplacer
+      les valeurs brutes par des variants fonctionnels** : des cas qui changent le comportement.'
+  - num: Q6
+    enonce: Propose des variants pour nextVersion, puis construis le squelette All-3.
+    source:
+      fichier: TD1.pdf
+      question: Q6
+    reponse: '- **maj** : EXP (0), STB (1-8), LEG (9) — 3 variants.
+
+      - **pat** : sous le plafond, **au** plafond — 2 variants.
+
+      - **min** : sous le plafond, **au** plafond — 2 variants.
+
+      - **rt** : patch, minor, major — 3 variants.
+
+
+      Ordre décroissant : maj (3), rt (3), pat (2), min (2). Le squelette All-3 prend toutes les combinaisons des **3 premiers** (3 × 3 × 2 = 18 lignes),
+      puis complète min.'
+    morceau: ct-allpairs
+- titre: 'Partie 3 : classes d’équivalence'
+  questions:
+  - num: Q1
+    enonce: Faut-il le code source de nextVersion pour écrire les jeux de tests ? Quelle technique repose là-dessus ?
+    source:
+      fichier: TD1.pdf
+      question: Q1
+    reponse: '**Non.** On part de la **spécification** : c’est le test **boîte noire**. La technique qui écrit les tests d’après la spécification, avant
+      ou sans le code, est au cœur du **TDD** (développement piloté par les tests).'
+  - num: Q2
+    enonce: En quoi classes d’équivalence et valeurs limites sont-elles complémentaires ? Exemple sur pat.
+    source:
+      fichier: TD1.pdf
+      question: Q2
+    reponse: 'Les **classes** couvrent tout le domaine avec peu de valeurs (une par classe). Les **limites** attrapent les erreurs de bord. Pour `pat` en
+      Stable (plafond MPS=4) : la classe valide est 0 à 4, une valeur intérieure est 2 ; les limites sont 0, 4 (dedans) et 5 (juste dehors).'
+    morceau: ct-limites
+  - num: Q3
+    enonce: Donne deux classes simples, valide et invalide, pour chaque paramètre.
+    source:
+      fichier: TD1.pdf
+      question: Q3
+    reponse: '- **maj** : valide 0 à 9 ; invalide hors de 0 à 9.
+
+      - **min** : valide 0 à MN(maj) ; invalide au-dessus.
+
+      - **pat** : valide 0 à MP(maj) ; invalide au-dessus.
+
+      - **rt** : valide dans {patch, minor, major} ; invalide sinon.'
+    morceau: ct-classes
+  - num: Q4
+    enonce: Raffine chaque classe invalide en sous-classes (b1, b2, …).
+    source:
+      fichier: TD1.pdf
+      question: Q4
+    reponse: 'Une par type de faute, **séparément** : b1 jour < 0, b2 maj > 9, b3 min > plafond, b4 pat > plafond, b5 rt inconnu… On prend **un test par
+      classe invalide**, qui ne viole **que** cette classe : sinon on ne sait pas laquelle a causé le rejet.'
+    morceau: ct-classes
+  - num: Q7
+    enonce: Pourquoi un test par classe invalide, et jamais deux fautes à la fois ?
+    source:
+      fichier: TD1.pdf
+      question: Q7
+    reponse: Si un test cumule « maj = 15 » et « rt = foo », et qu’il est rejeté, on ne sait pas **laquelle** des deux fautes a été détectée. L’autre classe
+      n’est alors pas vraiment testée. Un test par classe invalide garde chaque faute **isolée**.
+    morceau: ct-classes
+- titre: 'Parties 3 et 4 : limites et tables de décision'
+  questions:
+  - num: Limites
+    enonce: Pour un paramètre valide entre 1 et 95, quelles valeurs aux limites choisis-tu ?
+    source:
+      fichier: TD1.pdf
+      question: Limites
+    reponse: 'Dedans : **1, 95** (les bornes) et une valeur médiane comme 48. Juste dehors : **0** et **96**. En large couverture, on ajoute 2 et 94 (dedans),
+      -1 et 97 (dehors). Ce sont ces valeurs de bord qui attrapent un `>` écrit à la place d’un `>=`.'
+    morceau: ct-limites
+  - num: P4, Q1
+    enonce: nextVersion a des variants de maj (3), pat (2), min (2), rt (3). Combien de colonnes avant simplification ?
+    source:
+      fichier: TD1.pdf
+      question: P4, Q1
+    reponse: 3 × 2 × 2 × 3 = **36 colonnes**. Une table de décision énumère toutes les combinaisons de variants ; on la simplifie ensuite.
+    morceau: ct-decision
+  - num: P4, Q2
+    enonce: Quelles sont les actions visibles de nextVersion ? (4, dont une impossible)
+    source:
+      fichier: TD1.pdf
+      question: P4, Q2
+    reponse: '1. Incrémenter **pat**. 2. Débordement de pat : **min+1**, pat=0. 3. Débordement de min : **maj+1**, min=0, pat=0. 4. **Impossible / rejet**
+      : version retraitée (MJ.MNL.MPL) ou dépassement du plafond legacy.'
+  - num: P4, Q5
+    enonce: Quand rt = major, les valeurs de pat et min importent-elles ? Que fait la simplification « don’t care » ?
+    source:
+      fichier: TD1.pdf
+      question: P4, Q5
+    reponse: '**Non** : un major remet min et pat à 0, quelles que soient leurs valeurs. On **fusionne** toutes ces colonnes en une seule, avec « — » (don’t
+      care) pour pat et min. Cela réduit beaucoup le nombre de jeux de tests.'
+    morceau: ct-decision
+  - num: P4, Q4
+    enonce: La table révèle-t-elle des trous dans la spécification ?
+    source:
+      fichier: TD1.pdf
+      question: P4, Q4
+    reponse: 'Oui : elle force à se demander ce qui se passe **à chaque combinaison**. Les trous typiques : que fait un `major` depuis maj=9 (Legacy) ?
+      Et un débordement qui mènerait au-delà de MJ ? La spécification ne le dit pas toujours : c’est une **ambiguïté** à signaler.'
+- titre: 'Partie 5 : bilan'
+  questions:
+  - num: Bilan
+    enonce: 'Compare All-3, classes d’équivalence et table de décision : nombre de tests, forces, limites.'
+    source:
+      fichier: TD1.pdf
+      question: Bilan
+    reponse: '- **All-3** : peu de tests (≈18), couvre les interactions à trois, mais rate les règles métier fines.
+
+      - **Classes d’équivalence** : systématique, bonne couverture du domaine, mais ne teste pas les combinaisons entre paramètres.
+
+      - **Table de décision** : excellente pour les règles qui dépendent de **combinaisons** de conditions, mais explose vite, d’où le don’t care.
+
+
+      Les trois sont **complémentaires** : on les combine.'
+morceaux:
+- id: ct-allpairs
+  titre: Vérifier la couverture all-pairs
+  langage: python
+  source:
+    fichier: TD1.pdf
+    question: Partie 2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `paires_manquantes(table, domaines)`. `table` est une liste de lignes (listes de valeurs). `domaines[i]` est la liste des valeurs possibles
+      de la colonne i. Renvoie la liste **triée** des paires non couvertes, chacune `(i, a, j, b)` avec i < j : la valeur `a` en colonne `i` et `b` en colonne
+      `j` n’apparaissent **jamais ensemble** sur une même ligne. Une table all-2 correcte ne laisse aucune paire.'
+    jeu: spark
+    depart: "def paires_manquantes(table, domaines):\n    "
+    solution: |
+      from itertools import combinations
+
+      def paires_manquantes(table, domaines):
+          requises = {(i, a, j, b)
+                      for i, j in combinations(range(len(domaines)), 2)
+                      for a in domaines[i] for b in domaines[j]}
+          couvertes = {(i, lig[i], j, lig[j])
+                       for lig in table
+                       for i, j in combinations(range(len(lig)), 2)}
+          return sorted(requises - couvertes)
+    verif:
+      tests:
+      - nom: Toutes les paires couvertes
+        appel: paires_manquantes([["Chrome","Linux","FR"],["Chrome","Windows","EN"],["Firefox","Linux","EN"],["Firefox","Windows","FR"]], [["Chrome","Firefox"],["Linux","Windows"],["FR","EN"]])
+        attendu: '[]'
+      - nom: Une paire oubliée
+        appel: paires_manquantes([["Chrome","Linux"],["Firefox","Windows"]], [["Chrome","Firefox"],["Linux","Windows"]])
+        attendu: '[(0, "Chrome", 1, "Windows"), (0, "Firefox", 1, "Linux")]'
+      - nom: Table vide
+        appel: paires_manquantes([], [["a","b"],["x","y"]])
+        attendu: '[(0, "a", 1, "x"), (0, "a", 1, "y"), (0, "b", 1, "x"), (0, "b", 1, "y")]'
+      - nom: 'Une seule colonne : aucune paire'
+        appel: paires_manquantes([["a"]], [["a","b"]])
+        attendu: '[]'
+    indices:
+    - combinations(range(n), 2) donne tous les couples de colonnes (i, j) avec i < j.
+    - 'Les paires requises : toutes les valeurs de i croisées avec toutes celles de j.'
+    - 'Les couvertes : pour chaque ligne, chaque couple de colonnes. La réponse est requises - couvertes.'
+  lignes:
+  - l: 1
+    fait: Importe combinations.
+    pourquoi: Pour les couples de colonnes.
+    sans: NameError.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Une table, les domaines.
+    sans: Rien.
+    apres: 3 colonnes.
+  - l: 4
+    fait: Calcule les paires requises.
+    pourquoi: Toutes les valeurs à croiser deux à deux.
+    sans: On ne sait pas quoi couvrir.
+    apres: 53 paires
+  - l: 5
+    fait: Parcourt les couples de colonnes.
+    pourquoi: i < j évite les doublons.
+    sans: Chaque paire comptée deux fois.
+    apres: (0,1),(0,2),(1,2)
+  - l: 6
+    fait: Toutes les valeurs des deux colonnes.
+    pourquoi: Le produit des deux domaines.
+    sans: —
+    apres: Chrome×Linux…
+  - l: 7
+    fait: Calcule les paires couvertes.
+    pourquoi: Ce que la table contient vraiment.
+    sans: Rien à comparer.
+    apres: set()
+  - l: 8
+    fait: Parcourt les lignes.
+    pourquoi: Chaque ligne couvre des paires.
+    sans: —
+    apres: '["Chrome","Linux","FR"]'
+  - l: 9
+    fait: Les couples de colonnes de la ligne.
+    pourquoi: Même découpage que les requises.
+    sans: Comparaison faussée.
+    apres: (0,1),(0,2),(1,2)
+  - l: 10
+    fait: Renvoie ce qui manque.
+    pourquoi: La différence des deux ensembles.
+    sans: None.
+    apres: '[]'
+  predire:
+    question: All-2 ne laisse aucune paire manquante. Est-on sûr d’attraper tous les bugs ?
+    choix:
+    - texte: 'Non : un bug qui ne sort qu’avec trois valeurs précises échappe'
+      juste: true
+      pourquoi: All-2 couvre les paires, pas les triplets. Il faudrait All-3.
+    - texte: Oui, toutes les combinaisons sont testées
+      juste: false
+      pourquoi: Seules les paires le sont, pas les 72 combinaisons.
+    - texte: Oui, si la table a 12 lignes
+      juste: false
+      pourquoi: Le nombre de lignes ne garantit rien de plus que les paires.
+  trous:
+  - - combinations
+    - requises
+    - couvertes
+    - sorted
+  - - range(len(domaines))
+    - domaines[i]
+    - lig[i], j, lig[j]
+    - requises - couvertes
+  - - for i, j in combinations(range(len(domaines)), 2)
+    - '{(i, lig[i], j, lig[j])'
+    - return sorted(requises - couvertes)
+  refaire:
+    consigne: 'Écris `couverture_paires(table, domaines)` : la **part** de paires couvertes, entre 0 et 1, arrondie à 2 décimales. S’il n’y a aucune paire
+      à couvrir (une seule colonne), renvoie `1.0`.'
+    jeu: spark
+    depart: "def couverture_paires(table, domaines):\n    "
+    solution: |
+      from itertools import combinations
+
+      def couverture_paires(table, domaines):
+          requises = {(i, a, j, b)
+                      for i, j in combinations(range(len(domaines)), 2)
+                      for a in domaines[i] for b in domaines[j]}
+          if not requises:
+              return 1.0
+          couvertes = {(i, lig[i], j, lig[j])
+                       for lig in table
+                       for i, j in combinations(range(len(lig)), 2)}
+          return round(len(requises & couvertes) / len(requises), 2)
+    verif:
+      tests:
+      - nom: La moitié
+        appel: couverture_paires([["a","x"],["a","y"]], [["a","b"],["x","y"]])
+        attendu: '0.5'
+      - nom: Tout couvert
+        appel: couverture_paires([["a","x"],["b","y"],["a","y"],["b","x"]], [["a","b"],["x","y"]])
+        attendu: '1.0'
+      - nom: Une colonne
+        appel: couverture_paires([["a"]], [["a","b"]])
+        attendu: '1.0'
+  pieges:
+  - si: combinations\(range\(len\(domaines\)\), 3\)
+    alors: 'All-2 regarde les paires : combinations(..., 2), pas 3.'
+- id: ct-classes
+  titre: Classes d’équivalence valides et invalides
+  langage: python
+  source:
+    fichier: TD1.pdf
+    question: Partie 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `classe(valeur, lo, hi)` pour un paramètre valide entre `lo` et `hi` (bornes comprises) : renvoie `"valide"`, `"invalide_bas"` (sous
+      `lo`) ou `"invalide_haut"` (au-dessus de `hi`). Puis `un_test_par_classe(lo, hi)` : un dictionnaire `{nom de classe: une valeur représentative}`,
+      avec une valeur **médiane** pour la classe valide, `lo - 1` pour le bas, `hi + 1` pour le haut.'
+    jeu: spark
+    depart: "def un_test_par_classe(lo, hi):\n    "
+    solution: |
+      def classe(valeur, lo, hi):
+          if valeur < lo:
+              return "invalide_bas"
+          if valeur > hi:
+              return "invalide_haut"
+          return "valide"
+
+      def un_test_par_classe(lo, hi):
+          return {"valide": (lo + hi) // 2, "invalide_bas": lo - 1, "invalide_haut": hi + 1}
+    verif:
+      tests:
+      - nom: Une valeur dans l’intervalle
+        appel: classe(11, 1, 95)
+        attendu: '"valide"'
+      - nom: Trop petite
+        appel: classe(0, 1, 95)
+        attendu: '"invalide_bas"'
+      - nom: Trop grande
+        appel: classe(100, 1, 95)
+        attendu: '"invalide_haut"'
+      - nom: Un test par classe
+        appel: un_test_par_classe(1, 95)
+        attendu: '{"valide": 48, "invalide_bas": 0, "invalide_haut": 96}'
+      - nom: Les bornes sont valides
+        appel: '[classe(1, 1, 95), classe(95, 1, 95)]'
+        attendu: '["valide", "valide"]'
+    indices:
+    - Teste d’abord le bas, puis le haut, sinon valide.
+    - Les bornes lo et hi sont incluses dans la classe valide.
+    - 'La médiane entière : (lo + hi) // 2.'
+  lignes:
+  - l: 1
+    fait: Déclare la classe.
+    pourquoi: Une valeur, deux bornes.
+    sans: Rien.
+    apres: 11, 1, 95
+  - l: 2
+    fait: Sous la borne basse ?
+    pourquoi: La classe invalide du bas.
+    sans: Une valeur trop petite passerait.
+    apres: Non pour 11.
+  - l: 3
+    fait: Renvoie invalide_bas.
+    pourquoi: Une faute isolée.
+    sans: —
+    apres: —
+  - l: 4
+    fait: Au-dessus de la borne haute ?
+    pourquoi: La classe invalide du haut.
+    sans: Une valeur trop grande passerait.
+    apres: Non pour 11.
+  - l: 5
+    fait: Renvoie invalide_haut.
+    pourquoi: L’autre faute.
+    sans: —
+    apres: —
+  - l: 6
+    fait: Sinon, valide.
+    pourquoi: Entre les bornes, incluses.
+    sans: Les bornes seraient rejetées.
+    apres: '"valide"'
+  - l: 7
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 8
+    fait: Déclare les représentants.
+    pourquoi: Un test par classe.
+    sans: Rien.
+    apres: 1, 95
+  - l: 9
+    fait: Trois valeurs.
+    pourquoi: Médiane dedans, une juste dehors de chaque côté.
+    sans: Deux fautes dans un test.
+    apres: '{valide: 48, …}'
+  predire:
+    question: Un test cumule maj = 15 et rt = "foo". Il est rejeté. Qu’a-t-on vraiment testé ?
+    choix:
+    - texte: On ne sait pas laquelle des deux fautes a causé le rejet
+      juste: true
+      pourquoi: 'D’où la règle : un test par classe invalide, une seule faute à la fois.'
+    - texte: Les deux classes invalides, d’un coup
+      juste: false
+      pourquoi: Le rejet peut venir d’une seule des deux.
+    - texte: Rien, le test est inutile
+      juste: false
+      pourquoi: Il révèle un rejet, mais pas sa cause.
+  trous:
+  - - valeur < lo
+    - valeur > hi
+    - return "valide"
+    - (lo + hi) // 2
+  - - '"invalide_bas"'
+    - '"invalide_haut"'
+    - lo - 1
+    - hi + 1
+  - - 'if valeur < lo:'
+    - 'if valeur > hi:'
+    - 'return {"valide": (lo + hi) // 2, "invalide_bas": lo - 1, "invalide_haut": hi + 1}'
+  refaire:
+    consigne: 'Pour nextVersion, le plafond de `pat` dépend de la maturité. Écris `plafond_pat(maj)` avec les valeurs du sujet : maj = 0 → MPE = 9 ; 1 ≤
+      maj ≤ 8 → MPS = 4 ; maj = 9 → MPL = 4 ; sinon lève `ValueError` (maj hors de 0 à 9).'
+    jeu: spark
+    depart: "def plafond_pat(maj):\n    "
+    solution: |
+      def plafond_pat(maj):
+          if maj == 0:
+              return 9
+          if 1 <= maj <= 8:
+              return 4
+          if maj == 9:
+              return 4
+          raise ValueError("maj hors de 0 à 9")
+    verif:
+      tests:
+      - nom: Expérimentale
+        appel: plafond_pat(0)
+        attendu: '9'
+      - nom: Stable
+        appel: plafond_pat(5)
+        attendu: '4'
+      - nom: Legacy
+        appel: plafond_pat(9)
+        attendu: '4'
+      - nom: Hors domaine
+        appel: 'erreur(lambda: plafond_pat(10))'
+        attendu: '"ValueError"'
+  pieges:
+  - si: return "valide".*return "invalide
+    alors: Teste les cas invalides AVANT de renvoyer valide, sinon tout est valide.
+- id: ct-limites
+  titre: Tester aux limites
+  langage: python
+  source:
+    fichier: TD1.pdf
+    question: Partie 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `limites(lo, hi, large=False)` : les valeurs à tester aux bords d’un intervalle valide `[lo, hi]`. En couverture simple : `lo`, `hi`
+      (dedans), `lo - 1`, `hi + 1` (dehors). Avec `large=True`, ajoute aussi `lo + 1` et `hi - 1` (dedans), `lo - 2` et `hi + 2` (dehors). Renvoie une liste
+      **triée, sans doublon**.'
+    jeu: spark
+    depart: "def limites(lo, hi, large=False):\n    "
+    solution: |
+      def limites(lo, hi, large=False):
+          valeurs = {lo, hi, lo - 1, hi + 1}
+          if large:
+              valeurs |= {lo + 1, hi - 1, lo - 2, hi + 2}
+          return sorted(valeurs)
+    verif:
+      tests:
+      - nom: Couverture simple
+        appel: limites(1, 95)
+        attendu: '[0, 1, 95, 96]'
+      - nom: Large couverture
+        appel: limites(1, 95, large=True)
+        attendu: '[-1, 0, 1, 2, 94, 95, 96, 97]'
+      - nom: Intervalle d’un seul point
+        appel: limites(5, 5)
+        attendu: '[4, 5, 6]'
+      - nom: Plafond pat stable
+        appel: limites(0, 4)
+        attendu: '[-1, 0, 4, 5]'
+    indices:
+    - Un ensemble enlève les doublons (utile si l’intervalle est petit).
+    - 'Simple : les deux bornes, et juste en dehors.'
+    - 'Large : on ajoute juste à l’intérieur et un cran plus loin dehors.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: large est optionnel.
+    sans: Rien.
+    apres: 1, 95
+  - l: 2
+    fait: Les quatre valeurs de base.
+    pourquoi: Les bornes et juste dehors.
+    sans: On rate les erreurs de bord.
+    apres: '{0, 1, 95, 96}'
+  - l: 3
+    fait: Large demandé ?
+    pourquoi: Plus de valeurs pour mieux couvrir.
+    sans: Couverture simple seulement.
+    apres: Non par défaut.
+  - l: 4
+    fait: Ajoute les valeurs larges.
+    pourquoi: Juste dedans et un cran dehors.
+    sans: —
+    apres: +{−1, 2, 94, 97}
+  - l: 5
+    fait: Trie sans doublon.
+    pourquoi: Un ensemble a pu fusionner des valeurs.
+    sans: Ordre variable, doublons.
+    apres: '[0, 1, 95, 96]'
+  predire:
+    question: Le code teste X > 2 au lieu de X >= 2. Quelle valeur limite le révèle ?
+    choix:
+    - texte: 'X = 2 : acceptée par >= mais refusée par >'
+      juste: true
+      pourquoi: Seule la valeur de bord distingue les deux opérateurs. Une médiane passe dans les deux cas.
+    - texte: X = 50
+      juste: false
+      pourquoi: Une valeur médiane passe des deux côtés.
+    - texte: X = 100
+      juste: false
+      pourquoi: Loin de la frontière, elle ne révèle rien.
+  trous:
+  - - '{lo, hi, lo - 1, hi + 1}'
+    - large
+    - sorted
+  - - lo - 1
+    - hi + 1
+    - lo + 1, hi - 1
+  - - valeurs = {lo, hi, lo - 1, hi + 1}
+    - valeurs |= {lo + 1, hi - 1, lo - 2, hi + 2}
+    - return sorted(valeurs)
+  refaire:
+    consigne: 'Pour une condition composée en **ET** de M sous-conditions « juste » vraies, le test aux limites demande : un cas où **toutes** sont juste
+      vraies, et M cas avec **une seule** juste fausse. Écris `cas_limites_et(m)` : renvoie la liste des cas, chacun une liste de M booléens. Le premier
+      cas est tout `True` ; viennent ensuite M cas, le k-ième ayant un seul `False` en position k.'
+    jeu: spark
+    depart: "def cas_limites_et(m):\n    "
+    solution: |
+      def cas_limites_et(m):
+          cas = [[True] * m]
+          for k in range(m):
+              ligne = [True] * m
+              ligne[k] = False
+              cas.append(ligne)
+          return cas
+    verif:
+      tests:
+      - nom: Deux conditions
+        appel: cas_limites_et(2)
+        attendu: '[[True, True], [False, True], [True, False]]'
+      - nom: Une condition
+        appel: cas_limites_et(1)
+        attendu: '[[True], [False]]'
+      - nom: Le nombre de cas est M + 1
+        appel: len(cas_limites_et(3))
+        attendu: '4'
+  pieges:
+  - si: valeurs = \[
+    alors: Utilise un ensemble {…} pour enlever les doublons quand l’intervalle est petit.
+- id: ct-decision
+  titre: Table de décision et simplification don’t care
+  langage: python
+  source:
+    fichier: TD1.pdf
+    question: Partie 4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Une table de décision associe une **action** à chaque combinaison de conditions. `simplifier(table)` fusionne les lignes qui ne diffèrent
+      que par **une** condition, si l’action reste la même : cette condition devient `"-"` (don’t care). `table` est une liste de `(conditions, action)`,
+      `conditions` étant un tuple. Fusionne une seule paire à la fois, en partant du début ; renvoie la table simplifiée (une passe suffit pour les tests).'
+    jeu: spark
+    depart: "def simplifier(table):\n    "
+    solution: |
+      def simplifier(table):
+          for i in range(len(table)):
+              for j in range(i + 1, len(table)):
+                  ci, ai = table[i]
+                  cj, aj = table[j]
+                  if ai == aj:
+                      diff = [k for k in range(len(ci)) if ci[k] != cj[k]]
+                      if len(diff) == 1:
+                          fusion = tuple("-" if k == diff[0] else ci[k] for k in range(len(ci)))
+                          return [t for t in table if t not in (table[i], table[j])] + [(fusion, ai)]
+          return table
+    verif:
+      tests:
+      - nom: Deux lignes fusionnées
+        appel: simplifier([(("A", "X"), "a1"), (("A", "Y"), "a1")])
+        attendu: '[(("A", "-"), "a1")]'
+      - nom: 'Actions différentes : rien'
+        appel: simplifier([(("A", "X"), "a1"), (("A", "Y"), "a2")])
+        attendu: '[(("A", "X"), "a1"), (("A", "Y"), "a2")]'
+      - nom: 'Deux conditions diffèrent : rien'
+        appel: simplifier([(("A", "X"), "a1"), (("B", "Y"), "a1")])
+        attendu: '[(("A", "X"), "a1"), (("B", "Y"), "a1")]'
+      - nom: 'rt major : pat ne compte pas'
+        appel: simplifier([(("major", "sous"), "maj+1"), (("major", "plafond"), "maj+1")])
+        attendu: '[(("major", "-"), "maj+1")]'
+    indices:
+    - Compare chaque paire de lignes. Même action ?
+    - 'Compte les conditions différentes : s’il y en a exactement une, on fusionne.'
+    - La condition différente devient "-". Retire les deux lignes, ajoute la ligne fusionnée.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Une table de décision.
+    sans: Rien.
+    apres: 2 lignes.
+  - l: 2
+    fait: Parcourt les lignes.
+    pourquoi: On cherche une paire à fusionner.
+    sans: —
+    apres: ligne 0
+  - l: 3
+    fait: Compare avec les suivantes.
+    pourquoi: Chaque paire une fois.
+    sans: Comparaisons en double.
+    apres: ligne 1
+  - l: 4
+    fait: Sépare conditions et action.
+    pourquoi: On compare les deux.
+    sans: —
+    apres: ("A","X"), "a1"
+  - l: 5
+    fait: Deuxième ligne.
+    pourquoi: —
+    sans: —
+    apres: ("A","Y"), "a1"
+  - l: 6
+    fait: Même action ?
+    pourquoi: On ne fusionne que si l’action est identique.
+    sans: 'Deux actions différentes fusionnées : faux.'
+    apres: Oui.
+  - l: 7
+    fait: Quelles conditions diffèrent ?
+    pourquoi: On veut exactement une différence.
+    sans: On fusionnerait des lignes trop éloignées.
+    apres: '[1]'
+  - l: 8
+    fait: Une seule différence ?
+    pourquoi: C’est la règle du don’t care.
+    sans: Fusion abusive.
+    apres: Oui.
+  - l: 9
+    fait: Construit la ligne fusionnée.
+    pourquoi: La condition inutile devient "-".
+    sans: On garderait deux lignes.
+    apres: ("A","-")
+  - l: 10
+    fait: Renvoie la table réduite.
+    pourquoi: Les deux lignes remplacées par une.
+    sans: —
+    apres: '[(("A","-"),"a1")]'
+  - l: 11
+    fait: Aucune fusion possible.
+    pourquoi: La table est déjà simplifiée.
+    sans: Boucle infinie.
+    apres: Table d’origine.
+  predire:
+    question: Quand rt = major, pat et min n’influencent pas l’action. Que permet le don’t care ?
+    choix:
+    - texte: Fusionner toutes ces colonnes en une, donc beaucoup moins de tests
+      juste: true
+      pourquoi: 'Une condition sans effet sur l’action devient « — » : les variants se regroupent.'
+    - texte: Supprimer la condition rt
+      juste: false
+      pourquoi: 'rt reste : c’est pat et min qui deviennent « — ».'
+    - texte: Ignorer l’action major
+      juste: false
+      pourquoi: L’action est justement ce qu’on garde identique.
+  trous:
+  - - ai == aj
+    - len(diff) == 1
+    - '"-"'
+    - fusion
+  - - table[i]
+    - table[j]
+    - ci[k] != cj[k]
+    - 'if len(diff) == 1:'
+  - - diff = [k for k in range(len(ci)) if ci[k] != cj[k]]
+    - fusion = tuple("-" if k == diff[0] else ci[k] for k in range(len(ci)))
+  refaire:
+    consigne: 'Écris `colonnes(variants)` : le nombre de colonnes d’une table de décision avant simplification. `variants` est une liste d’entiers, le nombre
+      de valeurs de chaque condition. C’est le **produit** de ces nombres. Une liste vide donne 1.'
+    jeu: spark
+    depart: "def colonnes(variants):\n    "
+    solution: |
+      from math import prod
+
+      def colonnes(variants):
+          return prod(variants)
+    verif:
+      tests:
+      - nom: maj, pat, min, rt
+        appel: colonnes([3, 2, 2, 3])
+        attendu: '36'
+      - nom: authentifier
+        appel: colonnes([4, 3, 3, 2])
+        attendu: '72'
+      - nom: Aucune condition
+        appel: colonnes([])
+        attendu: '1'
+  pieges:
+  - si: len\(diff\) (==|<=) 0
+    alors: 'Deux lignes identiques n’ont rien à fusionner : cherche exactement une différence, len(diff) == 1.'
+squelettes:
+- titre: Couverture all-pairs
+  code: |
+    from itertools import combinations
+    requises = {(i, a, j, b) for i, j in combinations(range(len(dom)), 2)
+                for a in dom[i] for b in dom[j]}
+    couvertes = {(i, lig[i], j, lig[j]) for lig in table
+                 for i, j in combinations(range(len(lig)), 2)}
+    manquantes = requises - couvertes
+- titre: Classes d’équivalence
+  code: |
+    def classe(v, lo, hi):
+        if v < lo: return "invalide_bas"
+        if v > hi: return "invalide_haut"
+        return "valide"
+    # un test par classe, une seule faute à la fois
+- titre: Valeurs aux limites
+  code: |
+    limites = sorted({lo, hi, lo - 1, hi + 1})        # simple
+    # large : + lo+1, hi-1, lo-2, hi+2
+- titre: Table de décision
+  code: |
+    colonnes = 3 * 2 * 2 * 3                           # produit des variants
+    # don't care : fusionner les colonnes où une condition n'agit pas sur l'action

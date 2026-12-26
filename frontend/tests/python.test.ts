@@ -186,6 +186,23 @@ describe('Labs de LLM', () => {
   })
 })
 
+describe('TD CTAQ et SSI', () => {
+  const ctM = (id: string) => tds.flatMap((t) => t.morceaux).find((x) => x.id === id)!
+  const reussi = (code: string, e: Exercice) => { const r = verifier(code, e); return !r.erreur && r.tests.length > 0 && r.tests.every((t) => t.juste) }
+  it.each([
+    ['ct-allpairs', 'combinations(range(len(lig)), 2)', 'combinations(range(len(lig)), 1)'],
+    ['ct-allpairs', 'requises - couvertes', 'couvertes - requises'],
+    ['ct-classes', 'if valeur < lo:', 'if valeur <= lo:'],
+    ['ct-classes', '(lo + hi) // 2', 'lo'],
+    ['ct-limites', '{lo, hi, lo - 1, hi + 1}', '{lo, hi}'],
+    ['ct-decision', 'ai == aj', 'True'],
+  ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
+    const e = ctM(id).ecrire
+    expect(e.solution).toContain(avant)
+    expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
+  })
+})
+
 describe('scikit-learn dans le navigateur', () => {
   const lancer = (code: string, appel: string, attendu: string) => verifier(code, { jeu: 'ml', solution: '', verif: { tests: [{ nom: 't', appel, attendu }] } })
   it('entraîne un vrai modèle et compare des tableaux numpy ou pandas', () => {
