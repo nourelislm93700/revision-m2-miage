@@ -8,9 +8,13 @@
 - TDM : cours Hadoop (11 parties) et TP Hadoop (49 questions, 8 ateliers).
 - TDM : cours Kafka (10 parties) et TP Kafka (29 questions, 7 ateliers), avec partitions, offsets, commits et pannes simulés.
 - TDM : cours DataFrames et Spark SQL (13 parties) et TP Spark DataFrames (35 questions, 10 exercices, 8 ateliers). Les résultats ont été comparés au vrai Spark 4.3.
-- TDM : cours Flink (11 parties) et TP Flink (30 questions, 8 ateliers). Fenêtres et changements comparés au vrai Flink 2.4. Tous les TP de TDM sont couverts.
+- TDM : cours Flink (11 parties) et TP Flink (30 questions, 8 ateliers). Fenêtres et changements comparés au vrai Flink 2.4.
 - Deep Learning : exercices RNN et LSTM du chapitre 11 (15 questions, 7 ateliers), comparés au vrai Keras 3.16.
+- TDM : partie MongoDB du TP1 (31 questions, 3 ateliers). Elle avait été oubliée.
 - LLM : cours et quiz des sessions 1 à 5, par Lucia.
+- CTAQ : quatre cours de tests et leurs quiz, par Lucia.
+- Couverture des TD, question par question : `docs/couverture.md`.
+- Correction : les notes des TD n'affichent plus de `**` ni d'accents graves.
 
 ## v0.5.0, 25 décembre 2026
 
