@@ -43,9 +43,7 @@
 [data-matiere='ssi'] { --ligne: #cf6fae; --action: #9b3a7a; }
 [data-matiere='llm'] { --ligne: #4fae7a; --action: #1c7148; }
 [data-matiere='ctaq'] { --ligne: #9478d6; --action: #6245ad; }
-[data-matiere='rd2'] { --ligne: #2fa7a0; --action: #0c6b66; }
 [data-matiere='tdm'] { --ligne: #e2552b; --action: #bd3d18; }
-[data-theme='sombre'] [data-matiere='rd2'] { --action: #74d6cf; }
 [data-theme='sombre'] [data-matiere='tdm'] { --action: #ff9d7d; }
 [data-theme='sombre'] [data-matiere='analyse'] { --action: #7cc0ee; }
 [data-theme='sombre'] [data-matiere='dl'] { --action: #f0c94a; }
