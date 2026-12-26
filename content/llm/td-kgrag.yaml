@@ -1,0 +1,1259 @@
+id: kgrag
+titre: 'TP final : KG-RAG, du graphe au prompt'
+langage: python
+source:
+  fichier: tp_kgrag_students.ipynb
+  question: Parties A à F
+etiquette: Entraînement créé
+but: Relier une question à un graphe, choisir les bons faits, les écrire en phrases avec leur source, puis vérifier ce que le graphe affirme.
+revoir:
+- texte: La boucle en quatre étapes
+  lien: '#/cours/llm/llm05/llm05-s02'
+- texte: ANCHOR
+  lien: '#/cours/llm/llm05/llm05-s03'
+- texte: SELECT
+  lien: '#/cours/llm/llm05/llm05-s04'
+- texte: Élaguer
+  lien: '#/cours/llm/llm05/llm05-s05'
+- texte: VERBALIZE et provenance
+  lien: '#/cours/llm/llm05/llm05-s06'
+- texte: Modes d’échec
+  lien: '#/cours/llm/llm05/llm05-s08'
+- texte: Le chemin est le reçu
+  lien: '#/cours/llm/llm05/llm05-s09'
+execution: 'Réel : rdflib et SPARQL tournent dans ton navigateur. Aucun LLM n’est appelé : dans le TP aussi, tu colles le prompt toi-même.'
+jeux: 'Ce TP est noté, et ta variante dépend de ton numéro d’étudiant. Cette page n’est donc pas un corrigé de ton rendu : elle t’entraîne sur les mêmes
+  idées, avec le petit graphe du site, graphe(). Les ordres de grandeur ont été mesurés sur cinq variantes inventées. Dans ton rendu, utilise tes propres
+  nombres.'
+parties:
+- titre: 'Partie A : ancrer la question'
+  questions:
+  - num: A, idée
+    enonce: Pourquoi « ancrer » avant de chercher ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: A, idée
+    reponse: 'Un graphe se lit **à partir d’un nœud**. L’ancrage dit d’où partir : un ticket, une commande, un produit.
+
+
+      Si l’ancrage est faux, tout le reste est juste… mais sur la mauvaise chose.'
+    morceau: kg-ancrer
+  - num: A, NIL
+    enonce: Une question cite un produit qui n’existe pas. Que doit faire l’ancrage ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: A, NIL
+    reponse: 'Renvoyer une liste **vide** (NIL). Il ne faut **jamais** choisir le produit le plus ressemblant.
+
+
+      Ensuite, le système répond « je ne peux pas répondre avec ce graphe ». Il peut aussi demander à l’utilisateur de vérifier la référence.'
+    morceau: kg-ancrer
+  - num: A, ambiguïté
+    enonce: Un nom correspond à deux variantes, noire et blanche. Que faire en production ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: A, ambiguïté
+    reponse: 'Garder les **deux**, et ne pas choisir au hasard. Si la réponse est la même pour les deux, on la donne. Sinon, on donne les deux réponses,
+      ou on **pose la question**.
+
+
+      Dans ton analyse, dis ce que donne ta variante : les deux ont-elles le même fournisseur ?'
+- titre: 'Partie B : choisir les faits'
+  questions:
+  - num: B.1
+    enonce: Pourquoi le nombre d’arêtes explose-t-il quand le rayon grandit ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: B.1
+    reponse: 'Près du ticket, chaque nœud a peu de voisins. Dès qu’on passe par un **produit** ou une **catégorie**, on ramène toutes les commandes liées.
+
+
+      Sur cinq variantes : 1, 3, puis 11 à 22, 27 à 48, et 96 à 179 arêtes pour les rayons 1 à 5.'
+    morceau: kg-elaguer
+  - num: B.2
+    enonce: Pourquoi traiter d’abord les groupes les plus petits ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: B.2
+    reponse: 'Un groupe de 40 arêtes identiques (« cette catégorie ← 40 produits ») apprend peu. Une arête **unique** (« cette décision → ce comité ») porte
+      souvent l’information.
+
+
+      C’est une règle simple, pas une vérité : pour « combien de tickets ? », il faut au contraire **toutes** les arêtes.'
+    morceau: kg-elaguer
+  - num: B.3
+    enonce: Combien de sauts faut-il pour aller du ticket au comité ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: B.3
+    reponse: 'Le chemin complet a **5 arêtes** : ticket → commande → produit → catégorie ← décision → comité.
+
+
+      Attention en testant : le **nom** du comité peut être dans le prompt sans que le **fait** y soit. Regarde où il apparaît : dans une phrase « a été
+      prise par », ou seulement dans une étiquette de source ? Fais l’essai sur ta variante, le sujet te le demande.'
+  - num: B, compter
+    enonce: L’élagage garde 3 arêtes par groupe. Quelle question devient fausse ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: B, compter
+    reponse: 'Toute question de **comptage** : « combien de tickets ouverts pour l’électronique ? ». Le prompt ne contient que quelques tickets, et le modèle
+      compte ceux-là.
+
+
+      Pour compter, on interroge tout le graphe avec **SPARQL**, pas avec un extrait.'
+- titre: 'Partie C : écrire les faits'
+  questions:
+  - num: C
+    enonce: Pourquoi mettre la source à la fin de chaque phrase ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: C
+    reponse: 'Le modèle peut **citer**, et toi tu peux **vérifier**. Si on perd la source ici, aucune étape suivante ne peut la retrouver.
+
+
+      Un fait sans document vient de la base : il faut le dire aussi.'
+    morceau: kg-verbaliser
+  - num: C, gabarits
+    enonce: Pourquoi des phrases fixes, et pas un LLM, pour écrire les faits ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: C, gabarits
+    reponse: Avec un gabarit par prédicat, le même triplet donne **toujours** la même phrase. C’est gratuit, rapide et contrôlable. Un LLM pourrait changer
+      un nombre ou inventer un lien.
+    morceau: kg-verbaliser
+- titre: 'Partie D : le prompt'
+  questions:
+  - num: D, sans ancre
+    enonce: L’ancrage est vide. Pourquoi ne pas mettre tout le graphe dans le prompt ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: D, sans ancre
+    reponse: '1. Il est trop grand : plus de 1 300 triplets dans le TP.
+
+      2. La réponse **n’y est pas**. Lui donner beaucoup de faits pousse le modèle à en choisir un au hasard.
+
+
+      On écrit donc que le graphe ne connaît pas cette entité, et quelle phrase répondre.'
+    morceau: kg-prompt
+- titre: 'Partie E : évaluer'
+  questions:
+  - num: E.1
+    enonce: Pourquoi écrire les réponses en SPARQL alors qu’on a un LLM ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: E.1
+    reponse: 'SPARQL donne la réponse **exacte** du graphe : c’est la référence. Sans elle, on ne peut pas dire si le LLM a raison.
+
+
+      N’oublie pas la condition `status "current"` : sans elle, l’ancienne décision sort aussi.'
+    morceau: kg-fraicheur
+  - num: E.2
+    enonce: Le tableau dit que le RAG texte « contient » la bonne réponse. Est-ce suffisant ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: E.2
+    reponse: '**Non.** Le nom du comité est dans le texte, car il y a peu de comités. Mais les liens **ticket → commande → produit → catégorie** peuvent
+      manquer. Le modèle devine.
+
+
+      Sur mes cinq variantes : le RAG texte contient toujours le nom pour Q1 et Q2, et **jamais** la réponse pour Q3 et Q4, qui demandent deux ou trois
+      jointures. Le graphe contient les quatre.'
+  - num: E.3
+    enonce: Pourquoi le contexte non filtré montre-t-il deux délais ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: E.3
+    reponse: 'Le graphe garde l’ancienne décision **et** la nouvelle. Les deux sont vraies, chacune à son époque. Sans filtre, le modèle voit deux nombres
+      et peut prendre le mauvais.
+
+
+      `exclude_archived` règle ça, **si** quelqu’un a bien rempli le statut.'
+    morceau: kg-fraicheur
+  - num: E.4
+    enonce: On change une arête du graphe en secret. Le reçu le montre-t-il ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: E.4
+    reponse: '**Non.** Le chemin est complet et bien présenté, mais il mène au mauvais comité. Un reçu rend une réponse **vérifiable**, pas vraie.
+
+
+      Pour trouver l’erreur, il faut comparer l’arête avec la **phrase du document** d’origine.'
+    morceau: kg-verifier
+  - num: E.4, phrase
+    enonce: Pourquoi chercher la catégorie et le comité dans la même phrase, et pas dans le document entier ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: E.4, phrase
+    reponse: Le procès-verbal d’un comité parle de **plusieurs** catégories, avec plusieurs délais. Dans le document entier, « Mode » et « 20 jours » peuvent
+      être présents tous les deux, mais dans deux phrases différentes. On validerait une affirmation fausse.
+    morceau: kg-verifier
+- titre: 'Partie F : préparer ton analyse'
+  questions:
+  - num: F, A2
+    enonce: Comment trouver le plus petit max_fan et le plus petit nombre de sauts ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: F, A2
+    reponse: 'Fais **varier un seul** réglage à la fois, dans une boucle, et teste si le comité est dans le prompt. Note à partir de quelle valeur ça marche,
+      et regarde **quelle arête** manque juste en dessous.
+
+
+      Les arêtes à garder pour Q1 sont celles du reçu : commande, produit, catégorie, décision, comité.'
+  - num: F, A4
+    enonce: Où paie-t-on la fraîcheur dans un graphe ?
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: F, A4
+    reponse: 'Au **chargement**. Si la politique 2027 est publiée et que personne ne relance le chargeur, le graphe répond avec 2026, sans aucun signe d’erreur.
+
+
+      Le filtre de la session 3 agit à la **recherche**, mais il dépend de la même chose : quelqu’un doit avoir mis à jour la donnée.'
+    morceau: kg-fraicheur
+  - num: F, A5
+    enonce: Donne le type d’erreur que ce vérificateur ne voit pas.
+    source:
+      fichier: tp_kgrag_students.ipynb
+      question: F, A5
+    reponse: 'Il compare seulement les affirmations d’une **décision** avec leur document. Il ne voit pas :
+
+
+      - un ticket relié à la mauvaise **commande** ;
+
+      - un produit rangé dans la mauvaise **catégorie** ;
+
+      - une erreur **dans le document** lui-même.
+
+
+      Choisis-en une, et montre-la avec les identifiants de **ta** variante. Il reste toujours un risque : le sujet le dit.'
+    morceau: kg-verifier
+morceaux:
+- id: kg-ancrer
+  titre: Relier une question à des nœuds
+  langage: python
+  source:
+    fichier: tp_kgrag_students.ipynb
+    question: Partie A
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `ancrer(g, question)`. Renvoie la liste triée, **sans doublon**, des nœuds trouvés, en écriture courte (`court`). **1.** Les tickets
+      `T-101` (trois chiffres) et les commandes `C-2026-000` : garde le nœud **seulement s’il existe**, c’est-à-dire s’il a un type. **2.** Les produits
+      : leur `rdfs:label`, en **mot entier**, majuscules ou non. Aide : `uri("ticket", "T-101")`, `g.subjects(RDF.type, NB.Produit)`, `g.value(n, RDFS.label)`.'
+    jeu: graphe
+    depart: "def ancrer(g, question):\n    "
+    solution: |
+      import re
+
+      def ancrer(g, question):
+          trouves = set()
+          for motif, genre in ((r"\bT-\d{3}\b", "ticket"), (r"\bC-\d{4}-\d{3}\b", "commande")):
+              for brut in re.findall(motif, question):
+                  n = uri(genre, brut)
+                  if (n, RDF.type, None) in g:
+                      trouves.add(n)
+          for n in g.subjects(RDF.type, NB.Produit):
+              nom = str(g.value(n, RDFS.label))
+              if re.search(r"\b" + re.escape(nom) + r"\b", question, re.IGNORECASE):
+                  trouves.add(n)
+          return sorted(court(n) for n in trouves)
+    verif:
+      tests:
+      - nom: Un ticket
+        appel: ancrer(graphe(), "Quel comité pour le ticket T-101 ?")
+        attendu: '["nb:ticket_T_101"]'
+      - nom: 'Un numéro inconnu : rien'
+        appel: ancrer(graphe(), "Où en est T-999 ?")
+        attendu: '[]'
+      - nom: Une commande et un produit
+        appel: ancrer(graphe(), "Le CASQUE de C-2026-000 est-il cassé ?")
+        attendu: '["nb:commande_C_2026_000", "nb:produit_CA_10"]'
+      - nom: Mot entier seulement
+        appel: ancrer(graphe(), "Je rends mes vestes et mon pullover.")
+        attendu: '[]'
+      - nom: Cité deux fois, trouvé une fois
+        appel: ancrer(graphe(), "T-101, encore T-101")
+        attendu: '["nb:ticket_T_101"]'
+    indices:
+    - Un ensemble évite les doublons.
+    - '(n, RDF.type, None) in g : None veut dire « n’importe quel type ».'
+    - \b marque le bord d’un mot. re.escape protège les caractères spéciaux du nom.
+  lignes:
+  - l: 1
+    fait: Importe les expressions régulières.
+    pourquoi: Les numéros ont une forme fixe.
+    sans: NameError.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Une question en langage courant.
+    sans: Rien.
+    apres: « Le CASQUE de C-2026-000… »
+  - l: 4
+    fait: Prépare un ensemble.
+    pourquoi: Un nœud cité deux fois compte une fois.
+    sans: Des doublons.
+    apres: set()
+  - l: 5
+    fait: Parcourt les deux formes.
+    pourquoi: Une forme par sorte de numéro.
+    sans: On oublie les commandes.
+    apres: ticket, commande
+  - l: 6
+    fait: Cherche les numéros.
+    pourquoi: findall les donne tous.
+    sans: Un seul trouvé.
+    apres: '["C-2026-000"]'
+  - l: 7
+    fait: Fabrique le nœud.
+    pourquoi: Même règle de nom que le graphe.
+    sans: Le nœud n’est jamais trouvé.
+    apres: nb:commande_C_2026_000
+  - l: 8
+    fait: Existe-t-il ?
+    pourquoi: Un numéro inventé ne doit rien donner.
+    sans: Le système répond sur un nœud vide.
+    apres: Oui.
+  - l: 9
+    fait: Garde-le.
+    pourquoi: C’est un point de départ.
+    sans: Rien trouvé.
+    apres: 1 nœud
+  - l: 10
+    fait: Parcourt les produits.
+    pourquoi: Un client écrit le nom, pas la référence.
+    sans: « casque » n’est pas compris.
+    apres: 6 produits
+  - l: 11
+    fait: Lit le nom.
+    pourquoi: value donne la première valeur.
+    sans: On compare une URI.
+    apres: '"Casque"'
+  - l: 12
+    fait: Cherche le mot entier.
+    pourquoi: « pullover » n’est pas « Pull ».
+    sans: De fausses ancres.
+    apres: Trouvé.
+  - l: 13
+    fait: Garde-le.
+    pourquoi: Plusieurs ancres sont possibles.
+    sans: Produit oublié.
+    apres: 2 nœuds
+  - l: 14
+    fait: Trie et raccourcis.
+    pourquoi: Même résultat à chaque fois.
+    sans: Ordre variable.
+    apres: 2 noms courts
+  predire:
+    question: Le ticket T-999 n’existe pas. Tu enlèves le test d’existence. Que se passe-t-il ?
+    choix:
+    - texte: Le système part d’un nœud sans aucune arête et n’a aucun fait
+      juste: true
+      pourquoi: 'L’ancrage a l’air réussi, mais le prompt est vide : le modèle est tenté d’inventer.'
+    - texte: rdflib affiche une erreur
+      juste: false
+      pourquoi: Une URI inconnue est une URI valable.
+    - texte: Le ticket est créé dans le graphe
+      juste: false
+      pourquoi: Fabriquer une URI n’ajoute aucun triplet.
+  trous:
+  - - findall
+    - uri
+    - RDF.type
+    - re.search
+    - sorted
+  - - (n, RDF.type, None) in g
+    - g.subjects(RDF.type, NB.Produit)
+    - re.escape(nom)
+    - re.IGNORECASE
+  - - 'if (n, RDF.type, None) in g:'
+    - nom = str(g.value(n, RDFS.label))
+    - re.search(r"\b" + re.escape(nom) + r"\b", question, re.IGNORECASE)
+  refaire:
+    consigne: Que faire de l’ancrage ? Écris `decider(ancres)`, où `ancres` est une liste de noms courts comme `"nb:produit_CA_10"`. Renvoie `"abstention"`
+      si la liste est vide ; `"demander"` s’il y a **plusieurs** nœuds du **même genre** (le genre est le mot entre `nb:` et le premier `_`) ; sinon `"continuer"`.
+    jeu: graphe
+    depart: "def decider(ancres):\n    "
+    solution: |
+      from collections import Counter
+
+      def decider(ancres):
+          if not ancres:
+              return "abstention"
+          genres = Counter(a.split(":")[1].split("_")[0] for a in ancres)
+          return "demander" if max(genres.values()) > 1 else "continuer"
+    verif:
+      tests:
+      - nom: Rien trouvé
+        appel: decider([])
+        attendu: '"abstention"'
+      - nom: Deux produits possibles
+        appel: decider(["nb:produit_CA_10", "nb:produit_EN_20"])
+        attendu: '"demander"'
+      - nom: Un ticket et un produit
+        appel: decider(["nb:ticket_T_101", "nb:produit_CA_10"])
+        attendu: '"continuer"'
+      - nom: Une seule ancre
+        appel: decider(["nb:ticket_T_101"])
+        attendu: '"continuer"'
+  pieges:
+  - si: nom\s*\.?\s*(lower\(\))?\s+in\s+question
+    alors: « pull » est aussi dans « pullover ». Cherche le mot entier avec \b.
+- id: kg-elaguer
+  titre: Garder les voisins utiles
+  langage: python
+  source:
+    fichier: tp_kgrag_students.ipynb
+    question: Partie B
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `voisins(g, n, maxi)` : les arêtes autour de `n`, dans les **deux** sens, élaguées. Ignore les prédicats de l’ensemble `IGNORES` (donné)
+      et les littéraux. Regroupe par `(sens, prédicat)`, avec `"sort"` ou `"entre"`. Traite les groupes du **plus petit au plus grand** (égalité : ordre
+      de `str(clé)`). Dans chaque groupe, trie avec `key=str` et garde au plus `maxi` arêtes. Renvoie la liste des triplets `(s, p, o)`.'
+    jeu: graphe
+    depart: "from collections import defaultdict\n\nIGNORES = {RDF.type, RDFS.label, NB.vientDe}\n\ndef voisins(g, n, maxi):\n    "
+    solution: |
+      from collections import defaultdict
+
+      IGNORES = {RDF.type, RDFS.label, NB.vientDe}
+
+      def voisins(g, n, maxi):
+          groupes = defaultdict(list)
+          for p, o in g.predicate_objects(n):
+              if p not in IGNORES and not isinstance(o, Literal):
+                  groupes["sort", p].append((n, p, o))
+          for s, p in g.subject_predicates(n):
+              if p not in IGNORES:
+                  groupes["entre", p].append((s, p, n))
+          gardes = []
+          for cle in sorted(groupes, key=lambda c: (len(groupes[c]), str(c))):
+              gardes += sorted(groupes[cle], key=str)[:maxi]
+          return gardes
+    verif:
+      tests:
+      - nom: Autour d’un ticket
+        appel: '[" ".join(map(court, t)) for t in voisins(graphe(), uri("ticket", "T-101"), 3)]'
+        attendu: '["nb:ticket_T_101 nb:concerne nb:commande_C_2026_000"]'
+      - nom: L’arête rare passe avant les commandes
+        appel: '[" ".join(map(court, t)) for t in voisins(graphe(), uri("produit", "VE-30"), 2)]'
+        attendu: '["nb:produit_VE_30 nb:dansCategorie nb:cat_Mode", "nb:commande_C_2026_001 nb:contient nb:produit_VE_30", "nb:commande_C_2026_006 nb:contient
+          nb:produit_VE_30"]'
+      - nom: Une arête par groupe
+        appel: len(voisins(graphe(), uri("cat", "Mode"), 1))
+        attendu: '2'
+      - nom: Un nœud isolé
+        appel: voisins(graphe(), uri("ticket", "T-999"), 3)
+        attendu: '[]'
+    indices:
+    - 'Un dictionnaire de listes : groupes["sort", p].append(...).'
+    - predicate_objects(n) donne les arêtes qui sortent, subject_predicates(n) celles qui entrent.
+    - 'sorted(groupes, key=lambda c: (len(groupes[c]), str(c))) met les petits groupes devant.'
+  lignes:
+  - l: 1
+    fait: Importe defaultdict.
+    pourquoi: Une liste vide est créée toute seule.
+    sans: KeyError au premier ajout.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Liste ce qu’on ne suit pas.
+    pourquoi: Le type et la source relient tout à tout.
+    sans: Tous les produits deviennent voisins.
+    apres: 3 prédicats
+  - l: 4
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 5
+    fait: Déclare la fonction.
+    pourquoi: Un nœud, une limite.
+    sans: Rien.
+    apres: Veste, 2
+  - l: 6
+    fait: Prépare les groupes.
+    pourquoi: Un groupe par sens et par prédicat.
+    sans: Rien à trier.
+    apres: '{}'
+  - l: 7
+    fait: Arêtes qui sortent.
+    pourquoi: Du nœud vers les autres.
+    sans: On perd la catégorie.
+    apres: dansCategorie, prix…
+  - l: 8
+    fait: Ignore les valeurs.
+    pourquoi: Un prix n’a pas de voisins.
+    sans: On essaie de visiter un nombre.
+    apres: 'Mode : gardé.'
+  - l: 9
+    fait: Range l’arête.
+    pourquoi: La clé dit le sens.
+    sans: Groupe vide.
+    apres: '("sort", dansCategorie) : 1'
+  - l: 10
+    fait: Arêtes qui entrent.
+    pourquoi: 'Une décision pointe vers la catégorie : il faut remonter.'
+    sans: Le comité est introuvable.
+    apres: 3 commandes
+  - l: 11
+    fait: Même filtre.
+    pourquoi: Un sujet n’est jamais un littéral.
+    sans: Des arêtes inutiles.
+    apres: Gardé.
+  - l: 12
+    fait: Range l’arête.
+    pourquoi: Le triplet garde son vrai sens.
+    sans: Arête à l’envers.
+    apres: '("entre", contient) : 3'
+  - l: 13
+    fait: Prépare le résultat.
+    pourquoi: On ajoute groupe par groupe.
+    sans: NameError.
+    apres: '[]'
+  - l: 14
+    fait: Les petits groupes d’abord.
+    pourquoi: Rare veut souvent dire important.
+    sans: Les commandes noient la catégorie.
+    apres: 1, puis 3
+  - l: 15
+    fait: Garde au plus maxi arêtes.
+    pourquoi: Le tri rend le choix stable.
+    sans: Un résultat différent à chaque fois.
+    apres: 3 arêtes
+  - l: 16
+    fait: Renvoie les arêtes.
+    pourquoi: Prêtes à devenir des phrases.
+    sans: None.
+    apres: 3 triplets
+  predire:
+    question: La question est « combien de commandes contiennent la veste ? ». Tu utilises voisins avec maxi = 2. Que répond le modèle ?
+    choix:
+    - texte: Sans doute 2, alors qu’il y en a 3
+      juste: true
+      pourquoi: Il compte ce qu’il voit. Pour compter, utilise SPARQL sur tout le graphe.
+    - texte: 3, car le graphe contient les 3
+      juste: false
+      pourquoi: Le modèle ne voit que l’extrait.
+    - texte: Il dit que la liste est coupée
+      juste: false
+      pourquoi: Rien dans le prompt ne le signale.
+  trous:
+  - - defaultdict
+    - isinstance
+    - append
+    - sorted
+    - '[:maxi]'
+  - - predicate_objects(n)
+    - subject_predicates(n)
+    - len(groupes[c])
+    - key=str
+  - - 'if p not in IGNORES and not isinstance(o, Literal):'
+    - groupes["entre", p].append((s, p, n))
+    - 'sorted(groupes, key=lambda c: (len(groupes[c]), str(c)))'
+  refaire:
+    consigne: 'Avance de plusieurs sauts. Écris `atteints(voisins_de, depart, sauts)`. `voisins_de` est une fonction `nœud → liste de nœuds`. Renvoie un
+      dictionnaire `{nœud: distance}` : `depart` est à 0, ses voisins à 1, etc., jusqu’à `sauts`. Un nœud garde sa **première** distance, la plus courte.'
+    jeu: graphe
+    depart: "def atteints(voisins_de, depart, sauts):\n    "
+    solution: |
+      def atteints(voisins_de, depart, sauts):
+          distance = {depart: 0}
+          frontiere = [depart]
+          for d in range(1, sauts + 1):
+              suivants = []
+              for n in frontiere:
+                  for v in voisins_de(n):
+                      if v not in distance:
+                          distance[v] = d
+                          suivants.append(v)
+              frontiere = suivants
+          return distance
+    verif:
+      tests:
+      - nom: Deux sauts
+        appel: 'atteints(lambda n: {"a": ["b", "c"], "b": ["d"], "d": ["e"]}.get(n, []), "a", 2)'
+        attendu: '{"a": 0, "b": 1, "c": 1, "d": 2}'
+      - nom: Une boucle ne bloque pas
+        appel: 'atteints(lambda n: {"a": ["b"], "b": ["a", "c"]}.get(n, []), "a", 5)'
+        attendu: '{"a": 0, "b": 1, "c": 2}'
+      - nom: La distance la plus courte
+        appel: 'atteints(lambda n: {"a": ["b", "c"], "b": ["c"]}.get(n, []), "a", 2)["c"]'
+        attendu: '1'
+      - nom: Zéro saut
+        appel: 'atteints(lambda n: ["x"], "a", 0)'
+        attendu: '{"a": 0}'
+  pieges:
+  - si: -\s*len\(groupes
+    alors: Le moins met les gros groupes devant. On veut les plus rares d’abord.
+- id: kg-verbaliser
+  titre: Des triplets aux phrases, avec la source
+  langage: python
+  source:
+    fichier: tp_kgrag_students.ipynb
+    question: Partie C
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `verbaliser(g, faits)`. `faits` est une liste de triplets. Pour chacun, une phrase avec `GABARITS` (donné) : la clé est le nom du prédicat
+      sans `nb:`. `{s}` et `{o}` sont les **noms** : le `rdfs:label` s’il existe, sinon l’écriture courte ; pour un littéral, sa valeur. Ajoute à la fin
+      `" [source : X]"`, où X est `court` du document `NB.vientDe` du **sujet**, ou `"boutique.db"` s’il n’y en a pas. Saute les prédicats sans gabarit.
+      Pas de doublon, ordre gardé.'
+    jeu: graphe
+    depart: "GABARITS = {\"concerne\": \"{s} concerne {o}.\", \"contient\": \"{s} contient {o}.\", \"dansCategorie\": \"{s} est dans la catégorie {o}.\"\
+      ,\n            \"decidePar\": \"La décision « {s} » a été prise par : {o}.\"}\n\ndef verbaliser(g, faits):\n    "
+    solution: |
+      GABARITS = {"concerne": "{s} concerne {o}.", "contient": "{s} contient {o}.", "dansCategorie": "{s} est dans la catégorie {o}.",
+                  "decidePar": "La décision « {s} » a été prise par : {o}."}
+
+      def verbaliser(g, faits):
+          def nom(x):
+              if isinstance(x, Literal):
+                  return str(x)
+              return str(g.value(x, RDFS.label) or court(x))
+          phrases = []
+          for s, p, o in faits:
+              gabarit = GABARITS.get(court(p).split(":")[1])
+              if gabarit is None:
+                  continue
+              doc = g.value(s, NB.vientDe)
+              source = court(doc) if doc else "boutique.db"
+              phrase = gabarit.format(s=nom(s), o=nom(o)) + f" [source : {source}]"
+              if phrase not in phrases:
+                  phrases.append(phrase)
+          return phrases
+    verif:
+      tests:
+      - nom: Un produit
+        appel: verbaliser(graphe(), [(uri("produit", "CA-10"), NB.dansCategorie, uri("cat", "Son"))])
+        attendu: '["Casque est dans la catégorie Son. [source : nb:doc_base]"]'
+      - nom: Un nœud sans nom garde son écriture courte
+        appel: verbaliser(graphe(), [(uri("ticket", "T-101"), NB.concerne, uri("commande", "C-2026-000"))])
+        attendu: '["Ticket T-101 concerne nb:commande_C_2026_000. [source : nb:doc_journal]"]'
+      - nom: 'Sans document : la base'
+        appel: verbaliser(graphe(), [(uri("decision", "D1"), NB.decidePar, uri("comite", "Logistique"))])
+        attendu: '["La décision « Délai de Noël prolongé » a été prise par : Comité logistique. [source : boutique.db]"]'
+      - nom: Doublon et prédicat inconnu
+        appel: len(verbaliser(graphe(), [(uri("produit", "CA-10"), NB.dansCategorie, uri("cat", "Son"))] * 2 + [(uri("produit", "CA-10"), NB.prix, Literal(90))]))
+        attendu: '1'
+    indices:
+    - Écris d’abord une petite fonction nom(x), avec le cas du littéral.
+    - g.value(s, NB.vientDe) renvoie None s’il n’y a pas de document.
+    - gabarit.format(s=…, o=…), puis ajoute la source. Teste si la phrase est déjà là.
+  lignes:
+  - l: 1
+    fait: Prépare les gabarits.
+    pourquoi: Une phrase par prédicat.
+    sans: Il faudrait un LLM.
+    apres: 4 phrases
+  - l: 2
+    fait: Suite des gabarits.
+    pourquoi: On écrit la phrase une seule fois.
+    sans: Prédicat oublié.
+    apres: —
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: Une liste de triplets.
+    sans: Rien.
+    apres: Casque, Son
+  - l: 5
+    fait: Déclare une aide.
+    pourquoi: Le nom sert deux fois.
+    sans: Du code répété.
+    apres: —
+  - l: 6
+    fait: Est-ce une valeur ?
+    pourquoi: Un littéral n’a pas de label.
+    sans: On cherche le nom d’un nombre.
+    apres: Non.
+  - l: 7
+    fait: Rends la valeur.
+    pourquoi: Un prix se lit tel quel.
+    sans: —
+    apres: —
+  - l: 8
+    fait: Nom, sinon écriture courte.
+    pourquoi: Tous les nœuds n’ont pas de nom.
+    sans: « None » dans la phrase.
+    apres: '"Casque"'
+  - l: 9
+    fait: Prépare la liste.
+    pourquoi: L’ordre compte.
+    sans: NameError.
+    apres: '[]'
+  - l: 10
+    fait: Parcourt les faits.
+    pourquoi: Un triplet, une phrase.
+    sans: Une seule phrase.
+    apres: Casque dansCategorie Son
+  - l: 11
+    fait: Cherche le gabarit.
+    pourquoi: get renvoie None s’il manque.
+    sans: KeyError.
+    apres: '"{s} est dans…"'
+  - l: 12
+    fait: Pas de gabarit ?
+    pourquoi: Certains prédicats ne servent pas.
+    sans: Une phrase vide.
+    apres: Non.
+  - l: 13
+    fait: Passe au suivant.
+    pourquoi: —
+    sans: Erreur à la ligne format.
+    apres: —
+  - l: 14
+    fait: Cherche le document.
+    pourquoi: C’est la provenance du sujet.
+    sans: On ne sait pas qui le dit.
+    apres: nb:doc_base
+  - l: 15
+    fait: Document, ou base.
+    pourquoi: Il faut toujours une source.
+    sans: Une phrase sans source.
+    apres: '"nb:doc_base"'
+  - l: 16
+    fait: Écris la phrase complète.
+    pourquoi: La source reste collée au fait.
+    sans: Le modèle ne peut pas citer.
+    apres: '"Casque est dans… [source : …]"'
+  - l: 17
+    fait: Déjà écrite ?
+    pourquoi: L’extrait contient des répétitions.
+    sans: Le prompt grossit pour rien.
+    apres: Non.
+  - l: 18
+    fait: Ajoute-la.
+    pourquoi: —
+    sans: Liste vide.
+    apres: 1 phrase
+  - l: 19
+    fait: Renvoie les phrases.
+    pourquoi: Prêtes pour le prompt.
+    sans: None.
+    apres: 1 phrase
+  predire:
+    question: Pourquoi la source est-elle celle du sujet, et pas celle de l’objet ?
+    choix:
+    - texte: Parce que c’est le document qui parle du sujet qui affirme ce fait
+      juste: true
+      pourquoi: « Le ticket concerne la commande » vient du journal des tickets, pas de la base des commandes.
+    - texte: Parce que l’objet n’a jamais de source
+      juste: false
+      pourquoi: Un produit en a une.
+    - texte: Pour raccourcir le prompt
+      juste: false
+      pourquoi: La longueur est la même.
+  trous:
+  - - isinstance
+    - get
+    - continue
+    - format
+    - append
+  - - g.value(x, RDFS.label) or court(x)
+    - g.value(s, NB.vientDe)
+    - '"boutique.db"'
+    - phrase not in phrases
+  - - return str(g.value(x, RDFS.label) or court(x))
+    - source = court(doc) if doc else "boutique.db"
+    - 'gabarit.format(s=nom(s), o=nom(o)) + f" [source : {source}]"'
+  refaire:
+    consigne: 'Contrôle un texte déjà écrit. Écris `sans_source(phrases)` : la liste des phrases qui **ne finissent pas** par `[source : quelque chose]`.
+      Une source vide, comme `[source : ]`, ne compte pas. Les espaces à la fin de la phrase sont permis.'
+    jeu: graphe
+    depart: "def sans_source(phrases):\n    "
+    solution: |
+      import re
+
+      def sans_source(phrases):
+          return [p for p in phrases if not re.search(r"\[source : [^\]\s][^\]]*\]\s*$", p)]
+    verif:
+      tests:
+      - nom: Une phrase sans source
+        appel: 'sans_source(["A. [source : base]", "B."])'
+        attendu: '["B."]'
+      - nom: Une source vide
+        appel: 'sans_source(["A. [source : ]"])'
+        attendu: '["A. [source : ]"]'
+      - nom: La source doit être à la fin
+        appel: 'sans_source(["[source : base] A."])'
+        attendu: '["[source : base] A."]'
+      - nom: Espaces à la fin
+        appel: 'sans_source(["A. [source : base]  "])'
+        attendu: '[]'
+  pieges:
+  - si: g\.value\(o,\s*NB\.vientDe
+    alors: 'La source du fait est celle du sujet : g.value(s, NB.vientDe).'
+- id: kg-prompt
+  titre: Le prompt, et le cas sans ancre
+  langage: python
+  source:
+    fichier: tp_kgrag_students.ipynb
+    question: Partie D
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `prompt_graphe(question, ancres, phrases)`. **Si `ancres` est vide** : un texte qui contient `aucune entité` et `Je ne peux pas répondre
+      avec ce graphe.`, **sans aucun fait**. **Sinon**, dans l’ordre : une consigne avec `UNIQUEMENT` et `source` ; une ligne `Entités : a, b` ; les faits,
+      un par ligne, qui commencent par `- ` ; en dernière ligne, `Question : …`.'
+    jeu: graphe
+    depart: "def prompt_graphe(question, ancres, phrases):\n    "
+    solution: |
+      def prompt_graphe(question, ancres, phrases):
+          if not ancres:
+              return (
+                  "Le graphe ne contient aucune entité pour cette question.\n"
+                  "Réponds exactement : Je ne peux pas répondre avec ce graphe.\n"
+                  f"Question : {question}"
+              )
+          faits = "\n".join(f"- {p}" for p in phrases)
+          return (
+              "Réponds UNIQUEMENT avec les faits ci-dessous. Cite la source de chaque fait utilisé.\n"
+              "Si les faits ne suffisent pas, dis-le.\n"
+              f"Entités : {', '.join(ancres)}\n"
+              f"Faits :\n{faits}\n"
+              f"Question : {question}"
+          )
+    verif:
+      tests:
+      - nom: Les faits, un par ligne
+        appel: '[l for l in prompt_graphe("Q ?", ["a"], ["F1. [source : x]", "F2. [source : y]"]).split("\n") if l.startswith("- ")]'
+        attendu: '["- F1. [source : x]", "- F2. [source : y]"]'
+      - nom: Les entités
+        appel: '"Entités : a, b" in prompt_graphe("Q ?", ["a", "b"], ["F."])'
+        attendu: 'True'
+      - nom: La consigne
+        appel: '(lambda p: "UNIQUEMENT" in p.upper() and "source" in p.lower())(prompt_graphe("Q ?", ["a"], ["F."]))'
+        attendu: 'True'
+      - nom: 'Sans ancre : la phrase prévue'
+        appel: '"Je ne peux pas répondre avec ce graphe." in prompt_graphe("Q ?", [], [])'
+        attendu: 'True'
+      - nom: 'Sans ancre : aucun fait, même si on en donne'
+        appel: '"- " in prompt_graphe("Q ?", [], ["F1."])'
+        attendu: 'False'
+      - nom: La question à la fin
+        appel: prompt_graphe("Qui ?", ["a"], ["F."]).strip().split("\n")[-1]
+        attendu: '"Question : Qui ?"'
+    indices:
+    - Traite le cas vide en premier, avec un return.
+    - '"\n".join(f"- {p}" for p in phrases) prépare les faits.'
+    - 'Garde l’ordre : consigne, entités, faits, question.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Les étapes d’avant ont tout préparé.
+    sans: Rien.
+    apres: 1 ancre, 2 faits
+  - l: 2
+    fait: Aucune ancre ?
+    pourquoi: On ne peut pas partir de nulle part.
+    sans: Un prompt sans fait, sans explication.
+    apres: Non.
+  - l: 3
+    fait: Renvoie un prompt spécial.
+    pourquoi: Le modèle doit savoir pourquoi.
+    sans: —
+    apres: —
+  - l: 4
+    fait: Explique.
+    pourquoi: La référence est peut-être fausse.
+    sans: L’utilisateur ne comprend pas.
+    apres: —
+  - l: 5
+    fait: Donne la phrase exacte.
+    pourquoi: Facile à repérer dans un test.
+    sans: Le modèle invente une réponse.
+    apres: —
+  - l: 6
+    fait: Rappelle la question.
+    pourquoi: Pour le journal.
+    sans: —
+    apres: —
+  - l: 7
+    fait: Ferme le texte.
+    pourquoi: Fin du cas vide.
+    sans: Erreur de syntaxe.
+    apres: —
+  - l: 8
+    fait: Prépare les faits.
+    pourquoi: 'Un par ligne : le modèle les cite mieux.'
+    sans: Un gros bloc de texte.
+    apres: '"- F1…\n- F2…"'
+  - l: 9
+    fait: Ouvre le prompt normal.
+    pourquoi: —
+    sans: Rien n’est renvoyé.
+    apres: —
+  - l: 10
+    fait: Limite aux faits, et demande la source.
+    pourquoi: La réponse devient vérifiable.
+    sans: Il utilise sa mémoire.
+    apres: Consigne
+  - l: 11
+    fait: Donne une sortie.
+    pourquoi: L’élagage a pu enlever le bon fait.
+    sans: Il devine.
+    apres: Consigne
+  - l: 12
+    fait: Montre les entités.
+    pourquoi: On voit d’où part la recherche.
+    sans: Une erreur d’ancrage reste cachée.
+    apres: 'Entités : a'
+  - l: 13
+    fait: Ajoute les faits.
+    pourquoi: C’est tout le contexte.
+    sans: Rien à lire.
+    apres: 2 faits
+  - l: 14
+    fait: Finit par la question.
+    pourquoi: Le modèle répond juste après.
+    sans: Pas de question.
+    apres: 'Question : …'
+  - l: 15
+    fait: Ferme le texte.
+    pourquoi: Fin.
+    sans: Erreur de syntaxe.
+    apres: Prompt complet.
+  predire:
+    question: Le prompt contient le nom du bon comité. Est-ce la preuve que la réponse sera juste ?
+    choix:
+    - texte: 'Non : c’est nécessaire, mais pas suffisant'
+      juste: true
+      pourquoi: Il faut aussi les liens entre le ticket et ce comité.
+    - texte: Oui, le modèle n’a plus qu’à le lire
+      juste: false
+      pourquoi: Il y a aussi les autres comités dans le contexte.
+    - texte: Oui, si le prompt est court
+      juste: false
+      pourquoi: La longueur ne remplace pas les liens.
+  trous:
+  - - if not ancres
+    - join
+    - UNIQUEMENT
+    - Question
+  - - Je ne peux pas répondre avec ce graphe.
+    - f"- {p}"
+    - UNIQUEMENT avec les faits
+    - '{faits}'
+  - - 'if not ancres:'
+    - faits = "\n".join(f"- {p}" for p in phrases)
+    - Cite la source de chaque fait utilisé.
+  refaire:
+    consigne: 'Écris `accessible(prompts, attendus)`. Les deux sont des dictionnaires avec les mêmes questions pour clés. Une valeur attendue est un texte,
+      ou une **liste** de textes. Renvoie `{question: True/False}` : `True` si **tous** les textes attendus sont dans le prompt, en **mots entiers** (`14
+      jours` ne doit pas être trouvé dans `114 jours`).'
+    jeu: graphe
+    depart: "def accessible(prompts, attendus):\n    "
+    solution: |
+      import re
+
+      def accessible(prompts, attendus):
+          resultat = {}
+          for q, prompt in prompts.items():
+              a = attendus[q] if isinstance(attendus[q], list) else [attendus[q]]
+              resultat[q] = all(re.search(r"(?<!\w)" + re.escape(x) + r"(?!\w)", prompt) is not None for x in a)
+          return resultat
+    verif:
+      tests:
+      - nom: Trouvé, puis absent
+        appel: 'accessible({"Q1": "Pris par le Comité logistique.", "Q2": "Délai : 114 jours."}, {"Q1": "Comité logistique", "Q2": "14 jours"})'
+        attendu: '{"Q1": True, "Q2": False}'
+      - nom: Tous les textes sont exigés
+        appel: 'accessible({"Q": "Lyon et Paris"}, {"Q": ["Lyon", "Lille"]})'
+        attendu: '{"Q": False}'
+  pieges:
+  - si: 'if\s+not\s+phrases\s*:'
+    alors: Le cas à traiter est l’absence d’ancre, pas l’absence de phrases.
+- id: kg-fraicheur
+  titre: Ne garder que la décision actuelle
+  langage: python
+  source:
+    fichier: tp_kgrag_students.ipynb
+    question: Parties E.1 et E.3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `delai_actuel(g, ticket)` : la liste triée des délais (nombres) qui s’appliquent au produit du ticket, pour les décisions au statut
+      `"actuel"` **seulement**. Chemin : ticket `nb:concerne` / `nb:contient` / `nb:dansCategorie` → catégorie. Une décision `nb:sAppliqueA` la catégorie,
+      avec `nb:statut` et `nb:delai`. Pour les essais, `avec_delais(graphe())` ajoute ces décisions au graphe.'
+    jeu: graphe
+    depart: "def delai_actuel(g, ticket):\n    lignes = g.query(\"\"\"\n        SELECT DISTINCT ?j WHERE {\n          \n        }\n    \"\"\", initBindings={\"\
+      t\": uri(\"ticket\", ticket)})\n    return sorted(int(l.j) for l in lignes)"
+    solution: |
+      def delai_actuel(g, ticket):
+          lignes = g.query("""
+              SELECT DISTINCT ?j WHERE {
+                ?t nb:concerne / nb:contient / nb:dansCategorie ?cat .
+                ?d nb:sAppliqueA ?cat ; nb:statut "actuel" ; nb:delai ?j .
+              }
+          """, initBindings={"t": uri("ticket", ticket)})
+          return sorted(int(l.j) for l in lignes)
+    verif:
+      tests:
+      - nom: Un seul délai actuel
+        appel: delai_actuel(avec_delais(graphe()), "T-101")
+        attendu: '[20]'
+      - nom: Une autre catégorie
+        appel: delai_actuel(avec_delais(graphe()), "T-102")
+        attendu: '[40]'
+      - nom: Ticket inconnu
+        appel: delai_actuel(avec_delais(graphe()), "T-999")
+        attendu: '[]'
+      - nom: Le graphe est mis à jour
+        appel: '(lambda g: (g.set((uri("decision", "RW-Son-2026"), NB.statut, Literal("archive"))), delai_actuel(g, "T-101"))[1])(avec_delais(graphe()))'
+        attendu: '[]'
+    indices:
+    - 'Première ligne : le chemin de trois pas, du ticket à ?cat.'
+    - 'La décision pointe vers la catégorie : ?d nb:sAppliqueA ?cat.'
+    - Ajoute nb:statut "actuel" avec un point-virgule, puis nb:delai ?j.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Un ticket, une réponse.
+    sans: Rien.
+    apres: '"T-101"'
+  - l: 2
+    fait: Lance la requête.
+    pourquoi: —
+    sans: —
+    apres: —
+  - l: 3
+    fait: Demande le délai.
+    pourquoi: DISTINCT évite les répétitions.
+    sans: Des doublons.
+    apres: ?j
+  - l: 4
+    fait: Va jusqu’à la catégorie.
+    pourquoi: Trois arêtes enchaînées.
+    sans: On ne sait pas quelle règle prendre.
+    apres: nb:cat_Son
+  - l: 5
+    fait: Trouve la décision actuelle.
+    pourquoi: L’ancienne décision est toujours dans le graphe.
+    sans: 'Deux délais : 14 et 20.'
+    apres: '20'
+  - l: 6
+    fait: Ferme le motif.
+    pourquoi: —
+    sans: Erreur de syntaxe.
+    apres: —
+  - l: 7
+    fait: Fixe le ticket.
+    pourquoi: —
+    sans: Tous les tickets.
+    apres: T-101
+  - l: 8
+    fait: Transforme en nombres triés.
+    pourquoi: Une liste montre s’il y a un conflit.
+    sans: On cacherait un second délai.
+    apres: '[20]'
+  predire:
+    question: Une nouvelle politique sort. Personne ne relance le chargement du graphe. Que répond ta fonction ?
+    choix:
+    - texte: L’ancien délai, toujours marqué « actuel », sans erreur
+      juste: true
+      pourquoi: Le graphe ne sait pas qu’il est périmé. La fraîcheur se paie au chargement.
+    - texte: Une liste vide
+      juste: false
+      pourquoi: La décision d’avant est toujours là.
+    - texte: Le nouveau délai
+      juste: false
+      pourquoi: Il n’est pas dans le graphe.
+  trous:
+  - - nb:concerne
+    - nb:contient
+    - nb:sAppliqueA
+    - nb:delai
+  - - nb:dansCategorie ?cat
+    - nb:statut "actuel"
+    - nb:delai ?j
+  - - ?t nb:concerne / nb:contient / nb:dansCategorie ?cat .
+    - ?d nb:sAppliqueA ?cat ; nb:statut "actuel" ; nb:delai ?j .
+  refaire:
+    consigne: 'Écris `conflits(g)` : la liste triée des catégories (écriture courte) qui ont **plus d’une** décision `"actuel"`. C’est une erreur de chargement
+      : la nouvelle décision est arrivée, mais l’ancienne n’a pas été archivée.'
+    jeu: graphe
+    depart: "def conflits(g):\n    "
+    solution: |
+      def conflits(g):
+          lignes = g.query("""
+              SELECT ?cat WHERE {
+                ?d nb:sAppliqueA ?cat ; nb:statut "actuel" .
+              }
+              GROUP BY ?cat
+              HAVING (COUNT(DISTINCT ?d) > 1)
+          """)
+          return sorted(court(l.cat) for l in lignes)
+    verif:
+      tests:
+      - nom: Aucun conflit
+        appel: conflits(avec_delais(graphe()))
+        attendu: '[]'
+      - nom: L’ancienne décision est réactivée
+        appel: '(lambda g: (g.set((uri("decision", "RW-Son-2024"), NB.statut, Literal("actuel"))), conflits(g))[1])(avec_delais(graphe()))'
+        attendu: '["nb:cat_Son"]'
+      - nom: Graphe vide
+        appel: conflits(vide())
+        attendu: '[]'
+  pieges:
+  - si: LIMIT\s+1
+    alors: 'LIMIT 1 cache le problème : tu peux tomber sur l’ancien délai. Filtre sur le statut.'
+- id: kg-verifier
+  titre: Vérifier le graphe avec ses documents
+  langage: python
+  source:
+    fichier: tp_kgrag_students.ipynb
+    question: Partie E.4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `soutenu(texte, sujet, affirmation)` : `True` si **une même phrase** du texte contient le sujet **et** l’affirmation. Les phrases finissent
+      par un point suivi d’un espace : découpe avec `re.split(r"(?<=\.)\s+", texte)`. Un texte vide ou `None` : `False`.'
+    jeu: graphe
+    depart: "def soutenu(texte, sujet, affirmation):\n    "
+    solution: |
+      import re
+
+      def soutenu(texte, sujet, affirmation):
+          if not texte:
+              return False
+          phrases = re.split(r"(?<=\.)\s+", texte)
+          return any(sujet in p and affirmation in p for p in phrases)
+    verif:
+      tests:
+      - nom: Dans la même phrase
+        appel: soutenu("Le délai pour Son est de 20 jours. Le délai pour Mode est de 40 jours.", "Son", "20 jours")
+        attendu: 'True'
+      - nom: Dans deux phrases différentes
+        appel: soutenu("Le délai pour Son est de 20 jours. Le délai pour Mode est de 40 jours.", "Son", "40 jours")
+        attendu: 'False'
+      - nom: Pas de document
+        appel: soutenu(None, "Son", "20 jours")
+        attendu: 'False'
+      - nom: Absent
+        appel: soutenu("Rien ici.", "Son", "20 jours")
+        attendu: 'False'
+    indices:
+    - Traite d’abord le texte absent.
+    - Découpe en phrases, puis regarde chaque phrase.
+    - 'any(sujet in p and affirmation in p for p in phrases) : les deux dans la même p.'
+  lignes:
+  - l: 1
+    fait: Importe les expressions régulières.
+    pourquoi: Pour découper en phrases.
+    sans: NameError.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Un document, une affirmation du graphe.
+    sans: Rien.
+    apres: Son, 40 jours
+  - l: 4
+    fait: Pas de texte ?
+    pourquoi: Une décision sans source n’est pas prouvée.
+    sans: Erreur sur None.
+    apres: Non.
+  - l: 5
+    fait: Refuse.
+    pourquoi: Sans preuve, on ne valide pas.
+    sans: —
+    apres: —
+  - l: 6
+    fait: Découpe en phrases.
+    pourquoi: (?<=\.) garde le point dans la phrase.
+    sans: On compare tout le document.
+    apres: 2 phrases
+  - l: 7
+    fait: Cherche les deux ensemble.
+    pourquoi: Une phrase = un fait.
+    sans: « Son » et « 40 jours » seraient validés à tort.
+    apres: 'False'
+  predire:
+    question: 'Le document lui-même contient une erreur de frappe : 200 jours au lieu de 20. Le graphe dit 200. Que dit soutenu ?'
+    choix:
+    - texte: 'True : le graphe dit bien la même chose que le document'
+      juste: true
+      pourquoi: On vérifie la fidélité à la source, pas la vérité. C’est le risque qui reste.
+    - texte: 'False : 200 jours est absurde'
+      juste: false
+      pourquoi: La fonction ne juge pas les nombres.
+    - texte: Une erreur s’affiche
+      juste: false
+      pourquoi: Le code marche normalement.
+  trous:
+  - - re.split
+    - any
+    - and
+  - - if not texte
+    - sujet in p
+    - affirmation in p
+  - - re.split(r"(?<=\.)\s+", texte)
+    - any(sujet in p and affirmation in p for p in phrases)
+  refaire:
+    consigne: 'Écris `auditer(affirmations, documents)`. `affirmations` est une liste de dictionnaires avec `"id"`, `"sujet"`, `"valeur"` et `"doc"` (le
+      nom du document, ou `None`). `documents` est un dictionnaire `{nom: texte}`. Renvoie la liste triée des `id` **non soutenus** par une phrase de leur
+      document. Un document introuvable : non soutenu.'
+    jeu: graphe
+    depart: "def auditer(affirmations, documents):\n    "
+    solution: |
+      import re
+
+      def auditer(affirmations, documents):
+          rejets = []
+          for a in affirmations:
+              texte = documents.get(a["doc"]) or ""
+              phrases = re.split(r"(?<=\.)\s+", texte)
+              if not any(a["sujet"] in p and a["valeur"] in p for p in phrases):
+                  rejets.append(a["id"])
+          return sorted(rejets)
+    verif:
+      tests:
+      - nom: Une arête modifiée
+        appel: 'auditer([{"id": "D1", "sujet": "Son", "valeur": "Comité prix", "doc": "pv"}, {"id": "D2", "sujet": "Mode", "valeur": "Comité logistique",
+          "doc": "pv"}], {"pv": "Le Comité logistique décide pour Son. Le Comité logistique décide pour Mode."})'
+        attendu: '["D1"]'
+      - nom: Sans document
+        appel: 'auditer([{"id": "D3", "sujet": "Son", "valeur": "20 jours", "doc": None}], {})'
+        attendu: '["D3"]'
+      - nom: Tout est bon
+        appel: 'auditer([{"id": "D4", "sujet": "Son", "valeur": "20 jours", "doc": "pv"}], {"pv": "Son : 20 jours."})'
+        attendu: '[]'
+  pieges:
+  - si: sujet\s+in\s+texte\s+and\s+affirmation\s+in\s+texte
+    alors: Les deux peuvent être dans deux phrases différentes. Cherche-les dans la même phrase.
+squelettes:
+- titre: Ancrer sans deviner
+  code: |
+    for brut in re.findall(r"\bT-\d{4}\b", question):
+        n = uri("ticket", brut)
+        if (n, RDF.type, None) in g:       # sinon : NIL, on ne devine pas
+            ancres.add(n)
+- titre: Chemin le plus court (networkx)
+  code: |
+    import networkx as nx
+    try:
+        chemin = nx.shortest_path(G, depart, arrivee)
+    except (nx.NetworkXNoPath, nx.NodeNotFound):
+        chemin = []
+- titre: Décision actuelle en SPARQL
+  code: |
+    SELECT ?nom WHERE {
+      <ticket> nova:concernsOrder / nova:forProduct / nova:inCategory ?cat .
+      ?d nova:appliesTo ?cat ; nova:status "current" ; nova:madeBy ?c .
+      ?c rdfs:label ?nom .
+    }
+- titre: Vérifier une affirmation
+  code: |
+    phrases = re.split(r"(?<=\.)\s+", texte)
+    ok = any(sujet in p and affirmation in p for p in phrases)

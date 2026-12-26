@@ -169,6 +169,15 @@ describe('Labs de LLM', () => {
     ['lab4-chemin', '^nb:modifie', 'nb:modifie'],
     ['lab4-chemin', '^nb:regit', 'nb:regit'],
     ['lab4-controle', ' && ?q != rdf:type', ''],
+    ['kg-ancrer', 'if (n, RDF.type, None) in g:', 'if True:'],
+    ['kg-ancrer', 'r"\\b" + re.escape(nom) + r"\\b"', 're.escape(nom)'],
+    ['kg-elaguer', '(len(groupes[c]), str(c))', '(-len(groupes[c]), str(c))'],
+    ['kg-elaguer', '[:maxi]', ''],
+    ['kg-verbaliser', 'g.value(s, NB.vientDe)', 'g.value(o, NB.vientDe)'],
+    ['kg-verbaliser', ' or court(x)', ''],
+    ['kg-prompt', 'if not ancres:', 'if not phrases:'],
+    ['kg-fraicheur', ' nb:statut "actuel" ;', ''],
+    ['kg-verifier', 'any(sujet in p and affirmation in p for p in phrases)', 'sujet in texte and affirmation in texte'],
     ['lab4-controle', '{ ?x ?p ?o }\n          UNION\n', ''],
   ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
     const e = m(id).ecrire

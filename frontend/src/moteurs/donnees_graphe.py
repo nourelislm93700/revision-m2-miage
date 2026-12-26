@@ -71,6 +71,15 @@ def graphe():
     return g
 
 
+def avec_delais(g):
+    """Ajoute des décisions de délai : une actuelle par catégorie, et une ancienne pour Son."""
+    for cat, an, jours, statut in (("Son", 2026, 20, "actuel"), ("Son", 2024, 14, "archive"), ("Mode", 2026, 40, "actuel"), ("Maison", 2026, 28, "actuel")):
+        d = uri("decision", f"RW-{cat}-{an}")
+        for t in ((d, RDF.type, NB.Decision), (d, NB.sAppliqueA, uri("cat", cat)), (d, NB.delai, Literal(jours)), (d, NB.statut, Literal(statut))):
+            g.add(t)
+    return g
+
+
 def espace():
-    return dict(Graph=Graph, Literal=Literal, Namespace=Namespace, URIRef=URIRef, RDF=RDF, RDFS=RDFS, XSD=XSD, NB=NB,
+    return dict(avec_delais=avec_delais, Graph=Graph, Literal=Literal, Namespace=Namespace, URIRef=URIRef, RDF=RDF, RDFS=RDFS, XSD=XSD, NB=NB,
                 JOURNAL=JOURNAL, uri=uri, court=court, triplets=triplets, vide=vide, graphe=graphe, boutique=boutique)
