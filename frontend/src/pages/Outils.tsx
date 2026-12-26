@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { melanger } from '../composants/Niveaux.tsx'
+import { ReglagesAudio } from '../composants/Audio.tsx'
 import { QuestionVue } from '../composants/Question.tsx'
 import { Code, Md } from '../composants/commun.tsx'
 import { VueResultat, useVerification } from '../composants/Zone.tsx'
@@ -228,6 +229,7 @@ export function PageReglages({ theme, setTheme }: { theme: string; setTheme: (t:
     <main className="page etroit pile" style={{ gap: '2rem' }} id="contenu">
       <h1>Réglages</h1>
       <fieldset className="rang"><legend><h2>Affichage</h2></legend>{[['auto', 'Comme l’appareil'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([v, n]) => <label key={v}><input type="radio" name="theme" checked={theme === v} onChange={() => setTheme(v)} /> {n}</label>)}</fieldset>
+      <ReglagesAudio />
       <section className="pile serre"><h2>Progression</h2><p>{texte}</p>
         <div className="rang"><a className="btn" href={lien} download={`progression-m2-miage-${jour()}.json`}>Exporter</a>
           <label className="btn">Importer<input type="file" accept="application/json,.json" className="invisible" onChange={async (e) => {

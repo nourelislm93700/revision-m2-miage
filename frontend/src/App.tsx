@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { taire } from './audio/voix.ts'
 import { Accueil } from './pages/Accueil.tsx'
 import { PageAtelier } from './pages/Atelier.tsx'
 import { PageCarnet } from './pages/Carnet.tsx'
@@ -45,6 +46,7 @@ export function App() {
   useEffect(() => {
     // Les navigateurs récents renvoient une promesse : ne pas la rendre à React.
     void scrollTo(0, 0)
+    taire()
   }, [chemin])
   const outilActif = outils.some(([l]) => chemin === l || chemin.startsWith(`${l}/`))
 

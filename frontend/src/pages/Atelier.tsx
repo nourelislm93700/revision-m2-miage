@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { reagir } from '../audio/voix.ts'
 import { Code, Etiquette, Md, Reseau, type Station } from '../composants/commun.tsx'
 import { Completer, Comprendre, Ordonner, Predire } from '../composants/Niveaux.tsx'
 import { TablesSql } from '../composants/TablesSql.tsx'
@@ -26,7 +27,12 @@ export function PageAtelier({ id, niveau }: { id: string; niveau: number }) {
   const rate = () =>
     changer((e) => ajouterErreur(e, { id: `${m.id}:${n}`, lien: `#${lien(n)}`, titre: m.titre, detail: `Niveau ${n}, ${niveaux[n - 1]}` }))
   const fait = etat.niveaux[m.id]?.[n]
-  const props = { m, fini, rate }
+  // Le niveau 1 est une lecture : pas de réaction. Les niveaux 5 et 6 réagissent dans Ecrire.
+  const props = {
+    m,
+    fini: (sansAide: boolean) => { if (n > 1) reagir('juste'); fini(sansAide) },
+    rate: () => { reagir('faux'); rate() },
+  }
   return (
     <main data-matiere={td.matiere} id="contenu">
       <div className="bandeau">
@@ -72,6 +78,9 @@ function Ecrire({ s: { morceau: m, td }, n, rate }: { s: MorceauSitue; n: 5 | 6;
   const fini = (ok: boolean, texte: string) => {
     setEssaye(true)
     setPiege(ok || n === 6 ? null : (m.pieges.find((p) => new RegExp(p.si, 'i').test(texte))?.alors ?? null))
+    // « Mission réussie » seulement quand le code devient acquis.
+    const acquis = ok && statut(etat, m.id) !== 'acquis' && statut(noterNiveau(etat, m.id, n, !aide), m.id) === 'acquis'
+    reagir(acquis ? 'mission' : ok ? 'juste' : 'faux')
     if (ok) changer((e) => noterNiveau(resoudreErreur(e, `${m.id}:${n}`), m.id, n, !aide))
     else rate()
   }
