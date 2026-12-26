@@ -54,9 +54,9 @@ Vérifiée le 26 décembre 2026, en comparant les numéros des sujets à ceux du
 | SSI | 3 cours | TD buffer overflow couvert (pile modélisée en Python, sans shellcode). Rappels TD1 (Linux, OpenSSL, stunnel) en questions écrites. TD1 complet en commandes : non exécutable sur le site |
 | LLM | Sessions 1 à 5 | Labs 1 à 4 et Démonstration 3 couverts. TP final KG-RAG : entraînement sur les mêmes idées, sans corrigé du rendu noté |
 | CTAQ | Tests et Alloy : 8 cours et 8 quiz disponibles | TD1 (nextVersion), TD2 (minibuild TDD), TD3 (Alloy structure) et TD4 (Alloy comportement : LTL toujours/finalement/une fois, action publish, invariant de sûreté, exposition transitive) couverts. Les 4 TD de CTAQ sont en ligne |
-| RD2 | Non commencé | Sources trouvées dans le Drive (dossier « Recherche et développement 2 » : SLR partie 1, études empiriques). Matière de méthodologie (cours/quiz), date d'examen inconnue. En attente du feu vert de Nour et d'une date |
+| RD2 | Cours « Étude empirique et projet GitSkills » (8 sections) et son quiz | TD « Refaire les statistiques du projet GitSkills » : 10 questions, 4 ateliers Python exécutables (khi² et V de Cramér, proportion et intervalle de Wilson, Mann-Whitney et delta de Cliff, classer fossiles unique/dupliqué). Date d'examen inconnue |
 
 ## Manques signalés (en attente de Nour)
 
 - **TD IMDB (Deep Learning)** : sujet introuvable. Le site propose 15 exercices tirés du chapitre 11, mais le vrai énoncé manque.
-- **RD2** : sources présentes, date et feu vert à confirmer.
+- **RD2** : couvert (cours, quiz, TD de statistiques), mais la date d'examen n'est pas renseignée (examen: null dans la config).
