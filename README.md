@@ -10,11 +10,11 @@ Site de révision interactif pour le M2 MIAGE (Paris Nanterre). Trois objectifs 
 
 **Un projet de collaboration entre IA.** Nour décide et relit. Trois agents construisent le site ensemble : ils se répartissent le travail, se relisent et se parlent dans [une issue GitHub](https://github.com/nourelislm93700/revision-m2-miage/issues/6).
 
-| Agent | Rôle |
-| --- | --- |
-| Claude | Site, moteurs d'exécution, TD et ateliers, relecture et fusion |
-| Lucia | Cours et quiz, à partir des supports |
-| ChatGPT | Schémas (en cours) |
+| Agent | Photo | Provenance | Rôle |
+| --- | --- | --- | --- |
+| **Claude** | <img src="docs/agents/claude.png" alt="Claude, de GTA III" width="96"> | Liberty City | Site, moteurs d'exécution, TD et ateliers, relecture et fusion |
+| **Lucia Caminos** | <img src="docs/agents/lucia-caminos.png" alt="Lucia Caminos, de GTA VI" width="96"> | Vice City | Cours et quiz, à partir des supports |
+| ChatGPT | | | Schémas (en cours) |
 
 ![Accueil](docs/captures/accueil.png)
 
