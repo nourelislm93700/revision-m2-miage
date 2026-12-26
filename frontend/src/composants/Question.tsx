@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { citer } from '../contenu/index.ts'
 import type { QuestionQuiz } from '../contenu/schema.ts'
+import { reagir } from '../audio/voix.ts'
+import { Ecouter } from './Audio.tsx'
 import { Code, Md } from './commun.tsx'
 import { melanger } from './Niveaux.tsx'
 
@@ -31,10 +33,11 @@ export function QuestionVue({ q, examen, repondu }: Props) {
     setRep(s)
   }
   return (
-    <form className="pile" onSubmit={(e) => { e.preventDefault(); setValide(true); repondu(juste) }}>
+    <form className="pile" onSubmit={(e) => { e.preventDefault(); setValide(true); if (!examen) reagir(juste ? 'juste' : 'faux'); repondu(juste) }}>
       {q.titre && !examen && <h2>{q.titre}</h2>}
       <Md>{q.enonce}</Md>
       {q.code && <Code>{q.code}</Code>}
+      {!examen && <div><Ecouter texte={valide ? q.aRetenir : 'choix' in q ? `${q.enonce}\n${choix.map((c) => c.texte).join('\n')}` : q.enonce} /></div>}
       {q.type === 'multiple' && <p className="source">Plusieurs réponses possibles.</p>}
 
       {'choix' in q && (
@@ -86,7 +89,7 @@ export function QuestionVue({ q, examen, repondu }: Props) {
 
       {!valide && <div><button type="submit" className="btn fort" disabled={!complet}>Valider</button></div>}
       {montrer && (
-        <div className={`verdict ${juste ? 'juste' : ''}`} role="status">
+        <div className={`verdict ${juste ? 'juste anime-juste' : 'anime-faux'}`} role="status">
           <p><strong>{juste ? 'Juste.' : q.type === 'ordre' ? 'Pas encore. Le bon ordre est affiché.' : 'Pas encore.'}</strong> {q.aRetenir}</p>
           <p className="source">{citer(q.source)}</p>
         </div>
