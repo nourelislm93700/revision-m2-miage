@@ -8,15 +8,15 @@ etiquette: Correction générée
 but: 'Entraîner un modèle quand une classe est très rare : mesurer le déséquilibre, pondérer, rééchantillonner sans fuite, et choisir les bonnes métriques.'
 revoir:
 - texte: Le piège de l’accuracy
-  lien: '#/cours/dl/dl06/dl06-s01'
+  lien: '#/cours/dl/dl-06/dl06-s01'
 - texte: SMOTE
-  lien: '#/cours/dl/dl06/dl06-s04'
+  lien: '#/cours/dl/dl-06/dl06-s04'
 - texte: class_weight
-  lien: '#/cours/dl/dl06/dl06-s07'
+  lien: '#/cours/dl/dl-06/dl06-s07'
 - texte: Précision, rappel, PR-AUC
-  lien: '#/cours/dl/dl06/dl06-s09'
+  lien: '#/cours/dl/dl-06/dl06-s09'
 - texte: Data leakage et Pipeline
-  lien: '#/cours/dl/dl06/dl06-s10'
+  lien: '#/cours/dl/dl-06/dl06-s10'
 execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
   pas ici : trace-les dans ton notebook.'
 jeux: Le vrai fichier creditcard.csv (284 807 lignes) n’est pas dans tes dossiers. Le site utilise 6 000 transactions créées, dont 60 fraudes, avec V1 à

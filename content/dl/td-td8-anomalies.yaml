@@ -8,13 +8,13 @@ etiquette: Correction générée
 but: Repérer des fraudes sans étiquettes avec Isolation Forest et One-Class SVM, convertir leurs sorties, puis choisir un seuil d’alerte selon le coût.
 revoir:
 - texte: Bruit ou anomalie
-  lien: '#/cours/dl/dl09/dl09-s02'
+  lien: '#/cours/dl/dl-09/dl09-s02'
 - texte: One-Class SVM
-  lien: '#/cours/dl/dl09/dl09-s05'
+  lien: '#/cours/dl/dl-09/dl09-s05'
 - texte: Isolation Forest
-  lien: '#/cours/dl/dl09/dl09-s07'
+  lien: '#/cours/dl/dl-09/dl09-s07'
 - texte: Évaluer un détecteur
-  lien: '#/cours/dl/dl09/dl09-s10'
+  lien: '#/cours/dl/dl-09/dl09-s10'
 execution: 'Réel : ton code tourne avec le vrai scikit-learn, dans ton navigateur. Le premier lancement charge environ 26 Mo. Les graphiques ne s’affichent
   pas ici : trace-les dans ton notebook.'
 jeux: 'Exercices 1 et 2 : même tirage que l’énoncé, 2 000 points dont 40 fraudes. Q1 à Q19 : creditcard.csv n’est pas dans tes dossiers, le site utilise

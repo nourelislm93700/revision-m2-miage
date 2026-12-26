@@ -8,11 +8,11 @@ etiquette: Correction générée
 but: Expliquer le chemin d’une mesure, du capteur au tableau de bord, et écrire seul le producteur, l’écriture par lots en Parquet et la moyenne mobile.
 revoir:
 - texte: Les couches d’une architecture
-  lien: '#/cours/analyse/architectures/archi-s02'
+  lien: '#/cours/analyse/archi-cours/archi-s02'
 - texte: Kafka, journal partitionné
   lien: '#/cours/analyse/video/vid-s08'
 - texte: Bronze, Silver, Gold
-  lien: '#/cours/analyse/databricks/dbx-s08'
+  lien: '#/cours/analyse/cours-databricks/dbx-s08'
 execution: 'Simulation : Kafka, MinIO et Parquet sont imités dans la page, avec les mêmes noms de fonctions que kafka-python et minio. pandas est réel.
   Pour le vrai TP : docker compose up -d, puis producer.py, datalake_writer.py et dashboard.py, dans cet ordre.'
 jeux: 'Des mesures créées, au format de producer.py : device_id, temperature, humidity, timestamp. Le sujet demande surtout de lancer les scripts fournis
