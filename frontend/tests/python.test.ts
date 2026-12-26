@@ -239,6 +239,16 @@ describe('TD CTAQ et SSI', () => {
     expect(e.solution).toContain(avant)
     expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
   })
+
+  it.each([
+    ['demo3-id', 'oid in c["text"]', 'oid not in c["text"]'],
+    ['demo3-fraicheur', 'c["status"] == "current"', 'c["status"] != "current"'],
+    ['demo3-taux', 'key=lambda kv: -kv[1]', 'key=lambda kv: kv[1]'],
+  ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
+    const e = ctM(id).ecrire
+    expect(e.solution).toContain(avant)
+    expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
+  })
 })
 
 describe('scikit-learn dans le navigateur', () => {

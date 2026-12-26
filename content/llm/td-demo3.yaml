@@ -1,0 +1,404 @@
+id: demo3
+titre: 'Démonstration 3 : un seul moteur ne suffit pas'
+langage: python
+source:
+  fichier: demo3_live_failures_intro.ipynb
+  question: Démonstration de la session 3
+etiquette: Entraînement créé
+but: 'Comprendre trois échecs de la recherche dense pure, et le moteur qui répare chacun : un identifiant exact (BM25), un document périmé (filtre de métadonnées),
+  une réponse écrite nulle part (SQL). Les ateliers reproduisent les contrôles de la démo, en Python.'
+revoir:
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+- texte: texte
+  lien: '#/lien'
+execution: 'Réel : les ateliers Python tournent dans ton navigateur et reproduisent les contrôles de la démonstration (correspondance exacte, filtre de
+  fraîcheur, taux de retour). La démo complète (vecteurs creux/denses, MiniLM) se lance dans le notebook ; ici tu écris la logique des trois réparations,
+  exécutable tout de suite.'
+jeux: 'Rien à charger. Même univers que le Lab 3 : NovaMart (fictif), 10 documents découpés en passages (chunk), chacun avec ses métadonnées (dept, date,
+  status), et une base SQLite de 400 commandes et leurs retours. La démo montre que la recherche dense (par similarité) échoue sur trois cas, chacun réparé
+  par un autre moteur. Aucun corrigé du professeur n’a été repris.'
+parties:
+- titre: Vecteurs creux et denses
+  questions:
+  - num: Creux/dense
+    enonce: Qu’est-ce qu’un vecteur creux (TF-IDF) et un vecteur dense (MiniLM) ? Forces et faiblesses ?
+    source:
+      fichier: demo3_live_failures_intro.ipynb
+      question: Creux/dense
+    reponse: '- **Creux (TF-IDF)** : une dimension **par mot** du vocabulaire, presque toutes nulles. Les dimensions non nulles ont un **nom** (le mot).
+      Explicable, exact, mais **aveugle aux synonymes**.
+
+      - **Dense (MiniLM)** : un **point dans un espace de sens** (ex. 384 dimensions, toutes non nulles). Trouve « gadget déballé » ≈ « électronique ouverte
+      », mais **aucune dimension n’a de nom** : on ne peut pas expliquer une valeur.
+
+
+      Chacun a son mode d’échec. La démo en montre trois, que la recherche dense seule ne sait pas traiter.'
+- titre: 'Échec 1 : un identifiant exact'
+  questions:
+  - num: Échec 1
+    enonce: Pour une requête « commande NM-2025-77031 », pourquoi la recherche dense échoue-t-elle ? Quel moteur répare ?
+    source:
+      fichier: demo3_live_failures_intro.ipynb
+      question: Échec 1
+    reponse: 'Le dense classe par **sujet** (« ceci parle de commandes »), pas par **identité**. Le passage qui contient vraiment l’ID n’est pas forcément
+      premier, et pire : une commande **qui n’existe pas** (NM-2031-55555) obtient quand même un **top-3 confiant**. Un identifiant est une chaîne exacte
+      : il faut une **correspondance lexicale** — Ctrl-F, ou sa version classée, **BM25** (recherche creuse). BM25 sait instantanément qu’un ID est absent.'
+    morceau: demo3-id
+  - num: Tokens
+    enonce: Pourquoi un encodeur dense « voit-il » mal un identifiant comme NM-2025-77031 ?
+    source:
+      fichier: demo3_live_failures_intro.ipynb
+      question: Tokens
+    reponse: 'Il le **découpe** en morceaux (word-pieces) qui n’ont rien d’unique : « nm », « 2025 », des chiffres… Ces morceaux ressemblent à ceux d’autres
+      identifiants. L’ID perd son **unicité** dans l’espace de sens, alors que pour une correspondance exacte (BM25 / index inversé), « NM-2025-77031 »
+      est un token entier, présent ou absent.'
+- titre: 'Échec 2 : un document périmé'
+  questions:
+  - num: Échec 2
+    enonce: Le corpus contient aussi la politique de retour **2024** (archivée, 14 jours) à côté de la **2026** (actuelle, 30 jours). Pourquoi le dense
+      se trompe-t-il ? Quel moteur répare ?
+    source:
+      fichier: demo3_live_failures_intro.ipynb
+      question: Échec 2
+    reponse: '« 14 jours » (2024) et « 30 jours » (2026) sont des **quasi-paraphrases** : la similarité **ne peut pas** savoir laquelle est en vigueur —
+      les deux parlent du même sujet avec les mêmes mots. Le document archivé se glisse dans le top-3 collé au prompt, et le modèle peut répondre « 14 jours
+      ». La fraîcheur est une **métadonnée** (status), pas de la sémantique : un simple **filtre** `status == "current"` écarte l’archive. Un seul booléen
+      répare l’échec.'
+    morceau: demo3-fraicheur
+- titre: 'Échec 3 : une réponse écrite nulle part'
+  questions:
+  - num: Échec 3
+    enonce: « Quelle catégorie a le plus de retours ? » Pourquoi aucune recherche de passages ne peut répondre ? Quel moteur répare ?
+    source:
+      fichier: demo3_live_failures_intro.ipynb
+      question: Échec 3
+    reponse: 'Parce que **personne n’a écrit** ce nombre : il n’existe dans **aucun passage** du corpus. Il se calcule à partir des **lignes** de deux tables
+      (commandes, retours). La recherche — creuse ou dense — ne récupère que des **phrases déjà écrites** ; elle ne peut pas inventer une phrase absente.
+      Il faut interroger les données structurées : **SQL**. Sur les données de la démo (400 commandes, 63 retours), le résultat est : **Perissable 0,213**
+      (le plus haut), Clothing 0,151, Petits appareils 0,141, Électronique 0,140.'
+    morceau: demo3-taux
+  - num: Bilan
+    enonce: 'Résume : trois échecs, trois moteurs, où on les construit.'
+    source:
+      fichier: demo3_live_failures_intro.ipynb
+      question: Bilan
+    reponse: '| Échec | Moteur | Où le construire |
+
+      |---|---|---|
+
+      | Identifiant exact | **BM25** (lexical, creux) | Lab 3, partie A |
+
+      | Document périmé | **Filtre de métadonnées** | Lab 3, partie C |
+
+      | Réponse écrite nulle part | **SQL** | Lab 3, partie D |
+
+
+      Leçon : la recherche dense est un excellent moteur **parmi d’autres**, pas le seul. Un vrai système RAG **route** la question vers le bon moteur —
+      un seul ne suffit pas.'
+morceaux:
+- id: demo3-id
+  titre: Correspondance exacte d’un identifiant (Ctrl-F / BM25)
+  langage: python
+  source:
+    fichier: demo3_live_failures_intro.ipynb
+    question: Échec 1
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `contient_id(chunks, oid)` : parmi des passages (`chunks`, chacun un dict `{"chunk_id", "text"}`), renvoie la liste des `chunk_id`
+      dont le texte **contient** l’identifiant exact `oid`. Pour un identifiant absent, la liste est vide — c’est ce que le dense ne sait pas dire.'
+    jeu: spark
+    depart: "def contient_id(chunks, oid):\n    "
+    solution: |
+      def contient_id(chunks, oid):
+          return [c["chunk_id"] for c in chunks if oid in c["text"]]
+    verif:
+      tests:
+      - nom: L’ID est présent
+        appel: 'contient_id([{"chunk_id": "t::0", "text": "voir commande NM-2025-77031 ici"}, {"chunk_id": "t::1", "text": "rien"}], "NM-2025-77031")'
+        attendu: '["t::0"]'
+      - nom: Un autre ID
+        appel: 'contient_id([{"chunk_id": "a", "text": "NM-2026-04213 livrée"}], "NM-2026-04213")'
+        attendu: '["a"]'
+      - nom: 'ID inexistant : vide'
+        appel: 'contient_id([{"chunk_id": "a", "text": "NM-2025-77031"}], "NM-2031-55555")'
+        attendu: '[]'
+      - nom: Plusieurs passages
+        appel: 'contient_id([{"chunk_id": "a", "text": "NM-1 et NM-2"}, {"chunk_id": "b", "text": "NM-2 seul"}], "NM-2")'
+        attendu: '["a", "b"]'
+    indices:
+    - 'On cherche l’ID DANS le texte : « in », pas une égalité.'
+    - Un ID absent donne une liste vide — le dense, lui, renverrait un top-3 confiant.
+    - C’est Ctrl-F ; BM25 en est la version classée.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Les passages, l’identifiant.
+    sans: Rien.
+    apres: chunks, oid
+  - l: 2
+    fait: Garde les passages contenant l’ID.
+    pourquoi: Contenu, pas égalité ; vide si absent.
+    sans: Un ID inexistant semblerait trouvé.
+    apres: '["t::0"] ou []'
+  predire:
+    question: La recherche dense cherche une commande par SUJET. Pour un identifiant exact, que fait-elle ?
+    choix:
+    - texte: 'Elle classe par thème : le bon passage n’est pas sûr d’être premier, et un ID inexistant obtient quand même un top-3 confiant'
+      juste: true
+      pourquoi: 'L’identité n’est pas la similarité : il faut une correspondance exacte (BM25) qui sait dire « absent ».'
+    - texte: Elle trouve toujours l’ID exact en premier
+      juste: false
+      pourquoi: Le dense classe par sujet, pas par présence de la chaîne.
+    - texte: Elle renvoie une liste vide si l’ID est rare
+      juste: false
+      pourquoi: Au contraire, elle renvoie toujours un top-k, même pour un ID inexistant.
+  trous:
+  - - c["chunk_id"]
+  - - oid in c["text"]
+  - - return
+    - for c in chunks
+  refaire:
+    consigne: 'Écris `commande_existe(chunks, oid)` : `True` si au moins un passage contient l’identifiant `oid`, `False` sinon.'
+    jeu: spark
+    depart: "def commande_existe(chunks, oid):\n    "
+    solution: |
+      def commande_existe(chunks, oid):
+          return any(oid in c["text"] for c in chunks)
+    verif:
+      tests:
+      - nom: Existe
+        appel: 'commande_existe([{"text": "NM-2025-77031"}], "NM-2025-77031")'
+        attendu: 'True'
+      - nom: Absent
+        appel: 'commande_existe([{"text": "rien"}], "NM-2031-55555")'
+        attendu: 'False'
+  pieges:
+  - si: oid *== *c\["text"\]
+    alors: 'Un identifiant est contenu DANS le texte : teste « oid in c["text"] », pas l’égalité stricte.'
+- id: demo3-fraicheur
+  titre: Filtrer sur la fraîcheur (métadonnées)
+  langage: python
+  source:
+    fichier: demo3_live_failures_intro.ipynb
+    question: Échec 2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `filtrer_courant(chunks, resultats)` : `chunks` porte un champ `status` ; `resultats` est une liste de `chunk_id` renvoyés par la recherche.
+      Renvoie `resultats` en ne gardant que les passages dont le `status` vaut `"current"` — le filtre qui écarte le document archivé.'
+    jeu: spark
+    depart: "def filtrer_courant(chunks, resultats):\n    "
+    solution: |
+      def filtrer_courant(chunks, resultats):
+          courants = {c["chunk_id"] for c in chunks if c["status"] == "current"}
+          return [r for r in resultats if r in courants]
+    verif:
+      tests:
+      - nom: L’archivé est écarté
+        appel: 'filtrer_courant([{"chunk_id": "new", "status": "current"}, {"chunk_id": "old", "status": "archived"}], ["old", "new"])'
+        attendu: '["new"]'
+      - nom: Tout courant
+        appel: 'filtrer_courant([{"chunk_id": "new", "status": "current"}], ["new"])'
+        attendu: '["new"]'
+      - nom: 'Que de l’archivé : vide'
+        appel: 'filtrer_courant([{"chunk_id": "old", "status": "archived"}], ["old"])'
+        attendu: '[]'
+      - nom: L’ordre des résultats est gardé
+        appel: 'filtrer_courant([{"chunk_id": "a", "status": "current"}, {"chunk_id": "b", "status": "current"}], ["b", "a"])'
+        attendu: '["b", "a"]'
+    indices:
+    - On repère d’abord les passages courants (status == "current").
+    - On ne garde dans les résultats que ceux-là.
+    - 'La fraîcheur est une métadonnée, pas de la sémantique : un booléen suffit.'
+  lignes:
+  - l: 1
+    fait: Déclare le filtre.
+    pourquoi: Les passages, les résultats de recherche.
+    sans: Rien.
+    apres: chunks, resultats
+  - l: 2
+    fait: Repère les passages courants.
+    pourquoi: status == "current".
+    sans: On ne saurait pas lesquels garder.
+    apres: '{"new"}'
+  - l: 3
+    fait: Garde l’ordre des résultats courants.
+    pourquoi: On filtre, sans réordonner.
+    sans: L’archivé resterait dans le top.
+    apres: '["new"]'
+  predire:
+    question: La politique 2024 (14 jours) et 2026 (30 jours) sont des quasi-paraphrases. La similarité peut-elle savoir laquelle est en vigueur ?
+    choix:
+    - texte: 'Non : la fraîcheur est une métadonnée, pas de la sémantique ; il faut un filtre status == "current"'
+      juste: true
+      pourquoi: 'Les deux disent la même chose avec les mêmes mots : seule la métadonnée date/status tranche.'
+    - texte: Oui, le dense préfère toujours le document récent
+      juste: false
+      pourquoi: 'Rien dans le vecteur ne code la date : les deux sont également proches.'
+    - texte: Oui, si on reformule la requête
+      juste: false
+      pourquoi: Aucune reformulation ne distingue deux paraphrases ; il faut filtrer.
+  trous:
+  - - c["status"] == "current"
+  - - for r in resultats
+  - - if r in courants
+  refaire:
+    consigne: 'Écris `archives(chunks)` : la liste des `chunk_id` dont le `status` vaut `"archived"` (ceux qu’il ne faut pas servir).'
+    jeu: spark
+    depart: "def archives(chunks):\n    "
+    solution: |
+      def archives(chunks):
+          return [c["chunk_id"] for c in chunks if c["status"] == "archived"]
+    verif:
+      tests:
+      - nom: Un archivé
+        appel: 'archives([{"chunk_id": "old", "status": "archived"}, {"chunk_id": "new", "status": "current"}])'
+        attendu: '["old"]'
+      - nom: Aucun
+        appel: 'archives([{"chunk_id": "new", "status": "current"}])'
+        attendu: '[]'
+  pieges:
+  - si: status.*==.*"archived"
+    alors: On GARDE le courant (status == "current") ; on ne filtre pas en cherchant l’archivé.
+- id: demo3-taux
+  titre: 'La réponse écrite nulle part : un taux par SQL'
+  langage: python
+  source:
+    fichier: demo3_live_failures_intro.ipynb
+    question: Échec 3
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `taux_retour(commandes, retours)` : `commandes` est une liste de `(order_id, categorie)`, `retours` la liste des `(order_id, categorie)`
+      effectivement retournés. Renvoie, pour chaque catégorie, le **taux de retour** (retours / commandes), arrondi à 3 décimales, trié du plus haut au
+      plus bas. C’est ce qu’aucun passage ne contient : il faut le calculer sur les lignes.'
+    jeu: spark
+    depart: "def taux_retour(commandes, retours):\n    "
+    solution: |
+      def taux_retour(commandes, retours):
+          total = {}
+          rendus = {}
+          for oid, categorie in commandes:
+              total[categorie] = total.get(categorie, 0) + 1
+          for oid, categorie in retours:
+              rendus[categorie] = rendus.get(categorie, 0) + 1
+          taux = {c: round(rendus.get(c, 0) / total[c], 3) for c in total}
+          return sorted(taux.items(), key=lambda kv: -kv[1])
+    verif:
+      tests:
+      - nom: Un retour sur deux en A
+        appel: taux_retour([("1", "A"), ("2", "A"), ("3", "B")], [("1", "A")])
+        attendu: '[("A", 0.5), ("B", 0.0)]'
+      - nom: Aucun retour
+        appel: taux_retour([("1", "A")], [])
+        attendu: '[("A", 0.0)]'
+      - nom: Trié par taux décroissant
+        appel: taux_retour([("1", "A"), ("2", "B"), ("3", "B")], [("2", "B")])
+        attendu: '[("B", 0.5), ("A", 0.0)]'
+    indices:
+    - On compte les commandes par catégorie, puis les retours par catégorie.
+    - Le taux d’une catégorie = ses retours / ses commandes.
+    - On trie sur le taux, du plus haut au plus bas.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Les commandes, les retours.
+    sans: Rien.
+    apres: commandes, retours
+  - l: 2
+    fait: Compteur de commandes.
+    pourquoi: Par catégorie.
+    sans: —
+    apres: '{}'
+  - l: 3
+    fait: Compteur de retours.
+    pourquoi: Par catégorie.
+    sans: —
+    apres: '{}'
+  - l: 4
+    fait: Compte les commandes.
+    pourquoi: Une par ligne.
+    sans: —
+    apres: A, A, B
+  - l: 5
+    fait: Incrémente la catégorie.
+    pourquoi: .get évite le KeyError.
+    sans: Plantage sur une 1re catégorie.
+    apres: total["A"]
+  - l: 6
+    fait: Compte les retours.
+    pourquoi: Une par ligne.
+    sans: —
+    apres: A
+  - l: 7
+    fait: Incrémente la catégorie.
+    pourquoi: .get évite le KeyError.
+    sans: —
+    apres: rendus["A"]
+  - l: 8
+    fait: Taux par catégorie.
+    pourquoi: Retours / commandes, arrondi.
+    sans: —
+    apres: '{"A": 0.5, ...}'
+  - l: 9
+    fait: Trie du plus haut au plus bas.
+    pourquoi: key = -taux.
+    sans: Ordre non garanti.
+    apres: '[("A",0.5),...]'
+  predire:
+    question: « Quelle catégorie a le plus de retours ? » Ce nombre est-il écrit quelque part dans le corpus ?
+    choix:
+    - texte: 'Non : il n’existe que dans les lignes de la base ; il faut le calculer en SQL'
+      juste: true
+      pourquoi: La recherche ne ramène que des phrases écrites ; ce taux n’est écrit nulle part — sur les données de la démo, c’est Perissable (0,213).
+    - texte: Oui, dans la FAQ des retours
+      juste: false
+      pourquoi: La FAQ décrit la politique, pas les taux observés.
+    - texte: Oui, dans les minutes du comité
+      juste: false
+      pourquoi: Les minutes décident de la fenêtre de retour, pas des taux.
+  trous:
+  - - total.get(categorie, 0)
+  - - rendus.get(c, 0) / total[c]
+  - - sorted(taux.items()
+  refaire:
+    consigne: 'Écris `categorie_top(commandes, retours)` : la seule catégorie au taux de retour le plus élevé (le nom, pas le taux).'
+    jeu: spark
+    depart: "def categorie_top(commandes, retours):\n    "
+    solution: |
+      def categorie_top(commandes, retours):
+          total = {}
+          rendus = {}
+          for oid, categorie in commandes:
+              total[categorie] = total.get(categorie, 0) + 1
+          for oid, categorie in retours:
+              rendus[categorie] = rendus.get(categorie, 0) + 1
+          return max(total, key=lambda c: rendus.get(c, 0) / total[c])
+    verif:
+      tests:
+      - nom: La plus retournée
+        appel: categorie_top([("1", "A"), ("2", "A"), ("3", "B"), ("4", "B")], [("3", "B")])
+        attendu: '"B"'
+      - nom: Une seule catégorie
+        appel: categorie_top([("1", "A")], [])
+        attendu: '"A"'
+  pieges:
+  - si: len\(retours\) *\/ *len\(commandes\)
+    alors: 'Le taux est PAR catégorie : divise les retours d’une catégorie par ses commandes, pas les totaux globaux.'
+squelettes:
+- titre: Échec 1 — identifiant exact (BM25/Ctrl-F)
+  code: |
+    # le dense classe par sujet ; pour un ID, correspondance exacte
+    contient_id = lambda chunks, oid: [c["chunk_id"] for c in chunks if oid in c["text"]]
+    # un ID absent -> liste vide (le dense, lui, renvoie un top-3 confiant)
+- titre: Échec 2 — document périmé (métadonnées)
+  code: |
+    # 14 jours (2024) vs 30 jours (2026) : quasi-paraphrases, la similarité ne tranche pas
+    courants = {c["chunk_id"] for c in chunks if c["status"] == "current"}
+    resultats = [r for r in resultats if r in courants]      # un booléen suffit
+- titre: Échec 3 — réponse écrite nulle part (SQL)
+  code: |
+    # le taux de retour par catégorie n'est dans aucun passage : on le calcule
+    taux = {c: round(rendus.get(c, 0) / total[c], 3) for c in total}
+    # données de la démo -> Perissable 0,213 (le plus haut)
