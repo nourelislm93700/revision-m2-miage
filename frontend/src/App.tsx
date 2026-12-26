@@ -8,6 +8,7 @@ import { PageCartes, PageErreurs, PageExamen, PageQuiz, PageReglages, PageSquele
 import { PageTd } from './pages/Td.tsx'
 import { matieres } from './config.ts'
 import { tousCours, tousQuiz, tousTd } from './contenu/index.ts'
+import { PageJeux } from './pages/Jeux.tsx'
 import { useRoute } from './route.ts'
 
 const disponibles = matieres.filter((m) => [...tousTd, ...tousCours, ...tousQuiz].some((x) => x.matiere === m.id))
@@ -15,7 +16,7 @@ const liens: [string, string][] = [
   ['', 'Aujourd’hui'], ...disponibles.map((m): [string, string] => [`matiere/${m.id}`, m.sigle]),
 ]
 const outils: [string, string][] = [
-  ['cartes', 'Flashcards'], ['erreurs', 'Erreurs'], ['examen', 'Examen blanc'],
+  ['jeu', 'Jeux'], ['cartes', 'Flashcards'], ['erreurs', 'Erreurs'], ['examen', 'Examen blanc'],
   ['notebook', 'Notebook'], ['squelettes', 'Squelettes'], ['reglages', 'Réglages'],
 ]
 
@@ -75,6 +76,7 @@ function page(r: string[], theme: string, setTheme: (t: string) => void) {
     case 'td': return <PageTd id={r[2]} num={r[3]} />
     case 'atelier': return <PageAtelier id={r[1]} niveau={Number(r[2])} />
     case 'quiz': return r[2] ? <PageUneQuestion key={r[2]} quiz={r[1]} id={r[2]} /> : <PageQuiz key={r[1] ?? 'jour'} id={r[1]} />
+    case 'jeu': return <PageJeux matiere={r[1]} />
     case 'cartes': return <PageCartes />
     case 'erreurs': return <PageErreurs />
     case 'examen': return <PageExamen />
