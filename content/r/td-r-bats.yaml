@@ -8,15 +8,15 @@ etiquette: Correction générée
 but: 'Mener une analyse complète en R : lire, vérifier les types, nettoyer, résumer par groupe, et comprendre une corrélation trompeuse.'
 revoir:
 - texte: Importer, puis vérifier
-  lien: '#/cours/analyse/r/r-s04'
+  lien: '#/cours/r/r/r-s04'
 - texte: Les verbes de dplyr
-  lien: '#/cours/analyse/r/r-s05'
+  lien: '#/cours/r/r/r-s05'
 - texte: group_by et summarise
-  lien: '#/cours/analyse/r/r-s06'
+  lien: '#/cours/r/r/r-s06'
 - texte: purrr
-  lien: '#/cours/analyse/r/r-s08'
+  lien: '#/cours/r/r/r-s08'
 - texte: Corrélation
-  lien: '#/cours/analyse/r/r-s10'
+  lien: '#/cours/r/r/r-s10'
 execution: 'R est réel : ton code tourne dans webR, dans ton navigateur. Les verbes dplyr et purrr du cours sont reproduits pour le site : le vrai tidyverse
   en propose beaucoup plus. Les graphiques ggplot2 ne s’affichent pas ici : trace-les dans RStudio.'
 jeux: 'Les ateliers utilisent 60 chauves-souris créées, avec les colonnes de bats.csv. Les chiffres des réponses viennent du vrai fichier de ton Drive (63

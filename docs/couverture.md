@@ -10,10 +10,17 @@ Vérifiée le 26 décembre 2026, en comparant les numéros des sujets à ceux du
 | --- | --- | --- | --- |
 | TP Snowflake | Q1 à Q27 | Couvert | Lancer dans Snowflake : ici, c'est simulé |
 | TP Databricks CinéData | Q1 à Q19 | Couvert | Lancer dans Databricks : ici, c'est simulé |
-| TP noté de R | Q1 à Q15 | Couvert | Rien |
 | TP Data Visualisation | Étapes 1 à 17 | Couvert | Rien |
 | TP Lac de données | Parties 1 à 4, TODO | Couvert | Lancer Kafka et MinIO avec Docker |
 | TP SmartTraffic | Sections 1 à 20 | Couvert | La détection sur une vraie vidéo |
+
+## R (tidyverse et statistique descriptive)
+
+Module distinct de l'Analyse de données de Sonia (même UE). Enseigné en R.
+
+| Sujet | Questions du sujet | État | À faire en dehors du site |
+| --- | --- | --- | --- |
+| TP noté de R (chauves-souris) | Q1 à Q15 | Couvert (6 ateliers en webR) | Les graphiques ggplot2, dans RStudio |
 
 ## TDM
 

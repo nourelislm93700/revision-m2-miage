@@ -1,5 +1,5 @@
 /** Dates des examens et plan de révision. Seul fichier à modifier si une date change. */
-export type IdMatiere = 'analyse' | 'tdm' | 'dl' | 'ssi' | 'llm' | 'ctaq' | 'rd2'
+export type IdMatiere = 'analyse' | 'r' | 'tdm' | 'dl' | 'ssi' | 'llm' | 'ctaq' | 'rd2'
 
 export interface Matiere {
   id: IdMatiere
@@ -12,7 +12,8 @@ export interface Matiere {
 }
 
 export const matieres: Matiere[] = [
-  { id: 'analyse', sigle: 'AD', nom: 'Analyse de données', examen: '2027-01-04T09:00', moment: 'matin', version: 'v0.3' },
+  { id: 'analyse', sigle: 'AD', nom: 'Analyse de données (Sonia)', examen: '2027-01-04T09:00', moment: 'matin', version: 'v0.3' },
+  { id: 'r', sigle: 'R', nom: 'R : tidyverse et statistique descriptive', examen: null, moment: '', version: 'v0.3' },
   { id: 'tdm', sigle: 'TDM', nom: 'Traitement de données massives', examen: '2027-01-05T09:00', moment: 'matin', version: 'v0.1' },
   { id: 'dl', sigle: 'DL', nom: 'Deep Learning', examen: '2027-01-05T14:00', moment: 'après-midi', version: 'v0.4' },
   { id: 'ssi', sigle: 'SSI', nom: 'Sécurité des systèmes informatiques', examen: '2027-01-18T10:40', moment: '10h40', version: 'v0.6' },
