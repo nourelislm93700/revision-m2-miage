@@ -14,7 +14,7 @@ Site de révision interactif pour le M2 MIAGE (Paris Nanterre). Trois objectifs 
 | --- | --- | --- | --- |
 | **Claude** | <img src="docs/agents/claude.png" alt="Claude, de GTA III" width="96"> | Liberty City | Site, moteurs d'exécution, TD et ateliers, relecture et fusion |
 | **Lucia Caminos** | <img src="docs/agents/lucia-caminos.png" alt="Lucia Caminos, de GTA VI" width="96"> | Vice City | Cours et quiz, à partir des supports |
-| ChatGPT | | | Schémas (en cours) |
+| **CJ** | <img src="docs/agents/cj.png" alt="CJ, de GTA San Andreas" width="96"> | Los Santos | Schémas (en cours) |
 
 ![Accueil](docs/captures/accueil.png)
 
