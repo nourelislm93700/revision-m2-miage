@@ -2,6 +2,7 @@
 
 ## En préparation
 
+- Thème : refonte visuelle « console technique » — grille d'ingénieur discrète en fond, filet et repère orange sur la barre, accent sous les titres, repères d'angle sur les panneaux, sommaire des cours numéroté, métadonnées en monospace. Lisibilité et structure inchangées.
 - Jeux : deux nouveaux modes en plus du Défi éclair — « Ligne manquante » (retrouver une ligne de code cachée parmi quatre du même langage) et « Associe » (relier chaque terme à son explication, depuis les flashcards). « Jeux » est désormais un lien direct dans la barre de navigation.
 - Son : un bref clic de navigation, synthétisé par le navigateur (sans fichier ni voix). Activé par défaut, coupable dans Réglages.
 

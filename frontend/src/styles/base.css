@@ -277,3 +277,47 @@ details summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
 .associe { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1rem; align-items: start; }
 .btn.mono { font-family: var(--mono); text-align: left; white-space: pre-wrap; word-break: break-word; font-weight: 600; }
 .btn.rate { border-color: var(--mauvais); color: var(--mauvais); }
+
+/* ===================================================================
+   Thème « console technique » — refonte visuelle (proposition)
+   Ajoute du caractère (grille, repères, accents) sans toucher la structure.
+   =================================================================== */
+
+/* Grille d'ingénieur très discrète sur tout le fond. */
+body {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--trait) 40%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--trait) 40%, transparent) 1px, transparent 1px);
+  background-size: 34px 34px;
+  background-position: center -1px;
+}
+
+/* Barre haute : filet orange sous la barre + repère carré avant le nom. */
+.barre { border-bottom: 3px solid var(--ligne); }
+.barre .nom { display: inline-flex; align-items: center; gap: 0.6rem; }
+.barre .nom::before { content: ''; width: 0.8rem; height: 0.8rem; background: var(--ligne); flex: none; }
+
+/* Métadonnées (p. X, compteurs, sources) en monospace : étiquette technique. */
+.source { font-family: var(--mono); letter-spacing: 0.01em; font-size: 0.88rem; }
+
+/* Titre de page : plus serré, avec un accent orange dessous. */
+h1 { letter-spacing: -0.02em; }
+h1::after { content: ''; display: block; width: 2.6rem; height: 0.3rem; background: var(--ligne); margin-top: 0.7rem; }
+
+/* Repères d'angle « plan technique » sur les panneaux clés. */
+.departs, .panneau, .carte-memo { position: relative; }
+.departs::before, .panneau::before, .carte-memo::before,
+.departs::after, .panneau::after, .carte-memo::after {
+  content: ''; position: absolute; width: 11px; height: 11px; border: 2px solid var(--ligne); pointer-events: none;
+}
+.departs::before, .panneau::before, .carte-memo::before { top: 7px; left: 7px; border-right: 0; border-bottom: 0; }
+.departs::after, .panneau::after, .carte-memo::after { bottom: 7px; right: 7px; border-left: 0; border-top: 0; }
+
+/* Sommaire des cours : numérotation monospace (les sections sont une suite). */
+.sommaire { counter-reset: sec; }
+.sommaire > a::before {
+  content: counter(sec, decimal-leading-zero);
+  counter-increment: sec;
+  font-family: var(--mono); font-size: 0.82em; color: var(--gris); margin-right: 0.55rem;
+}
+.sommaire > a.lu::before { color: var(--ligne); }
