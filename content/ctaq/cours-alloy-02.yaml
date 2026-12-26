@@ -1,0 +1,406 @@
+id: alloy-02
+titre: "Alloy 2 : contraindre les modèles avec la logique relationnelle"
+source:
+  fichier: slides_03-alloy-02-logique.pdf
+resume: >-
+  Pourquoi le modèle du système de fichiers reste trop permissif, les principes de la logique
+  relationnelle où tout est relation, la sémantique des expressions et des formules, la navigation
+  par dot join, puis les facts qui écartent les instances absurdes.
+sections:
+  - id: alloy02-s01
+    titre: Un modèle encore trop permissif, et d'où vient la logique d'Alloy
+    pages: '4-12'
+    texte: |-
+      Le modèle du cours Alloy 1 permet encore des instances absurdes : des entrées partagées entre
+      dossiers, dans un dossier des entrées de même nom, un dossier dans plusieurs entrées, des
+      fichiers orphelins, et des dossiers qui se contiennent eux-mêmes.
+
+      Pour écarter ces instances, tu écris des **facts** : des contraintes que toute instance doit
+      satisfaire. Un fact est une formule. Pour le lire et l'écrire, il te faut d'abord la logique
+      relationnelle, où tout est relation.
+
+      ```alloy
+      fact no_shared_entries {
+        all e : Entry | lone entries.e
+      }
+
+      fact unique_names {
+        all d : Dir, n : Name |
+          lone (d.entries & name.n)
+      }
+      ```
+
+      La frise du cours situe cette logique. Z, d'Abrial puis Oxford, apporte ensembles et relations,
+      sans analyse automatique. Nitpick en prend un sous-ensemble, ensembles et relations binaires,
+      sans quantificateur ni compréhension. Alloy 1 et Alcoa, son analyseur, posent la logique
+      relationnelle du premier ordre analysée par SAT. Alloy 2 et les signatures généralisent : tout
+      est relation d'arité quelconque. Kodkod devient le moteur d'Alloy 4 et 5, avec instances
+      partielles (bornes) et symétries. Electrum ajoute relations `var` et logique temporelle, puis
+      Alloy 6 intègre Electrum avec le moteur Pardinus.
+
+      Les choix de conception de Jackson sont : petit noyau à sémantique précise, premier ordre,
+      tout est relation, analyse automatique. On les retrouve dans les descendants d'Alloy et dans
+      les outils bâtis sur son moteur. TLA+, dans le bloc suivant, fait d'autres choix.
+
+      **Exemple.** Contre les entrées partagées, `lone entries.e` dit que chaque entrée est dans au
+      plus un dossier. Contre les noms en double, `lone (d.entries & name.n)` dit qu'un dossier a au
+      plus une entrée de nom `n`.
+
+      **Piège.** Les signatures seules ne suffisent pas : sans facts, le modèle admet encore les
+      anomalies ci-dessus. Déclarer la structure n'est pas la contraindre.
+    verifier:
+      question: Que permettent encore les signatures seules du modèle Alloy 1, et avec quoi écartes-tu ces instances ?
+      reponse: >-
+        Entrées partagées, noms en double dans un dossier, dossier dans plusieurs entrées, fichiers
+        orphelins et dossiers qui se contiennent eux-mêmes. Tu les écartes avec des facts, des
+        formules que toute instance doit satisfaire.
+  - id: alloy02-s02
+    titre: Tout est relation, dans un univers fini d'atomes
+    pages: '14-15'
+    texte: |-
+      Une **relation** est un ensemble de tuples de même taille, son arité. Une signature est une
+      relation unaire, un champ une relation binaire. Le domaine d'une relation binaire est
+      l'ensemble des premiers atomes de ses couples, son image l'ensemble des seconds atomes.
+
+      `one sig Root` et les variables quantifiées sont des singletons : des relations unaires à un
+      seul tuple. Les noms d'atomes sont arbitraires, tu ne peux pas les écrire dans le modèle,
+      d'où `one sig Root` pour désigner la racine.
+
+      `in` est l'inclusion, pas l'appartenance. Mais `x` étant un singleton, `x in Dir` teste bien
+      l'appartenance : pas besoin d'un second opérateur.
+
+      Derrière, il y a un univers `U`, fini, d'atomes sans structure ni signification. Une relation
+      d'arité `n` est un ensemble de n-uplets d'atomes. Un ensemble est une relation unaire, un
+      scalaire une relation unaire à un seul tuple. Une instance donne une valeur, un ensemble de
+      tuples, pour chaque signature et chaque champ.
+
+      Conséquences voulues par les concepteurs : un seul opérateur de navigation, `.`, pour
+      l'attribut d'un objet, l'image d'un ensemble et la composition de relations. Pas de valeur
+      indéfinie : naviguer hors domaine donne l'ensemble vide, jamais une erreur. Premier ordre :
+      tu quantifies sur des atomes, jamais sur des ensembles ou des relations, et c'est ce qui rend
+      l'analyse automatique possible.
+
+      **Exemple.** Un dossier vide donne `d.entries = {}`, l'ensemble vide, pas une erreur.
+
+      **Piège.** Ne lis pas `in` comme une appartenance en général : c'est une inclusion entre
+      ensembles de tuples. Elle ne teste l'appartenance que parce qu'un singleton est inclus dans
+      un ensemble exactement quand son unique atome y est.
+    verifier:
+      question: Pourquoi `x in Dir` teste-t-il l'appartenance alors que `in` est l'inclusion ?
+      reponse: >-
+        Parce que `x`, variable quantifiée, est un singleton, une relation unaire à un seul tuple.
+        L'inclure dans `Dir` revient à dire que son unique atome est dans `Dir`.
+  - id: alloy02-s03
+    titre: Instance, cohérence, validité, et les limites du premier ordre
+    pages: '16-17'
+    texte: |-
+      La spécification, ce sont les déclarations, lues comme des formules, et les facts. Une
+      **instance** est une valeur pour chaque relation qui rend la spécification vraie. C'est le
+      modèle du logicien, on dit instance pour ne pas confondre avec le modèle Alloy.
+
+      Une spécification est **cohérente** si elle a au moins une instance. Une formule est
+      **valide** si elle est vraie dans toutes les instances de la spécification. Un
+      **contre-exemple** d'une formule est une instance où elle est fausse, c'est-à-dire une
+      instance de la spécification et de la négation de la formule.
+
+      ```alloy
+      run P    // cherche une instance de spécification and P
+      check A  // cherche une instance de spécification and not A
+      ```
+
+      Vérifier une propriété, c'est donc chercher une instance de sa négation : les deux commandes
+      font la même recherche.
+
+      Côté limites : premier ordre, des variables sur les atomes, jamais sur les ensembles ou les
+      relations, pas de « pour toute relation P ». S'ajoute la fermeture transitive, qui n'est pas
+      exprimable en logique du premier ordre et qui donne l'accessibilité. Les atomes sont non
+      interprétés : pas de nombres ni de chaînes dans ce cours, même si Alloy a des entiers limités.
+
+      Même ainsi réduite, la logique est indécidable. Aucun algorithme ne décide si une formule est
+      valide ou si une spécification est cohérente. L'outil d'analyse cherche donc dans une portée
+      finie. La question « premier ordre ou pas, fermeture ou pas, décidable ou pas » revient pour
+      chaque langage, elle fixe ce qu'un outil pourra faire automatiquement.
+
+      **Exemple.** `check A` ne prouve pas `A` directement : il cherche une instance de la
+      spécification où `A` est fausse. S'il n'en trouve pas dans la portée, `A` tient dans cette
+      portée.
+
+      **Piège.** Cohérente ne veut pas dire valide. Cohérente parle de la spécification, au moins
+      une instance. Valide parle d'une formule, vraie dans toutes les instances.
+    verifier:
+      question: Quelle différence entre spécification cohérente, formule valide et contre-exemple ?
+      reponse: >-
+        Cohérente : la spécification a au moins une instance. Valide : la formule est vraie dans
+        toutes les instances de la spécification. Contre-exemple : une instance de la spécification
+        où la formule est fausse.
+  - id: alloy02-s04
+    titre: La sémantique des expressions
+    pages: '19-20'
+    texte: |-
+      Dans une instance, chaque expression a une valeur : un ensemble de tuples d'atomes. `U` est
+      l'univers, tous les atomes. `A` et `B` sont de même arité, `P` et `Q` d'arités `n` et `m`.
+
+      Les constantes : `none` ne contient rien, `univ` tous les atomes, `iden` chaque atome avec
+      lui-même, une seule `iden` sur tout `U`. `A + B`, `A & B`, `A - B` sont union, intersection,
+      différence, à même arité. `P -> Q` est le produit, toutes les concaténations d'un tuple de
+      `P` et d'un tuple de `Q`.
+
+      `P.Q` est la jointure : le produit restreint aux concaténations où la fin de l'un égale le
+      début de l'autre, ces deux atomes égaux retirés. Si `P` est un ensemble, c'est l'image de
+      `P` par `Q`. `~P` est la transposée, `P` binaire lue à l'envers. `^P` est la fermeture
+      transitive : `P` vue comme des flèches, `(a, b)` y est s'il existe un chemin de `a` à `b`
+      suivant une ou plusieurs flèches de `P`. `*P` est la fermeture réflexive-transitive, en
+      acceptant le chemin vide, chaque atome aussi relié à lui-même.
+
+      `{x : A | F}` est la compréhension, les `x` de `A` qui vérifient `F`. `A <: P` et `P :> A`
+      restreignent au domaine et à l'image. `P ++ Q` est la surcharge, `P` mise à jour par `Q`.
+      `P[A]` est le box join, une autre écriture de `A.P`.
+
+      **Exemple.** `^(entries.object)` relie un dossier à tout ce qu'il contient, directement ou
+      non. Et `name ++ (Entry0 -> Name2)` renomme `Entry0`, car les tuples de `name` partant de
+      `Entry0` sont remplacés par ceux de droite.
+
+      **Piège.** `+` n'est pas une addition de nombres, c'est l'union d'ensembles de tuples, et
+      elle exige la même arité des deux côtés. De même `^P` exclut le chemin vide, `*P` l'inclut.
+    verifier:
+      question: Que valent `none`, `univ` et `iden`, et quelle différence entre `^P` et `*P` ?
+      reponse: >-
+        `none` est l'ensemble vide, `univ` tous les atomes de `U`, `iden` les couples de chaque
+        atome avec lui-même. `^P` suit une ou plusieurs flèches, `*P` accepte aussi le chemin vide.
+  - id: alloy02-s05
+    titre: La sémantique des formules
+    pages: '21-22'
+    texte: |-
+      Dans une instance, chaque formule est vraie ou fausse. `A in B` est l'inclusion, chaque tuple
+      de `A` est dans `B`, et avec un singleton elle donne l'appartenance. `A = B` dit mêmes tuples.
+
+      `no A` et `some A` disent vide et non vide, aucun tuple, au moins un. `lone A` et `one A`
+      disent au plus un tuple et exactement un tuple. Les connecteurs `not`, `and`, `or`,
+      `implies`, `iff` suivent les tables de vérité usuelles, en symboles `!`, `&&`, `||`, `=>`,
+      `<=>`, mais les mots sont plus lisibles, c'est le style de ce cours.
+
+      `all x : A | F` dit que `F` est vraie pour chaque élément de `A`, une conjonction finie,
+      vraie si `A` est vide. `some x : A | F` dit que `F` est vraie pour au moins un élément de
+      `A`, une disjonction finie. `no`, `lone`, `one x : A | F` sont les quantificateurs dérivés :
+      aucun, au plus un, exactement un élément de `A` vérifie `F`.
+
+      C'est la sémantique de la logique : tout se calcule par énumération finie. L'évaluateur
+      l'applique à une instance, l'outil d'analyse l'appliquera à toutes les instances d'une portée.
+
+      **Exemple.** `all e : Entry | lone entries.e` se calcule en énumérant les entrées de
+      l'instance et en vérifiant, pour chacune, que `entries.e` contient au plus un tuple.
+
+      **Piège.** `lone` autorise zéro, `one` exige exactement un. Et un `all` sur un ensemble vide
+      est vrai, il n'y a aucun élément qui puisse le contredire.
+    verifier:
+      question: Que disent `no A`, `some A`, `lone A` et `one A`, et quand un `all` est-il vrai à vide ?
+      reponse: >-
+        Aucun tuple, au moins un, au plus un, exactement un. `all x : A | F` est vrai si `A` est
+        vide, c'est une conjonction finie sans aucun terme faux.
+  - id: alloy02-s06
+    titre: Le dot join, naviguer vers l'avant, en arrière, sur des ensembles, en chaîne
+    pages: '23-25'
+    texte: |-
+      L'instance de référence du cours est un système de fichiers bien formé : `Dir` contient
+      `Root`, `Dir0`, `Dir1`, `File` est un singleton, `entries` relie `Root` à `Entry0`, `Entry1`,
+      `Entry2` et `Dir0` à `Entry3`, `object` relie `Entry0` et `Entry1` à `File`, `Entry2` à
+      `Dir0`, `Entry3` à `Dir1`, et `name` donne `Name0` à `Entry0`, `Name2` à `Entry1`, `Name1` à
+      `Entry2` et `Entry3`. Le fichier `File` a donc deux noms dans `Root`, un lien physique.
+      `entries` a pour domaine `Root` et `Dir0`, pour image les quatre entrées.
+
+      L'opérateur essentiel est `.` : il navigue le long des champs. `e.name` est le nom de
+      l'entrée `e`, comme l'accès à un attribut en programmation objet, et comme `name` est `one`,
+      c'est un singleton. Mais il s'applique aussi aux champs `set` et à des ensembles quelconques,
+      et `x.m1.m2` enchaîne sans rien aplatir, `x.m1` étant déjà un ensemble.
+
+      Vers l'avant, sur l'instance de référence : `Entry0.name` vaut `Name0`, `Entry2.object` vaut
+      `Dir0`, `Root.entries` vaut les trois entrées de la racine, `Root.entries.name` vaut leurs
+      trois noms `Name0`, `Name1`, `Name2`, et `Dir1.entries` vaut l'ensemble vide, un dossier vide.
+
+      En arrière, sur des ensembles, en chaîne : `entries.Entry3` vaut `Dir0`, les dossiers
+      contenant `Entry3`. `name.Name1` vaut `Entry2` et `Entry3`, les entrées de nom `Name1`.
+      `Entry.name` vaut tous les noms utilisés. `entries.Entry` vaut `Root` et `Dir0`, les dossiers
+      non vides. `Root.entries.object` vaut `File` et `Dir0`, les objets directement dans `Root`.
+      `entries.object.Dir0` vaut `Root`, le dossier contenant `Dir0`. Et `entries.object` est une
+      relation binaire, dossier vers objet contenu, avec les couples `Root` vers `File`, `Root`
+      vers `Dir0`, `Dir0` vers `Dir1`.
+
+      Pour `A` un ensemble et `R` une relation binaire, `A.R` donne l'image de `A` par `R` : les
+      `y` tels qu'il existe un `x` dans `A` avec le couple `(x, y)` dans `R`. Un atome de `A` hors
+      du domaine de `R` n'apporte rien, ni un couple de `R` qui ne part pas de `A`.
+
+      **Exemple.** `Root.entries.name` enchaîne deux navigations : les entrées de la racine, puis
+      leurs noms, sans aplatir quoi que ce soit, chaque étape est déjà un ensemble.
+
+      **Piège.** Vers l'avant ou vers l'arrière, aucune multiplicité n'est imposée côté source :
+      `entries.e` peut être vide ou contenir plusieurs dossiers. C'est justement ce qu'un fact
+      devra interdire.
+    verifier:
+      question: Sur l'instance de référence, que valent `name.Name1`, `entries.Entry` et `Dir1.entries` ?
+      reponse: >-
+        `name.Name1` vaut `Entry2` et `Entry3`, les entrées de ce nom. `entries.Entry` vaut `Root`
+        et `Dir0`, les dossiers non vides. `Dir1.entries` vaut l'ensemble vide, dossier vide.
+  - id: alloy02-s07
+    titre: L'évaluateur, et les déclarations comme facts implicites
+    pages: '26 et 28'
+    texte: |-
+      Dans le visualiseur, le bouton Evaluator ouvre l'évaluateur. Tu saisis une expression, sa
+      valeur s'affiche en table de tuples. Tu saisis une formule, tu obtiens `true` ou `false`,
+      très utile pour comprendre pourquoi une contrainte est violée. Les atomes y portent leurs noms
+      d'origine, pas ceux du graphe. Le cours te fait vérifier sur le graphe des expressions comme
+      `Dir`, `entries`, `File + Dir`, `Dir & File`, `Dir - Root`, `Root.entries`, `Entry.name`,
+      `entries.object`, `entries.Entry`, et des formules comme `no Dir.entries`,
+      `some Dir - Root`, `lone Root`, `one File`, `Dir not in Root`, `Dir & File = none`.
+
+      Chaque déclaration est un fact implicite. `sig Dir extends Object` et
+      `sig File extends Object` donnent `Dir in Object`, `File in Object` et `no Dir & File`.
+      `abstract sig Object` donne `Object = Dir + File`. `one sig Root extends Dir` donne
+      `Root in Dir` et `one Root`. `sig B in A` donne `B in A` seulement, `B` peut recouvrir
+      d'autres sous-ensembles de `A`.
+
+      Pour les champs : `entries : set Entry` dans `Dir` donne `entries in Dir -> Entry`.
+      `object : one Object` dans `Entry` donne `object in Entry -> Object` et
+      `all e : Entry | one e.object`. `lone` et `some` sur un champ donnent de même la contrainte
+      correspondante. Un champ déclaré dans une extension a pour domaine cette extension. Et Alloy
+      sait par typage que `Dir` et `File` sont disjoints : si tu écris `no Dir & File`, il te le
+      signale.
+
+      **Exemple.** Remplace `object : one Object` par `object : set Object` et relance le contrôle
+      de `all e : Entry | one e.object` : un contre-exemple apparaît. La multiplicité était une
+      contrainte.
+
+      **Piège.** `extends` rend les extensions disjointes, `in` ne le fait pas : un sous-ensemble
+      déclaré avec `in` peut recouvrir d'autres sous-ensembles de `A`.
+    verifier:
+      question: "Quelle formule équivalente donne `object : one Object` déclaré dans `Entry` ?"
+      reponse: >-
+        `object in Entry -> Object` et `all e : Entry | one e.object` : chaque entrée pointe vers
+        exactement un objet. C'est un fact implicite de la déclaration.
+  - id: alloy02-s08
+    titre: Les facts du système de fichiers, un par un
+    pages: '29-36'
+    texte: |-
+      Pas d'entrée partagée entre dossiers, trois écritures de plus en plus courtes. D'abord presque
+      mot à mot l'exigence, puis avec `disj` qui dispense de l'implication, puis en naviguant en
+      arrière.
+
+      ```alloy
+      fact no_shared_entries {
+        all x, y : Dir | x != y implies no (x.entries & y.entries)
+      }
+
+      fact no_shared_entries {
+        all disj x, y : Dir | no (x.entries & y.entries)
+      }
+
+      fact no_shared_entries {
+        all e : Entry | lone entries.e
+      }
+      ```
+
+      Noms uniques et dossiers non partagés. Tu peux quantifier sur une expression comme
+      `d.entries`, pas seulement sur une signature, et `d.entries & name.n` donne les entrées de
+      `d` qui portent le nom `n`.
+
+      ```alloy
+      fact unique_names {
+        // deux entrées d'un même dossier ont des noms différents
+        all d : Dir, disj x, y : d.entries | x.name != y.name
+      }
+
+      // autre formulation : all d : Dir, n : Name | lone (d.entries & name.n)
+
+      fact no_shared_dirs {
+        // un dossier est contenu dans au plus une entrée
+        all d : Dir | lone object.d
+      }
+      ```
+
+      Pas d'objet orphelin : tout objet sauf la racine est contenu dans une entrée.
+      `Entry.object` donne tous les objets contenus dans une entrée, il doit valoir exactement tous
+      les objets sauf la racine.
+
+      ```alloy
+      fact no_dangling_objects {
+        // tout objet sauf la racine est contenu dans une entrée
+        Entry.object = Object - Root
+      }
+      ```
+
+      Avec ces quatre facts, les quatre premières anomalies ont disparu, mais le modèle permet
+      encore des entrées dans aucun dossier et des dossiers qui se contiennent eux-mêmes. Deux
+      contraintes de plus règlent cela.
+
+      ```alloy
+      fact one_directory_per_entry {
+        // une entrée appartient à exactement un dossier
+        all e : Entry | one entries.e
+      }
+
+      fact no_self_containment {
+        // un dossier ne se contient pas lui-même
+        all d : Dir | d not in d.entries.object
+      }
+      ```
+
+      `one_directory_per_entry` remplace `no_shared_entries`, elle est plus forte, `one` au lieu de
+      `lone`. `d.entries.object` donne les objets contenus dans `d`. Au bilan, cinq facts éliminent
+      les anomalies du système de fichiers.
+
+      **Exemple.** `lone entries.e` autorise une entrée dans aucun dossier, `one entries.e` l'interdit
+      aussi : exactement un dossier par entrée.
+
+      **Piège.** Parcourir les instances ne suffit pas à garantir que le modèle est juste, tu ne peux
+      pas toutes les inspecter à la main. Il faudra énoncer des propriétés attendues et les vérifier.
+    verifier:
+      question: Pourquoi `one_directory_per_entry` remplace-t-elle `no_shared_entries`, et que dit `no_dangling_objects` ?
+      reponse: >-
+        Parce que `one entries.e` est plus forte que `lone entries.e` : exactement un dossier par
+        entrée, donc ni partage ni entrée sans dossier. `no_dangling_objects` dit
+        `Entry.object = Object - Root`, tout objet sauf la racine est contenu dans une entrée.
+  - id: alloy02-s09
+    titre: Une même contrainte, trois styles, et bilan
+    pages: '37 et 39'
+    texte: |-
+      Une même contrainte, ici pas d'entrée partagée, s'écrit en trois styles équivalents. Le style
+      navigationnel, le plus courant : peu de variables, tu navigues avec `.`. Le style pointwise,
+      logique du premier ordre, verbeux : tu testes l'appartenance de tuples. Le style pointfree,
+      purement relationnel, sans variable, souvent difficile à lire.
+
+      ```alloy
+      // navigationnel
+      all e : Entry | lone entries.e
+
+      // pointwise, premier ordre
+      all x, y : Dir, e : Entry | x->e in entries and y->e in entries implies x = y
+
+      // pointfree, purement relationnel
+      entries.~entries in iden
+      ```
+
+      Bilan du cours. Un modèle sans contraintes admet des instances absurdes, tu les écartes avec
+      des facts, et pour cela il faut une logique. Principes de la logique relationnelle : tout est
+      relation, premier ordre plus fermeture transitive, indécidable, donc l'analyse sera bornée.
+      Une même contrainte s'écrit en trois styles équivalents, le navigationnel est le plus lisible.
+
+      Sémantique : chaque expression a une valeur, chaque formule est vraie ou fausse, par
+      énumération finie. La composition `.` navigue dans les deux sens, les déclarations sont elles
+      aussi des contraintes. Une instance donne une valeur par relation qui satisfait la
+      spécification, l'évaluateur y calcule expressions et formules. Une spécification est cohérente
+      si elle a une instance, une formule est valide si elle est vraie dans toutes, un
+      contre-exemple est une instance de sa négation, et `run` et `check` cherchent tous deux une
+      instance. Cinq facts éliminent les anomalies du système de fichiers.
+
+      La suite : parcourir les instances ne suffit pas, tu énonceras des propriétés attendues et tu
+      les vérifieras.
+
+      **Exemple.** `entries.~entries in iden` dit la même chose que `all e : Entry | lone entries.e`,
+      sans aucune variable, mais tu dois décoder la transposée et l'identité pour la lire.
+
+      **Piège.** Les trois styles sont équivalents, ce n'est pas une question de force mais de
+      lisibilité. Le cours recommande le navigationnel, peu de variables et navigation par `.`.
+    verifier:
+      question: Quels sont les trois styles d'écriture d'une contrainte, et lequel le cours juge-t-il le plus lisible ?
+      reponse: >-
+        Navigationnel, pointwise (premier ordre, appartenance de tuples) et pointfree (purement
+        relationnel, sans variable). Le navigationnel est le plus courant et le plus lisible.

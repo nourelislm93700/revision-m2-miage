@@ -1,0 +1,454 @@
+id: alloy-03
+titre: "Alloy (3) : vérifier et tester un modèle"
+source:
+  fichier: slides_03-alloy-03-verifier.pdf
+resume: >-
+  Énoncer une propriété avec assert et la vérifier avec check, comprendre ce que calcule l'outil
+  d'analyse (matrices de bits, symétries, solveur SAT), connaître les limites d'une analyse bornée
+  et tester son modèle avec expect et des instances de test.
+sections:
+  - id: alloy03-s01
+    titre: Assert et check, prétendre contre forcer
+    pages: '4'
+    texte: |-
+      Un **assert** nomme une propriété attendue : elle doit découler de la spécification, c'est-à-dire
+      des déclarations et des facts. La commande **check** pose la question : cette assertion est-elle
+      une conséquence de la spécification ? Si non, l'outil donne un **contre-exemple**, une instance
+      qui satisfait le modèle mais viole la propriété.
+
+      ```alloy
+      assert nom_de_l_assertion {
+        // propriété attendue : doit découler de la spécification
+        // (déclarations et facts)
+      }
+      check nom_de_l_assertion
+      ```
+
+      **check** accepte une formule quelconque, mais un **assert** nommé rend le modèle plus lisible
+      et plus facile à maintenir.
+
+      **Exemple.** Tu écris la propriété une fois dans un assert nommé, puis tu la vérifies par
+      `check nom_de_l_assertion`. Le nom dit ce que tu prétends, la commande demande la vérification.
+
+      **Piège.** Un **fact** force quelque chose à être vrai dans les instances du modèle. Un **assert**
+      prétend que quelque chose est déjà vrai du fait du reste du modèle. Si tu mets ta propriété en
+      fact, tu la forces au lieu de la vérifier, et le check n'a plus rien à prouver.
+    verifier:
+      question: Quelle est la différence entre un fact et un assert ?
+      reponse: >-
+        Un fact force quelque chose à être vrai dans les instances du modèle. Un assert prétend que
+        c'est déjà vrai du fait du reste du modèle, et check cherche un contre-exemple.
+  - id: alloy03-s02
+    titre: Pas de partition, accessible depuis la racine
+    pages: '5-13'
+    texte: |-
+      La propriété visée sur le système de fichiers : **pas de partition**, tout objet doit être
+      accessible depuis la racine **Root**. En suivant les entrées, les objets accessibles s'écrivent
+      en composant `entries.object` une fois, deux fois, trois fois, et ainsi de suite.
+
+      ```alloy
+      Root.entries.object +
+      Root.entries.object.entries.object +
+      Root.entries.object.entries.object.entries.object + ...
+      ```
+
+      Combien de fois composer `entries.object` ? Cela dépend de la taille du système de fichiers,
+      et le modèle doit en être indépendant. C'est le rôle de la **fermeture transitive** : `x.^r`
+      atteint en un pas ou plus, `x.*r` en zéro pas ou plus.
+
+      Sur l'instance de référence de la figure, le cours donne les valeurs : `Root.entries.object`
+      vaut {(File), (Dir0)}, deux compositions donnent {(Dir1)}, `Root.^(entries.object)` donne
+      {(File), (Dir0), (Dir1)}, `Root.*(entries.object)` ajoute Root lui-même, et
+      `Dir1.^(entries.object)` est vide.
+
+      Reste un problème : « accessible depuis la racine » va servir dans plusieurs formules.
+      Comment le nommer ? C'est l'objet de la section suivante, avec les fonctions et les prédicats.
+
+      **Exemple.** Dir1 n'est pas atteint en un pas depuis Root, mais il l'est en deux pas, donc il
+      appartient à `Root.^(entries.object)`. La fermeture transitive couvre toutes les profondeurs
+      d'un coup.
+
+      **Piège.** `^` part d'un pas ou plus, donc Root n'est pas dans ses propres descendants par
+      `^`. Avec `*`, zéro pas est permis, donc Root est inclus. Choisis selon que tu veux ou non
+      inclure le point de départ.
+    verifier:
+      question: Pourquoi la fermeture transitive est-elle nécessaire pour dire « accessible depuis la racine » ?
+      reponse: >-
+        Parce que le nombre de compositions de entries.object dépend de la taille du système de
+        fichiers. La fermeture transitive atteint en un pas ou plus avec ^, zéro pas ou plus avec *,
+        indépendamment de la profondeur.
+  - id: alloy03-s03
+    titre: Fonctions et prédicats, nommer pour réutiliser
+    pages: '14'
+    texte: |-
+      Une **fonction** `fun f [paramètres typés] : type du résultat` est une expression réutilisable.
+      Un **prédicat** `pred p [paramètres typés]` est une formule réutilisable, qui ne s'applique que
+      là où on l'invoque, contrairement à un fact. L'appel s'écrit `f[valeurs]` et `p[valeurs]`.
+      Le mot-clé **let** nomme une sous-expression, utile si elle revient.
+
+      ```alloy
+      fun descendants [o : Object] : set Object {
+        o.^(entries.object)
+      }
+
+      pred reachable [o : Object] {
+        o in Root + descendants[Root]
+      }
+      ```
+
+      À l'analyse, **fun** et **pred** sont remplacés par leur corps : une substitution, sans risque
+      parce qu'ils sont sans état ni effet, c'est la transparence référentielle.
+
+      Le cours compare d'autres corps pour **reachable** : `o in (Root + descendants[Root])` donne le
+      même résultat, le `+` avant `in` ; `o in Root or o in descendants[Root]` est équivalent, un `or`
+      de formules ; `o in Root and o in descendants[Root]` est typé, mais toujours faux ;
+      `o in Root or descendants[Root]` et `o in Root and descendants[Root]` sont des erreurs de type.
+
+      **Exemple.** `descendants[Root]` nomme tous les objets sous la racine, et `reachable[o]` dit
+      que o est la racine ou l'un de ses descendants. Tu réutilises ces noms partout sans recopier
+      la fermeture transitive.
+
+      **Piège.** `or` et `and` relient des formules, pas un élément et un ensemble. Écrire
+      `o in Root or descendants[Root]` mélange les deux niveaux : erreur de type. Il faut répéter
+      le `in` de chaque côté, ou mettre le `+` avant le `in`.
+    verifier:
+      question: Que deviennent fun et pred au moment de l'analyse ?
+      reponse: >-
+        Ils sont remplacés par leur corps, par substitution. C'est sans risque car ils sont sans état
+        ni effet, transparence référentielle. Un prédicat ne s'applique que là où on l'invoque,
+        contrairement à un fact.
+  - id: alloy03-s04
+    titre: Le contre-exemple et sa correction
+    pages: '15-17'
+    texte: |-
+      Le modèle du cours Alloy (2) a cinq facts : noms différents dans un même dossier
+      (**unique_names**), un dossier contenu dans au plus une entrée (**no_shared_dirs**), tout objet
+      sauf la racine contenu dans une entrée (**no_dangling_objects**), une entrée dans exactement un
+      dossier (**one_directory_per_entry**), et un dossier ne se contient pas lui-même
+      (**no_self_containment**).
+
+      ```alloy
+      fact no_self_containment { all d : Dir | d not in d.entries.object }
+
+      assert no_partitions {
+        // tout objet accessible depuis la racine
+        all o : Object | reachable[o]
+      }
+      check no_partitions
+      ```
+
+      Le check trouve un **contre-exemple** : deux dossiers Dir0 et Dir1 qui se contiennent l'un
+      l'autre, donc inaccessibles depuis Root. Ce n'est pas un problème des vrais systèmes de
+      fichiers, mais de notre modèle : **no_self_containment** n'interdit que le cycle de longueur 1.
+
+      La correction généralise ce fact en **no_indirect_containment** : un dossier n'est pas non plus
+      parmi ses descendants, à quelque profondeur que ce soit.
+
+      ```alloy
+      fact no_indirect_containment {
+        // un dossier ne descend pas de lui-même
+        all d : Dir | d not in descendants[d]
+      }
+      ```
+
+      Autre voie : poser « tout objet est accessible » en fact. Équivalente ici, vérifié, mais le
+      check n'aurait plus rien à vérifier : on force la propriété au lieu de la déduire. C'est la
+      sur-contrainte, traitée dans les limites de l'analyse bornée.
+
+      **Exemple.** Dir0 contient Dir1 et Dir1 contient Dir0 : aucun des deux ne se contient
+      directement, donc l'ancien fact passe, mais chacun est parmi ses propres descendants, donc le
+      nouveau fact les interdit.
+
+      **Piège.** Interdire le cycle de longueur 1 ne suffit pas. Dès qu'une propriété parle de
+      profondeur quelconque, pense fermeture transitive et descendants, pas seulement le pas direct.
+    verifier:
+      question: Pourquoi les cinq facts laissent-ils passer une partition, et quelle est la correction ?
+      reponse: >-
+        Deux dossiers qui se contiennent l'un l'autre sont inaccessibles depuis Root, et
+        no_self_containment n'interdit que le cycle de longueur 1. On le généralise en
+        no_indirect_containment : all d : Dir | d not in descendants[d].
+  - id: alloy03-s05
+    titre: Run et check cherchent une instance, l'explosion combinatoire
+    pages: '19-20'
+    texte: |-
+      **run** et **check** cherchent tous deux une **instance**, dans une **portée** : au plus k atomes
+      par signature de haut niveau. La logique est indécidable, donc on borne l'univers. Pour un check,
+      l'instance cherchée est celle de la négation de l'assertion, le contre-exemple.
+
+      En interne, le moteur Kodkod reçoit pour chaque relation deux **bornes**, calculées par l'outil
+      d'analyse à partir des signatures et de la portée : les tuples qu'elle peut contenir, son type
+      à la taille choisie, et ceux qu'elle doit contenir, ce que le modèle fixe, par exemple **one sig**
+      ou **exactly**.
+
+      L'analyse est **correcte** : toute instance rendue satisfait la spécification, aucun faux
+      positif. Elle est **incomplète** : « rien en portée k » ne veut pas dire « rien du tout ». Une
+      portée k couvre d'un coup toutes les tailles jusqu'à k.
+
+      Pourquoi ne pas énumérer les instances candidates ? Une relation binaire sur 5 atomes a 25
+      couples possibles, donc 2^25 valeurs. Cinq relations donnent (2^25)^5, environ 4 × 10^37
+      candidates. Sur 10 atomes, les cinq mêmes relations donnent (2^100)^5, environ 10^150
+      candidates, plus que d'atomes dans l'univers observable, 10^82 : énumérer est exclu.
+
+      L'idée d'Alloy : une variable booléenne par tuple possible, ici 125, l'exposant de 2^125. La
+      spécification devient une formule propositionnelle, et un solveur SAT décide si elle est
+      satisfiable en n'explorant qu'une infime partie de l'espace. SAT est NP-complet, théorème de
+      Cook, et pourtant efficace en pratique sur les formules qui viennent de vrais problèmes.
+
+      **Exemple.** Cinq relations binaires sur 5 atomes : 5 fois 25 tuples possibles, donc 125
+      variables booléennes. Le solveur décide sur 125 variables au lieu d'énumérer environ 4 × 10^37
+      candidates.
+
+      **Piège.** Alloy ne parcourt jamais les instances une à une : il compile la question vers un
+      problème que des solveurs généraux savent résoudre. Et « rien trouvé » reste borné par la
+      portée, ce n'est pas « rien du tout ».
+    verifier:
+      question: Que cherchent run et check, et pourquoi ne peut-on pas énumérer les candidates ?
+      reponse: >-
+        Tous deux cherchent une instance dans une portée, au plus k atomes par signature de haut
+        niveau. Cinq relations binaires sur 5 atomes donnent déjà environ 4 × 10^37 candidates, et
+        sur 10 atomes environ 10^150 : énumérer est exclu, on compile vers SAT avec une variable
+        booléenne par tuple possible.
+  - id: alloy03-s06
+    titre: Le pipeline d'analyse, relations et matrices de bits
+    pages: '21-23'
+    texte: |-
+      Le **pipeline** de l'outil d'analyse part du modèle Alloy et de la commande, run ou check avec
+      sa portée. D'abord la **normalisation** : négations poussées, et les **some** deviennent des
+      constantes `$x` s'ils sont en tête, ou des fonctions sinon. Puis la **traduction** : les
+      relations deviennent des matrices de bits, les opérateurs des opérations sur matrices. Ensuite
+      la formule booléenne, avec rupture de symétrie, passe en forme clausale **CNF**. Le **solveur
+      SAT**, MiniSat, SAT4J, Glucose, décide. Enfin l'affectation est décodée en une instance, ou
+      « aucune instance ».
+
+      Les `$o`, `$d` du visualiseur sont les témoins des **some** de tête, ici ceux de la négation de
+      l'assertion, devenus des constantes de Skolem que le solveur doit choisir. Un **some** sous un
+      **all** a un témoin par valeur de la variable du **all** : il devient une fonction de Skolem.
+      Dans Alloy 6, Kodkod est remplacé par Pardinus, qui sait aussi traiter le temps.
+
+      Pour regarder sous le capot, le cours prend un mini-système de fichiers à un seul champ,
+      **contents**, en portée exacte 2 dossiers dont Root et 3 fichiers, soit 5 atomes notés d0, qui
+      est Root, d1, f0, f1, f2.
+
+      ```alloy
+      abstract sig Object {}
+      sig File extends Object {}
+      sig Dir extends Object { contents : set Object }
+      one sig Root extends Dir {}
+      fact { all d : Dir | d not in d.^contents }
+      fact { Object in Root.*contents }
+      run example {} for exactly 2 Dir, exactly 3 File
+      ```
+
+      Une relation est une **matrice de bits**. Pour chaque relation, les bornes donnent les tuples
+      imposés, borne inférieure, vide pour **contents** car rien n'en fixe un, puis les tuples
+      possibles, borne supérieure. Une case par tuple possible : 1 s'il est imposé, 0 s'il est exclu,
+      une variable booléenne sinon. Ici **contents** a 10 cases variables, c0 à c9, les lignes des
+      fichiers étant nulles car hors du type. Au total 10 variables à décider.
+
+      **Exemple.** La case c0 répond à « d0 dans d0 ? » et c8 à « f1 dans d1 ? ». Le type d'une
+      relation donne sa borne supérieure : hors du type, des 0, pas des variables.
+
+      **Piège.** **exactly** et **one** donnent des constantes : moins de liberté, moins de
+      variables. Sans exactly, Dir et File ont plus de liberté et il y a plus de variables à décider.
+    verifier:
+      question: Quelles sont les étapes du pipeline, du modèle à l'instance ?
+      reponse: >-
+        Normalisation avec témoins de Skolem, traduction des relations en matrices de bits et des
+        opérateurs en opérations sur matrices, formule booléenne avec rupture de symétrie mise en CNF,
+        solveur SAT, puis décodage de l'affectation en instance ou « aucune instance ».
+  - id: alloy03-s07
+    titre: Opérateurs sur matrices, symétries, solveur SAT et New
+    pages: '24-26'
+    texte: |-
+      Sur les matrices, les opérateurs deviennent des opérations case à case ou matricielles. Union,
+      intersection et différence sont le ou, le et, le et-non case à case. La transposée `~R`
+      échange lignes et colonnes : la case (f1, d1) de `~C` est la case (d1, f1) de C, soit c8. Le
+      produit `A -> B` met un et entre paires de cases. La composition `A.B` est le produit matriciel,
+      ou de et : `Root.C` donne la ligne de d0, (c0 c1 c2 c3 c4). La fermeture `^R` est
+      R ou R×R ou R×R×R, par carrés successifs : la case (d0, d0) de `^C` vaut c0 ou (c1 et c5),
+      boucle directe ou via d1.
+
+      D'autres opérateurs donnent une formule, pas une matrice. `A in B` est le et des cases de
+      non-a ou b : `File in Root.C` se réduit à c2 et c3 et c4. `some A` est le ou des cases.
+      `all x : A | F` est le et des F avec x remplacé par chaque atome de A.
+
+      Le fact d'acyclicité `all d : Dir | d not in d.^contents` donne, sur la diagonale,
+      non(c0 ou (c1 et c5)) et non(c6 ou (c5 et c1)), soit non c0 et non c6 et (non c1 ou non c5) :
+      pas de boucle sur un dossier, pas d'aller-retour entre les deux.
+
+      Les atomes n'ont pas de signification : renommer f0 en f1 et f1 en f0 donne encore une instance,
+      la même au nom près, isomorphe. Une **symétrie** est une permutation des atomes qui envoie toute
+      instance sur une instance. Théorème de Kodkod : pour savoir si une permutation est une symétrie,
+      les bornes suffisent. Échanger f0 et f1 laisse toutes les bornes inchangées, c'est une symétrie.
+      Échanger d0 et d1 change Root = {d0}, ce n'en est pas une. Les classes d'atomes interchangeables
+      sont {d0}, {d1} et {f0, f1, f2}. La **rupture de symétrie** ajoute un prédicat qui ne garde, dans
+      chaque classe d'instances isomorphes, que la plus petite pour un ordre fixé.
+
+      L'entrée du solveur SAT est la formule en clauses, CNF. Pour éviter l'explosion, chaque
+      sous-formule reçoit une variable auxiliaire qui lui est équivalente : la taille reste linéaire.
+      La sortie est une affectation des variables, ou « insatisfiable » avec une preuve. Les solveurs
+      se choisissent dans les options : SAT4J, portable en Java, MiniSat, Glucose. Au retour, les
+      variables vraies donnent les tuples présents, donc l'instance affichée, et les témoins donnent
+      les `$x`.
+
+      **New** ajoute une clause « au moins une variable change de valeur » et relance le solveur, qui
+      repart de ce qu'il a déjà appris, SAT incrémental. Avec la rupture de symétrie, les instances
+      isomorphes ne reviennent pas : New ne montre qu'un représentant par classe, des instances
+      vraiment différentes, et l'espace de recherche est bien plus petit.
+
+      **Exemple.** Échanger deux fichiers f0 et f1 ne change rien au modèle, donc la rupture de
+      symétrie ne garde qu'un des deux renommages. Échanger d0 et d1 déplacerait Root, donc ce
+      renommage n'est pas une symétrie.
+
+      **Piège.** Ne confonds pas les opérateurs qui rendent une matrice, union, transposée, produit,
+      fermeture, et ceux qui rendent une formule, `in`, `some`, `all`. Les seconds sont ce que le
+      solveur doit rendre vrai.
+    verifier:
+      question: Comment New obtient-il une instance vraiment différente, et pas un simple renommage ?
+      reponse: >-
+        New ajoute une clause « au moins une variable change de valeur » et relance le solveur en SAT
+        incrémental. La rupture de symétrie ne garde qu'un représentant par classe d'instances
+        isomorphes, donc les renommages d'atomes interchangeables ne reviennent pas.
+  - id: alloy03-s08
+    titre: Les limites d'une analyse bornée
+    pages: '28-33'
+    texte: |-
+      Quand l'outil répond « No counterexample found. Assertion may be valid. », le **may be** compte :
+      l'analyse est bornée par la portée, on ne peut jamais être tout à fait sûr que l'assertion est
+      valide. **Aucun contre-exemple n'est pas une preuve.** On gagne en confiance en augmentant la
+      portée, par exemple `check no_partitions for 5` puis `for 6`. C'est l'hypothèse de la petite
+      portée, small scope hypothesis : la plupart des vrais bugs ont un petit contre-exemple, mais
+      une portée trop petite peut en cacher.
+
+      Une **portée trop petite** cache un contre-exemple : l'assertion volontairement fausse
+      **depth_at_most_2**, tout objet à au plus deux niveaux de la racine, n'a aucun contre-exemple en
+      portée par défaut, mais en a un en portée 6. En portée 3, au plus 3 objets dont Root, une
+      profondeur 3 est impossible : 48 instances où elle est vraie, 0 où elle est fausse. En portée 6,
+      186 991 instances vraies et 533 084 fausses. Dès la portée 4, 576 vraies et 98 fausses.
+
+      ```alloy
+      assert depth_at_most_2 {
+        all o : Object |
+          o in Root + Root.entries.object
+               + Root.entries.object.entries.object
+      }
+      check depth_at_most_2         // aucun contre-exemple
+      check depth_at_most_2 for 6   // contre-exemple
+      ```
+
+      Le piège de la **sur-contrainte** : si **no_dangling_objects** oublie le « - Root » et écrit
+      `Entry.object = Object`, alors `check no_partitions for 6` ne trouve aucun contre-exemple, mais
+      `run example {} for 6` ne trouve aucune instance non plus. Root devrait être dans une entrée,
+      donc dans un dossier, lui-même dans un dossier, sans cycle possible : aucun système de fichiers
+      ne satisfait les facts. Si les facts sont incohérents, ou n'admettent que des instances
+      triviales, tout découle d'eux. Après un check sans contre-exemple, relance un run.
+
+      Quatre situations se cachent derrière le même message « aucun contre-exemple » : 1) la propriété
+      tient dans la portée, ce qu'on espérait ; 2) la **vacuité**, facts incohérents, instances
+      seulement triviales, ou assertion tautologie, tout check passe ; 3) une **propriété faible**,
+      qui ne met en jeu qu'une partie du modèle, vraie mais qui ne protège de rien ; 4) une **portée
+      insuffisante**, le contre-exemple existe, plus grand.
+
+      Le **noyau insatisfiable**, unsat core, aide à les distinguer : le sous-ensemble des contraintes
+      qui suffit à rendre « spécification et non A » insatisfiable, extrait de la preuve du solveur et
+      surligné dans le modèle. Si la négation de l'assertion n'y est pas, c'est la vacuité. Les facts
+      absents du noyau n'ont pas servi : propriété faible, ou facts inutiles. Le cours signale que
+      c'est cassé dans Alloy 6.2.0, correctif postérieur à la sortie.
+
+      Les matrices d'instances le montrent en chiffres. Propriété qui tient, **no_partitions** en
+      portée 3 : 48 vraies, 0 fausse, 48 au total, et sans aucun fact 5 647 vraies et 17 478 fausses,
+      donc les facts servent. Vacuité, fact cassé : 0, 0, 0 en portées 3 et 6, le check passe sur
+      rien. Propriété faible, noms uniques sous Root : sans quatre facts sur cinq, elle tient encore,
+      ils n'ont pas servi. Portée insuffisante, **depth_at_most_2** : rien en portée 3, des
+      contre-exemples dès la portée 4.
+
+      **Exemple.** Après un check qui passe, tu relances un run pour écarter la vacuité, tu augmentes
+      la portée pour écarter la portée insuffisante, et tu retires des facts pour voir si la propriété
+      tient encore sans eux, signe d'une propriété faible.
+
+      **Piège.** Un check qui passe peut passer sur rien. Tant que tu n'as pas écarté vacuité,
+      propriété faible et portée insuffisante, « aucun contre-exemple » ne vaut pas preuve.
+    verifier:
+      question: Quelles sont les quatre situations derrière « aucun contre-exemple », et quel réflexe après un check qui passe ?
+      reponse: >-
+        La propriété tient dans la portée, la vacuité des facts, une propriété faible, ou une portée
+        insuffisante. Après un check sans contre-exemple, relance un run, augmente la portée, et
+        essaie avec des facts en moins.
+  - id: alloy03-s09
+    titre: Tester son modèle, expect, instances de test et bilan
+    pages: '35-44'
+    texte: |-
+      **expect** fige le résultat attendu d'une commande : **expect 1**, commande satisfiable, instance
+      ou contre-exemple ; **expect 0**, non satisfiable. Execute All signale les écarts. Un
+      `check A implies B` ne regarde qu'une case, A vrai et B faux : ses instances sont des
+      contre-exemples.
+
+      ```alloy
+      check bad_containment { no_self_containment implies no_partitions } for 6 expect 1
+      check good_containment { no_indirect_containment implies no_partitions } for 6 expect 0
+      ```
+
+      En portée 3, la case A vrai B faux contient 5 instances pour l'ancien fact, donc le premier
+      check est satisfiable, expect 1, et 0 pour le fact corrigé, expect 0. Tu transformes ainsi ce
+      que tu sais du modèle en tests qui surveillent ses évolutions.
+
+      Une **instance de test** est un test unitaire du modèle. Le modèle évolue, fact ajouté, champ
+      modifié : une instance que l'on sait valide l'est-elle toujours ? Ce sont des tests de
+      non-régression. **New** ne suffit pas : retrouver une instance précise parmi des milliers, à la
+      main, à chaque évolution, n'est pas tenable. On écrit donc un **run** qui décrit une instance
+      précise, avec **expect 1**.
+
+      Le motif **some/disj** : un atome quantifié par élément attendu, chaque signature égale ses
+      atomes, chaque champ égale ses tuples, une portée suffisante.
+
+      ```alloy
+      run test_root_file_dir {
+        some disj d0, d1 : Dir, disj f0, f1 : File,
+             disj e0, e1, e2 : Entry,
+             disj n0, n1, n2 : Name {
+          Root    = d0
+          Dir     = d0 + d1
+          File    = f0 + f1
+          Entry   = e0 + e1 + e2
+          Name    = n0 + n1 + n2
+          entries = d0->e0 + d0->e1 + d1->e2
+          name    = e0->n0 + e1->n1 + e2->n2
+          object  = e0->d1 + e1->f0 + e2->f1
+        }
+      } for 4 Object, 3 Entry, 3 Name expect 1
+      ```
+
+      Pas de `one sig d0 extends Dir` par atome de test : déclarée dans le modèle, elle existerait
+      dans toutes ses instances, celles des check comprises. Les **some disj** n'existent que dans
+      leur run.
+
+      Les **tests négatifs** vérifient aussi que des instances invalides sont bien interdites : même
+      motif, une instance qui viole une contrainte, et **expect 0**. Par exemple un dossier et un
+      fichier de la racine avec le même nom n0, `name = e0->n0 + e1->n0 + e2->n2`, en portée
+      4 Object, 3 Entry, 2 Name, expect 0. On retrouve les cas positifs et négatifs et la
+      non-régression, appliqués au modèle lui-même.
+
+      Au bilan, Alloy parmi les outils de vérification : les **prouveurs**, TLAPS, Rocq, Lean,
+      Isabelle, sont complets mais pas automatiques, et une preuve qui échoue ne dit pas pourquoi,
+      pas de contre-exemple. Les **model checkers**, TLC, SPIN, nuXmv, sont automatiques, pensés pour
+      les états et le temps, avec contre-exemples, mais des structures de données généralement
+      pauvres et une explosion du nombre d'états. **Alloy** est automatique, structures riches,
+      contre-exemples, analyse bornée sans énumération d'états, symbolique, et le temps aussi avec la
+      même analyse bornée.
+
+      Les mêmes questions à poser à tout langage de spécification : quelle logique, quelle garantie,
+      preuve, borne ou test, quel contre-exemple en retour.
+
+      **Exemple.** Ton instance valide en expect 1 et sa variante au nom dupliqué en expect 0 forment
+      une paire de tests : si un fact ajouté casse l'une des deux, Execute All signale l'écart.
+
+      **Piège.** Un prouveur est complet mais pas automatique et ne donne pas de contre-exemple.
+      Alloy est automatique et donne des contre-exemples, mais son analyse reste bornée : la garantie
+      n'est pas la même.
+    verifier:
+      question: Que signifient expect 1 et expect 0, et à quoi servent les instances de test ?
+      reponse: >-
+        expect 1, la commande doit être satisfiable, instance ou contre-exemple ; expect 0, elle ne
+        doit pas l'être. Une instance de test décrit une instance précise dans un run, valide en
+        expect 1 ou invalide en expect 0, pour la non-régression du modèle, et Execute All signale
+        les écarts.

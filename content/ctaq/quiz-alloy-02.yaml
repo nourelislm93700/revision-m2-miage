@@ -1,0 +1,355 @@
+id: alloy-02-quiz
+titre: "Quiz Alloy 2 : logique relationnelle, dot join et facts"
+source:
+  fichier: slides_03-alloy-02-logique.pdf
+questions:
+  - id: alloy02-q01
+    type: associer
+    titre: Anomalie et fact qui l'écarte
+    enonce: Associe chaque anomalie du modèle à un fact qui l'écarte.
+    options:
+      - no_shared_entries
+      - unique_names
+      - no_shared_dirs
+      - no_dangling_objects
+    paires:
+      - gauche: Une entrée partagée entre deux dossiers
+        droite: no_shared_entries
+      - gauche: Deux entrées de même nom dans un dossier
+        droite: unique_names
+      - gauche: Un dossier contenu dans plusieurs entrées
+        droite: no_shared_dirs
+      - gauche: Un fichier orphelin, dans aucune entrée
+        droite: no_dangling_objects
+    aRetenir: Chaque anomalie visible du modèle se traduit par un fact que toute instance doit satisfaire.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 4
+  - id: alloy02-q02
+    type: unique
+    titre: Choix de conception de Jackson
+    enonce: Quels sont les choix de conception de Jackson cités dans le cours ?
+    choix:
+      - texte: Gros noyau, ordre supérieur, analyse manuelle.
+        juste: false
+        pourquoi: Le cours dit petit noyau et premier ordre.
+      - texte: Petit noyau, premier ordre, tout est relation.
+        juste: true
+        pourquoi: Avec l'analyse automatique, ce sont les quatre choix.
+      - texte: Petit noyau, second ordre, tout est fonction.
+        juste: false
+        pourquoi: On quantifie sur des atomes, tout est relation.
+      - texte: Gros noyau, premier ordre, analyse par preuve.
+        juste: false
+        pourquoi: L'analyse visée est automatique, par recherche bornée.
+    aRetenir: Petit noyau à sémantique précise, premier ordre, tout est relation, analyse automatique.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 12
+  - id: alloy02-q03
+    type: multiple
+    titre: Tout est relation
+    enonce: Quelles affirmations du cours sont justes ?
+    choix:
+      - texte: Une signature est une relation unaire, un champ binaire.
+        juste: true
+        pourquoi: Relation, ensemble de tuples de même taille, l'arité.
+      - texte: "in est l'inclusion, pas l'appartenance en général."
+        juste: true
+        pourquoi: Avec un singleton, elle teste quand même l'appartenance.
+      - texte: Naviguer hors domaine provoque une erreur d'exécution.
+        juste: false
+        pourquoi: Cela donne l'ensemble vide, jamais une erreur.
+      - texte: On quantifie sur les atomes, jamais sur les relations.
+        juste: true
+        pourquoi: Premier ordre, c'est ce qui rend l'analyse possible.
+    aRetenir: Univers fini d'atomes, tout est relation, un seul opérateur de navigation, le point.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 15
+  - id: alloy02-q04
+    type: unique
+    titre: Calculer Root.entries.name
+    enonce: "Sur l'instance de référence du cours, que vaut cette expression ?"
+    code: |-
+      Root.entries.name
+    choix:
+      - texte: "{(Name0), (Name1)}"
+        juste: false
+        pourquoi: Il manque un nom, la racine a trois entrées.
+      - texte: "{(Name0), (Name1), (Name2)}"
+        juste: true
+        pourquoi: Les noms des trois entrées de la racine.
+      - texte: "{(Name1), (Name2), (Name3)}"
+        juste: false
+        pourquoi: Name3 n'existe pas dans cette instance.
+      - texte: "{(Entry0), (Entry1), (Entry2)}"
+        juste: false
+        pourquoi: Ce sont les entrées, avant de naviguer par name.
+    aRetenir: Le dot join enchaîne sans aplatir, chaque étape est déjà un ensemble de tuples.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 24
+  - id: alloy02-q05
+    type: unique
+    titre: Naviguer en arrière par name
+    enonce: "Sur l'instance de référence du cours, que vaut cette expression ?"
+    code: |-
+      name.Name1
+    choix:
+      - texte: "{(Entry0), (Entry1)}"
+        juste: false
+        pourquoi: Entry0 porte Name0 et Entry1 porte Name2.
+      - texte: "{(Entry2), (Entry3)}"
+        juste: true
+        pourquoi: Les deux entrées qui portent le nom Name1.
+      - texte: "{(Entry2), (Entry0)}"
+        juste: false
+        pourquoi: Entry0 porte Name0, et Entry3 porte Name1.
+      - texte: "{(Dir0), (Root)}"
+        juste: false
+        pourquoi: Ce serait entries.Entry, les dossiers non vides.
+    aRetenir: En arrière aussi, le point donne l'image, ici les entrées de nom Name1.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 25
+  - id: alloy02-q06
+    type: unique
+    titre: Composer entries et object
+    enonce: "Sur l'instance de référence du cours, que vaut cette expression ?"
+    code: |-
+      entries.object
+    choix:
+      - texte: "{(Root, File), (Root, Dir0), (Dir0, Dir1)}"
+        juste: true
+        pourquoi: Relation binaire, dossier vers objet contenu.
+      - texte: "{(File), (Dir0), (Dir1)}"
+        juste: false
+        pourquoi: Ce serait Dir.entries.object, sans les dossiers.
+      - texte: "{(Root, Entry0), (Root, Entry1), (Dir0, Entry3)}"
+        juste: false
+        pourquoi: Ce sont des couples de entries, pas la composition.
+      - texte: "{(Entry0, File), (Entry2, Dir0), (Entry3, Dir1)}"
+        juste: false
+        pourquoi: Ce sont des couples de object, pas la composition.
+    aRetenir: Composer deux relations binaires donne une relation binaire, dossier vers objet contenu.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 25
+  - id: alloy02-q07
+    type: unique
+    titre: Dossier vide et navigation
+    enonce: "Sur l'instance de référence du cours, que vaut cette expression ?"
+    code: |-
+      Dir1.entries
+    choix:
+      - texte: "{(Entry3)}"
+        juste: false
+        pourquoi: Entry3 est dans Dir0 et pointe vers Dir1.
+      - texte: "{}"
+        juste: true
+        pourquoi: Dir1 est un dossier vide dans cette instance.
+      - texte: "{(Root)}"
+        juste: false
+        pourquoi: Naviguer hors domaine donne l'ensemble vide.
+      - texte: "{(Dir0)}"
+        juste: false
+        pourquoi: entries donne des entrées, pas un dossier ici.
+    aRetenir: Pas de valeur indéfinie, naviguer hors domaine donne l'ensemble vide, jamais une erreur.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 24
+  - id: alloy02-q08
+    type: multiple
+    titre: Instance, cohérence, validité
+    enonce: Quelles affirmations du cours sont justes ?
+    choix:
+      - texte: Cohérente veut dire au moins une instance existe.
+        juste: true
+        pourquoi: C'est la définition pour une spécification.
+      - texte: Valide veut dire vraie dans toutes les instances.
+        juste: true
+        pourquoi: C'est la définition pour une formule.
+      - texte: check A cherche une instance de spécification et A.
+        juste: false
+        pourquoi: check cherche la spécification et not A.
+      - texte: Un contre-exemple rend la formule fausse dedans.
+        juste: true
+        pourquoi: Instance de la spécification et de sa négation.
+    aRetenir: Vérifier, c'est chercher une instance de la négation, run et check font la même recherche.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 16
+  - id: alloy02-q09
+    type: ordre
+    titre: Frise des origines
+    enonce: Remets ces repères de la frise du cours dans l'ordre chronologique.
+    etapes:
+      - Z, ensembles et relations, sans analyse automatique
+      - Nitpick, sous-ensemble de Z, relations binaires
+      - Alloy 1 et Alcoa, logique relationnelle et SAT
+      - Alloy 2 et signatures, tout est relation d'arité quelconque
+      - Kodkod, moteur d'Alloy 4 et 5, bornes et symétries
+      - Alloy 6, Electrum intégré et moteur Pardinus
+    aRetenir: De Z à Alloy 6, le fil est ensembles et relations, puis analyse automatique bornée.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 12
+  - id: alloy02-q10
+    type: unique
+    titre: Lire une déclaration comme contrainte
+    enonce: "Que contraint implicitement cette déclaration dans Entry ?"
+    code: |-
+      object : one Object
+    choix:
+      - texte: Chaque entrée pointe vers au plus un objet.
+        juste: false
+        pourquoi: Au plus un serait lone, pas one.
+      - texte: Chaque entrée pointe vers exactement un objet.
+        juste: true
+        pourquoi: "one donne all e : Entry | one e.object."
+      - texte: Chaque objet est pointé par exactement une entrée.
+        juste: false
+        pourquoi: La multiplicité porte sur e.object, pas l'inverse.
+      - texte: Chaque entrée pointe vers au moins un objet.
+        juste: false
+        pourquoi: Au moins un serait some, pas one.
+    aRetenir: Chaque déclaration est un fact implicite, la multiplicité d'un champ est une contrainte.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 28
+  - id: alloy02-q11
+    type: multiple
+    titre: Facts du système de fichiers
+    enonce: Quelles affirmations sur les facts du cours sont justes ?
+    choix:
+      - texte: unique_names interdit deux noms égaux dans un dossier.
+        juste: true
+        pourquoi: Deux entrées d'un même dossier, noms différents.
+      - texte: no_dangling_objects pose Entry.object = Object - Root.
+        juste: true
+        pourquoi: Tout objet sauf la racine est dans une entrée.
+      - texte: lone entries.e interdit aussi l'entrée sans dossier.
+        juste: false
+        pourquoi: lone autorise zéro, il faut one pour interdire.
+      - texte: no_self_containment pose d not in d.entries.object.
+        juste: true
+        pourquoi: Un dossier ne se contient pas lui-même.
+    aRetenir: one_directory_per_entry remplace no_shared_entries, plus forte, one au lieu de lone.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 36
+  - id: alloy02-q12
+    type: unique
+    titre: Reconnaître le style pointfree
+    enonce: "Quel style d'écriture cette contrainte illustre-t-elle ?"
+    code: |-
+      entries.~entries in iden
+    choix:
+      - texte: Navigationnel, peu de variables, on navigue.
+        juste: false
+        pourquoi: Le navigationnel écrit lone entries.e avec e.
+      - texte: Pointwise, on teste des tuples avec x->e.
+        juste: false
+        pourquoi: Le pointwise quantifie sur x, y et e.
+      - texte: Pointfree, relationnel pur, sans variable.
+        juste: true
+        pourquoi: Transposée et iden, aucune variable ici.
+      - texte: Déclaration, fact implicite des signatures.
+        juste: false
+        pourquoi: C'est un fact écrit, pas une déclaration.
+    aRetenir: Trois styles équivalents, le navigationnel est le plus courant et le plus lisible.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 37
+cartes:
+  - id: alloy02-c01
+    recto: À quoi sert un fact ?
+    verso: À écarter les instances absurdes, c'est une formule que toute instance doit satisfaire.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 4
+  - id: alloy02-c02
+    recto: Les quatre choix de conception de Jackson ?
+    verso: Petit noyau à sémantique précise, premier ordre, tout est relation, analyse automatique.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 12
+  - id: alloy02-c03
+    recto: Signature et champ, quelles arités ?
+    verso: Signature, relation unaire. Champ, relation binaire. Relation, tuples de même taille.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 14
+  - id: alloy02-c04
+    recto: "in, inclusion ou appartenance ?"
+    verso: Inclusion. Avec un singleton comme x, x in Dir teste quand même l'appartenance.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 14
+  - id: alloy02-c05
+    recto: Univers et instance, définitions ?
+    verso: U fini, atomes sans structure. Instance, une valeur par signature et par champ.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 15
+  - id: alloy02-c06
+    recto: Cohérente, valide, contre-exemple ?
+    verso: Au moins une instance, vraie dans toutes, instance où la formule est fausse.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 16
+  - id: alloy02-c07
+    recto: run contre check ?
+    verso: run cherche spécification et P, check cherche spécification et not A. Même recherche.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 16
+  - id: alloy02-c08
+    recto: Limites du premier ordre dans Alloy ?
+    verso: Variables sur les atomes seulement, plus fermeture transitive, logique indécidable donc bornée.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 17
+  - id: alloy02-c09
+    recto: none, univ, iden ?
+    verso: Rien, tous les atomes, chaque atome avec lui-même, une seule iden sur tout U.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 19
+  - id: alloy02-c10
+    recto: Fermeture transitive contre réflexive ?
+    verso: ^P suit une ou plusieurs flèches, *P accepte aussi le chemin vide, soi-même inclus.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 19
+  - id: alloy02-c11
+    recto: no, some, lone, one sur une expression ?
+    verso: Aucun tuple, au moins un, au plus un, exactement un. lone autorise zéro.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 21
+  - id: alloy02-c12
+    recto: all sur un ensemble vide ?
+    verso: Vrai, conjonction finie sans terme faux. some sur le vide serait faux.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 21
+  - id: alloy02-c13
+    recto: Dot join en arrière, entries.e ?
+    verso: Les dossiers contenant e, vide ou plusieurs, aucune multiplicité côté source.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 25
+  - id: alloy02-c14
+    recto: À quoi sert l'évaluateur ?
+    verso: Expression, table de tuples. Formule, true ou false, pour comprendre une violation.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 26
+  - id: alloy02-c15
+    recto: Trois styles d'une même contrainte ?
+    verso: Navigationnel avec le point, pointwise avec des tuples, pointfree sans variable.
+    source:
+      fichier: slides_03-alloy-02-logique.pdf
+      page: 37

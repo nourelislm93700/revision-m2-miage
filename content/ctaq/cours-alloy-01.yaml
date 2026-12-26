@@ -1,0 +1,350 @@
+id: alloy-01
+titre: "Alloy 1 : pourquoi spécifier, signatures et champs"
+source:
+  fichier: slides_03-alloy-01-intro.pdf
+resume: >-
+  Pourquoi spécifier à l'ère des IA génératives, ce qu'est un modèle formel, la démarche Alloy par
+  l'erreur, puis tes premiers pas : signatures comme ensembles d'atomes, in, extends, abstract, one,
+  portée des commandes, champs comme relations, et les instances absurdes qu'il faudra contraindre.
+sections:
+  - id: alloy01-s01
+    titre: Pourquoi spécifier, même avec une IA qui code
+    pages: "slides_03-alloy-00 p. 1-4"
+    texte: |-
+      L'IA écrivait déjà le code et les tests. Elle s'attaque maintenant à la vérification et à la
+      preuve : le support cite par exemple 16 PR où des bugs et des race conditions ont été trouvés
+      avec Lean et TLA+ dans un SDK d'agents, et 719 « articles de recherche » en mathématiques et
+      informatique théorique écrits par un modèle, dont environ 42 % des résultats vérifiés en Lean.
+
+      Pourtant, on a toujours besoin de toi. Ce que l'IA ne devinera pas à ta place, c'est d'abord
+      ce qui doit être vrai : pour vérifier une propriété, il faut avoir une propriété à vérifier.
+      C'est ensuite si sa spécification est la bonne : il n'existe pas d'oracle de la correction
+      d'une spécification autre que l'utilisateur. Le défi se déplace donc vers la définition
+      correcte de la spécification.
+
+      **Exemple.** Le besoin du métier, c'est toi qui le traduis. Le résultat, c'est toi qui le
+      vérifies. Une spécification produite par une IA peut très bien ne pas être une vraie
+      spécification du besoin.
+
+      Alloy et TLA+ sont deux outils pour un même geste. Alloy vise l'abstraction de données et le
+      comportement séquentiel, en combinant model checking et model finding dans un seul outil :
+      tu obtiens des instances témoins avec run et des contre-exemples avec check, aussi
+      naturellement l'un que l'autre. TLA+ vise la concurrence et la communication entre pairs,
+      avec un choix entre model checking et preuve, donc deux outils, et des bornes à la main sur
+      les données dans le premier cas.
+
+      Dans les deux cas, tu tournes dans une boucle : spécifier, vérifier, analyser l'instance ou
+      le contre-exemple, puis corriger et recommencer. Cette boucle peut même être intégrée à une
+      boucle agentique.
+
+      **Piège.** Ne crois pas que c'est une curiosité académique : à Nanterre, en M2 MIAGE, tu
+      combines test et spécification-vérification avec Alloy et TLA+, et des enseignements voisins
+      existent ailleurs, par exemple vérification avec automates et LTL, spécification avec Z, ou
+      spécification-vérification avec Alloy ou TLA+ selon les écoles. Ces enseignements sont
+      amenés à se développer.
+    verifier:
+      question: "Quelles sont les deux choses que l'IA ne devinera pas à ta place ?"
+      reponse: >-
+        Ce qui doit être vrai, car vérifier une propriété suppose d'avoir une propriété à vérifier,
+        et si sa spécification est la bonne, car il n'y a pas d'oracle de la correction d'une
+        spécification autre que l'utilisateur.
+  - id: alloy01-s02
+    titre: Pourquoi modéliser formellement
+    pages: "slides_03-alloy-01 p. 4-5"
+    texte: |-
+      Un modèle formel est la description d'un système, ou d'un aspect d'un système, dans un
+      langage à syntaxe et sémantique précises. Résultat : pas d'ambiguïté, et un modèle analysable
+      par des outils.
+
+      Tu t'en sers pour quatre choses. Spécifier : écrire le contrat attendu. Valider : est-ce bien
+      ce que tu veux, avec des exemples et des scénarios ? Vérifier : les propriétés attendues
+      découlent-elles du modèle ? Dériver : des cas de test, voire du code.
+
+      **Exemple.** Alloy sert aux structures et aux comportements, TLA+ aux systèmes concurrents et
+      répartis, B et Event-B au raffinement jusqu'au code, Lean est un assistant de preuve.
+
+      Quand l'analyse révèle un problème, il y a deux cas. Soit ton modèle est mal écrit, trop ou
+      pas assez contraint. Soit ton modèle est fidèle et c'est la conception modélisée qui a un
+      défaut. C'est ce deuxième cas que tu veux trouver tôt, sans code, car corriger tard coûte
+      souvent bien plus cher.
+
+      Dans ce cours, tu distingues trois voies. Le test exécute le code sur des cas bien choisis,
+      classes d'équivalence et couverture, mais jamais de façon exhaustive. La vérification de
+      modèle explore toutes les configurations possibles, sans code, mais jusqu'à une taille
+      donnée. Les deux se complètent : tu peux dériver des tests d'un modèle, typiquement des tests
+      de validation, à condition que le modèle soit lui-même correct, et c'est ce que tu vérifies
+      avec l'outil.
+
+      **Piège.** La troisième voie, la preuve, donne une garantie pour toute taille, mais au prix
+      d'un effort humain, avec des assistants de preuve comme Lean, Rocq ou Isabelle, ou la
+      méthode B. Ne confonds pas « toutes les configurations jusqu'à une taille donnée » et
+      « garantie pour toute taille ».
+
+      Formaliser, c'est écrire un contrat précis, lisible par un humain et par un outil d'analyse.
+      Et maintenant aussi par les IA génératives.
+    verifier:
+      question: "Quand l'analyse révèle un problème, quels sont les deux cas possibles ?"
+      reponse: >-
+        Soit ton modèle est mal écrit, trop ou pas assez contraint. Soit ton modèle est fidèle et
+        c'est la conception modélisée qui a un défaut, ce que tu veux trouver tôt, sans code.
+  - id: alloy01-s03
+    titre: "Alloy déclaratif : le QUOI, pas le COMMENT"
+    pages: "slides_03-alloy-01 p. 6-7"
+    texte: |-
+      Alloy est déclaratif : tu décris ce qui est valide, le QUOI, pas comment le construire, le
+      COMMENT. Tu n'écris pas un algorithme qui fabrique une instance, tu écris les déclarations
+      et les contraintes qu'une instance valide doit respecter.
+
+      L'analyse est automatique : l'outil génère des exemples et des contre-exemples, que tu peux
+      visualiser. La portée, le scope, est finie : l'analyse est correcte, sound, mais incomplète
+      en général, et complète à l'intérieur de la portée choisie. Alloy manipule des structures de
+      données complexes, avec des relations et des hiérarchies de types.
+
+      Tu as deux sortes de commandes, écrites dans le modèle. run cherche une instance : la formule
+      est-elle satisfiable ? check cherche un contre-exemple : la formule est-elle valide ?
+
+      **Exemple.** Avec run, tu demandes « montre-moi une instance conforme ». Avec check, tu
+      demandes « montre-moi un cas qui casse ma propriété, s'il existe dans la portée ».
+
+      La démarche du cours est d'apprendre par l'erreur : tu écris volontairement des modèles
+      imparfaits, puis tu les corriges à partir des instances et contre-exemples que l'outil
+      trouve. L'exemple fil rouge est un système de fichiers, avec des dossiers, des fichiers et
+      des entrées nommées, dans un modèle volontairement simple, proche d'un modèle du domaine.
+
+      **Piège.** L'objectif final, au cours Alloy (3), est de vérifier qu'un système de fichiers
+      bien formé n'a pas de partition : tout objet est accessible depuis la racine. En attendant,
+      une instance absurde n'est pas un échec de l'outil, c'est une information sur ce que ton
+      modèle autorise encore.
+    verifier:
+      question: "Que cherchent respectivement run et check ?"
+      reponse: >-
+        run cherche une instance, donc si la formule est satisfiable. check cherche un
+        contre-exemple, donc si la formule est valide.
+  - id: alloy01-s04
+    titre: L'outil d'analyse et ta première instance
+    pages: "slides_03-alloy-01 p. 9, 11"
+    texte: |-
+      Dans l'outil d'analyse d'Alloy 6, tu écris les déclarations, les contraintes et les
+      commandes dans un même fichier .als, dans l'éditeur du modèle.
+
+      Execute, cmd-E sous macOS et Ctrl-E sinon, lance la première commande, ou la dernière
+      exécutée. Le menu Execute te permet de choisir : nomme tes commandes pour les y reconnaître.
+      Dans le journal, à droite, « Instance found » se clique pour ouvrir l'instance. Le
+      visualiseur montre l'instance sous forme de graphe, et New, cmd-N ou Ctrl-N, te donne une
+      autre instance.
+
+      **Exemple.** Ton premier modèle tient en deux lignes :
+
+      ```alloy
+      sig Object {}
+
+      run example {}
+      ```
+
+      Ici, la formule de run est vide, donc vraie : tu demandes « montre-moi n'importe quelle
+      instance conforme aux déclarations ». Une instance, c'est une valeur pour chaque signature
+      déclarée, et plus tard pour chaque champ déclaré.
+
+      **Piège.** Tu valides très tôt, un modèle encore incomplet : les erreurs sont plus faciles à
+      trouver avant de s'accumuler. N'attends pas un modèle fini pour exécuter ta première
+      commande.
+    verifier:
+      question: "Que signifie run example {} avec une formule vide ?"
+      reponse: >-
+        La formule vide est vraie, donc tu demandes n'importe quelle instance conforme aux
+        déclarations du modèle.
+  - id: alloy01-s05
+    titre: "Une signature, c'est un ensemble : in et les atomes"
+    pages: "slides_03-alloy-01 p. 11-14"
+    texte: |-
+      Une signature, sig, est un ensemble d'éléments du domaine : les atomes. sig Object {} déclare
+      donc l'ensemble Object, dont les éléments sont des atomes.
+
+      Avec in, tu déclares des sous-ensembles :
+
+      ```alloy
+      sig Object {}
+
+      sig Dir in Object {}
+      sig File in Object {}
+
+      run example {}
+      ```
+
+      Dir et File sont alors des sous-ensembles quelconques de Object. En cliquant sur New, tu
+      finis par obtenir une instance où un même objet est à la fois dossier et fichier.
+
+      **Exemple.** Un atome qui appartient à la fois à Dir et à File est conforme à ce modèle,
+      même si c'est absurde pour un système de fichiers. Le modèle ne l'interdit pas encore.
+
+      Les atomes n'ont pas de signification : Object0 n'est pas un « vrai » fichier, c'est juste un
+      nom pour distinguer les atomes, et un atome seul n'est pas numéroté. Deux instances qui ne
+      diffèrent que par les noms des atomes sont la même instance : c'est l'isomorphisme.
+
+      **Piège.** L'outil élimine la plupart de ces doublons par symmetry breaking : chaque New te
+      montre une instance vraiment différente. L'ordre des instances dépend du solveur choisi, et
+      en insistant sur New, tu les obtiens toutes, via le menu Options.
+    verifier:
+      question: "Pourquoi un objet peut-il être à la fois Dir et File avec in ?"
+      reponse: >-
+        Parce que Dir et File sont des sous-ensembles quelconques de Object : rien n'impose
+        qu'ils soient disjoints, donc un même atome peut appartenir aux deux.
+  - id: alloy01-s06
+    titre: "extends disjoint, abstract et one : la racine"
+    pages: "slides_03-alloy-01 p. 15-17"
+    texte: |-
+      Avec extends, tu déclares des sous-ensembles disjoints :
+
+      ```alloy
+      sig Object {}
+
+      sig Dir extends Object {}
+      sig File extends Object {}
+
+      run example {}
+      ```
+
+      Les atomes sont nommés d'après leur signature la plus précise. File et Dir sont des
+      signatures d'extension, Object est la signature de haut niveau. Nouveau problème : un objet
+      qui n'est ni un fichier, ni un dossier reste possible.
+
+      Tu règles ça avec abstract, et tu ajoutes la racine avec one :
+
+      ```alloy
+      abstract sig Object {}
+
+      sig Dir extends Object {}
+      sig File extends Object {}
+
+      one sig Root extends Dir {}
+
+      run example {}
+      ```
+
+      abstract signifie que les extensions partitionnent la signature : pas d'atome en dehors de
+      Dir et File. Il n'y a pas de constantes en Alloy : pour la racine, tu déclares une signature
+      d'un seul atome, one sig Root.
+
+      Les multiplicités de signature donnent le nombre d'atomes de T : some sig T, au moins un,
+      |T| ≥ 1 ; lone sig T, au plus un, |T| ≤ 1 ; one sig T, exactement un, |T| = 1.
+
+      **Exemple.** Tu ajoutes ensuite les entrées et les noms, sig Entry {} et sig Name {} : un
+      objet dans un dossier a un nom, et Entry est une sorte d'enregistrement qui regroupera un
+      objet dans un dossier et son nom.
+
+      **Piège.** Les liens physiques, hard links, sont permis : un même fichier peut avoir
+      plusieurs noms, dans des dossiers différents ou dans le même. Ne suppose pas qu'un fichier
+      n'a qu'un seul nom.
+    verifier:
+      question: "Que t'apportent abstract et one sig Root, chacun de son côté ?"
+      reponse: >-
+        abstract fait partitionner Object par ses extensions Dir et File, donc aucun atome en
+        dehors des deux. one sig Root déclare une signature d'exactement un atome, la racine,
+        puisqu'il n'y a pas de constantes en Alloy.
+  - id: alloy01-s07
+    titre: "Portée (scope) des commandes : for, but, exactly"
+    pages: "slides_03-alloy-01 p. 18-19"
+    texte: |-
+      L'analyse automatique impose une taille bornée : c'est la portée, le scope. Par défaut, tu
+      as 3 atomes au plus par signature de haut niveau, et Root en occupe déjà un dans Object.
+
+      ```alloy
+      run example {} for 4 but 2 Entry, exactly 3 Name
+      ```
+
+      for n remplace la portée par défaut, plus grande ou plus petite que 3, pour toutes les
+      signatures de haut niveau. but n T donne une portée particulière pour T, au-dessus ou en
+      dessous de la portée globale, pour des signatures de haut niveau ou d'extension, pas in.
+      exactly n T impose que T a exactement n atomes. Ici, la portée 4 ne s'applique plus qu'à
+      Object, car Entry et Name ont leur propre portée.
+
+      **Exemple.** Tu peux essayer for 5, ou for 4 but exactly 2 File, et observer comment les
+      instances changent avec la taille autorisée.
+
+      **Piège.** for 4 but 2 Root est refusé : Root étant one sig, sa portée est forcément 1. Une
+      multiplicité de signature déjà fixée ne se négocie pas dans le scope.
+    verifier:
+      question: "Dans run example {} for 4 but 2 Entry, exactly 3 Name, combien d'atomes Name a-t-il ?"
+      reponse: >-
+        Exactement 3, à cause de exactly 3 Name. Entry est borné à 2 au plus, et la portée 4 ne
+        s'applique plus qu'à Object.
+  - id: alloy01-s08
+    titre: "Un champ, c'est une relation : tout est relation"
+    pages: "slides_03-alloy-01 p. 20-22"
+    texte: |-
+      Un champ se déclare dans la signature source, et c'est une relation :
+
+      ```alloy
+      sig Dir extends Object {
+        entries : set Entry
+      }
+      ```
+
+      entries relie des Dir à des Entry. La multiplicité set signifie qu'un dossier a un nombre
+      quelconque d'entrées, y compris aucune. Chaque flèche du visualiseur est un couple de la
+      relation, par exemple (Dir, Entry0), (Dir, Entry1) et (Root, Entry2).
+
+      L'arité d'une relation est la taille de ses tuples : entries est une relation binaire,
+      d'arité 2. Les signatures aussi sont des relations, unaires, d'arité 1 : dans l'instance du
+      cours, Dir contient les tuples (Dir) et (Root).
+
+      **Piège.** Ne confonds pas l'atome Dir, un nom généré par l'outil, et la signature Dir,
+      l'ensemble dont cet atome fait partie. Le cours suivant montrera pourquoi « tout est
+      relation » simplifie beaucoup la syntaxe et la sémantique du langage.
+
+      Tu complètes le modèle avec les champs d'une entrée :
+
+      ```alloy
+      sig Entry {
+        object : one Object,
+        name   : one Name
+      }
+
+      run example {} for 4
+      ```
+
+      Une entrée associe exactement un objet et exactement un nom. Pour les multiplicités de
+      champ, pour chaque atome s de la signature source, ns est le nombre de couples (s, t) du
+      champ : f : set T, nombre quelconque, ns ≥ 0 ; f : some T, au moins un, ns ≥ 1 ;
+      f : lone T, au plus un, ns ≤ 1 ; f : one T, exactement un, ns = 1.
+
+      **Exemple.** entries : set Entry autorise un dossier vide, alors que object : one Object
+      interdit une entrée sans objet ou avec deux objets.
+
+      **Piège.** one est la multiplicité de champ par défaut, mais tu l'écris toujours, pour que
+      ton intention soit lisible.
+    verifier:
+      question: "Quelle est l'arité de entries, et quelle est celle d'une signature ?"
+      reponse: >-
+        entries est une relation binaire, d'arité 2, car ses tuples sont des couples. Une signature
+        est une relation unaire, d'arité 1, car ses tuples sont des singletons.
+  - id: alloy01-s09
+    titre: Une instance qui pose problème, et le bilan
+    pages: "slides_03-alloy-01 p. 23-24, 26"
+    texte: |-
+      En parcourant les instances avec New, tu notes tout ce qui te semble anormal pour un système
+      de fichiers. Dans l'instance problématique du cours, les flèches pleines sont entries, les
+      pointillées sont object, et les noms sont affichés comme attributs, selon le thème du
+      visualiseur.
+
+      Ce modèle permet encore des entrées partagées entre dossiers, dans un dossier des entrées de
+      même nom, un dossier dans plusieurs entrées, des fichiers orphelins, et des dossiers qui se
+      contiennent eux-mêmes.
+
+      **Exemple.** Un fichier orphelin, présent dans File mais atteint par aucune entrée, est
+      conforme aux seules déclarations : rien ne l'interdit encore.
+
+      **Piège.** Les déclarations seules laissent passer des instances absurdes : il faut
+      contraindre le modèle, avec les facts et la logique relationnelle du cours Alloy (2). Ne
+      conclus pas que ton modèle est correct parce qu'une instance te plaît, parcours-en plusieurs.
+
+      Bilan de ce premier cours : les signatures sont des ensembles d'atomes, avec in, extends,
+      abstract et one. Les champs sont des relations, avec les multiplicités set, one, lone et
+      some. Les commandes combinent run et la portée for, but, exactly, et tu parcours les
+      instances pour apprendre de leurs défauts.
+    verifier:
+      question: "Cite trois absurdités que le modèle laisse encore passer."
+      reponse: >-
+        Par exemple des entrées partagées entre dossiers, des entrées de même nom dans un dossier,
+        et des fichiers orphelins. Le cours cite aussi un dossier dans plusieurs entrées et des
+        dossiers qui se contiennent eux-mêmes.
