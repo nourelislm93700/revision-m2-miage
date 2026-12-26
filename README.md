@@ -39,7 +39,7 @@ Sans Docker, avec Node 20.19 ou plus récent : `npm install`, puis `npm run dev`
 | Deep Learning | 05/01, après-midi | Chapitres 1 à 11 | TP1 à TP6, TD7, TD8, TP sentiment (166 questions, 44 ateliers), exercices RNN et LSTM (15 questions, 7 ateliers) | 11 |
 | Recherche et développement 2 | À confirmer | Méthode empirique, projet GitSkills | Statistiques du projet (10 questions, 4 ateliers) | 1 |
 | SSI | 18/01 | 3 cours | Après le 05/01 | 3 |
-| LLM | 18/01 | Sessions 1 à 5 | Après le 05/01 | 5 |
+| LLM | 18/01 | Sessions 1 à 5 | Lab 1 (18 questions, 4 ateliers). Suite en cours | 5 |
 | CTAQ | 22/01 | 4 cours de tests. Alloy : en relecture | Après le 05/01 | 4. Alloy : en relecture |
 
 Détail, sujet par sujet : [couverture des TD](docs/couverture.md).

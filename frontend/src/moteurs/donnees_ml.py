@@ -147,6 +147,28 @@ def _capteurs():
     return d.assign(activite=np.array(["marche", "escalier", "assis", "debout"])[y])
 
 
+def _societe():
+    """TD LLM : 16 courts documents internes d'une société inventée. Certains se ressemblent, d'autres trompent la recherche."""
+    return [
+        "VPN : le certificat VPN doit être renouvelé tous les 60 jours sur le portail interne.",
+        "Panne du VPN : si ton certificat a expiré, ouvre un ticket au support, catégorie Réseau.",
+        "Congés payés : chaque salarié a droit à 28 jours de congés par an, à demander dans Planor.",
+        "Congé sans solde : il faut l'accord écrit du chef de service.",
+        "La cantine du site de Lyon ferme le vendredi en juillet et en août.",
+        "La cantine propose un plat végétarien chaque jour ; le menu est publié le lundi.",
+        "Stationnement : les salariés avec un badge se garent sur le parking B.",
+        "Télétravail : 2 jours par semaine au maximum, avec l'accord du manager.",
+        "Matériel de télétravail : un écran et une chaise sont prêtés sur demande.",
+        "Notes de frais : à envoyer dans Planor avant 45 jours, avec les justificatifs.",
+        "Voyages : le train est obligatoire sous 3 heures de trajet ; l'avion demande l'accord du directeur.",
+        "Le support informatique répond du lundi au vendredi, de 9 h à 18 h, au poste 3131.",
+        "Mots de passe : à changer tous les 120 jours, avec 14 caractères au minimum.",
+        "Le premier jour, chaque nouveau reçoit son badge et son ordinateur au bureau 12.",
+        "Les salles de réunion se réservent dans l'agenda ; les plus grandes portent un nom de fleuve.",
+        "La formation à la sécurité est obligatoire, à finir avant le 31 mars.",
+    ]
+
+
 _JEUX = {n[1:]: f for n, f in list(globals().items()) if n.startswith("_") and not n.startswith("__") and callable(f)}
 _cache = {}
 

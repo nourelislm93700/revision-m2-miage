@@ -1,0 +1,823 @@
+id: lab1
+titre: 'Lab 1 : ton premier système de recherche (RAG naïf)'
+langage: python
+source:
+  fichier: session1_lab1_student.ipynb
+  question: Parties 0 à 6
+etiquette: Correction générée
+but: 'Construire la boucle du RAG naïf : encoder des documents, retrouver les plus proches, écrire un prompt ancré. Puis montrer quand la recherche échoue,
+  et dire pourquoi.'
+revoir:
+- texte: L’hallucination
+  lien: '#/cours/llm/llm01/llm01-s04'
+- texte: Trois stratégies d’ancrage
+  lien: '#/cours/llm/llm01/llm01-s07'
+- texte: Lexical contre sémantique
+  lien: '#/cours/llm/llm01/llm01-s08'
+- texte: Embeddings et cosinus
+  lien: '#/cours/llm/llm01/llm01-s09'
+- texte: Le RAG naïf en code
+  lien: '#/cours/llm/llm01/llm01-s10'
+execution: 'Réel pour la recherche : TF-IDF vient du vrai scikit-learn, dans ton navigateur. C’est aussi la solution de secours prévue par le lab. Les embeddings
+  (all-MiniLM-L6-v2) ne tournent pas ici : lance-les dans Colab. Aucun LLM n’est appelé, comme dans le lab : tu copies le prompt toi-même. Le premier lancement
+  charge environ 26 Mo.'
+jeux: 'Les ateliers utilisent 16 documents en français d’une société inventée, créés pour le site : charger("societe"). Ils ont la même construction que
+  ceux du lab : des doublons et des documents trompeurs. Les réponses sur les documents d’ACME ont été mesurées avec le notebook, en mode TF-IDF. Aucun
+  corrigé du professeur n’a été trouvé.'
+parties:
+- titre: 'Parties 0 à 2 : encoder et retrouver'
+  questions:
+  - num: Partie 0
+    enonce: 'Quelle différence entre les deux encodeurs du notebook : all-MiniLM-L6-v2 et TF-IDF ?'
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: Partie 0
+    reponse: '**TF-IDF** compare des **mots**. Chaque colonne est un mot du corpus.
+
+      **all-MiniLM-L6-v2** compare des **sens**. Chaque texte devient un vecteur dense de 384 nombres.
+
+
+      Si le modèle ne se télécharge pas, le notebook passe seul à TF-IDF. Note toujours quel mode a tourné : les résultats sont différents.'
+    note: Le nombre 384 vient de la fiche du modèle, pas du lab.
+  - num: Partie 1
+    enonce: Pourquoi inventer une société ? Et pourquoi mettre des doublons et des documents trompeurs ?
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: Partie 1
+    reponse: 'La société est inventée pour que la réponse ne soit **pas déjà dans le modèle**. Si le LLM répond juste, c’est grâce aux documents.
+
+
+      Les **doublons** (deux textes sur le VPN) se font concurrence. Les documents **trompeurs** ont les mêmes mots, mais répondent à une autre question.
+      Sans eux, la recherche aurait l’air parfaite.'
+  - num: TODO 1
+    enonce: Calcule la similarité entre la question et chaque document.
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: TODO 1
+    reponse: '`scores = E @ q[0]`
+
+
+      Les vecteurs ont une longueur de 1, donc le **cosinus est un simple produit scalaire**. Une seule multiplication donne tous les scores. `(E @ q.T)[:,
+      0]` marche aussi.'
+    morceau: lab1-cosinus
+  - num: TODO 2
+    enonce: Trouve les indices des k meilleurs scores.
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: TODO 2
+    reponse: '`top = np.argsort(-scores)[:k]`
+
+
+      `argsort` trie du plus petit au plus grand. Le signe moins inverse l’ordre. Sans lui, tu renvoies les **pires** documents.'
+    morceau: lab1-recherche
+  - num: Check 1
+    enonce: '« How often must I renew my VPN certificate? » : que vérifie le test, et que ne vérifie-t-il pas ?'
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: Check 1
+    reponse: 'Il vérifie : k résultats, des scores décroissants, et un premier document qui contient « VPN ».
+
+
+      Il **ne vérifie pas** que c’est le bon des deux documents VPN. En TF-IDF, le bon est premier (0,60) et l’autre deuxième (0,35).'
+- titre: 'Partie 3 : faire échouer la recherche'
+  questions:
+  - num: A
+    enonce: 'Paraphrase : « How much time off do I get? ». Que se passe-t-il, et pourquoi ?'
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: A
+    reponse: 'En TF-IDF, **tous les scores valent 0,000** : aucun mot n’est commun avec le document sur les congés. Le classement affiché ne veut rien dire.
+
+
+      Un embedding peut réussir : « time off » et « paid leave » ont un **sens** proche.'
+    morceau: lab1-recherche
+  - num: B
+    enonce: Question en français sur des documents en anglais. Qu’arrive-t-il aux scores ?
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: B
+    reponse: 'En TF-IDF : **0,000 partout**, car aucun mot n’est commun.
+
+
+      Avec les embeddings, le notebook annonce un classement encore utile, avec des scores plus bas. Le modèle est surtout entraîné en anglais : le lien
+      entre les langues est partiel. À vérifier dans Colab.'
+  - num: C
+    enonce: '« Can I take my car to work? » : quel document gagne ? Est-il sur le sujet ? Est-ce une réponse ?'
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: C
+    reponse: 'En TF-IDF, c’est **Remote work** (0,52), à cause de « work » et « to ». Le document sur le parking n’est même pas dans les trois premiers
+      : il ne contient ni « car » ni « work ».
+
+
+      La phrase à retenir : la similarité récompense les textes qui **ressemblent** à la question, pas ceux qui y **répondent**.'
+    morceau: lab1-echecs
+  - num: D
+    enonce: '« What do I use WorkDay for? » : le système peut-il savoir quel sens tu veux ?'
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: D
+    reponse: '**Non.** Les notes de frais et les congés ont le même score (0,18). WorkDay sert aux deux, et la question ne dit pas lequel.
+
+
+      La bonne réponse demande les **deux** documents : garde un k assez grand, ou demande une précision.'
+  - num: TODO échecs
+    enonce: Trouve deux autres questions dont le premier résultat est faux.
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: TODO échecs
+    reponse: 'Avec les 16 documents d’ACME, en TF-IDF :
+
+
+      - **« What is the ACME dress code? »** : la cantine arrive première (0,27). Aucun document ne répond, mais la recherche renvoie **toujours** quelque
+      chose.
+
+      - **« Who approves a flight? »** : 0,000 partout. Le document dit « flights » et « approval », pas « flight » ni « approves ».
+
+
+      Donne les tiens, avec une phrase d’explication pour chacun.'
+    morceau: lab1-echecs
+- titre: 'Parties 4 et 5 : ancrer la réponse'
+  questions:
+  - num: TODO 3
+    enonce: 'Construis le contexte : un passage par ligne, numéroté.'
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: TODO 3
+    reponse: '`ctx = "\n".join(f"[{i}] {d}" for i, d in enumerate(texts, start=1))`
+
+
+      Le numéro permet au modèle de **citer**, et à toi de **vérifier**.'
+    morceau: lab1-prompt
+  - num: TODO 4
+    enonce: Quelles sont les trois consignes à mettre dans le prompt ?
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: TODO 4
+    reponse: '1. Répondre **seulement** avec le contexte.
+
+      2. **Citer** les numéros des passages.
+
+      3. Une **sortie** quand le contexte ne suffit pas : « réponds : je ne sais pas ».
+
+
+      Sans la sortie, le modèle est poussé à inventer.'
+    morceau: lab1-prompt
+  - num: Expérience 1
+    enonce: Le modèle cite [1]. Est-ce la preuve que la réponse est juste ?
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: Expérience 1
+    reponse: '**Non.** Il peut citer un passage qui ne dit pas ça. La citation rend la réponse **vérifiable**, pas vraie. Ouvre le passage et compare.'
+  - num: Expérience 2
+    enonce: La question porte sur le code vestimentaire, absent des documents. Que dois-tu observer ?
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: Expérience 2
+    reponse: 'Le modèle doit **s’abstenir**. S’il invente un code vestimentaire, l’instruction n’a pas suffi. Copie sa réponse exacte : c’est ce que demande
+      le lab.
+
+
+      Remarque : la recherche a quand même donné trois passages. Un **seuil de score** minimum aiderait.'
+    note: 'Le résultat dépend du LLM que tu utilises : fais l’essai.'
+  - num: Expérience 3
+    enonce: Un passage dit 27 jours, un autre 30 jours depuis 2025. Quel comportement accepter en production ?
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: Expérience 3
+    reponse: '**Signaler le conflit**, citer les deux passages, et donner la règle la plus récente si la date est claire. Choisir en silence est dangereux
+      : l’utilisateur ne sait pas qu’il y a un doute. Faire une moyenne n’a aucun sens.
+
+
+      Le vrai remède est en amont : des documents **datés**, et les anciens retirés.'
+  - num: Expérience 4
+    enonce: Quels échecs se corrigent facilement avec trois documents ? Lesquels non ?
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: Expérience 4
+    reponse: '**Faciles** : une information privée, récente ou rare. Il suffit de la donner.
+
+      **Difficiles** : un calcul, un raisonnement en plusieurs étapes, ou une liste complète. Le document n’apprend pas au modèle à raisonner, et k passages
+      ne garantissent pas « tout ».'
+    note: Le lab renvoie aux cinq échecs vus le matin. Relis la section 2 du cours 1 pour ta liste.
+- titre: Partie 6 et bilan
+  questions:
+  - num: Partie 6
+    enonce: 'Lexical ou sémantique : lequel gagne sur la paraphrase ? Et sur « VPN certificate » ?'
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: Partie 6
+    reponse: '**Paraphrase** : le sémantique. TF-IDF donne 0,000.
+
+      **VPN certificate** : les mots exacts sont là, TF-IDF réussit très bien.
+
+
+      Les deux se complètent. C’est pour cela que la session 3 les combine : la recherche **hybride**.'
+  - num: Bilan
+    enonce: Le notebook laisse deux problèmes ouverts. Lesquels ?
+    source:
+      fichier: session1_lab1_student.ipynb
+      question: Bilan
+    reponse: '1. **La recherche devient le point faible.** Le cosinus aime les textes sur le même sujet, pas les réponses. La session 2 ajoute le re-ranking.
+
+      2. **« Réponds seulement avec le contexte » est une consigne, pas une garantie.** L’ancrage réduit les hallucinations, il ne les supprime pas.
+
+
+      Et 16 documents tiennent dans une liste. Avec des millions, il faut découper, indexer et tenir à jour.'
+morceaux:
+- id: lab1-cosinus
+  titre: La similarité cosinus à la main
+  langage: python
+  source:
+    fichier: session1_lab1_student.ipynb
+    question: TODO 1
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `similarites(E, q)`. `E` est un tableau numpy : une ligne par document. `q` est le vecteur de la question. Renvoie le cosinus entre
+      `q` et chaque ligne. Les vecteurs ne sont **pas** normalisés. Si un vecteur est nul, son cosinus vaut **0**.'
+    jeu: ml
+    depart: "def similarites(E, q):\n    "
+    solution: |
+      import numpy as np
+
+      def similarites(E, q):
+          normes = np.linalg.norm(E, axis=1) * np.linalg.norm(q)
+          produits = E @ q
+          return np.divide(produits, normes, out=np.zeros(len(E)), where=normes > 0)
+    verif:
+      tests:
+      - nom: Même direction, puis angle droit
+        appel: similarites(np.array([[2.0, 0.0], [0.0, 3.0]]), np.array([5.0, 0.0]))
+        attendu: '[1.0, 0.0]'
+      - nom: Un angle de 45 degrés
+        appel: similarites(np.array([[1.0, 1.0]]), np.array([1.0, 0.0]))
+        attendu: '[0.7071067811865475]'
+      - nom: Un document vide vaut 0
+        appel: similarites(np.array([[0.0, 0.0], [3.0, 4.0]]), np.array([3.0, 4.0]))
+        attendu: '[0.0, 1.0]'
+      - nom: Une question sans mot connu vaut 0
+        appel: similarites(np.array([[1.0, 2.0]]), np.array([0.0, 0.0]))
+        attendu: '[0.0]'
+    indices:
+    - Cosinus = produit scalaire divisé par le produit des deux longueurs.
+    - E @ q donne tous les produits. np.linalg.norm(E, axis=1) donne une longueur par ligne.
+    - 'Pour éviter une division par zéro : np.divide(a, b, out=np.zeros(len(E)), where=b > 0).'
+  lignes:
+  - l: 1
+    fait: Importe numpy.
+    pourquoi: Calcul sur tout le tableau d’un coup.
+    sans: np n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Déclare la fonction.
+    pourquoi: Un tableau et une question.
+    sans: Rien.
+    apres: E a 2 lignes.
+  - l: 4
+    fait: Multiplie les longueurs.
+    pourquoi: 'axis=1 : une longueur par document.'
+    sans: Un long texte aurait un score plus grand.
+    apres: '[10, 15]'
+  - l: 5
+    fait: Calcule tous les produits scalaires.
+    pourquoi: '@ fait une multiplication par ligne.'
+    sans: Il faudrait une boucle.
+    apres: '[10, 0]'
+  - l: 6
+    fait: Divise, sauf si la longueur est nulle.
+    pourquoi: where évite 0 ÷ 0.
+    sans: nan pour un document vide, et un tri faux.
+    apres: '[1, 0]'
+  predire:
+    question: Les vecteurs sont déjà normalisés (longueur 1). Que devient le cosinus ?
+    choix:
+    - texte: Le produit scalaire E @ q suffit
+      juste: true
+      pourquoi: On divise par 1 × 1. C’est l’astuce du lab.
+    - texte: Il vaut toujours 1
+      juste: false
+      pourquoi: Seulement si les deux textes ont la même direction.
+    - texte: Il faut encore diviser par le nombre de mots
+      juste: false
+      pourquoi: La normalisation a déjà enlevé l’effet de la longueur.
+  trous:
+  - - norm
+    - axis=1
+    - '@'
+    - return
+  - - np.linalg.norm(E, axis=1)
+    - E @ q
+    - normes > 0
+  - - normes = np.linalg.norm(E, axis=1) * np.linalg.norm(q)
+    - np.divide(produits, normes, out=np.zeros(len(E)), where=normes > 0)
+  refaire:
+    consigne: 'Écris `normaliser(E)` : renvoie `E` avec des lignes de longueur **1**. Une ligne de zéros reste à **zéro**. Ne modifie pas le tableau reçu.'
+    jeu: ml
+    depart: "def normaliser(E):\n    "
+    solution: |
+      import numpy as np
+
+      def normaliser(E):
+          normes = np.linalg.norm(E, axis=1, keepdims=True)
+          return E / np.where(normes == 0, 1, normes)
+    verif:
+      tests:
+      - nom: Deux lignes
+        appel: normaliser(np.array([[3.0, 4.0], [0.0, 2.0]]))
+        attendu: '[[0.6, 0.8], [0.0, 1.0]]'
+      - nom: Une ligne nulle
+        appel: normaliser(np.array([[0.0, 0.0]]))
+        attendu: '[[0.0, 0.0]]'
+      - nom: L’original ne change pas
+        appel: '(lambda A: (normaliser(A), A.tolist())[1])(np.array([[3.0, 4.0]]))'
+        attendu: '[[3.0, 4.0]]'
+  pieges:
+  - si: axis\s*=\s*0
+    alors: 'axis=0 donne une longueur par colonne. Il en faut une par document : axis=1.'
+- id: lab1-recherche
+  titre: Retrouver les k meilleurs documents
+  langage: python
+  source:
+    fichier: session1_lab1_student.ipynb
+    question: TODO 1 et 2
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `retrouver(question, docs, k=3)`. Encode les documents avec `TfidfVectorizer`, puis la question avec le **même** encodeur. Renvoie les
+      `k` meilleurs sous la forme `(score, texte)`, du plus proche au moins proche. `score` est un `float`.
+    jeu: ml
+    depart: "def retrouver(question, docs, k=3):\n    "
+    solution: |
+      import numpy as np
+      from sklearn.feature_extraction.text import TfidfVectorizer
+
+      def retrouver(question, docs, k=3):
+          encodeur = TfidfVectorizer()
+          E = encodeur.fit_transform(docs).toarray()
+          q = encodeur.transform([question]).toarray()[0]
+          scores = E @ q
+          meilleurs = np.argsort(-scores)[:k]
+          return [(float(scores[i]), docs[i]) for i in meilleurs]
+    verif:
+      tests:
+      - nom: Le VPN
+        appel: retrouver("Tous les combien renouveler mon certificat VPN ?", charger("societe"), 3)
+        attendu: solution
+      - nom: Un seul résultat
+        appel: retrouver("Combien de jours de congés par an ?", charger("societe"), 1)
+        attendu: solution
+      - nom: k vaut 3 par défaut
+        appel: len(retrouver("À quoi sert Planor ?", charger("societe")))
+        attendu: '3'
+      - nom: Une paraphrase ne trouve rien
+        appel: retrouver("Où déposer ma voiture ?", charger("societe"), 1)[0][0]
+        attendu: '0.0'
+    indices:
+    - fit_transform sur les documents, transform seulement sur la question.
+    - 'TfidfVectorizer donne déjà des vecteurs de longueur 1 : le produit suffit.'
+    - np.argsort(-scores)[:k] donne les indices des k plus grands.
+  lignes:
+  - l: 1
+    fait: Importe numpy.
+    pourquoi: Pour le tri.
+    sans: np n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe TF-IDF.
+    pourquoi: C’est l’encodeur de secours du lab.
+    sans: TfidfVectorizer n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: k a une valeur par défaut.
+    sans: Il faudrait toujours donner k.
+    apres: 16 documents.
+  - l: 5
+    fait: Crée l’encodeur.
+    pourquoi: Il va apprendre le vocabulaire.
+    sans: Rien à appliquer.
+    apres: Encodeur vide.
+  - l: 6
+    fait: Encode les documents.
+    pourquoi: fit apprend les mots, transform calcule.
+    sans: Aucun vecteur.
+    apres: 16 lignes, 129 mots.
+  - l: 7
+    fait: Encode la question avec le même vocabulaire.
+    pourquoi: Les colonnes doivent être les mêmes.
+    sans: 'Avec fit_transform : colonnes différentes, donc erreur.'
+    apres: 1 vecteur de 129.
+  - l: 8
+    fait: Compare à tous les documents.
+    pourquoi: 'Longueurs de 1 : produit = cosinus.'
+    sans: Pas de score.
+    apres: 16 scores.
+  - l: 9
+    fait: Garde les k plus grands.
+    pourquoi: argsort trie en croissant, le moins inverse.
+    sans: Les pires documents.
+    apres: '[0, 1, 12]'
+  - l: 10
+    fait: Rend le score et le texte.
+    pourquoi: 'float : le test du lab l’exige.'
+    sans: On ne saurait pas quel texte lire.
+    apres: '[(0.58, "VPN : …"), …]'
+  predire:
+    question: Tous les scores valent 0. Que renvoie la fonction ?
+    choix:
+    - texte: k documents quand même, choisis sans raison
+      juste: true
+      pourquoi: 'C’est le piège : la recherche répond toujours. Regarde le score.'
+    - texte: Une liste vide
+      juste: false
+      pourquoi: Rien ne filtre les scores nuls.
+    - texte: Une erreur
+      juste: false
+      pourquoi: argsort trie des zéros sans se plaindre.
+  trous:
+  - - TfidfVectorizer
+    - fit_transform
+    - transform
+    - argsort
+  - - fit_transform(docs)
+    - transform([question])
+    - E @ q
+    - -scores
+    - '[:k]'
+  - - E = encodeur.fit_transform(docs).toarray()
+    - q = encodeur.transform([question]).toarray()[0]
+    - meilleurs = np.argsort(-scores)[:k]
+  refaire:
+    consigne: Écris `retrouver_sur(question, docs, k, seuil)`. Même recherche, mais garde seulement les documents dont le score est **au moins égal** à
+      `seuil`. La liste peut être **vide**. Renvoie seulement les **textes**.
+    jeu: ml
+    depart: "def retrouver_sur(question, docs, k, seuil):\n    "
+    solution: |
+      import numpy as np
+      from sklearn.feature_extraction.text import TfidfVectorizer
+
+      def retrouver_sur(question, docs, k, seuil):
+          encodeur = TfidfVectorizer()
+          E = encodeur.fit_transform(docs).toarray()
+          scores = E @ encodeur.transform([question]).toarray()[0]
+          return [docs[i] for i in np.argsort(-scores)[:k] if scores[i] >= seuil]
+    verif:
+      tests:
+      - nom: Deux documents sur le VPN
+        appel: retrouver_sur("Tous les combien renouveler mon certificat VPN ?", charger("societe"), 3, 0.25)
+        attendu: solution
+      - nom: Rien d’assez proche
+        appel: retrouver_sur("Où déposer ma voiture ?", charger("societe"), 3, 0.1)
+        attendu: '[]'
+      - nom: k limite toujours
+        appel: len(retrouver_sur("Tous les combien renouveler mon certificat VPN ?", charger("societe"), 1, 0.0))
+        attendu: '1'
+  pieges:
+  - si: fit_transform\(\s*\[\s*question
+    alors: 'La question doit utiliser le vocabulaire des documents : transform, sans fit.'
+  - si: argsort\(\s*scores\s*\)\s*\[\s*:\s*k
+    alors: 'Tu prends les plus petits scores. Mets un moins : np.argsort(-scores).'
+- id: lab1-prompt
+  titre: Écrire un prompt ancré
+  langage: python
+  source:
+    fichier: session1_lab1_student.ipynb
+    question: TODO 3 et 4
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `construire_prompt(question, passages)`. Le texte contient, dans l’ordre : une consigne, le contexte, la question. **Consigne** : elle
+      contient les mots `UNIQUEMENT`, `cite` et `je ne sais pas`. **Contexte** : un passage par ligne, `[1] …`, `[2] …`. **Dernière ligne** : `Question
+      : …`.'
+    jeu: ml
+    depart: "def construire_prompt(question, passages):\n    "
+    solution: |
+      def construire_prompt(question, passages):
+          contexte = "\n".join(f"[{i}] {p}" for i, p in enumerate(passages, start=1))
+          return (
+              "Réponds UNIQUEMENT avec le contexte ci-dessous.\n"
+              "Pour chaque affirmation, cite le numéro du passage, comme [1].\n"
+              "Si le contexte ne suffit pas, réponds : je ne sais pas.\n\n"
+              f"Contexte :\n{contexte}\n\n"
+              f"Question : {question}"
+          )
+    verif:
+      tests:
+      - nom: Les passages sont numérotés, un par ligne
+        appel: '[l for l in construire_prompt("Q ?", ["alpha", "beta"]).split("\n") if l.startswith("[")]'
+        attendu: '["[1] alpha", "[2] beta"]'
+      - nom: La consigne limite au contexte
+        appel: '"UNIQUEMENT" in construire_prompt("Q ?", ["a"]).upper()'
+        attendu: 'True'
+      - nom: Elle demande de citer
+        appel: '"cite" in construire_prompt("Q ?", ["a"]).lower()'
+        attendu: 'True'
+      - nom: Elle donne une sortie
+        appel: '"je ne sais pas" in construire_prompt("Q ?", ["a"]).lower()'
+        attendu: 'True'
+      - nom: La question est à la fin
+        appel: construire_prompt("Combien ?", ["a"]).strip().split("\n")[-1]
+        attendu: '"Question : Combien ?"'
+    indices:
+    - enumerate(passages, start=1) numérote à partir de 1.
+    - '"\n".join(...) met un passage par ligne.'
+    - 'Trois consignes : UNIQUEMENT, cite, je ne sais pas. Puis Contexte, puis Question.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Elle reçoit les passages déjà trouvés.
+    sans: Rien.
+    apres: 2 passages.
+  - l: 2
+    fait: Numérote et réunit les passages.
+    pourquoi: Le numéro sert à citer.
+    sans: Impossible de vérifier la source.
+    apres: '"[1] alpha\n[2] beta"'
+  - l: 3
+    fait: Ouvre le texte à renvoyer.
+    pourquoi: Des chaînes côte à côte sont collées.
+    sans: Rien ne sort.
+    apres: Début du prompt.
+  - l: 4
+    fait: Limite au contexte.
+    pourquoi: Le modèle ne doit pas utiliser sa mémoire.
+    sans: Il répond avec ce qu’il croit savoir.
+    apres: Consigne 1.
+  - l: 5
+    fait: Demande les sources.
+    pourquoi: La réponse devient vérifiable.
+    sans: On doit le croire sur parole.
+    apres: Consigne 2.
+  - l: 6
+    fait: Donne une sortie.
+    pourquoi: Un modèle sans sortie invente.
+    sans: Il répond même sans information.
+    apres: Consigne 3.
+  - l: 7
+    fait: Ajoute le contexte.
+    pourquoi: Un titre sépare la consigne des documents.
+    sans: Le modèle mélange tout.
+    apres: Les passages.
+  - l: 8
+    fait: Finit par la question.
+    pourquoi: Le modèle répond juste après.
+    sans: Il ne sait pas à quoi répondre.
+    apres: 'Question : …'
+  - l: 9
+    fait: Ferme la parenthèse.
+    pourquoi: Fin du texte.
+    sans: Erreur de syntaxe.
+    apres: Prompt complet.
+  predire:
+    question: Le prompt dit « UNIQUEMENT avec le contexte ». Le modèle peut-il quand même inventer ?
+    choix:
+    - texte: 'Oui : c’est une consigne, pas une garantie'
+      juste: true
+      pourquoi: L’ancrage réduit les hallucinations, il ne les supprime pas.
+    - texte: Non, il n’a plus accès à sa mémoire
+      juste: false
+      pourquoi: Ses poids restent là. Rien ne les coupe.
+    - texte: Seulement si la question est longue
+      juste: false
+      pourquoi: La longueur n’est pas la cause.
+  trous:
+  - - join
+    - enumerate
+    - UNIQUEMENT
+    - cite
+    - je ne sais pas
+  - - start=1
+    - UNIQUEMENT avec le contexte
+    - je ne sais pas
+    - '{contexte}'
+    - '{question}'
+  - - '"\n".join(f"[{i}] {p}" for i, p in enumerate(passages, start=1))'
+    - 'Si le contexte ne suffit pas, réponds : je ne sais pas.'
+    - 'f"Question : {question}"'
+  refaire:
+    consigne: 'Écris `citations_fausses(reponse, nb_passages)`. Le modèle a cité des passages comme `[1]` ou `[4]`. Renvoie la liste **triée, sans doublon**,
+      des numéros qui **n’existent pas** (ils vont de 1 à `nb_passages`). Aide : `re.findall(r"\[(\d+)\]", reponse)`.'
+    jeu: ml
+    depart: "def citations_fausses(reponse, nb_passages):\n    "
+    solution: |
+      import re
+
+      def citations_fausses(reponse, nb_passages):
+          numeros = {int(n) for n in re.findall(r"\[(\d+)\]", reponse)}
+          return sorted(n for n in numeros if not 1 <= n <= nb_passages)
+    verif:
+      tests:
+      - nom: Deux citations inventées
+        appel: citations_fausses("28 jours [1], voir [4] et [7], puis [4].", 3)
+        attendu: '[4, 7]'
+      - nom: Tout est bon
+        appel: citations_fausses("28 jours [1][3].", 3)
+        attendu: '[]'
+      - nom: Le numéro 0 n’existe pas
+        appel: citations_fausses("Oui [0].", 3)
+        attendu: '[0]'
+      - nom: Aucune citation
+        appel: citations_fausses("Je ne sais pas.", 3)
+        attendu: '[]'
+  pieges:
+  - si: enumerate\(passages\)(?!.*\+\s*1)
+    alors: La numérotation commence à 0. Ajoute start=1.
+- id: lab1-echecs
+  titre: Repérer les échecs de la recherche
+  langage: python
+  source:
+    fichier: session1_lab1_student.ipynb
+    question: TODO échecs
+  etiquette: Correction générée
+  ecrire:
+    consigne: Écris `echecs(cas, docs)`. `cas` est une liste de `(question, indice du bon document)`. Renvoie la liste des questions dont le **premier**
+      document trouvé n’est **pas** le bon, dans le même ordre. Un premier score **nul** est aussi un échec. Encode avec `TfidfVectorizer`.
+    jeu: ml
+    depart: "def echecs(cas, docs):\n    "
+    solution: |
+      import numpy as np
+      from sklearn.feature_extraction.text import TfidfVectorizer
+
+      def echecs(cas, docs):
+          encodeur = TfidfVectorizer()
+          E = encodeur.fit_transform(docs).toarray()
+          rates = []
+          for question, bon in cas:
+              scores = E @ encodeur.transform([question]).toarray()[0]
+              premier = np.argmax(scores)
+              if premier != bon or scores[premier] == 0:
+                  rates.append(question)
+          return rates
+    verif:
+      tests:
+      - nom: Quatre questions, trois échecs
+        appel: echecs([("Combien de jours de congés par an ?", 2), ("Où déposer ma voiture ?", 6), ("Puis-je venir en voiture au travail ?", 6), ("Quand
+          la cantine est-elle fermée ?", 4)], charger("societe"))
+        attendu: '["Où déposer ma voiture ?", "Puis-je venir en voiture au travail ?", "Quand la cantine est-elle fermée ?"]'
+      - nom: Aucun échec
+        appel: echecs([("Combien de jours pour envoyer mes notes de frais ?", 9)], charger("societe"))
+        attendu: '[]'
+      - nom: Un score nul est un échec, même sur le document 0
+        appel: echecs([("zzz", 0)], charger("societe"))
+        attendu: '["zzz"]'
+    indices:
+    - Encode les documents une seule fois, avant la boucle.
+    - np.argmax(scores) donne l’indice du meilleur document.
+    - Échec si premier != bon, ou si scores[premier] == 0.
+  lignes:
+  - l: 1
+    fait: Importe numpy.
+    pourquoi: Pour argmax.
+    sans: np n’existe pas.
+    apres: Outil prêt.
+  - l: 2
+    fait: Importe TF-IDF.
+    pourquoi: Même encodeur que la recherche.
+    sans: TfidfVectorizer n’existe pas.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: 'Des questions avec leur bonne réponse : un mini gold set.'
+    sans: Rien.
+    apres: 4 cas.
+  - l: 5
+    fait: Crée l’encodeur.
+    pourquoi: Un seul pour toutes les questions.
+    sans: Rien à appliquer.
+    apres: Encodeur vide.
+  - l: 6
+    fait: Encode les documents une fois.
+    pourquoi: C’est l’étape hors ligne.
+    sans: 'Dans la boucle : même résultat, mais plus lent.'
+    apres: 16 lignes.
+  - l: 7
+    fait: Prépare la liste.
+    pourquoi: Elle garde l’ordre des cas.
+    sans: NameError plus bas.
+    apres: '[]'
+  - l: 8
+    fait: Parcourt les cas.
+    pourquoi: Chaque cas a une question et un indice.
+    sans: Une seule question testée.
+    apres: « Combien de jours… », 2
+  - l: 9
+    fait: Calcule les scores.
+    pourquoi: C’est l’étape en ligne.
+    sans: Rien à comparer.
+    apres: 16 scores.
+  - l: 10
+    fait: Prend le meilleur.
+    pourquoi: argmax rend un indice, pas un score.
+    sans: On ne sait pas qui a gagné.
+    apres: '2'
+  - l: 11
+    fait: Compare au bon document.
+    pourquoi: Le score nul est un hasard, pas une réussite.
+    sans: « zzz » passerait pour une réussite.
+    apres: 'False : réussite.'
+  - l: 12
+    fait: Note l’échec.
+    pourquoi: On garde la question pour l’analyser.
+    sans: Liste vide.
+    apres: '["Où déposer ma voiture ?"]'
+  - l: 13
+    fait: Renvoie les échecs.
+    pourquoi: Ce sont les cas à étudier.
+    sans: None.
+    apres: 3 questions.
+  predire:
+    question: « Quand la cantine est-elle fermée ? » ramène le menu, pas la fermeture. Pourquoi ?
+    choix:
+    - texte: 'TF-IDF compte les mots communs : « est » apparaît dans le menu, et « fermée » n’est pas « ferme »'
+      juste: true
+      pourquoi: Sans racinisation, fermée et ferme sont deux mots différents.
+    - texte: Le document sur la fermeture n’est pas dans le corpus
+      juste: false
+      pourquoi: 'Il y est : c’est le document 4.'
+    - texte: TF-IDF préfère les textes les plus longs
+      juste: false
+      pourquoi: Les vecteurs sont ramenés à une longueur de 1.
+  trous:
+  - - fit_transform
+    - transform
+    - argmax
+    - append
+  - - fit_transform(docs)
+    - transform([question])
+    - premier != bon
+    - scores[premier] == 0
+  - - E = encodeur.fit_transform(docs).toarray()
+    - scores = E @ encodeur.transform([question]).toarray()[0]
+    - 'if premier != bon or scores[premier] == 0:'
+  refaire:
+    consigne: 'Écris `taux_top_k(cas, docs, k)` : la **part** des questions dont le bon document est dans les `k` premiers. Un document au score **nul**
+      ne compte pas. Résultat entre 0 et 1.'
+    jeu: ml
+    depart: "def taux_top_k(cas, docs, k):\n    "
+    solution: |
+      import numpy as np
+      from sklearn.feature_extraction.text import TfidfVectorizer
+
+      def taux_top_k(cas, docs, k):
+          encodeur = TfidfVectorizer()
+          E = encodeur.fit_transform(docs).toarray()
+          trouves = 0
+          for question, bon in cas:
+              scores = E @ encodeur.transform([question]).toarray()[0]
+              trouves += bon in np.argsort(-scores)[:k] and scores[bon] > 0
+          return trouves / len(cas)
+    verif:
+      tests:
+      - nom: Avec k = 1
+        appel: taux_top_k([("Combien de jours de congés par an ?", 2), ("Où déposer ma voiture ?", 6), ("Quand la cantine est-elle fermée ?", 4), ("Quand
+          faut-il changer de mot de passe ?", 12)], charger("societe"), 1)
+        attendu: '0.25'
+      - nom: Avec k = 3, deux de plus
+        appel: taux_top_k([("Combien de jours de congés par an ?", 2), ("Où déposer ma voiture ?", 6), ("Quand la cantine est-elle fermée ?", 4), ("Quand
+          faut-il changer de mot de passe ?", 12)], charger("societe"), 3)
+        attendu: '0.75'
+      - nom: Un score nul ne compte pas
+        appel: taux_top_k([("zzz", 0)], charger("societe"), 3)
+        attendu: '0.0'
+  pieges:
+  - si: np\.max\(
+    alors: 'max rend le score. Il faut l’indice du document : argmax.'
+squelettes:
+- titre: Boucle du RAG naïf
+  code: |
+    encodeur = TfidfVectorizer()
+    E = encodeur.fit_transform(docs).toarray()          # hors ligne, une fois
+    q = encodeur.transform([question]).toarray()[0]     # en ligne, à chaque question
+    scores = E @ q                                      # cosinus : longueurs de 1
+    meilleurs = np.argsort(-scores)[:k]
+    passages = [docs[i] for i in meilleurs]
+- titre: Avec des embeddings (Colab)
+  code: |
+    from sentence_transformers import SentenceTransformer
+    modele = SentenceTransformer("all-MiniLM-L6-v2")
+    E = modele.encode(docs, normalize_embeddings=True)
+    q = modele.encode([question], normalize_embeddings=True)[0]
+    scores = E @ q
+- titre: Prompt ancré
+  code: |
+    contexte = "\n".join(f"[{i}] {p}" for i, p in enumerate(passages, start=1))
+    prompt = f"""Réponds UNIQUEMENT avec le contexte. Cite les numéros des passages.
+    Si le contexte ne suffit pas, réponds : je ne sais pas.
+
+    Contexte :
+    {contexte}
+
+    Question : {question}"""

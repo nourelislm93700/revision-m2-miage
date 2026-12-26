@@ -13,6 +13,7 @@
 - TDM : partie MongoDB du TP1 (31 questions, 3 ateliers). Elle avait été oubliée.
 - Deep Learning : 12 questions des notebooks synthétiques, avec des chiffres mesurés, à la fin du TP5 et du TP6.
 - LLM : cours et quiz des sessions 1 à 5, par Lucia.
+- LLM : Lab 1, recherche TF-IDF et prompt ancré (18 questions, 4 ateliers).
 - CTAQ : quatre cours de tests et leurs quiz, par Lucia.
 - Couverture des TD, question par question : `docs/couverture.md`.
 - Correction : les notes des TD n'affichent plus de `**` ni d'accents graves.

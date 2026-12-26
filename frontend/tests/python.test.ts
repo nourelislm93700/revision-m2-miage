@@ -119,6 +119,29 @@ describe('explications', () => {
   })
 })
 
+describe('Lab 1 de LLM', () => {
+  const m = (id: string) => tds.flatMap((t) => t.morceaux).find((x) => x.id === id)!
+  const reussi = (code: string, e: Exercice) => { const r = verifier(code, e); return !r.erreur && r.tests.every((t) => t.juste) }
+  it('accepte une boucle et un cosinus calculé par scikit-learn', () => {
+    expect(reussi('from sklearn.feature_extraction.text import TfidfVectorizer\nfrom sklearn.metrics.pairwise import cosine_similarity\ndef retrouver(question, docs, k=3):\n    v = TfidfVectorizer().fit(docs)\n    s = cosine_similarity(v.transform([question]), v.transform(docs))[0]\n    return sorted(((float(x), d) for x, d in zip(s, docs)), key=lambda t: -t[0])[:k]', m('lab1-recherche').ecrire)).toBe(true)
+    expect(reussi('def similarites(E, q):\n    r = []\n    for l in E:\n        n = (l @ l) ** 0.5 * (q @ q) ** 0.5\n        r.append(l @ q / n if n else 0.0)\n    return r', m('lab1-cosinus').ecrire)).toBe(true)
+  })
+  it.each([
+    ['lab1-cosinus', 'where=normes > 0', 'where=normes >= 0'],
+    ['lab1-cosinus', ' * np.linalg.norm(q)', ''],
+    ['lab1-recherche', '-scores', 'scores'],
+    ['lab1-recherche', 'encodeur.transform([question])', 'encodeur.fit_transform([question])'],
+    ['lab1-prompt', 'start=1', 'start=0'],
+    ['lab1-prompt', 'je ne sais pas', 'fais de ton mieux'],
+    ['lab1-echecs', ' or scores[premier] == 0', ''],
+    ['lab1-echecs', 'np.argmax(scores)', 'np.max(scores)'],
+  ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
+    const e = m(id).ecrire
+    expect(e.solution).toContain(avant)
+    expect(reussi(e.solution.replace(avant, apres), e)).toBe(false)
+  })
+})
+
 describe('scikit-learn dans le navigateur', () => {
   const lancer = (code: string, appel: string, attendu: string) => verifier(code, { jeu: 'ml', solution: '', verif: { tests: [{ nom: 't', appel, attendu }] } })
   it('entraîne un vrai modèle et compare des tableaux numpy ou pandas', () => {
