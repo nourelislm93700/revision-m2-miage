@@ -92,8 +92,8 @@ parties:
     reponse: 'Si le lecteur n’a **aucune position enregistrée**, il commence au **premier** message gardé. Le tableau de bord utilise `latest` : il ne veut
       que les nouvelles mesures.'
     morceau: lac-lots
-    note: 'Aucun des deux scripts ne donne de `group_id`. Sans lui, kafka-python n’enregistre pas la position : à chaque relance, datalake_writer.py relit
-      **tout** depuis le début et écrit des doublons dans le lac.'
+    note: 'Aucun des deux scripts ne donne de group_id. Sans lui, kafka-python n’enregistre pas la position : à chaque relance, datalake_writer.py relit
+      tout depuis le début et écrit des doublons dans le lac.'
   - num: À expliquer 3
     enonce: Quand un lot est-il écrit ?
     source:
@@ -102,7 +102,7 @@ parties:
     reponse: 'Quand il a **100 messages**, ou quand **10 secondes** ont passé. Avec une mesure par seconde, c’est le temps qui décide : environ 10 mesures
       par fichier.'
     morceau: lac-lots
-    note: Le temps est vérifié **seulement à l’arrivée d’un message**. Si le producteur s’arrête, le dernier lot reste en mémoire jusqu’à Ctrl+C.
+    note: Le temps est vérifié seulement à l’arrivée d’un message. Si le producteur s’arrête, le dernier lot reste en mémoire jusqu’à Ctrl+C.
   - num: À expliquer 4
     enonce: L’écriture affiche « Erreur d’upload MinIO ». Quelle cause possible ?
     source:
@@ -192,7 +192,7 @@ parties:
         - nom: Un capteur inconnu n’est pas perdu
           appel: 'len(enrichir(pd.DataFrame(mesures(6)), pd.DataFrame({"device_id": ["Sensor_1"], "salle": ["A"]})))'
           attendu: '6'
-    note: '`how="inner"`, la valeur par défaut, ferait disparaître les mesures d’un capteur nouveau, sans aucun message.'
+    note: 'how="inner", la valeur par défaut, ferait disparaître les mesures d’un capteur nouveau, sans aucun message.'
   - num: TODO 4.ii
     enonce: Réagis à un événement critique.
     source:

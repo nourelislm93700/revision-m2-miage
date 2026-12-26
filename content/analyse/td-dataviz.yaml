@@ -90,7 +90,7 @@ parties:
           appel: '(lambda g: (g[''genre''], g[''x''], g[''valeurs''],))(graphique(boite_remises, ventes()))'
           attendu: solution
     morceau: viz-boxplot
-    note: 'La boîte va de Q1 à Q3, le trait est la **médiane**. Les points isolés sont à plus de 1,5 fois l’écart Q3 − Q1. Ton fichier : médiane 0,15, boîte
+    note: 'La boîte va de Q1 à Q3, le trait est la médiane. Les points isolés sont à plus de 1,5 fois l’écart Q3 − Q1. Ton fichier : médiane 0,15, boîte
       de 0,07 à 0,22. Les remises y sont des fractions : 0,15 = 15 %.'
   - num: Étape 6
     enonce: Montre la répartition des ventes par catégorie.
@@ -111,7 +111,7 @@ parties:
         - nom: Le nombre de lignes par catégorie
           appel: '(lambda g: (g[''genre''], g[''x''], g[''valeurs''],))(graphique(nb_par_categorie, ventes()))'
           attendu: solution
-    note: '`countplot` compte des **lignes**, pas des euros. Ton fichier : Électronique 151, Maison 103, Vêtements 46.'
+    note: 'countplot compte des lignes, pas des euros. Ton fichier : Électronique 151, Maison 103, Vêtements 46.'
 - titre: 'Deux variables : analyse bivariée'
   questions:
   - num: Étape 7
@@ -133,7 +133,7 @@ parties:
         - nom: Le bon nuage
           appel: '(lambda g: (g[''genre''], g[''x''], g[''y''], g[''valeurs''],))(graphique(remise_et_ventes, ventes()))'
           attendu: solution
-    note: 'Un nuage montre un **lien**, pas une **cause**. Ton fichier : les points sont dispersés partout, et la corrélation est de 0,15. Le lien est très
+    note: 'Un nuage montre un lien, pas une cause. Ton fichier : les points sont dispersés partout, et la corrélation est de 0,15. Le lien est très
       faible.'
   - num: Étape 8
     enonce: Compare les ventes selon les régions.
@@ -146,7 +146,7 @@ parties:
       **Attention** : barplot affiche la **moyenne** par région, pas le total. **Ton fichier** : le **Nord** a la plus grande moyenne (557), mais le **Sud**
       a le plus grand total (42 478).'
     morceau: viz-regions
-    note: Le sujet écrit `ci=False`. Cette option est remplacée par `errorbar=None` dans les versions récentes de Seaborn.
+    note: Le sujet écrit ci=False. Cette option est remplacée par errorbar=None dans les versions récentes de Seaborn.
   - num: Étape 9
     enonce: Étudie l’évolution des ventes dans le temps.
     source:
@@ -190,7 +190,7 @@ parties:
     reponse: "Le sujet utilise `px.choropleth(…, locationmode=\"country names\")`. Ce mode attend des **noms de pays**. « Nord » ou « Bretagne » ne sont\
       \ pas des pays : la carte reste **vide**.\n\nPour des régions françaises, il faut un fichier **GeoJSON** avec leurs contours :\n\n```python\npx.choropleth(df,\
       \ geojson=regions, locations=\"Region_Carte\",\n              featureidkey=\"properties.nom\", color=\"Ventes\")\n```"
-    note: 'Piège du sujet : si ta carte est vide, ton code n’est pas en cause. Le remplacement par GeoJSON est un complément hors cours. `properties.nom`
+    note: 'Piège du sujet : si ta carte est vide, ton code n’est pas en cause. Le remplacement par GeoJSON est un complément hors cours. properties.nom
       dépend de ton fichier.'
   - num: Étape 14
     enonce: Ventes par région et par catégorie.
@@ -215,7 +215,7 @@ parties:
         - nom: Couleur et barres côte à côte
           appel: '(lambda o: (o.get(''color''), o.get(''barmode'')))(graphique(region_categorie, ventes())[''options''])'
           attendu: solution
-    note: '`barmode="group"` met les barres côte à côte. Sans lui, elles sont empilées : on lit bien le total, mais mal chaque catégorie.'
+    note: 'barmode="group" met les barres côte à côte. Sans lui, elles sont empilées : on lit bien le total, mais mal chaque catégorie.'
   - num: Étape 15
     enonce: Évolution des ventes, avec un curseur sous le graphique.
     source:

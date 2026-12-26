@@ -44,7 +44,7 @@ parties:
     reponse: 'On obtient **0,829**. Attention : l’énoncé parle d’« erreur quadratique », mais R² est un **score**. Plus il est proche de 1, mieux c’est.
       L’erreur quadratique, c’est la MSE.'
     morceau: reg-polynome
-    note: L’énoncé écrit aussi `from scikit-learn.metrics import r2_score`. Le vrai nom du module est `sklearn.metrics`.
+    note: L’énoncé écrit aussi from scikit-learn.metrics import r2_score. Le vrai nom du module est sklearn.metrics.
   - num: Ex. 1, IV
     enonce: Compare les degrés 4, 5 et 6 sur toutes les données. Que remarques-tu ?
     source:

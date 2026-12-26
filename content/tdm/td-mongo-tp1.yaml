@@ -195,8 +195,8 @@ parties:
           appel: _
           attendu: '='
     morceau: mongo-unwind
-    note: 'Le défi du sujet : filtrer **avant** ou après `$unwind` ? Le filtre sur les votes se met avant : il porte sur le film entier, et `$unwind` traite
-      alors moins de documents. Le filtre sur la moyenne vient forcément après `$group`, car la moyenne n’existe pas avant.'
+    note: 'Le défi du sujet : filtrer avant ou après $unwind ? Le filtre sur les votes se met avant : il porte sur le film entier, et $unwind traite
+      alors moins de documents. Le filtre sur la moyenne vient forcément après $group, car la moyenne n’existe pas avant.'
 - titre: 'Partie 3 : modélisation et validation'
   questions:
   - num: Q9
@@ -241,7 +241,7 @@ parties:
             } catch (e) { return ''refusé'' } })()'
           attendu: '''refusé'''
     morceau: mongo-schema
-    note: '`genres` : le sujet donne son type sans dire s’il est obligatoire ou optionnel. Il est laissé facultatif ici. Si tu l’ajoutes à `required`, c’est
+    note: 'genres : le sujet donne son type sans dire s’il est obligatoire ou optionnel. Il est laissé facultatif ici. Si tu l’ajoutes à required, c’est
       défendable aussi : écris ton choix.'
   - num: Q10
     enonce: 'Insère quatre documents : un valide, un avec score = 1.7, un avec score = "0.8", un sans title. Lesquels passent ?'
@@ -300,7 +300,7 @@ parties:
             ''refusé'' } })()'
           attendu: '''refusé'''
     morceau: mongo-schema
-    note: '`collMod` **remplace** toute la règle. Il faut donc réécrire la règle entière, pas seulement le champ ajouté. Les documents déjà présents ne
+    note: 'collMod remplace toute la règle. Il faut donc réécrire la règle entière, pas seulement le champ ajouté. Les documents déjà présents ne
       sont pas vérifiés sur le moment.'
 - titre: 'Partie 4 : index et performances'
   questions:
@@ -395,7 +395,7 @@ parties:
         - nom: createdAt est une vraie date
           appel: db.events.findOne().createdAt instanceof Date
           attendu: 'true'
-    note: 'Dans mongosh, la réponse contient `acknowledged: true`. Si tu n’es pas sur le primaire, MongoDB refuse avec `not primary`.'
+    note: 'Dans mongosh, la réponse contient acknowledged: true. Si tu n’es pas sur le primaire, MongoDB refuse avec not primary.'
   - num: Q19
     enonce: Le document est-il sur le secondaire ? Quel mécanisme ?
     source:

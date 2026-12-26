@@ -146,7 +146,7 @@ parties:
       question: Q16
     reponse: À chaque pli, SMOTE s’applique seulement à la partie d’entraînement. Le pli de validation garde ses vraies fraudes et ses vraies proportions.
     morceau: bal-pipeline
-    note: Le Pipeline de scikit-learn refuse SMOTE. Il faut celui d’`imblearn`.
+    note: Le Pipeline de scikit-learn refuse SMOTE. Il faut celui d’imblearn.
 - titre: 'Parties 6 et 7 : choisir'
   questions:
   - num: Q17

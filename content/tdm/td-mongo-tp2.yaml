@@ -126,7 +126,7 @@ parties:
         - nom: Le trajet t42
           appel: afficherTrajet("t42")
           attendu: '='
-    note: 'Un champ avec un espace se lit avec des crochets : `t["start station name"]`. `t.start station name` est une erreur de syntaxe.'
+    note: 'Un champ avec un espace se lit avec des crochets : t["start station name"]. t.start station name est une erreur de syntaxe.'
   - num: Q7
     enonce: 'Écris trajetsParStation(stationId) : au plus 10 trajets partant de cette station.'
     source:
@@ -197,7 +197,7 @@ parties:
       question: Q10
     reponse: '`load("trips.js")`, puis appelle les fonctions. Depuis le terminal : `mongosh --port 27017 --file trips.js`. Dans ce cas, ajoute `use("sample_training")`
       au début du fichier, et `printjson(…)` pour voir un résultat.'
-    note: 'Dans un fichier, `use sample_training` ne marche pas : ce n’est pas du JavaScript. Écris `use("sample_training")`.'
+    note: 'Dans un fichier, use sample_training ne marche pas : ce n’est pas du JavaScript. Écris use("sample_training").'
   - num: Q11
     enonce: Écris analyserStations(stations), qui appelle rapportStation pour chaque station.
     source:
@@ -225,7 +225,7 @@ parties:
         - nom: Aucune station
           appel: analyserStations([])
           attendu: '[]'
-    note: '`for (const x of tableau)` parcourt les **valeurs**. `for (const i in tableau)` parcourt les positions, en texte : « 0 », « 1 »…'
+    note: 'for (const x of tableau) parcourt les valeurs. for (const i in tableau) parcourt les positions, en texte : « 0 », « 1 »…'
 - titre: 'Partie 3 : modélisation et $lookup'
   questions:
   - num: Q13
@@ -363,8 +363,8 @@ parties:
           appel: creerEvenement(db.trips.findOne(), 90).timestamp
           attendu: ISODate("2025-01-01T01:30:00Z")
     morceau: mongo-generer
-    note: 'Le pas d’une minute est un choix du site : le sujet demande seulement une date de départ et un calcul à partir du numéro. `getTime()` donne des
-      **millisecondes**.'
+    note: 'Le pas d’une minute est un choix du site : le sujet demande seulement une date de départ et un calcul à partir du numéro. getTime() donne des
+      millisecondes.'
   - num: Q23
     enonce: Les timestamp sont-ils croissants ? Pourquoi est-ce intéressant ?
     source:
@@ -419,7 +419,7 @@ parties:
 
 
       Une seule **constante** en haut du fichier. Lancement : `mongosh --port 27017 --file generateEvents.js`.'
-    note: 'La source est dans une autre base : dans la fonction, lis les trajets avec `db.getSiblingDB("sample_training").trips`.'
+    note: 'La source est dans une autre base : dans la fonction, lis les trajets avec db.getSiblingDB("sample_training").trips.'
 - titre: 'Partie 5 : choisir une shard key'
   questions:
   - num: Q29
@@ -579,7 +579,7 @@ parties:
       fichier: BDA_NoSQL_TP2.pdf
       question: Q43
     reponse: '`db.events_hashed.getShardDistribution()` donne, par shard : documents, chunks, part des données. À relever chez toi.'
-    note: 'Avec 100 000 petits documents, il est possible que **tout reste sur un seul shard**. La collection était déjà remplie, et elle est plus petite
+    note: 'Avec 100 000 petits documents, il est possible que tout reste sur un seul shard. La collection était déjà remplie, et elle est plus petite
       qu’un seul chunk (128 Mo par défaut dans les versions récentes). Ce n’est pas une erreur de ta part : explique-le. Complément hors cours.'
   - num: Q44
     enonce: Sharde events_ranged sur timestamp, par plage.

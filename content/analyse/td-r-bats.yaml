@@ -90,8 +90,8 @@ parties:
       fichier: Seance2.pdf
       question: Q9a
     reponse: '`ggplot(batsSV, aes(x = BOW, y = BRW)) + geom_point()`. Les deux augmentent ensemble. Un point est très loin des autres.'
-    note: 'Attention au sujet : il écrit « masses du corps BRW et du cerveau BOW » dans la question 9. C’est l’inverse de sa propre présentation : **BOW**
-      est le corps, **BRW** est le cerveau.'
+    note: 'Attention au sujet : il écrit « masses du corps BRW et du cerveau BOW » dans la question 9. C’est l’inverse de sa propre présentation : BOW
+      est le corps, BRW est le cerveau.'
   - num: Q9b
     enonce: Colore les points par régime.
     source:

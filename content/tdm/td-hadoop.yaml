@@ -65,7 +65,7 @@ parties:
       question: Q6
     reponse: 'Grâce aux **heartbeats** : un signal toutes les 3 secondes. Dans ce TP : environ **50 secondes**. Dans un cluster normal : environ **10 minutes**
       (cours p. 47).'
-    note: Le professeur a accéléré la détection dans le fichier `config` du TP. À l’examen, la réponse du cours est 10 minutes.
+    note: Le professeur a accéléré la détection dans le fichier config du TP. À l’examen, la réponse du cours est 10 minutes.
   - num: Q7
     enonce: Que deviennent les blocs ? Le fichier est-il lisible ?
     source:
@@ -73,7 +73,7 @@ parties:
       question: Q7
     reponse: 'Ils deviennent **under-replicated** : il manque une copie. Le NameNode ordonne d’en recréer une ailleurs, entre DataNodes. Le fichier **reste
       lisible** grâce aux autres copies.'
-    note: 'Piège du TP : après `-setrep 3`, il ne reste que 2 DataNodes vivants. La troisième copie est **impossible** : deux copies ne vont jamais sur
+    note: 'Piège du TP : après -setrep 3, il ne reste que 2 DataNodes vivants. La troisième copie est impossible : deux copies ne vont jamais sur
       le même nœud. Les blocs restent donc sous-répliqués.'
   - num: Q8
     enonce: Tu redémarres le conteneur. Que se passe-t-il ?
@@ -163,7 +163,7 @@ parties:
           appel: lancer(mapper, reducer, "ventes.csv").lignes
           attendu: solution
     morceau: mr-wordcount
-    note: 'Vraies données : **Paris**, 24 084 ventes sur 60 000, soit **40 %**.'
+    note: 'Vraies données : Paris, 24 084 ventes sur 60 000, soit 40 %.'
   - num: Q17
     enonce: Et si le mapper ne saute pas l’en-tête ?
     source:
@@ -207,7 +207,7 @@ parties:
         - nom: Les bonnes lignes
           appel: lancer(mapper, None, "ventes.csv").lignes
           attendu: solution
-    note: 'Vraies données : **17 337** ventes. Un fichier **par mapper**, donc 3 dans le simulateur. `m` veut dire map, `r` veut dire reduce.'
+    note: 'Vraies données : 17 337 ventes. Un fichier par mapper, donc 3 dans le simulateur. m veut dire map, r veut dire reduce.'
   - num: Q21
     enonce: Intérêt d’un job sans reduce ? Deux autres usages ?
     source:
@@ -385,7 +385,7 @@ parties:
       fichier: TP_Hadoop.pdf
       question: Q41
     reponse: 'Blocs de 1 Mo : **3** mappers, un par bloc. Blocs de 128 Mo : un seul bloc, donc 1 en théorie.'
-    note: 'Avec Hadoop Streaming, tu peux lire **2** au lieu de 1 : Hadoop demande 2 mappers par défaut, et coupe le petit fichier en deux. Complément hors
+    note: 'Avec Hadoop Streaming, tu peux lire 2 au lieu de 1 : Hadoop demande 2 mappers par défaut, et coupe le petit fichier en deux. Complément hors
       cours : relève la valeur sur ton cluster.'
   - num: Q42
     enonce: Combien de conteneurs au total ? Et avec -r 3 ?
@@ -400,7 +400,7 @@ parties:
       question: Q43
     reponse: 'Compare la machine de chaque tâche map (interface YARN) avec les adresses des blocs (Q3). Si elles sont identiques, la tâche est **node-local**.
       Une tâche **reduce** n’a pas de localité : ses données viennent de tous les mappers.'
-    note: Dans ce TP, NodeManager et DataNode sont des conteneurs **séparés**. La localité peut donc ne pas apparaître.
+    note: Dans ce TP, NodeManager et DataNode sont des conteneurs séparés. La localité peut donc ne pas apparaître.
   - num: Q44
     enonce: Un conteneur tombe en plein job. Que se passe-t-il ?
     source:

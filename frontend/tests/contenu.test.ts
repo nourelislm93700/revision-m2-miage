@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
-import { validerFichier, type Quiz } from '../src/contenu/schema.ts'
+import { validerFichier, type Quiz, type Td } from '../src/contenu/schema.ts'
 
 const fichiers = globSync('../content/**/*.yaml').sort()
 const lire = (f: string) => validerFichier(f, parse(readFileSync(f, 'utf8')))
@@ -16,6 +16,12 @@ describe('contenu', () => {
       return 'morceaux' in c ? c.morceaux.map((m) => m.id) : []
     })
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([])
+  })
+
+  // Les notes sont affichées telles quelles : des ** ou des ` se verraient à l'écran.
+  it.each(fichiers.filter((f) => /td-[^/\\]*$/.test(f)))('%s : pas de mise en forme dans les notes', (f) => {
+    const notes = (lire(f) as Td).parties.flatMap((p) => p.questions).map((q) => q.note ?? '')
+    expect(notes.filter((n) => /\*\*|`/.test(n))).toEqual([])
   })
 
   it.each(fichiers.filter((f) => /quiz-[^/\\]*$/.test(f)))('%s a des réponses cohérentes', (f) => {

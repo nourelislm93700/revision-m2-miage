@@ -57,7 +57,7 @@ parties:
     reponse: 'Une tumeur **maligne prédite bénigne** : la patiente n’est pas soignée. C’est un faux négatif si « maligne » est la classe surveillée. Avec
       max_depth=4, l’arbre fait 4 erreurs de chaque type.'
     morceau: cls-confusion
-    note: Dans ce jeu, maligne = 0. Par défaut, scikit-learn considère 1 (bénigne) comme la classe positive. Il faut donc préciser `pos_label=0`.
+    note: Dans ce jeu, maligne = 0. Par défaut, scikit-learn considère 1 (bénigne) comme la classe positive. Il faut donc préciser pos_label=0.
 - titre: 'Partie 3 : SVM'
   questions:
   - num: '3.1'

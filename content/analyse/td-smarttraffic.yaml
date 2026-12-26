@@ -128,8 +128,8 @@ parties:
     reponse: 'Les identifiants présents, le type dans la liste, le score entre 0,6 et 1, une date **avec fuseau**, une direction connue. `clean` retire
       aussi les doublons. Référence du sujet : 83 valides, 0 rejeté.'
     morceau: st-qualite
-    note: 'Avec le fichier de test `fixture.py` : 14 événements, donc **12 acceptés et 2 rejetés**, un doublon et un score de 0,2. Attention : ce script
-      **écrase** events.jsonl.'
+    note: 'Avec le fichier de test fixture.py : 14 événements, donc 12 acceptés et 2 rejetés, un doublon et un score de 0,2. Attention : ce script
+      écrase events.jsonl.'
 - titre: Stockage objet et Kafka
   questions:
   - num: Section 11, question du sujet
@@ -221,7 +221,7 @@ parties:
     reponse: '**Kafka** : les offsets doublent, 166 messages. **Silver** : toujours **83** lignes. **Gold** : mêmes totaux. C’est l’**idempotence** : refaire
       ne change pas le résultat.'
     morceau: st-silver
-    note: Attends que Spark ait vraiment lu les nouveaux messages. Un résultat inchangé **avant** la lecture ne prouve rien.
+    note: Attends que Spark ait vraiment lu les nouveaux messages. Un résultat inchangé avant la lecture ne prouve rien.
   - num: Section 17
     enonce: Est-ce une garantie « exactly-once » de toute la chaîne ?
     source:

@@ -94,7 +94,7 @@ parties:
     reponse: '**Oui**, et à chaque exécution : `hachage(clé) mod 3` donne toujours le même résultat. **Oui** aussi, deux clients peuvent la partager : 8
       clients, 3 partitions. Sans importance : on veut l’ordre **par client**, et chacun garde le sien.'
     morceau: kf-cle
-    note: Le même client peut changer de partition si tu **ajoutes** des partitions. Avec 4 au lieu de 3, 7 clients sur 8 changent.
+    note: Le même client peut changer de partition si tu ajoutes des partitions. Avec 4 au lieu de 3, 7 clients sur 8 changent.
   - num: Q2.3
     enonce: Sans clé, comment sont répartis les messages ?
     source:
@@ -118,8 +118,8 @@ parties:
       question: Exercice 3
     reponse: 'Fais l’atelier. L’ordre : `poll`, vérifier `None`, vérifier `error()`, traiter, **puis** commiter.'
     morceau: kf-consommateur
-    note: 'Piège du TP : à la partie 1, tu as envoyé des textes comme « commande 1 » dans le topic **commandes**. Ce n’est pas du JSON : ton consommateur
-      plante avec `JSONDecodeError`. Supprime et recrée le topic, ou ignore ces messages (niveau 6 de l’atelier).'
+    note: 'Piège du TP : à la partie 1, tu as envoyé des textes comme « commande 1 » dans le topic commandes. Ce n’est pas du JSON : ton consommateur
+      plante avec JSONDecodeError. Supprime et recrée le topic, ou ignore ces messages (niveau 6 de l’atelier).'
   - num: Q3.1
     enonce: Pourquoi affiche-t-il d’abord les messages déjà présents ?
     source:
@@ -153,7 +153,7 @@ parties:
 
       **Avant** : noté comme lu, puis panne : il n’est **jamais** traité.'
     morceau: kf-garanties
-    note: 'La première commande a l’offset 0 : le 5e message a donc l’offset **4**.'
+    note: 'La première commande a l’offset 0 : le 5e message a donc l’offset 4.'
   - num: Q3.4
     enonce: Pour un paiement, quelle option ?
     source:
@@ -228,7 +228,7 @@ parties:
       question: Q4.6
     reponse: 'Le groupe repart de l’offset 0 et relit **tout**. C’est possible car Kafka garde les messages, et parce que la position appartient au **groupe**,
       pas au message. Cas réel : un bug dans un calcul. On corrige, puis on rejoue.'
-    note: Le groupe doit être **arrêté** avant le reset, sinon Kafka refuse.
+    note: Le groupe doit être arrêté avant le reset, sinon Kafka refuse.
 - titre: 'Partie 5 : le tableau de bord idempotent'
   questions:
   - num: Exercice 8
