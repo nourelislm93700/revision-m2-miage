@@ -1,0 +1,1062 @@
+id: lab3
+titre: 'Lab 3 : recherche hybride, BM25, filtres et SQL'
+langage: python
+source:
+  fichier: lab3_hybrid_search.ipynb
+  question: Parties A à E
+etiquette: Correction générée
+but: Écrire BM25 et RRF, filtrer avec les métadonnées, répondre avec du SQL quand il faut calculer, puis envoyer chaque question au bon moteur.
+revoir:
+- texte: L’index inversé
+  lien: '#/cours/llm/llm03/llm03-s02'
+- texte: BM25, la formule
+  lien: '#/cours/llm/llm03/llm03-s03'
+- texte: BM25 en chiffres
+  lien: '#/cours/llm/llm03/llm03-s04'
+- texte: RRF
+  lien: '#/cours/llm/llm03/llm03-s07'
+- texte: Filtrer par métadonnées
+  lien: '#/cours/llm/llm03/llm03-s08'
+- texte: SQL comme moteur
+  lien: '#/cours/llm/llm03/llm03-s09'
+- texte: Coûts et règles de décision
+  lien: '#/cours/llm/llm03/llm03-s10'
+execution: 'Réel : Python et SQLite tournent dans ton navigateur. Les embeddings (MiniLM) ne tournent pas ici : lance-les dans Colab.'
+jeux: 'Les textes et la base boutique() des ateliers sont créés pour le site. Les chiffres donnés dans les réponses viennent du vrai notebook, exécuté en
+  entier avec le mode de secours prévu par le sujet : le moteur « dense » utilise TF-IDF. Avec MiniLM, tes chiffres seront différents. Aucun corrigé du
+  professeur n’a été trouvé.'
+parties:
+- titre: 'Partie A : BM25'
+  questions:
+  - num: A.1
+    enonce: Écris BM25. À quoi servent idf, k1 et b ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: A.1
+    reponse: '- **idf** : un mot rare pèse plus. Ici, « 4402 » vaut 3,27 et « novamart » 0,87.
+
+      - **k1** (1,5) : la **saturation**. Le 10e « retour » apporte presque rien de plus que le 3e.
+
+      - **b** (0,75) : la **longueur**. Un long texte contient plus de mots par hasard, donc il est pénalisé.'
+    morceau: lab3-bm25
+  - num: A.2, question 1
+    enonce: Sur quel type de question BM25 est-il le plus fort ? Pourquoi trouve-t-il NM-2024-88412 ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: A.2, question 1
+    reponse: '**Identifiants** : MRR de **1,00**. **Paraphrases** : 0,62, car il lui faut les mêmes mots.
+
+
+      Le numéro est coupé en trois : `nm`, `2024`, `88412`. Le dernier n’est que dans un seul morceau : son idf est très haut (3,27), et il décide du classement.
+
+
+      Limite : deux numéros qui ont « nm » et « 2024 » en commun se ressemblent un peu.'
+    morceau: lab3-bm25
+  - num: A.2, question 2
+    enonce: Quels mots ont un idf négatif, et que font-ils au score ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: A.2, question 2
+    reponse: '**« the »** (−1,27) et **« and »** (−0,27). Ils sont dans la plupart des morceaux : le rapport passe sous 1, et son logarithme devient plus
+      petit que −1.
+
+
+      Un morceau qui les contient **perd** des points. Exemple mesuré : « the » coûte 2,50 points à la bonne page des retours, contre 1,74 à l’archive.
+      Un long texte bien écrit est donc puni pour ses « the ».
+
+
+      Remède mesuré sur les 12 questions : MRR de 0,74 au départ, **0,83** avec `ln(1 + …)`, qui n’est jamais négatif, et **0,89** sans les mots vides.
+      L’archive, elle, reste devant la bonne page : ce n’est pas le même problème.'
+    morceau: lab3-bm25
+  - num: A.2, question 3
+    enonce: '« Can I return opened headphones? » : quels mots donnent le plus de points ? Est-ce normal ?'
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: A.2, question 3
+    reponse: '**can** 3,45, **i** 2,92, **opened** 2,92, **return** 2,34, **headphones** 1,96.
+
+
+      Le mot le plus utile, « headphones », arrive **dernier**. « can » et « i » gagnent parce qu’ils sont rares **dans ce petit corpus** de 15 morceaux.
+      Le bon morceau sort quand même, un peu par chance.
+
+
+      Remède : une liste de mots vides, ou plus de documents.'
+- titre: 'Partie B : comparer avec le moteur dense'
+  questions:
+  - num: B.1
+    enonce: 'Complète : « sur les identifiants, … gagne ; sur les paraphrases, … gagne ».'
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: B.1
+    reponse: 'En mode de secours :
+
+
+      - **identifiants** : égalité, 1,00 partout ;
+
+      - **paraphrases** : le moteur dense gagne de 0,26 (0,88 contre 0,62).
+
+
+      Attention à la conclusion : ici, le moteur « dense » est en fait **lexical** (TF-IDF). L’écart ne vient pas du sens, mais surtout des **mots vides**
+      : sans eux, BM25 monte à 0,83. Refais la mesure avec MiniLM.'
+  - num: B.2
+    enonce: Que montre la recherche d’une commande qui n’existe pas (NM-2031-55555) ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: B.2
+    reponse: 'Le moteur renvoie quand même trois morceaux : des tickets et la doc de l’API. Aucun ne contient le numéro. Il trouve ce qui **ressemble**
+      à une question sur une commande.
+
+
+      Le tableau ne le montre pas, car on note le **document**, pas le morceau. Pour un identifiant, il faut vérifier que le texte contient **exactement**
+      le numéro.'
+    note: 'En TF-IDF, le bon morceau est premier pour NM-2025-77031. Avec des embeddings, ce n’est pas garanti : c’est ce que la question te demande d’observer.'
+- titre: 'Partie C : fusionner, puis filtrer'
+  questions:
+  - num: C.1
+    enonce: Pourquoi RRF utilise-t-il les rangs, et pas les scores ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: C.1
+    reponse: 'Dans ce lab, un score BM25 monte jusqu’à 19 ; un cosinus ne dépasse pas 1. Les additionner donnerait tout le pouvoir à BM25. Les **rangs**
+      sont comparables.
+
+
+      Avec k = 60, un document 1er et 2e obtient 1/61 + 1/62 = 0,0325. Le k évite qu’un seul 1er rang écrase tout.
+
+
+      Mesure : BM25 0,74, dense 0,92, **RRF 0,83**. Fusionner avec un moteur plus faible a fait **baisser** la note.'
+    morceau: lab3-rrf
+  - num: C.2, le piège
+    enonce: '« Quel est le délai actuel pour l’électronique ? » : est-ce un échec de la recherche si l’archive 2024 sort ?'
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: C.2, le piège
+    reponse: 'L’archive est **vraiment** proche de la question : le moteur a fait son travail. Elle est **fausse aujourd’hui**, et la ressemblance ne le
+      sait pas.
+
+
+      La responsabilité est avant, à l’étape **corpus** : quelqu’un doit marquer `status: archived`. Sans cette donnée, aucun moteur ne peut choisir.'
+  - num: C.2, les rangs
+    enonce: L’archive est au rang 1 pour BM25, 2 pour le dense et 1 pour RRF. Que conclure ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: C.2, les rangs
+    reponse: 'BM25 la met en tête, et la fusion **garde l’erreur** : deux moteurs qui aiment le même mauvais document le renforcent.
+
+
+      Un classement dit « le plus proche », pas « le plus vrai ». Pour l’exactitude, il faut une **règle** : le filtre.'
+    morceau: lab3-rrf
+  - num: C.2, le filtre
+    enonce: Que change le filtre status = current ? Suffit-il ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: C.2, le filtre
+    reponse: 'L’archive disparaît. Mais le MRR de cette question reste à **0,5** : un **ticket du support** passe devant. Il est actuel, et il parle du
+      délai de 30 jours.
+
+
+      J’ai essayé `status = current` **et** `doc_type = policy` : la bonne page est première. Un filtre enlève les textes interdits, il ne choisit pas le
+      meilleur. Il faut le bon filtre.
+
+
+      Pour la question sur 2024, le filtre de date règle tout : 0,5 → 1,0.'
+    morceau: lab3-filtre
+  - num: C.2, avant ou après
+    enonce: Pourquoi filtrer avant la recherche, et pas après ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: C.2, avant ou après
+    reponse: '**Après** : on garde les 3 premiers, puis on enlève les archives. Il peut rester un seul texte, ou **zéro**.
+
+      **Avant** : on cherche seulement parmi les textes permis. On a toujours k résultats, s’ils existent.
+
+
+      Le prix : il faut un index qui sait filtrer.'
+    morceau: lab3-filtre
+- titre: 'Partie D : SQL et routage'
+  questions:
+  - num: D.1, Q1
+    enonce: Quel est le délai de retour moyen ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: D.1, Q1
+    reponse: '`SELECT AVG(window_days) FROM return_windows` → **34,25 jours**.
+
+
+      Dans la base, les produits frais valent 2 jours. Dans le texte, c’est « 48 hours » : le SQL évite cette conversion au modèle.'
+  - num: D.1, Q2
+    enonce: Combien de retours en mars 2026 ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: D.1, Q2
+    reponse: '`SELECT COUNT(*) FROM returns WHERE return_date LIKE ''2026-03-%''` → **4**.
+
+
+      Piège : la question parle de la date du **retour**, pas de la commande.'
+  - num: D.1, Q3
+    enonce: Quelle catégorie a le plus fort taux de retour ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: D.1, Q3
+    reponse: '**Perishable goods** : 16 retours pour 75 commandes, soit 21,3 %.
+
+
+      Il faut un `LEFT JOIN` depuis orders : avec un `JOIN` simple, les commandes sans retour disparaissent, et tous les taux valent 100 %. Et `1.0 *`,
+      sinon la division est entière : 0.'
+    morceau: lab3-sql
+  - num: D.1, Q4
+    enonce: Total remboursé pour les articles défectueux ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: D.1, Q4
+    reponse: '`SELECT SUM(refunded) FROM returns WHERE reason = ''defective''` → **2 349,50**.
+
+
+      La base est créée avec une graine fixe (seed = 3) : tu dois trouver les mêmes nombres.'
+    morceau: lab3-sql
+  - num: D.2
+    enonce: Écris le routeur à règles. Quelle question est mal envoyée, et pourquoi ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: D.2
+    reponse: '**« How many weeks off do new parents get? »** part vers le **SQL**, car elle contient « how many ». Pourtant, la réponse est une phrase du
+      règlement.
+
+
+      Ajouter une exception règle ce cas, pas le suivant : les mots ne disent pas si la réponse est dans un texte ou dans une table. Pour faire confiance
+      à un routeur LLM, il faut le **mesurer**, avec des questions dont on connaît le bon moteur.'
+    morceau: lab3-routeur
+- titre: 'Partie E : le temps'
+  questions:
+  - num: E.1
+    enonce: BM25 devient presque 100 fois plus lent quand le corpus grandit 50 fois. Que manque-t-il ?
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: E.1
+    reponse: 'L’**index inversé**. Notre code note **tous** les morceaux. Un vrai moteur garde, pour chaque mot, la liste des morceaux qui le contiennent.
+      Il ne lit que ceux-là.
+
+
+      Mesuré ici : 0,06 ms, puis 5,8 ms par question.'
+    morceau: lab3-bm25
+    note: 'Les temps dépendent de ta machine. Le sujet annonce environ 50 fois : regarde l’ordre de grandeur, pas le nombre exact.'
+  - num: E.2
+    enonce: 'Côté dense, qu’est-ce qui prend le plus de temps : encoder la question, ou le produit ?'
+    source:
+      fichier: lab3_hybrid_search.ipynb
+      question: E.2
+    reponse: '**Encoder la question.** Avec 50 fois plus de vecteurs, le temps passe seulement de 0,24 à 0,52 ms ici. Le produit est très rapide.
+
+
+      À grande échelle, c’est la **mémoire** qui bloque : 10 millions de morceaux × 384 nombres × 4 octets ≈ **15 Go**.'
+morceaux:
+- id: lab3-bm25
+  titre: BM25 à la main
+  langage: python
+  source:
+    fichier: lab3_hybrid_search.ipynb
+    question: A.1
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `bm25(question, textes, k1=1.5, b=0.75)`. Renvoie la **liste des scores**, un par texte. Mots : `re.findall(r"\w+", texte.lower())`.
+      Formule du lab : idf = ln((N − n + 0,5) / (n + 0,5)) + 1, où n est le nombre de textes qui contiennent le mot. Puis, pour chaque mot de la question
+      : idf × f × (k1 + 1) / (f + k1 × (1 − b + b × longueur / longueur moyenne)). Un mot absent partout compte 0.'
+    jeu: spark
+    depart: "def bm25(question, textes, k1=1.5, b=0.75):\n    "
+    solution: |
+      import math, re
+      from collections import Counter
+
+      def bm25(question, textes, k1=1.5, b=0.75):
+          docs = [re.findall(r"\w+", t.lower()) for t in textes]
+          moyenne = sum(len(d) for d in docs) / len(docs)
+          n = Counter(mot for d in docs for mot in set(d))
+          idf = {mot: math.log((len(docs) - n[mot] + 0.5) / (n[mot] + 0.5)) + 1 for mot in n}
+          scores = []
+          for d in docs:
+              f, s = Counter(d), 0.0
+              for mot in re.findall(r"\w+", question.lower()):
+                  if mot in f:
+                      s += idf[mot] * f[mot] * (k1 + 1) / (f[mot] + k1 * (1 - b + b * len(d) / moyenne))
+              scores.append(s)
+          return scores
+    verif:
+      tests:
+      - nom: Trois petits textes
+        appel: '[round(s, 4) for s in bm25("certificat VPN", ["vpn certificat vpn", "certificat perdu", "la cantine"])]'
+        attendu: solution
+      - nom: Un mot inconnu ne compte pas
+        appel: bm25("zzz", ["a b", "c"])
+        attendu: '[0.0, 0.0]'
+      - nom: Le texte court passe devant
+        appel: '(lambda s: s[1] > s[0])(bm25("vpn", ["vpn et beaucoup d’autres mots ici", "vpn coupé", "a", "b", "c"]))'
+        attendu: 'True'
+      - nom: Un mot présent partout enlève des points
+        appel: bm25("le", ["le vpn", "le chat", "le menu"])[0] < 0
+        attendu: 'True'
+      - nom: 'b = 0 : la longueur ne compte plus'
+        appel: '(lambda s: abs(s[0] - s[1]) < 1e-9)(bm25("vpn", ["vpn a b c d", "vpn", "x", "y"], b=0))'
+        attendu: 'True'
+    indices:
+    - 'Compte n avec set(d) : un mot répété dans un texte compte une seule fois.'
+    - Le + 1 est hors du logarithme. C’est pour cela que l’idf peut être négatif.
+    - 'Ajoute la contribution seulement si le mot est dans le texte : if mot in f.'
+  lignes:
+  - l: 1
+    fait: Importe les outils.
+    pourquoi: Logarithme et découpage.
+    sans: NameError.
+    apres: Outils prêts.
+  - l: 2
+    fait: Importe Counter.
+    pourquoi: Compte les mots.
+    sans: Une boucle à écrire.
+    apres: Outil prêt.
+  - l: 3
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 4
+    fait: Déclare la fonction.
+    pourquoi: 'k1 et b : valeurs du lab.'
+    sans: Rien.
+    apres: 3 textes.
+  - l: 5
+    fait: Coupe en mots.
+    pourquoi: Même découpage pour tous.
+    sans: « VPN » et « vpn » seraient différents.
+    apres: '[vpn, certificat, vpn]…'
+  - l: 6
+    fait: Longueur moyenne.
+    pourquoi: Sert à pénaliser les longs textes.
+    sans: Pas de comparaison possible.
+    apres: 7 / 3 = 2,33
+  - l: 7
+    fait: Dans combien de textes est chaque mot ?
+    pourquoi: 'set : une fois par texte.'
+    sans: Un mot répété paraît trop courant.
+    apres: 'vpn : 1, certificat : 2'
+  - l: 8
+    fait: Calcule la rareté.
+    pourquoi: Rare = grand. Partout = négatif.
+    sans: Tous les mots pèsent pareil.
+    apres: 'vpn : 1,51'
+  - l: 9
+    fait: Prépare les scores.
+    pourquoi: Un par texte.
+    sans: NameError.
+    apres: '[]'
+  - l: 10
+    fait: Parcourt les textes.
+    pourquoi: C’est ce qu’un index inversé évite.
+    sans: Rien.
+    apres: Texte 1
+  - l: 11
+    fait: Compte les mots du texte.
+    pourquoi: f est la fréquence.
+    sans: Pas de fréquence.
+    apres: 'vpn : 2'
+  - l: 12
+    fait: Parcourt les mots de la question.
+    pourquoi: Le score est une somme.
+    sans: Un seul mot compté.
+    apres: certificat
+  - l: 13
+    fait: Le mot est-il là ?
+    pourquoi: Un mot absent apporte 0.
+    sans: KeyError sur un mot inconnu.
+    apres: Oui.
+  - l: 14
+    fait: Ajoute sa part.
+    pourquoi: Le bas de la fraction freine les répétitions et les longs textes.
+    sans: Un texte qui répète gagne toujours.
+    apres: La formule.
+  - l: 15
+    fait: Range le score.
+    pourquoi: Même ordre que les textes.
+    sans: Liste vide.
+    apres: '[…]'
+  - l: 16
+    fait: Renvoie les scores.
+    pourquoi: Il reste à trier.
+    sans: None.
+    apres: 3 scores.
+  predire:
+    question: Un mot apparaît 1 fois, puis 10 fois dans un texte de même longueur. Son apport est-il multiplié par 10 ?
+    choix:
+    - texte: 'Non : au plus par k1 + 1 = 2,5'
+      juste: true
+      pourquoi: La fraction f × 2,5 / (f + 1,5) monte vite, puis plafonne à 2,5.
+    - texte: Oui, le score est proportionnel à f
+      juste: false
+      pourquoi: C’est vrai d’un simple comptage, pas de BM25.
+    - texte: Il est divisé par 10
+      juste: false
+      pourquoi: La fréquence augmente toujours le score, mais de moins en moins.
+  trous:
+  - - Counter
+    - set(d)
+    - math.log
+    - (k1 + 1)
+    - append
+  - - n[mot] + 0.5
+    - + 1 for mot
+    - if mot in f
+    - 1 - b + b
+    - moyenne)
+  - - n = Counter(mot for d in docs for mot in set(d))
+    - math.log((len(docs) - n[mot] + 0.5) / (n[mot] + 0.5)) + 1
+    - idf[mot] * f[mot] * (k1 + 1) / (f[mot] + k1 * (1 - b + b * len(d) / moyenne))
+  refaire:
+    consigne: 'Écris l’index inversé. `indexer(textes)` renvoie `{mot: [(numéro du texte, fréquence), …]}`, dans l’ordre des textes. `candidats(question,
+      index)` renvoie la liste **triée** des numéros de textes qui contiennent **au moins un** mot de la question. Mots : `re.findall(r"\w+", texte.lower())`.'
+    jeu: spark
+    depart: "def indexer(textes):\n    \n\ndef candidats(question, index):\n    "
+    solution: |
+      import re
+      from collections import Counter
+
+      def indexer(textes):
+          index = {}
+          for i, t in enumerate(textes):
+              for mot, f in Counter(re.findall(r"\w+", t.lower())).items():
+                  index.setdefault(mot, []).append((i, f))
+          return index
+
+      def candidats(question, index):
+          mots = re.findall(r"\w+", question.lower())
+          return sorted({i for mot in mots for i, _ in index.get(mot, [])})
+    verif:
+      tests:
+      - nom: L’index
+        appel: indexer(["vpn certificat vpn", "certificat perdu", "la cantine"])
+        attendu: '{"vpn": [(0, 2)], "certificat": [(0, 1), (1, 1)], "perdu": [(1, 1)], "la": [(2, 1)], "cantine": [(2, 1)]}'
+      - nom: Seulement les textes utiles
+        appel: candidats("certificat VPN", indexer(["vpn certificat vpn", "certificat perdu", "la cantine"]))
+        attendu: '[0, 1]'
+      - nom: Mot inconnu
+        appel: candidats("zzz", indexer(["vpn certificat vpn", "certificat perdu", "la cantine"]))
+        attendu: '[]'
+  pieges:
+  - si: for\s+mot\s+in\s+d\s*\)
+    alors: 'n doit compter les textes, pas les répétitions : utilise set(d).'
+  - si: math\.log\(\s*1\s*\+
+    alors: ln(1 + …) est une autre version de BM25. Le lab met le + 1 après le logarithme.
+- id: lab3-rrf
+  titre: Fusionner deux classements avec RRF
+  langage: python
+  source:
+    fichier: lab3_hybrid_search.ipynb
+    question: C.1
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `rrf(classements, k=60)`. `classements` est une liste de listes d’identifiants, du meilleur au moins bon. Score d’un document = somme
+      de 1 / (k + rang), avec un rang qui **commence à 1**. Un document absent d’une liste n’y gagne rien. Renvoie les identifiants du meilleur au moins
+      bon. À égalité : ordre alphabétique.'
+    jeu: spark
+    depart: "def rrf(classements, k=60):\n    "
+    solution: |
+      def rrf(classements, k=60):
+          scores = {}
+          for classement in classements:
+              for rang, doc in enumerate(classement, start=1):
+                  scores[doc] = scores.get(doc, 0) + 1 / (k + rang)
+          return sorted(scores, key=lambda d: (-scores[d], d))
+    verif:
+      tests:
+      - nom: 'Présent dans les deux listes : il gagne'
+        appel: rrf([["a", "b", "c"], ["b", "d"]])
+        attendu: '["b", "a", "d", "c"]'
+      - nom: 'Égalité : ordre alphabétique'
+        appel: rrf([["b", "a"], ["a", "b"]])
+        attendu: '["a", "b"]'
+      - nom: 'k petit : le premier rang pèse plus'
+        appel: rrf([["a", "x", "y", "b"], ["z", "w", "b"]], k=0)[:2]
+        attendu: '["a", "z"]'
+      - nom: Une seule liste
+        appel: rrf([["c", "a"]])
+        attendu: '["c", "a"]'
+    indices:
+    - 'Garde un dictionnaire {document: score}.'
+    - enumerate(classement, start=1) donne les rangs. scores.get(doc, 0) évite l’erreur du premier passage.
+    - Trie avec la clé (-score, document).
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: '60 : la valeur de l’article.'
+    sans: Rien.
+    apres: Deux classements.
+  - l: 2
+    fait: Prépare les scores.
+    pourquoi: Un document peut être dans plusieurs listes.
+    sans: NameError.
+    apres: '{}'
+  - l: 3
+    fait: Parcourt les moteurs.
+    pourquoi: Chacun donne son classement.
+    sans: Un seul moteur compte.
+    apres: '["a", "b", "c"]'
+  - l: 4
+    fait: Parcourt avec le rang.
+    pourquoi: Le meilleur a le rang 1.
+    sans: À partir de 0, les scores changent.
+    apres: 1, a
+  - l: 5
+    fait: Ajoute 1 / (k + rang).
+    pourquoi: 'On additionne : être dans les deux listes aide.'
+    sans: KeyError au premier passage sans get.
+    apres: 'a : 0,0164'
+  - l: 6
+    fait: Trie par score.
+    pourquoi: La lettre départage les égalités.
+    sans: Ordre d’arrivée, pas de fusion.
+    apres: '["b", "a", "d", "c"]'
+  predire:
+    question: Deux moteurs mettent le même mauvais document en tête. Que fait RRF ?
+    choix:
+    - texte: Il le garde en tête, encore plus nettement
+      juste: true
+      pourquoi: La fusion additionne les accords, bons ou mauvais.
+    - texte: Il le corrige
+      juste: false
+      pourquoi: RRF ne lit pas les textes.
+    - texte: Il le met au milieu
+      juste: false
+      pourquoi: Deux premiers rangs donnent le plus grand score possible.
+  trous:
+  - - enumerate
+    - get
+    - sorted
+  - - start=1
+    - scores.get(doc, 0)
+    - k + rang
+    - -scores[d]
+  - - scores[doc] = scores.get(doc, 0) + 1 / (k + rang)
+    - 'sorted(scores, key=lambda d: (-scores[d], d))'
+  refaire:
+    consigne: 'Écris `rrf_poids(classements, poids, k=60)`. Même méthode, mais chaque classement a un poids : score = somme de poids / (k + rang). Renvoie
+      une liste de `(document, score)`, score arrondi à **5** décimales, du meilleur au moins bon (égalité : ordre alphabétique). Si les deux listes n’ont
+      pas la même longueur, lève une `ValueError`.'
+    jeu: spark
+    depart: "def rrf_poids(classements, poids, k=60):\n    "
+    solution: |
+      def rrf_poids(classements, poids, k=60):
+          if len(classements) != len(poids):
+              raise ValueError("Il faut un poids par classement")
+          scores = {}
+          for classement, p in zip(classements, poids):
+              for rang, doc in enumerate(classement, start=1):
+                  scores[doc] = scores.get(doc, 0) + p / (k + rang)
+          return [(d, round(scores[d], 5)) for d in sorted(scores, key=lambda d: (-scores[d], d))]
+    verif:
+      tests:
+      - nom: Le second moteur compte double
+        appel: rrf_poids([["a", "b"], ["b", "a"]], [1, 2])
+        attendu: '[("b", 0.04892), ("a", 0.04865)]'
+      - nom: 'Poids nul : le moteur est ignoré'
+        appel: rrf_poids([["a"], ["z"]], [1, 0])
+        attendu: '[("a", 0.01639), ("z", 0.0)]'
+      - nom: Il manque un poids
+        appel: 'erreur(lambda: rrf_poids([["a"], ["b"]], [1]))'
+        attendu: '"ValueError"'
+  pieges:
+  - si: 'enumerate\(classement\)\s*:'
+    alors: 'Le premier rang vaut 1 : ajoute start=1.'
+- id: lab3-filtre
+  titre: Filtrer avec les métadonnées
+  langage: python
+  source:
+    fichier: lab3_hybrid_search.ipynb
+    question: C.2, matches
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `correspond(morceau, filtre)`. Les deux sont des dictionnaires. `date_min` et `date_max` se comparent à `morceau["date"]`, bornes **comprises**.
+      Toute autre clé doit être **égale**. Un champ absent du morceau : `False`. Un filtre vide accepte tout. Les dates sont écrites `AAAA-MM-JJ`.'
+    jeu: spark
+    depart: "def correspond(morceau, filtre):\n    "
+    solution: |
+      def correspond(morceau, filtre):
+          for cle, valeur in filtre.items():
+              if cle == "date_min":
+                  if morceau["date"] < valeur:
+                      return False
+              elif cle == "date_max":
+                  if morceau["date"] > valeur:
+                      return False
+              elif morceau.get(cle) != valeur:
+                  return False
+          return True
+    verif:
+      tests:
+      - nom: Le statut
+        appel: '[m["id"] for m in [{"id": "a", "statut": "actuel", "date": "2026-02-01"}, {"id": "b", "statut": "archive", "date": "2024-05-15"}, {"id":
+          "c", "statut": "actuel", "date": "2025-08-12"}] if correspond(m, {"statut": "actuel"})]'
+        attendu: '["a", "c"]'
+      - nom: Statut et date minimum
+        appel: '[m["id"] for m in [{"id": "a", "statut": "actuel", "date": "2026-02-01"}, {"id": "b", "statut": "archive", "date": "2024-05-15"}, {"id":
+          "c", "statut": "actuel", "date": "2025-08-12"}] if correspond(m, {"statut": "actuel", "date_min": "2026-01-01"})]'
+        attendu: '["a"]'
+      - nom: Les bornes sont comprises
+        appel: '[m["id"] for m in [{"id": "a", "statut": "actuel", "date": "2026-02-01"}, {"id": "b", "statut": "archive", "date": "2024-05-15"}, {"id":
+          "c", "statut": "actuel", "date": "2025-08-12"}] if correspond(m, {"date_min": "2024-05-15", "date_max": "2025-08-12"})]'
+        attendu: '["b", "c"]'
+      - nom: Filtre vide
+        appel: '[m["id"] for m in [{"id": "a", "statut": "actuel", "date": "2026-02-01"}, {"id": "b", "statut": "archive", "date": "2024-05-15"}, {"id":
+          "c", "statut": "actuel", "date": "2025-08-12"}] if correspond(m, {})]'
+        attendu: '["a", "b", "c"]'
+      - nom: Champ absent
+        appel: '[m["id"] for m in [{"id": "a", "statut": "actuel", "date": "2026-02-01"}, {"id": "b", "statut": "archive", "date": "2024-05-15"}, {"id":
+          "c", "statut": "actuel", "date": "2025-08-12"}] if correspond(m, {"service": "RH"})]'
+        attendu: '[]'
+    indices:
+    - 'Parcourt filtre.items() : toutes les conditions doivent être vraies.'
+    - Dès qu’une condition est fausse, renvoie False. Le True est tout à la fin.
+    - Au format AAAA-MM-JJ, comparer les textes revient à comparer les dates. morceau.get(cle) évite l’erreur.
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: Un morceau, plusieurs conditions.
+    sans: Rien.
+    apres: Morceau a.
+  - l: 2
+    fait: Parcourt les conditions.
+    pourquoi: Elles sont reliées par « et ».
+    sans: Une seule condition testée.
+    apres: statut, actuel
+  - l: 3
+    fait: Date minimum ?
+    pourquoi: Cette clé n’est pas un champ du morceau.
+    sans: On chercherait un champ date_min.
+    apres: Non.
+  - l: 4
+    fait: Trop ancien ?
+    pourquoi: Le format AAAA-MM-JJ se compare comme du texte.
+    sans: Les vieux textes passent.
+    apres: —
+  - l: 5
+    fait: Refuse.
+    pourquoi: Une condition fausse suffit.
+    sans: Le morceau resterait.
+    apres: 'False'
+  - l: 6
+    fait: Date maximum ?
+    pourquoi: Pour les questions sur le passé.
+    sans: On ne peut pas viser 2024.
+    apres: Non.
+  - l: 7
+    fait: Trop récent ?
+    pourquoi: 'Borne comprise : > et pas >=.'
+    sans: Les textes récents passent.
+    apres: —
+  - l: 8
+    fait: Refuse.
+    pourquoi: Même règle.
+    sans: Le morceau resterait.
+    apres: 'False'
+  - l: 9
+    fait: 'Autre champ : égalité.'
+    pourquoi: get renvoie None si le champ manque.
+    sans: KeyError sur un champ absent.
+    apres: actuel = actuel
+  - l: 10
+    fait: Refuse.
+    pourquoi: La valeur est différente.
+    sans: Les archives passent.
+    apres: —
+  - l: 11
+    fait: Tout est vrai.
+    pourquoi: Après la boucle seulement.
+    sans: 'None : aucun morceau gardé.'
+    apres: 'True'
+  predire:
+    question: Tu places « return True » dans la boucle, après la première condition vraie. Que se passe-t-il ?
+    choix:
+    - texte: Les autres conditions ne sont jamais lues
+      juste: true
+      pourquoi: Un texte actuel mais trop ancien passerait.
+    - texte: Rien ne change
+      juste: false
+      pourquoi: Avec une seule condition, oui. Avec deux, non.
+    - texte: Une erreur s’affiche
+      juste: false
+      pourquoi: Le code tourne, mais filtre mal.
+  trous:
+  - - items()
+    - date_min
+    - date_max
+    - get
+    - return True
+  - - < valeur
+    - '> valeur'
+    - '!= valeur'
+    - return True
+  - - 'for cle, valeur in filtre.items():'
+    - 'if morceau["date"] < valeur:'
+    - 'elif morceau.get(cle) != valeur:'
+  refaire:
+    consigne: 'Compare les deux ordres. `morceaux` est une liste de dictionnaires avec `"id"`, `"score"` et `"statut"`. `avant(morceaux, statut, k)` : filtre,
+      puis garde les `k` meilleurs. `apres(morceaux, statut, k)` : garde les `k` meilleurs, puis filtre. Les deux renvoient la liste des `id`, du meilleur
+      au moins bon.'
+    jeu: spark
+    depart: "def avant(morceaux, statut, k):\n    \n\ndef apres(morceaux, statut, k):\n    "
+    solution: |
+      def avant(morceaux, statut, k):
+          permis = [m for m in morceaux if m["statut"] == statut]
+          return [m["id"] for m in sorted(permis, key=lambda m: -m["score"])[:k]]
+
+      def apres(morceaux, statut, k):
+          premiers = sorted(morceaux, key=lambda m: -m["score"])[:k]
+          return [m["id"] for m in premiers if m["statut"] == statut]
+    verif:
+      tests:
+      - nom: 'Filtrer avant : 2 résultats'
+        appel: 'avant([{"id": "a", "score": 0.9, "statut": "archive"}, {"id": "b", "score": 0.5, "statut": "actuel"}, {"id": "c", "score": 0.8, "statut":
+          "archive"}, {"id": "d", "score": 0.6, "statut": "actuel"}], "actuel", 2)'
+        attendu: '["d", "b"]'
+      - nom: 'Filtrer après : plus rien'
+        appel: 'apres([{"id": "a", "score": 0.9, "statut": "archive"}, {"id": "b", "score": 0.5, "statut": "actuel"}, {"id": "c", "score": 0.8, "statut":
+          "archive"}, {"id": "d", "score": 0.6, "statut": "actuel"}], "actuel", 2)'
+        attendu: '[]'
+      - nom: Filtrer après, avec un k plus grand
+        appel: 'apres([{"id": "a", "score": 0.9, "statut": "archive"}, {"id": "b", "score": 0.5, "statut": "actuel"}, {"id": "d", "score": 0.6, "statut":
+          "actuel"}], "actuel", 2)'
+        attendu: '["d"]'
+  pieges:
+  - si: morceau\[cle\]
+    alors: Si le champ manque, morceau[cle] plante. Utilise morceau.get(cle).
+- id: lab3-sql
+  titre: Répondre avec du SQL
+  langage: python
+  source:
+    fichier: lab3_hybrid_search.ipynb
+    question: D.1, Q3 et Q4
+  etiquette: Correction générée
+  ecrire:
+    consigne: '`con` est une connexion SQLite. Tables : `produits(ref, nom, categorie, prix)`, `commandes(id, ref, jour, montant)`, `retours(id, commande,
+      jour, motif, rembourse)`. Écris `taux_retour(con)` : la liste des `(catégorie, taux)`, où taux = nombre de retours ÷ nombre de commandes. Une catégorie
+      **sans retour** vaut `0.0`. Trie par taux décroissant, puis par catégorie. Une commande a au plus un retour.'
+    jeu: spark
+    depart: "def taux_retour(con):\n    return con.execute(\"\"\"\n        SELECT \n    \"\"\").fetchall()"
+    solution: |
+      def taux_retour(con):
+          return con.execute("""
+              SELECT p.categorie, 1.0 * COUNT(r.id) / COUNT(*) AS taux
+              FROM commandes c
+              JOIN produits p ON p.ref = c.ref
+              LEFT JOIN retours r ON r.commande = c.id
+              GROUP BY p.categorie
+              ORDER BY taux DESC, p.categorie
+          """).fetchall()
+    verif:
+      tests:
+      - nom: Toutes les catégories
+        appel: taux_retour(boutique())
+        attendu: solution
+      - nom: Une catégorie sans retour apparaît
+        appel: ("Épicerie", 0.0) in taux_retour(boutique())
+        attendu: 'True'
+      - nom: La première
+        appel: taux_retour(boutique())[0]
+        attendu: ("Son", 0.6)
+    indices:
+    - 'Pars de commandes : c’est le dénominateur. Ajoute produits pour la catégorie.'
+    - LEFT JOIN retours garde les commandes sans retour. COUNT(r.id) ignore les NULL.
+    - '1.0 * COUNT(r.id) / COUNT(*) : sans 1.0, la division est entière.'
+  lignes:
+  - l: 1
+    fait: Déclare la fonction.
+    pourquoi: La connexion est donnée.
+    sans: Rien.
+    apres: Base ouverte.
+  - l: 2
+    fait: Lance la requête.
+    pourquoi: Les guillemets triples permettent plusieurs lignes.
+    sans: Erreur de syntaxe.
+    apres: Rien encore.
+  - l: 3
+    fait: Calcule le taux.
+    pourquoi: 'COUNT(r.id) : retours. COUNT(*) : commandes.'
+    sans: 'Sans 1.0 : 3 / 5 = 0.'
+    apres: 'Son : 3 / 5'
+  - l: 4
+    fait: Part des commandes.
+    pourquoi: On veut toutes les commandes au dénominateur.
+    sans: Le taux est faux.
+    apres: 16 lignes
+  - l: 5
+    fait: Ajoute la catégorie.
+    pourquoi: Elle est dans produits.
+    sans: Pas de regroupement possible.
+    apres: 16 lignes
+  - l: 6
+    fait: Ajoute les retours, s’il y en a.
+    pourquoi: LEFT garde les commandes sans retour.
+    sans: 'Avec JOIN : tous les taux valent 1.'
+    apres: 6 retours, 10 NULL
+  - l: 7
+    fait: Un groupe par catégorie.
+    pourquoi: Le taux est par catégorie.
+    sans: Une seule ligne.
+    apres: 4 groupes
+  - l: 8
+    fait: Trie.
+    pourquoi: Le plus fort taux d’abord.
+    sans: Ordre non garanti.
+    apres: Son en tête
+  - l: 9
+    fait: Récupère les lignes.
+    pourquoi: fetchall donne une liste de tuples.
+    sans: Un curseur, pas une liste.
+    apres: '[("Son", 0.6), …]'
+  predire:
+    question: Tu écris JOIN à la place de LEFT JOIN pour les retours. Que vaut le taux de « Son » ?
+    choix:
+    - texte: '1,0 : il ne reste que les commandes retournées'
+      juste: true
+      pourquoi: Le dénominateur a perdu les commandes sans retour. L’Épicerie disparaît aussi.
+    - texte: 0,6, comme avant
+      juste: false
+      pourquoi: COUNT(*) ne compte plus toutes les commandes.
+    - texte: '0'
+      juste: false
+      pourquoi: Il y a bien des retours dans cette catégorie.
+  trous:
+  - - SELECT
+    - FROM
+    - LEFT JOIN
+    - GROUP BY
+    - ORDER BY
+  - - 1.0 *
+    - COUNT(r.id)
+    - LEFT JOIN retours
+    - taux DESC
+  - - 1.0 * COUNT(r.id) / COUNT(*) AS taux
+    - LEFT JOIN retours r ON r.commande = c.id
+    - GROUP BY p.categorie
+  refaire:
+    consigne: 'Même base. Écris `rembourse(con, motif, mois)` : le **total** remboursé pour ce `motif`, pour les retours du `mois` (écrit `"2026-03"`).
+      Renvoie un nombre. S’il n’y a aucun retour : `0`. Passe les valeurs avec des `?`, **jamais** en les collant dans le texte SQL.'
+    jeu: spark
+    depart: "def rembourse(con, motif, mois):\n    "
+    solution: |
+      def rembourse(con, motif, mois):
+          return con.execute("""
+              SELECT COALESCE(SUM(rembourse), 0)
+              FROM retours
+              WHERE motif = ? AND jour LIKE ?
+          """, (motif, mois + "-%")).fetchone()[0]
+    verif:
+      tests:
+      - nom: Défectueux, en mars
+        appel: rembourse(boutique(), "défectueux", "2026-03")
+        attendu: '105.0'
+      - nom: Aucun retour
+        appel: rembourse(boutique(), "taille", "2026-04")
+        attendu: '0'
+      - nom: Une apostrophe ne casse rien
+        appel: rembourse(boutique(), "pas d'avis", "2026-03")
+        attendu: '0'
+  pieges:
+  - si: categorie,\s*COUNT\(r\.id\)\s*/
+    alors: La division de deux entiers est entière dans SQLite. Multiplie d’abord par 1.0.
+- id: lab3-routeur
+  titre: Envoyer la question au bon moteur
+  langage: python
+  source:
+    fichier: lab3_hybrid_search.ipynb
+    question: D.2
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Écris `router(question)`. Règles, dans cet ordre : **1.** la question contient un identifiant (motif `IDENTIFIANT`, donné) → `"bm25"`. **2.**
+      elle contient un mot de calcul (`CALCUL`, donné), majuscules ou non → `"sql"`. **3.** elle contient « actuel » ou une année `20xx` → `"filtre"`. **4.**
+      sinon → `"hybride"`.'
+    jeu: spark
+    depart: "import re\n\nIDENTIFIANT = re.compile(r\"\\b[A-Z]{1,3}-\\d{4}(-\\d+)?\\b\")\nCALCUL = [\"combien\", \"moyenne\", \"moyen\", \"total\", \"taux\"\
+      ]\n\ndef router(question):\n    "
+    solution: |
+      import re
+
+      IDENTIFIANT = re.compile(r"\b[A-Z]{1,3}-\d{4}(-\d+)?\b")
+      CALCUL = ["combien", "moyenne", "moyen", "total", "taux"]
+
+      def router(question):
+          texte = question.lower()
+          if IDENTIFIANT.search(question):
+              return "bm25"
+          if any(mot in texte for mot in CALCUL):
+              return "sql"
+          if "actuel" in texte or re.search(r"\b20\d\d\b", texte):
+              return "filtre"
+          return "hybride"
+    verif:
+      tests:
+      - nom: Un identifiant
+        appel: router("Où est la commande C-2026-007 ?")
+        attendu: '"bm25"'
+      - nom: L’identifiant passe avant le calcul
+        appel: router("Combien coûte la commande C-2026-007 ?")
+        attendu: '"bm25"'
+      - nom: Un calcul
+        appel: router("Quel est le taux de retour par catégorie ?")
+        attendu: '"sql"'
+      - nom: Une année
+        appel: router("Quel était le délai en 2024 ?")
+        attendu: '"filtre"'
+      - nom: Actuel
+        appel: router("Quel est le délai ACTUEL pour un casque ?")
+        attendu: '"filtre"'
+      - nom: Le reste
+        appel: router("Mon casque marche, puis-je le rendre ?")
+        attendu: '"hybride"'
+    indices:
+    - 'L’ordre des if est l’ordre des règles : return arrête tout.'
+    - 'Cherche l’identifiant dans la question d’origine : il est en majuscules.'
+    - any(mot in texte for mot in CALCUL), avec texte = question.lower().
+  lignes:
+  - l: 1
+    fait: Importe les expressions régulières.
+    pourquoi: Pour repérer les formes.
+    sans: NameError.
+    apres: Outil prêt.
+  - l: 2
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 3
+    fait: Motif des identifiants.
+    pourquoi: Une forme fixe se repère avec une règle.
+    sans: « C-2026-007 » passe inaperçu.
+    apres: C-2026-007
+  - l: 4
+    fait: Mots de calcul.
+    pourquoi: Ils annoncent une somme, une moyenne ou un comptage.
+    sans: Rien ne part vers le SQL.
+    apres: 5 mots
+  - l: 5
+    fait: Ligne vide.
+    pourquoi: Lisibilité.
+    sans: Rien.
+    apres: Rien.
+  - l: 6
+    fait: Déclare la fonction.
+    pourquoi: Une question, un moteur.
+    sans: Rien.
+    apres: « Combien coûte la commande C-2026-007 ? »
+  - l: 7
+    fait: Passe en minuscules.
+    pourquoi: « Combien » en début de phrase a une majuscule.
+    sans: Le mot n’est pas trouvé.
+    apres: « combien coûte… »
+  - l: 8
+    fait: Y a-t-il un identifiant ?
+    pourquoi: Sur la question d’origine, en majuscules.
+    sans: En minuscules, le motif ne trouve rien.
+    apres: Oui.
+  - l: 9
+    fait: BM25.
+    pourquoi: Il lui faut le mot exact.
+    sans: La règle suivante gagne.
+    apres: '"bm25"'
+  - l: 10
+    fait: Un mot de calcul ?
+    pourquoi: Un seul suffit.
+    sans: On chercherait un texte.
+    apres: —
+  - l: 11
+    fait: SQL.
+    pourquoi: La réponse est un calcul.
+    sans: —
+    apres: —
+  - l: 12
+    fait: Une date ou « actuel » ?
+    pourquoi: Le bon texte dépend de la date.
+    sans: L’archive peut sortir.
+    apres: —
+  - l: 13
+    fait: Filtre.
+    pourquoi: On enlève les mauvais textes avant.
+    sans: —
+    apres: —
+  - l: 14
+    fait: Sinon, hybride.
+    pourquoi: Le choix par défaut.
+    sans: None.
+    apres: —
+  predire:
+    question: « Combien de semaines pour un congé parental ? » Où part-elle, et est-ce juste ?
+    choix:
+    - texte: 'Vers sql, et c’est une erreur : la réponse est dans un texte'
+      juste: true
+      pourquoi: C’est l’erreur trouvée dans le lab. Les mots ne disent pas où est la réponse.
+    - texte: Vers hybride, et c’est juste
+      juste: false
+      pourquoi: « combien » déclenche la règle 2.
+    - texte: Vers sql, et c’est juste
+      juste: false
+      pourquoi: Aucune table ne contient ce congé.
+  trous:
+  - - search
+    - any
+    - return "sql"
+    - return "hybride"
+  - - IDENTIFIANT.search(question)
+    - for mot in CALCUL
+    - '"actuel" in texte'
+  - - 'if IDENTIFIANT.search(question):'
+    - 'if any(mot in texte for mot in CALCUL):'
+    - 'if "actuel" in texte or re.search(r"\b20\d\d\b", texte):'
+  refaire:
+    consigne: 'On ne croit pas un routeur, on le mesure. Écris `mesurer(routeur, cas)`. `routeur` est une fonction. `cas` est une liste de `(question, bon
+      moteur)`. Renvoie `(taux, erreurs)` : `taux` = part de bonnes réponses, `erreurs` = liste de `(question, attendu, obtenu)`, dans l’ordre. Appelle
+      le routeur **une seule fois** par question.'
+    jeu: spark
+    depart: "def mesurer(routeur, cas):\n    "
+    solution: |
+      def mesurer(routeur, cas):
+          erreurs = []
+          for question, attendu in cas:
+              obtenu = routeur(question)
+              if obtenu != attendu:
+                  erreurs.append((question, attendu, obtenu))
+          return 1 - len(erreurs) / len(cas), erreurs
+    verif:
+      tests:
+      - nom: Une erreur sur quatre
+        appel: 'mesurer(lambda q: "sql" if "combien" in q else "hybride", [("combien de retours", "sql"), ("combien de semaines de congé", "hybride"), ("mon
+          casque", "hybride"), ("le délai", "hybride")])'
+        attendu: (0.75, [("combien de semaines de congé", "hybride", "sql")])
+      - nom: Tout est bon
+        appel: 'mesurer(lambda q: "sql", [("a", "sql")])'
+        attendu: (1.0, [])
+      - nom: Un seul appel par question
+        appel: '(lambda n: (mesurer(lambda q: n.append(q) or "x", [("a", "y"), ("b", "x")]), len(n))[1])([])'
+        attendu: '2'
+  pieges:
+  - si: IDENTIFIANT\.search\(texte\)
+    alors: Le motif cherche des majuscules. Utilise la question d’origine.
+squelettes:
+- titre: Score BM25 d’un mot
+  code: |
+    idf = math.log((N - n + 0.5) / (n + 0.5)) + 1          # version du lab
+    s += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * longueur / moyenne))
+- titre: RRF
+  code: |
+    for classement in classements:
+        for rang, doc in enumerate(classement, start=1):
+            scores[doc] = scores.get(doc, 0) + 1 / (60 + rang)
+    fusion = sorted(scores, key=lambda d: -scores[d])
+- titre: Filtrer avant de chercher
+  code: |
+    permis = [m for m in morceaux if m["statut"] == "actuel"]
+    meilleurs = sorted(permis, key=lambda m: -score(question, m))[:k]
+- titre: Taux par groupe en SQL
+  code: |
+    con.execute("""
+        SELECT p.categorie, 1.0 * COUNT(r.id) / COUNT(*) AS taux
+        FROM commandes c
+        JOIN produits p ON p.ref = c.ref
+        LEFT JOIN retours r ON r.commande = c.id
+        GROUP BY p.categorie ORDER BY taux DESC
+    """).fetchall()

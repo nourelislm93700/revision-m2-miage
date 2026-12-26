@@ -151,6 +151,17 @@ describe('Labs de LLM', () => {
     ['lab2-reclasser', 'for t in candidats', 'for t in textes'],
     ['lab2-reclasser', '-c[1]', 'c[1]'],
     ['lab2-diagnostic', 'not any(', 'not all('],
+    ['lab3-bm25', 'for mot in set(d))', 'for mot in d)'],
+    ['lab3-bm25', '(n[mot] + 0.5)) + 1', '(n[mot] + 0.5) + 1)'],
+    ['lab3-bm25', 'if mot in f:', 'if True:'],
+    ['lab3-rrf', 'start=1', 'start=0'],
+    ['lab3-rrf', 'scores.get(doc, 0) + ', ''],
+    ['lab3-filtre', '< valeur', '<= valeur'],
+    ['lab3-filtre', 'morceau.get(cle)', 'morceau[cle]'],
+    ['lab3-sql', 'LEFT JOIN', 'JOIN'],
+    ['lab3-sql', '1.0 * ', ''],
+    ['lab3-routeur', 'IDENTIFIANT.search(question)', 'IDENTIFIANT.search(texte)'],
+    ['lab3-routeur', 'question.lower()', 'question'],
   ])('%s refuse « %s » remplacé par « %s »', (id, avant, apres) => {
     const e = m(id).ecrire
     expect(e.solution).toContain(avant)

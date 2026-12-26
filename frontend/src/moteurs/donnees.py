@@ -83,3 +83,29 @@ def generer():
 
 
 generer()
+
+
+def boutique():
+    """TD LLM : petite base SQLite d'une boutique inventée. Une nouvelle connexion à chaque appel."""
+    import sqlite3
+
+    con = sqlite3.connect(":memory:")
+    con.executescript("""
+        CREATE TABLE produits (ref TEXT PRIMARY KEY, nom TEXT, categorie TEXT, prix REAL);
+        CREATE TABLE commandes (id TEXT PRIMARY KEY, ref TEXT, jour TEXT, montant REAL);
+        CREATE TABLE retours (id INTEGER PRIMARY KEY, commande TEXT, jour TEXT, motif TEXT, rembourse REAL);
+        CREATE TABLE delais (categorie TEXT PRIMARY KEY, jours REAL);
+    """)
+    con.executemany("INSERT INTO produits VALUES (?,?,?,?)", [
+        ("CA-10", "Casque", "Son", 90), ("EN-20", "Enceinte", "Son", 60), ("VE-30", "Veste", "Mode", 80),
+        ("PU-31", "Pull", "Mode", 40), ("RO-40", "Robot", "Maison", 200), ("TH-50", "Thé", "Épicerie", 10)])
+    con.executemany("INSERT INTO delais VALUES (?,?)", [("Son", 20), ("Mode", 40), ("Maison", 28), ("Épicerie", 2)])
+    prix = {"CA-10": 90, "EN-20": 60, "VE-30": 80, "PU-31": 40, "RO-40": 200, "TH-50": 10}
+    refs = ["CA-10", "VE-30", "TH-50", "PU-31", "RO-40", "EN-20", "VE-30", "CA-10", "TH-50", "PU-31", "CA-10", "RO-40", "VE-30", "EN-20", "PU-31", "TH-50"]
+    con.executemany("INSERT INTO commandes VALUES (?,?,?,?)", [
+        (f"C-2026-{i:03d}", r, f"2026-{1 + i // 4:02d}-{1 + i % 4 * 7:02d}", prix[r]) for i, r in enumerate(refs)])
+    con.executemany("INSERT INTO retours VALUES (?,?,?,?,?)", [
+        (1, "C-2026-000", "2026-01-20", "défectueux", 90), (2, "C-2026-001", "2026-02-02", "taille", 80),
+        (3, "C-2026-005", "2026-03-04", "défectueux", 60), (4, "C-2026-006", "2026-03-09", "taille", 40),
+        (5, "C-2026-007", "2026-03-15", "défectueux", 45), (6, "C-2026-011", "2026-04-02", "avis changé", 200)])
+    return con

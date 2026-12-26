@@ -89,8 +89,10 @@ def espace(jeu="spark"):
 
         env.update(d.espace())
     else:
+        from donnees import boutique
+
         sc = SparkContext()
-        env.update(sc=sc, chemin=chemin, mots=mots, lire_ventes=lire_ventes, lire_csv=lire_csv, lire_prets=lire_prets)
+        env.update(sc=sc, boutique=boutique, chemin=chemin, mots=mots, lire_ventes=lire_ventes, lire_csv=lire_csv, lire_prets=lire_prets)
     return env
 
 
