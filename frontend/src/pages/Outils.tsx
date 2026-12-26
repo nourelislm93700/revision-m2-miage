@@ -8,6 +8,7 @@ import { citer, tousMorceaux, tousQuiz, tousTd, toutesQuestions, type MorceauSit
 import { enClair, jour } from '../etat/dates.ts'
 import { useMagasin } from '../etat/Magasin.tsx'
 import { ajouterErreur, etatVide, lireImport, noterCarte, resoudreErreur } from '../etat/progression.ts'
+import { clicActif, reglerClic } from '../sonClic.ts'
 import { cartesDues } from './Accueil.tsx'
 
 export function PageQuiz({ id }: { id?: string }) {
@@ -216,6 +217,7 @@ export function PageReglages({ theme, setTheme }: { theme: string; setTheme: (t:
   const { etat, changer, sauvegarde } = useMagasin()
   const [message, setMessage] = useState('')
   const [effacer, setEffacer] = useState(false)
+  const [son, setSon] = useState(clicActif)
   const lien = useMemo(() => URL.createObjectURL(new Blob([JSON.stringify(etat, null, 1)], { type: 'application/json' })), [etat])
   useEffect(() => () => URL.revokeObjectURL(lien), [lien])
   const texte = {
@@ -228,6 +230,7 @@ export function PageReglages({ theme, setTheme }: { theme: string; setTheme: (t:
     <main className="page etroit pile" style={{ gap: '2rem' }} id="contenu">
       <h1>Réglages</h1>
       <fieldset className="rang"><legend><h2>Affichage</h2></legend>{[['auto', 'Comme l’appareil'], ['clair', 'Clair'], ['sombre', 'Sombre']].map(([v, n]) => <label key={v}><input type="radio" name="theme" checked={theme === v} onChange={() => setTheme(v)} /> {n}</label>)}</fieldset>
+      <fieldset className="rang"><legend><h2>Son</h2></legend><label><input type="checkbox" checked={son} onChange={(e) => { setSon(e.target.checked); reglerClic(e.target.checked) }} /> Clic de navigation</label></fieldset>
       <section className="pile serre"><h2>Progression</h2><p>{texte}</p>
         <div className="rang"><a className="btn" href={lien} download={`progression-m2-miage-${jour()}.json`}>Exporter</a>
           <label className="btn">Importer<input type="file" accept="application/json,.json" className="invisible" onChange={async (e) => {

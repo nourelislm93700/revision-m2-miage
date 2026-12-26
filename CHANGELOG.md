@@ -2,7 +2,7 @@
 
 ## En préparation
 
-(rien pour l'instant)
+- Son : un bref clic de navigation, synthétisé par le navigateur (sans fichier ni voix). Activé par défaut, coupable dans Réglages.
 
 ## v0.6.0, 26 décembre 2026
 
