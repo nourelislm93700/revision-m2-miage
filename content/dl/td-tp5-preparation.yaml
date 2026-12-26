@@ -160,6 +160,68 @@ parties:
     reponse: '1. Harmoniser les textes. 2. Mettre les valeurs impossibles à NaN. 3. Retirer les doublons. 4. Retirer les variables qui donnent la réponse.
       5. Découper, avec stratification. 6. Imputer : médiane ou modalité la plus fréquente. 7. Encoder selon le type. 8. Mettre à l’échelle. Les étapes
       6 à 8 vont dans un pipeline appris sur le train.'
+- titre: 'Notebook synthétique : aller plus loin'
+  intro: 'Deuxième notebook du chapitre 5 : 500 clients créés, avec 38 % de revenus manquants. Les chiffres ont été mesurés avec le vrai scikit-learn 1.9,
+    en moyenne sur 20 ou 40 découpages.'
+  questions:
+  - num: S1
+    enonce: Remplace la régression logistique par une forêt aléatoire. Le scaling et les outliers comptent-ils encore autant ?
+    source:
+      fichier: TP_Preparation_Donnees_Synthetique.ipynb
+      question: Pour aller plus loin, 1
+    reponse: '**Non.** AUC avec la forêt : 0,951 dans les quatre cas, avec ou sans mise à l’échelle, avec ou sans outliers traités. Avec la régression logistique,
+      garder les outliers fait passer l’AUC de 0,945 à 0,935.
+
+
+      Un arbre coupe à un seuil : « revenu > 4 500 ». Seul **l’ordre** des valeurs compte. Un revenu multiplié par 6 reste simplement « au-dessus ».
+
+
+      La régression logistique, elle, multiplie la valeur par un poids : une valeur énorme pèse beaucoup. Attention, l’imputation reste nécessaire dans
+      ce pipeline.'
+  - num: S2
+    enonce: Ajoute un indicateur de manquant avec add_indicator=True. Le résultat change-t-il ?
+    source:
+      fichier: TP_Preparation_Donnees_Synthetique.ipynb
+      question: Pour aller plus loin, 2
+    reponse: '**Non, ici** : AUC 0,943 avec et sans indicateur. L’absence du revenu dépend de l’âge et du niveau d’étude (MAR), que le modèle connaît déjà.
+      L’indicateur n’apprend rien de nouveau.
+
+
+      Il devient très utile quand **l’absence elle-même donne une information** : c’est la question suivante.'
+  - num: S3
+    enonce: 'Mécanisme MNAR : supprime les revenus les plus élevés. Quelle imputation s’en sort le mieux ?'
+    source:
+      fichier: TP_Preparation_Donnees_Synthetique.ipynb
+      question: Pour aller plus loin, 3
+    reponse: 'J’ai supprimé les 30 % de revenus les plus hauts. Erreur (RMSE) sur les revenus remplacés :
+
+
+      - **Moyenne** : 1 595
+
+      - **Médiane** : 1 478
+
+      - **KNN** : 973
+
+      - **Itérative** : **423**
+
+
+      L’itérative gagne, mais **toutes sous-estiment** (biais de −332 pour la meilleure) : aucun revenu élevé ne reste dans le train pour apprendre.
+
+
+      Avec l’indicateur de manquant, même la moyenne atteint une AUC de 0,981, contre 0,953 sans. Ici, « manquant » veut dire « revenu élevé ». En vrai,
+      on ne sait presque jamais que l’on est en MNAR : il faut demander comment les données ont été recueillies.'
+  - num: S4
+    enonce: Quand préfères-tu la médiane à la moyenne ?
+    source:
+      fichier: TP_Preparation_Donnees_Synthetique.ipynb
+      question: Pour aller plus loin, 4
+    reponse: 'Quand la variable a des **valeurs extrêmes** ou une distribution **étalée d’un côté** : revenus, prix, durées.
+
+
+      Dans le notebook, cinq revenus multipliés par 6 font passer la **moyenne** de 4 583 à 4 764. La **médiane** bouge peu : de 4 587 à 4 606.
+
+
+      Si la distribution est symétrique et sans erreur, les deux donnent presque la même chose. Pour une variable qualitative : la modalité la plus fréquente.'
 morceaux:
 - id: prep-diagnostic
   titre: Compter les défauts

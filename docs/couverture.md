@@ -43,8 +43,8 @@ Vérifiée le 26 décembre 2026, en comparant les numéros des sujets à ceux du
 | TD8 Anomalies | Exercices 1 et 2, Q1 à Q19 | Couvert | Rien |
 | TP Sentiment | Q1 à Q23 | Couvert | Rien |
 | TD IMDB (RNN, LSTM) | Inconnues | Manquant | Le sujet n'a pas été trouvé. Le site propose 15 exercices tirés du chapitre 11 |
-| Notebook Balancing synthétique | 4 questions de discussion | Manquant | Lire le notebook |
-| Notebook Préparation synthétique | 4 questions « pour aller plus loin » | Manquant | Lire le notebook |
+| Notebook Balancing synthétique | 4 questions de discussion, 4 « pour aller plus loin » | Couvert, à la fin du TP6 | Rien |
+| Notebook Préparation synthétique | 4 questions « pour aller plus loin » | Couvert, à la fin du TP5 | Rien |
 | Notebook Comparaison de 4 classifieurs | Aucune : démonstration guidée | Non repris | Lire le notebook |
 
 ## Après le 5 janvier

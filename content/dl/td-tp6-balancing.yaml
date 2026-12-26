@@ -179,6 +179,121 @@ parties:
       fichier: TD6_Balancing_Fraude_EXERCICE.ipynb
       question: B1
     reponse: On crée **moins** de points artificiels et on supprime **moins** de normales. Chaque méthode limite le défaut de l’autre.
+- titre: 'Notebook synthétique : comparer les méthodes'
+  intro: 'Deuxième notebook du chapitre 6 : 600 points en 2D, dont 60 positifs. Les chiffres ont été mesurés avec le vrai scikit-learn 1.9, en moyenne sur
+    30 découpages.'
+  questions:
+  - num: S1
+    enonce: Quelles méthodes augmentent le rappel ? À quel prix sur la précision ?
+    source:
+      fichier: TP_Balancing_Donnees_Synthetiques.ipynb
+      question: Questions de discussion, 1
+    reponse: 'Celles qui équilibrent vraiment les classes : RandomUnderSampler, RandomOverSampler, SMOTE et ses variantes, et `class_weight="balanced"`.
+
+
+      - **Sans rien** : rappel 0,44, précision 1,00.
+
+      - **SMOTE** : rappel 0,74, précision 0,35.
+
+      - **class_weight** : rappel 0,74, précision 0,34.
+
+
+      On trouve plus de positifs, mais environ **deux alertes sur trois sont fausses**. Tomek et ENN ne changent presque pas le rappel (0,45 et 0,49) :
+      ils nettoient la frontière, ils n’équilibrent pas.'
+  - num: S2
+    enonce: Les écarts entre SMOTE, Borderline-SMOTE et ADASYN dépassent-ils les écarts-types ? Peut-on conclure ?
+    source:
+      fichier: TP_Balancing_Donnees_Synthetiques.ipynb
+      question: Questions de discussion, 2
+    reponse: 'F1 moyen, avec son écart-type :
+
+
+      - **SMOTE** : 0,47 ± 0,05
+
+      - **Borderline-SMOTE** : 0,43 ± 0,05
+
+      - **ADASYN** : 0,36 ± 0,03
+
+
+      Entre SMOTE et Borderline-SMOTE, l’écart (0,04) est **plus petit que l’écart-type** : on ne peut pas conclure. ADASYN est nettement plus bas **sur
+      ces données**. Il crée beaucoup de points près des positifs mal étiquetés. Cela ne prouve rien pour un autre jeu.'
+  - num: S3
+    enonce: Pourquoi RandomUnderSampler donne-t-il souvent un bon rappel mais une précision faible ?
+    source:
+      fichier: TP_Balancing_Donnees_Synthetiques.ipynb
+      question: Questions de discussion, 3
+    reponse: 'Le train passe de **420 à 84 lignes** : le modèle voit peu de négatifs, et il croit que les classes sont à égalité. Il prédit donc plus souvent
+      « positif ».
+
+
+      Attention : ici, SMOTE et `class_weight` ont la **même** précision faible (environ 0,34). La cause principale est donc l’équilibrage. La perte de
+      lignes rend surtout le résultat **moins stable** : écart-type de la précision 0,06, contre 0,04 pour RandomOverSampler.'
+  - num: S4
+    enonce: Quelle métrique privilégier en médecine ? Et pour les spams ?
+    source:
+      fichier: TP_Balancing_Donnees_Synthetiques.ipynb
+      question: Questions de discussion, 4
+    reponse: '- **Médecine** : le **rappel**. Rater un malade est l’erreur la plus grave. On fixe un rappel minimum, puis on cherche la meilleure précision.
+
+      - **Spam** : la **précision**. Mettre un vrai message à la poubelle est plus grave que laisser passer un spam.
+
+
+      La règle : demande-toi quelle erreur coûte le plus cher.'
+  - num: S5
+    enonce: Passe à 98 % contre 2 %. Quelles méthodes résistent ?
+    source:
+      fichier: TP_Balancing_Donnees_Synthetiques.ipynb
+      question: Pour aller plus loin, 1
+    reponse: 'Aucune vraiment. Le bruit laisse 26 positifs sur 600.
+
+
+      - **Sans rien** : rappel 0,12, F1 0,20.
+
+      - **SMOTE** : rappel 0,56, mais précision 0,08 et F1 0,15.
+
+
+      Avec si peu de positifs, SMOTE relie quelques points entre eux : il n’apporte **pas d’information nouvelle**. La vraie solution est d’obtenir plus
+      de cas positifs.'
+  - num: S6
+    enonce: 'Mets class_sep à 0,4 : les classes sont très mélangées. SMOTE aide-t-il ? Et ENN ?'
+    source:
+      fichier: TP_Balancing_Donnees_Synthetiques.ipynb
+      question: Pour aller plus loin, 2
+    reponse: '- **Sans rien** : rappel 0,09, F1 0,16.
+
+      - **ENN** : rappel 0,11, F1 0,18. Presque rien.
+
+      - **SMOTE** : rappel 0,66, précision 0,19, F1 0,29.
+
+
+      SMOTE **déplace la frontière**, donc le F1 monte. Mais quatre alertes sur cinq sont fausses : le rééquilibrage ne sépare pas des classes mélangées.
+      Il faut de meilleures variables.'
+  - num: S7
+    enonce: Remplace la régression logistique par un arbre ou un SVM RBF. Réagissent-ils pareil ?
+    source:
+      fichier: TP_Balancing_Donnees_Synthetiques.ipynb
+      question: Pour aller plus loin, 3
+    reponse: 'Non. F1 moyen :
+
+
+      - **Arbre** : 0,53 sans rien, 0,54 avec duplication, **0,38 avec SMOTE**. Dupliquer un point ne change presque pas les coupures d’un arbre. Les points
+      artificiels de SMOTE, eux, créent de fausses zones positives.
+
+      - **SVM RBF** : 0,61 sans rien, 0,58 avec SMOTE. Sa précision reste à 0,55, contre 0,35 pour la régression logistique, car sa frontière peut être
+      courbe.
+
+
+      Le bon rééquilibrage dépend donc du **modèle**.'
+  - num: S8
+    enonce: Essaie SMOTE(sampling_strategy=0.5). Un équilibre partiel est-il meilleur ?
+    source:
+      fichier: TP_Balancing_Donnees_Synthetiques.ipynb
+      question: Pour aller plus loin, 4
+    reponse: 'Oui, ici : rappel 0,66, précision 0,60 et **F1 0,62**, contre 0,47 pour SMOTE complet.
+
+
+      `0.5` veut dire : un positif pour deux négatifs. On gagne du rappel sans perdre toute la précision. L’équilibre parfait n’est pas un but. C’est un
+      **réglage**, à choisir par validation croisée.'
 morceaux:
 - id: bal-naif
   titre: Mesurer le déséquilibre et le modèle naïf

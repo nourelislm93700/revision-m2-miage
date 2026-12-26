@@ -11,6 +11,7 @@
 - TDM : cours Flink (11 parties) et TP Flink (30 questions, 8 ateliers). Fenêtres et changements comparés au vrai Flink 2.4.
 - Deep Learning : exercices RNN et LSTM du chapitre 11 (15 questions, 7 ateliers), comparés au vrai Keras 3.16.
 - TDM : partie MongoDB du TP1 (31 questions, 3 ateliers). Elle avait été oubliée.
+- Deep Learning : 12 questions des notebooks synthétiques, avec des chiffres mesurés, à la fin du TP5 et du TP6.
 - LLM : cours et quiz des sessions 1 à 5, par Lucia.
 - CTAQ : quatre cours de tests et leurs quiz, par Lucia.
 - Couverture des TD, question par question : `docs/couverture.md`.
