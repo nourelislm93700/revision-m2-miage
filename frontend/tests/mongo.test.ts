@@ -47,6 +47,11 @@ describe('autres solutions justes, et fautes courantes', () => {
     ['mongo-find écrire', 'use sample_mflix\ndb.movies.find({ $or: [{ genres: "Drama" }, { genres: "Sci-Fi" }], year: { $gte: 2001 }, "imdb.votes": { $gte: 1e4 }, "imdb.rating": { $gte: 7.5 } }, { title: 1, year: 1, genres: 1, imdb: 1, _id: 0 }).limit(15).sort({ "imdb.rating": -1 })'],
     ['mongo-unwind écrire', 'db.movies.aggregate([{ $unwind: "$genres" }, { $match: { "imdb.votes": { $gte: 5000 } } }, { $group: { _id: "$genres", votes: { $avg: "$imdb.votes" }, moyenne: { $avg: "$imdb.rating" }, nb: { $count: {} } } }, { $match: { moyenne: { $gte: 7 } } }, { $sort: { moyenne: -1 } }])'],
     ['mongo-index écrire', 'db.movies.createIndex({ genres: -1, year: 1, "imdb.rating": -1 })'],
+    ['tp1-mongo Q7', 'db.movies.find({ $and: [{ genres: "Action" }, { genres: "Adventure" }] })'],
+    ['tp1-mongo Q23', 'db.movies.updateMany({ year: { $lte: 1991 } }, { $set: { ancien: true } })'],
+    ['tp1-mongo Q28', 'db.movies.aggregate([{ $unwind: "$year" }, { $match: { "imdb.rating": { $gte: 7 } } }, { $group: { _id: "$year", moyenne: { $avg: "$imdb.rating" } } }, { $sort: { moyenne: -1 } }])'],
+    ['mongo-crud écrire', 'db.movies.deleteOne({ _id: "m002" })\ndb.movies.insertMany([{ _id: "n1", title: "Nouveau départ", year: 2000, imdb: { votes: 15 }, director: "Agnès Roche" }])\ndb.movies.updateMany({ year: { $in: [1990, 1991] } }, { $set: { ancien: true } })'],
+    ['mongo-imbrique refaire', 'db.movies.find({ cast: { $exists: 0 }, year: { $lt: 2000 }, $or: [{ genres: "Drama" }, { genres: "Comedy" }] }, { title: 1, year: 1, "imdb.votes": 1, _id: 0 }).sort({ year: 1, "imdb.votes": -1 })'],
   ])('%s accepte une variante', (nom, code) => expect(reussi(code, ex(nom))).toBe(true))
 
   it.each([
@@ -56,6 +61,24 @@ describe('autres solutions justes, et fautes courantes', () => {
     ['mongo-schema écrire', ex('mongo-schema écrire').solution.replace('"title", ', '')],
     ['mongo-find écrire', ex('mongo-find écrire').solution.replace('$gt: 2000', '$gte: 1999')],
     ['mongo-find écrire', ex('mongo-find écrire').solution.replace('-1', '1')],
+    ['tp1-mongo Q7', 'db.movies.find({ genres: { $in: ["Action", "Adventure"] } })'],
+    ['tp1-mongo Q7', 'db.movies.find({ genres: "Action", genres: "Adventure" })'],
+    ['tp1-mongo Q4', 'db.movies.find({ year: "1995" })'],
+    ['tp1-mongo Q9', 'db.movies.find({ title: 1, year: 1, genres: 1 })'],
+    ['tp1-mongo Q23', 'db.movies.updateOne({ year: { $lt: 1992 } }, { $set: { ancien: true } })'],
+    ['tp1-mongo Q24', 'db.movies.deleteOne({})'],
+    ['tp1-mongo Q28', 'db.movies.aggregate([{ $group: { _id: "$year", moyenne: { $avg: "$imdb.rating" } } }, { $match: { moyenne: { $gte: 7 } } }, { $sort: { moyenne: -1 } }])'],
+    ['tp1-mongo Q29', 'db.movies.aggregate([{ $group: { _id: "$genres", nb: { $sum: 1 } } }])'],
+    ['tp1-mongo Q31', 'db.movies.aggregate([{ $unwind: "$genres" }, { $match: { nb: { $gte: 100 } } }, { $group: { _id: "$genres", nb: { $sum: 1 } } }])'],
+    ['tp1-mongo Section 2.6', ex('tp1-mongo Section 2.6').solution.replace(', minimum: 1888', '')],
+    ['tp1-mongo Section 2.6', ex('tp1-mongo Section 2.6').solution.replace('"year", ', '')],
+    ['mongo-crud écrire', ex('mongo-crud écrire').solution.replace('updateMany', 'updateOne')],
+    ['mongo-crud écrire', ex('mongo-crud écrire').solution.replace('$inc: { "imdb.votes": 5 }', '$set: { "imdb.votes": 5 }')],
+    ['mongo-crud refaire', ex('mongo-crud refaire').solution.replace('deleteMany', 'deleteOne')],
+    ['mongo-imbrique écrire', ex('mongo-imbrique écrire').solution.replace('    directors: { $exists: true }\n', '')],
+    ['mongo-imbrique écrire', ex('mongo-imbrique écrire').solution.replace('"imdb.rating": 1', 'imdb: 1')],
+    ['mongo-avant-apres écrire', ex('mongo-avant-apres écrire').solution.replace('  { $match: { "imdb.rating": { $gte: 6 } } },\n', '')],
+    ['mongo-avant-apres écrire', ex('mongo-avant-apres écrire').solution.replace('  { $match: { nb: { $gte: 80 } } },\n', '')],
   ])('%s refuse une erreur', (nom, code) => expect(reussi(code, ex(nom))).toBe(false))
 
   it.each([

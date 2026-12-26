@@ -1,0 +1,1030 @@
+id: tp1-mongo
+titre: TP1, partie MongoDB (sample_mflix)
+langage: mongo
+source:
+  fichier: TDM_tp1.pdf
+  page: 5-8
+  question: Partie 2, Q1 à Q31
+etiquette: Correction générée
+but: Lire, filtrer, modifier et regrouper des documents. À la fin, tu dois écrire seul un find avec projection, un updateOne et un pipeline avec un filtre
+  avant et un filtre après le groupe.
+revoir:
+- texte: Du relationnel au document
+  lien: '#/cours/tdm/mongodb/mongo-s01'
+- texte: Insérer, modifier, supprimer
+  lien: '#/cours/tdm/mongodb/mongo-s02'
+- texte: Chercher avec find
+  lien: '#/cours/tdm/mongodb/mongo-s03'
+- texte: Chercher dans un tableau
+  lien: '#/cours/tdm/mongodb/mongo-s04'
+- texte: 'Agrégation : le pipeline'
+  lien: '#/cours/tdm/mongodb/mongo-s05'
+- texte: Valider avec JSON Schema
+  lien: '#/cours/tdm/mongodb/mongo-s06'
+execution: 'Simulation : ce n’est pas un serveur MongoDB. Tes requêtes et tes pipelines sont vraiment calculés dans la page, par une bibliothèque qui suit
+  le langage de MongoDB (mingo). La validation est imitée. Pour le vrai serveur : mongosh, puis use sample_mflix.'
+jeux: 'Une collection movies de 400 films inventés, avec la même forme que sample_mflix. Tes nombres seront donc différents de ceux de la salle de TP. Le
+  sujet recommence à Q1 pour cette partie : la partie SQL est sur une autre page. Aucun corrigé du professeur n’a été trouvé : les corrections sont générées.'
+parties:
+- titre: 2.3 Requêtes
+  questions:
+  - num: Q1
+    enonce: Affiche un document de la collection movies.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q1
+    code:
+      consigne: 'Un seul document, n’importe lequel : le premier suffit.'
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.findOne()
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'findOne renvoie un document. find renvoie un curseur, donc une liste.'
+  - num: Q2
+    enonce: Affiche les 10 premiers films.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q2
+    code:
+      consigne: 10 documents complets.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find().limit(10)
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'Sans sort, « premiers » veut dire : dans l’ordre où MongoDB les lit. Cet ordre n’est pas garanti.'
+  - num: Q3
+    enonce: Compte les films.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q3
+    code:
+      consigne: Un seul nombre.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.countDocuments()
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'count() est ancien. Utilise countDocuments(), qui accepte aussi un filtre.'
+  - num: Q4
+    enonce: Affiche les films sortis en 1995.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q4
+    code:
+      consigne: Tous les champs, sans tri.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ year: 1995 })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'year est un nombre. { year: "1995" } ne trouve rien : les types doivent être les mêmes.'
+  - num: Q5
+    enonce: Affiche les films dont la note IMDb est au moins 8.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q5
+    code:
+      consigne: Tous les champs, sans tri.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ "imdb.rating": { $gte: 8 } })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: Un chemin avec un point s’écrit entre guillemets. Un film sans note n’est pas trouvé.
+  - num: Q6
+    enonce: Affiche les films du genre Comedy.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q6
+    code:
+      consigne: Tous les champs, sans tri.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ genres: "Comedy" })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'genres est un tableau. MongoDB garde le film si un élément vaut Comedy. { genres: ["Comedy"] } chercherait un tableau exactement égal.'
+  - num: Q7
+    enonce: Cherche les films qui ont à la fois les genres Action et Adventure.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q7
+    code:
+      consigne: Les deux genres sont obligatoires.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ genres: { $all: ["Action", "Adventure"] } })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: '$all = tous. $in = au moins un. Le piège : { genres: "Action", genres: "Adventure" } ne garde que la deuxième clé, car un objet JavaScript
+      n’a pas deux fois la même.'
+    morceau: mongo-imbrique
+  - num: Q8
+    enonce: Cherche les films qui ont plus de 100 000 votes IMDb.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q8
+    code:
+      consigne: Strictement plus de 100 000.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ "imdb.votes": { $gt: 100000 } })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: '« Plus de » : $gt. « Au moins » : $gte.'
+- titre: 2.4 Projection
+  questions:
+  - num: Q9
+    enonce: Affiche seulement title, year et genres.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q9
+    code:
+      consigne: 'Garde `_id` : il sera enlevé à la question suivante.'
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({}, { title: 1, year: 1, genres: 1 })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: Le premier argument {} est le filtre. Si tu l’oublies, ta projection est lue comme un filtre.
+  - num: Q10
+    enonce: Modifie la projection pour enlever _id.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q10
+    code:
+      consigne: Trois champs seulement.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({}, { _id: 0, title: 1, year: 1, genres: 1 })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: '_id est le seul champ que l’on peut mettre à 0 au milieu de champs à 1.'
+- titre: 2.5 Documents imbriqués et tableaux
+  questions:
+  - num: Q11
+    enonce: Cherche les films dont imdb.votes est supérieur à 100000.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q11
+    code:
+      consigne: Écris la requête avec la notation pointée.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ "imdb.votes": { $gt: 100000 } })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'C’est la même requête qu’en Q8. Le sujet y revient pour nommer la règle : la notation pointée entre dans un objet imbriqué.'
+  - num: Q12
+    enonce: Cherche les films d’un réalisateur donné.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q12
+    code:
+      consigne: Les films de **Mina Sato**. Le champ s’appelle `directors`.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ directors: "Mina Sato" })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'Dans sample_mflix aussi, le champ est directors, au pluriel : c’est un tableau, car un film peut avoir deux réalisateurs.'
+  - num: Q13
+    enonce: Cherche les films dont le tableau genres contient Drama.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q13
+    code:
+      consigne: Tous les champs, sans tri.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ genres: "Drama" })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+  - num: Q14
+    enonce: Cherche les films dont le tableau cast contient un acteur donné.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q14
+    code:
+      consigne: Les films avec **Omar Keita**.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ cast: "Omar Keita" })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+  - num: Q15
+    enonce: Affiche seulement le titre et les informations IMDb d’une partie des films.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Partie 2, Q15
+    code:
+      consigne: 'Le sujet laisse le choix de la partie. Ici : les films de **1995**. Champs `title` et `imdb`, sans `_id`.'
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.find({ year: 1995 }, { _id: 0, title: 1, imdb: 1 })
+
+        '
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'imdb: 1 garde l’objet entier. Pour un seul champ de l’objet : "imdb.rating": 1.'
+- titre: 2.6 JSON Schema
+  intro: 'Le sujet crée la collection films_tp avec une règle : title (string), year (int, au moins 1888) et genres (tableau de string) sont obligatoires.
+    Puis il insère trois documents.'
+  questions:
+  - num: Q16
+    enonce: Pourquoi le document valide (Inception, 2010, deux genres) est-il accepté ?
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q16
+    reponse: 'Il respecte **toute** la règle : les trois champs obligatoires sont là, title est une chaîne, year est un entier au-dessus de 1888, genres
+      est un tableau de chaînes.'
+  - num: Q17
+    enonce: Pourquoi les deux autres sont-ils refusés ?
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q17
+    reponse: '**Film incorrect** : `year: "2010"` est un texte, pas un entier. **Film incomplet** : il n’a pas de `year`, qui est obligatoire. MongoDB répond
+      `Document failed validation` et n’écrit rien.'
+  - num: Q18
+    enonce: Quel rôle joue required ?
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q18
+    reponse: C’est la **liste des champs obligatoires**. Il contrôle la présence, pas le type. Un champ absent de `required` est facultatif, mais s’il existe,
+      il doit respecter `properties`.
+  - num: Q19
+    enonce: Quel rôle joue bsonType ?
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q19
+    reponse: 'Il impose le **type** : `string`, `int`, `array`, `object`… Il ne contrôle que les champs présents. BSON distingue `int` et `double`, ce que
+      le JSON ordinaire ne fait pas. Pour accepter les deux : `number`.'
+  - num: Section 2.6
+    enonce: Écris la création de films_tp, sans regarder le sujet.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 7
+      question: Section 2.6
+    code:
+      consigne: 'Collection `films_tp`. Obligatoires : `title` (string), `year` (int, au moins 1888), `genres` (tableau de string).'
+      jeu: vide
+      depart: db.
+      solution: "db.createCollection(\"films_tp\", {\n  validator: {\n    $jsonSchema: {\n      bsonType: \"object\",\n      required: [\"title\", \"year\"\
+        , \"genres\"],\n      properties: {\n        title: { bsonType: \"string\" },\n        year: { bsonType: \"int\", minimum: 1888 },\n        genres:\
+        \ { bsonType: \"array\", items: { bsonType: \"string\" } }\n      }\n    }\n  }\n})\n"
+      verif:
+        tests:
+        - nom: Inception est accepté
+          appel: '(() => { try { db.films_tp.insertOne({ title: "Inception", year: 2010, genres: ["Action", "Sci-Fi"] }); return ''accepté'' } catch (e)
+            { return ''refusé'' } })()'
+          attendu: '''accepté'''
+        - nom: year en texte est refusé
+          appel: '(() => { try { db.films_tp.insertOne({ title: "Film incorrect", year: "2010", genres: ["Drama"] }); return ''accepté'' } catch (e) { return
+            ''refusé'' } })()'
+          attendu: '''refusé'''
+        - nom: 'Sans year : refusé'
+          appel: '(() => { try { db.films_tp.insertOne({ title: "Film incomplet", genres: ["Drama"] }); return ''accepté'' } catch (e) { return ''refusé''
+            } })()'
+          attendu: '''refusé'''
+        - nom: 'Sans title : refusé'
+          appel: '(() => { try { db.films_tp.insertOne({ year: 2010, genres: ["Drama"] }); return ''accepté'' } catch (e) { return ''refusé'' } })()'
+          attendu: '''refusé'''
+        - nom: 'Sans genres : refusé'
+          appel: '(() => { try { db.films_tp.insertOne({ title: "A", year: 2010 }); return ''accepté'' } catch (e) { return ''refusé'' } })()'
+          attendu: '''refusé'''
+        - nom: year = 1700 est refusé
+          appel: '(() => { try { db.films_tp.insertOne({ title: "A", year: 1700, genres: ["Drama"] }); return ''accepté'' } catch (e) { return ''refusé''
+            } })()'
+          attendu: '''refusé'''
+        - nom: 'genres: [3] est refusé'
+          appel: '(() => { try { db.films_tp.insertOne({ title: "A", year: 2010, genres: [3] }); return ''accepté'' } catch (e) { return ''refusé'' } })()'
+          attendu: '''refusé'''
+        - nom: 'title: 3 est refusé'
+          appel: '(() => { try { db.films_tp.insertOne({ title: 3, year: 2010, genres: ["Drama"] }); return ''accepté'' } catch (e) { return ''refusé''
+            } })()'
+          attendu: '''refusé'''
+    note: Pour t’entraîner ligne par ligne sur une règle proche, fais l’atelier « Valider avec JSON Schema » du TP1 NoSQL.
+- titre: 2.7 Modification et suppression
+  questions:
+  - num: Q20
+    enonce: Change le titre d’un film avec updateOne.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q20
+    code:
+      consigne: Le film `m001` s’appelle maintenant **Le Phare oublié**. Le reste ne change pas.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.updateOne({ _id: "m001" }, { $set: { title: "Le Phare oublié" } })
+
+        '
+      verif:
+        tests:
+        - nom: Le film m001
+          appel: 'db.movies.findOne({ _id: "m001" })'
+          attendu: '='
+        - nom: Le nombre de films
+          appel: db.movies.countDocuments()
+          attendu: '400'
+        - nom: Un seul film change
+          appel: 'db.movies.countDocuments({ title: "Le Phare oublié" })'
+          attendu: '1'
+    note: 'Sans $set, MongoDB refuse : updateOne veut un opérateur. Pour remplacer tout le document, c’est replaceOne.'
+    morceau: mongo-crud
+  - num: Q21
+    enonce: Ajoute un champ director à un document.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q21
+    code:
+      consigne: Ajoute `director` au film `m001`, avec la valeur **Agnès Roche**.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.updateOne({ _id: "m001" }, { $set: { director: "Agnès Roche" } })
+
+        '
+      verif:
+        tests:
+        - nom: Le film m001
+          appel: 'db.movies.findOne({ _id: "m001" })'
+          attendu: '='
+        - nom: Un seul film a ce champ
+          appel: 'db.movies.countDocuments({ director: { $exists: true } })'
+          attendu: '1'
+    note: '$set crée le champ s’il n’existe pas. Les autres documents ne l’ont pas : MongoDB n’impose pas la même forme partout.'
+    morceau: mongo-crud
+  - num: Q22
+    enonce: Utilise $inc pour modifier un nombre.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q22
+    code:
+      consigne: Ajoute **250** votes au film `m001`.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.updateOne({ _id: "m001" }, { $inc: { "imdb.votes": 250 } })
+
+        '
+      verif:
+        tests:
+        - nom: Le film m001
+          appel: 'db.movies.findOne({ _id: "m001" })'
+          attendu: '='
+    note: '$inc ajoute, sans lire avant. Deux clients qui ajoutent en même temps ne se marchent pas dessus. Pour enlever : une valeur négative.'
+    morceau: mongo-crud
+  - num: Q23
+    enonce: Modifie plusieurs documents avec updateMany.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q23
+    code:
+      consigne: 'Mets `ancien: true` à tous les films d’**avant 1992**.'
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.updateMany({ year: { $lt: 1992 } }, { $set: { ancien: true } })
+
+        '
+      verif:
+        tests:
+        - nom: Les films marqués
+          appel: 'db.movies.find({ ancien: true })'
+          attendu: '='
+        - nom: Les autres films ne changent pas
+          appel: 'db.movies.find({ year: { $gte: 1992 } }).limit(20)'
+          attendu: '='
+    note: 'updateOne n’en changerait qu’un. Regarde matchedCount et modifiedCount dans la réponse.'
+    morceau: mongo-crud
+  - num: Q24
+    enonce: Supprime un document avec deleteOne.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q24
+    code:
+      consigne: Supprime le film `m002`, et lui seul.
+      jeu: mflix400
+      depart: db.
+      solution: 'db.movies.deleteOne({ _id: "m002" })
+
+        '
+      verif:
+        tests:
+        - nom: m002 n’existe plus
+          appel: 'db.movies.findOne({ _id: "m002" })'
+          attendu: 'null'
+        - nom: Il reste 399 films
+          appel: db.movies.countDocuments()
+          attendu: '399'
+    note: Avec un filtre vide, deleteOne({}) supprime le premier document trouvé, et deleteMany({}) supprime tout. Teste ton filtre avec find
+      avant.
+    morceau: mongo-crud
+- titre: 2.8 Agrégation
+  questions:
+  - num: Q25
+    enonce: Calcule le nombre de films par année.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q25
+    code:
+      consigne: 'Champs : `_id` (l’année) et `nb`.'
+      jeu: mflix400
+      depart: db.
+      solution: "db.movies.aggregate([\n  { $group: { _id: \"$year\", nb: { $sum: 1 } } }\n])\n"
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: Comme GROUP BY year et COUNT(*). Avec un dollar, "$year" lit le champ. Sans dollar, c’est le texte « year ».
+  - num: Q26
+    enonce: Calcule la note IMDb moyenne par année.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q26
+    code:
+      consigne: 'Champs : `_id` et `moyenne`, sans arrondi.'
+      jeu: mflix400
+      depart: db.
+      solution: "db.movies.aggregate([\n  { $group: { _id: \"$year\", moyenne: { $avg: \"$imdb.rating\" } } }\n])\n"
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: '$avg ignore les films sans note.'
+  - num: Q27
+    enonce: Trie les années par moyenne IMDb décroissante.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q27
+    code:
+      consigne: Reprends Q26, puis trie.
+      jeu: mflix400
+      depart: db.
+      solution: "db.movies.aggregate([\n  { $group: { _id: \"$year\", moyenne: { $avg: \"$imdb.rating\" } } },\n  { $sort: { moyenne: -1 } }\n])\n"
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: '$sort vient après $group : avant, le champ moyenne n’existe pas.'
+  - num: Q28
+    enonce: 'Ajoute un filtre : seulement les films dont la note est au moins 7.'
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q28
+    code:
+      consigne: Reprends Q27. Le filtre porte sur les **films**, pas sur les moyennes.
+      jeu: mflix400
+      depart: db.
+      solution: "db.movies.aggregate([\n  { $match: { \"imdb.rating\": { $gte: 7 } } },\n  { $group: { _id: \"$year\", moyenne: { $avg: \"$imdb.rating\"\
+        \ } } },\n  { $sort: { moyenne: -1 } }\n])\n"
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: '$match avant $group = WHERE. Après $group = HAVING, et le résultat serait différent.'
+    morceau: mongo-avant-apres
+- titre: 2.9 Travailler avec les tableaux
+  questions:
+  - num: Q29
+    enonce: Calcule le nombre de films par genre.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q29
+    code:
+      consigne: 'Champs : `_id` (le genre) et `nb`.'
+      jeu: mflix400
+      depart: db.
+      solution: "db.movies.aggregate([\n  { $unwind: \"$genres\" },\n  { $group: { _id: \"$genres\", nb: { $sum: 1 } } }\n])\n"
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'Sans $unwind, la clé serait le tableau entier : ["Drama", "Crime"] formerait son propre groupe. La somme des nb dépasse 400, car un film
+      compte dans chacun de ses genres.'
+  - num: Q30
+    enonce: Calcule la note IMDb moyenne par genre.
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q30
+    code:
+      consigne: 'Champs : `_id` et `moyenne`, sans arrondi.'
+      jeu: mflix400
+      depart: db.
+      solution: "db.movies.aggregate([\n  { $unwind: \"$genres\" },\n  { $group: { _id: \"$genres\", moyenne: { $avg: \"$imdb.rating\" } } }\n])\n"
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+  - num: Q31
+    enonce: Quels genres ont au moins 100 films ?
+    source:
+      fichier: TDM_tp1.pdf
+      page: 8
+      question: Partie 2, Q31
+    code:
+      consigne: 'Champs : `_id` et `nb`.'
+      jeu: mflix400
+      depart: db.
+      solution: "db.movies.aggregate([\n  { $unwind: \"$genres\" },\n  { $group: { _id: \"$genres\", nb: { $sum: 1 } } },\n  { $match: { nb: { $gte: 100\
+        \ } } }\n])\n"
+      verif:
+        tests:
+        - nom: Le bon résultat
+          appel: _
+          attendu: '='
+    note: 'Le filtre porte sur un groupe : $match vient après $group, comme HAVING.'
+    morceau: mongo-avant-apres
+morceaux:
+- id: mongo-imbrique
+  titre: Chercher dans un objet et dans un tableau
+  langage: mongo
+  source:
+    fichier: TDM_tp1.pdf
+    page: 7
+    question: Partie 2, Q7 à Q15
+  etiquette: Correction générée
+  ecrire:
+    consigne: Trouve les films qui ont **à la fois** Action et Adventure, **plus de 50 000** votes, et un champ `directors` **présent**. Affiche `title`,
+      `directors` et seulement la note de l’objet `imdb`, sans `_id`. Trie par nombre de votes décroissant.
+    jeu: mflix400
+    depart: db.
+    solution: "db.movies.find(\n  {\n    genres: { $all: [\"Action\", \"Adventure\"] },\n    \"imdb.votes\": { $gt: 50000 },\n    directors: { $exists:\
+      \ true }\n  },\n  { _id: 0, title: 1, directors: 1, \"imdb.rating\": 1 }\n).sort({ \"imdb.votes\": -1 })\n"
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+    indices:
+    - 'Trois conditions dans le même objet : elles doivent toutes être vraies.'
+    - $all pour tous les genres, $gt pour « plus de », $exists pour un champ présent.
+    - 'Un chemin avec un point s’écrit entre guillemets partout : filtre, projection et tri.'
+  lignes:
+  - l: 1
+    fait: Commence la recherche.
+    pourquoi: find reçoit un filtre, puis une projection.
+    sans: Rien.
+    apres: Rien encore.
+  - l: 2
+    fait: Ouvre le filtre.
+    pourquoi: Toutes les conditions de cet objet sont reliées par « et ».
+    sans: La première accolade serait lue autrement.
+    apres: Rien encore.
+  - l: 3
+    fait: Les deux genres sont exigés.
+    pourquoi: $all veut tous les éléments de la liste, dans n’importe quel ordre.
+    sans: Avec $in, un seul genre suffirait.
+    apres: Films Action et Adventure.
+  - l: 4
+    fait: Plus de 50 000 votes.
+    pourquoi: La notation pointée entre dans l’objet imdb.
+    sans: 'Sans guillemets : erreur de syntaxe.'
+    apres: Films très votés.
+  - l: 5
+    fait: Le réalisateur est connu.
+    pourquoi: Certains documents n’ont pas ce champ.
+    sans: Des films sans directors resteraient.
+    apres: Tous ont directors.
+  - l: 6
+    fait: Ferme le filtre.
+    pourquoi: La virgule annonce le deuxième argument.
+    sans: Erreur de syntaxe.
+    apres: Le filtre est complet.
+  - l: 7
+    fait: Choisit les champs.
+    pourquoi: '1 garde. _id: 0 enlève. Le chemin pointé garde une partie de l’objet.'
+    sans: Le document entier s’affiche.
+    apres: imdb ne contient plus que rating.
+  - l: 8
+    fait: Trie par votes.
+    pourquoi: On peut trier sur un champ qui n’est pas affiché.
+    sans: Ordre non garanti.
+    apres: Le plus voté en premier.
+  predire:
+    question: 'Que trouve { imdb: { rating: 8 } } ?'
+    choix:
+    - texte: 'Seulement les films dont imdb est exactement { rating: 8 }'
+      juste: true
+      pourquoi: 'Sans notation pointée, MongoDB compare l’objet entier. Ici, imdb contient aussi votes et id : aucun film.'
+    - texte: Tous les films notés 8
+      juste: false
+      pourquoi: 'Pour cela : { "imdb.rating": 8 }.'
+    - texte: Les films notés au moins 8
+      juste: false
+      pourquoi: 'Pour cela : { "imdb.rating": { $gte: 8 } }.'
+  trous:
+  - - find
+    - $all
+    - $gt
+    - $exists
+    - sort
+  - - '["Action", "Adventure"]'
+    - '"imdb.votes"'
+    - '_id: 0'
+    - '"imdb.rating": 1'
+    - '-1'
+  - - 'genres: { $all: ["Action", "Adventure"] }'
+    - '"imdb.votes": { $gt: 50000 }'
+    - 'directors: { $exists: true }'
+    - '{ _id: 0, title: 1, directors: 1, "imdb.rating": 1 }'
+  refaire:
+    consigne: Trouve les films **sans** champ `cast`, sortis **avant 2000**, du genre **Drama ou Comedy**. Affiche `title`, `year` et seulement les votes
+      de `imdb`, sans `_id`. Trie par année croissante, puis par votes décroissants.
+    jeu: mflix400
+    depart: db.
+    solution: "db.movies.find(\n  { cast: { $exists: false }, year: { $lt: 2000 }, genres: { $in: [\"Drama\", \"Comedy\"] } },\n  { _id: 0, title: 1, year:\
+      \ 1, \"imdb.votes\": 1 }\n).sort({ year: 1, \"imdb.votes\": -1 })\n"
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+  pieges:
+  - si: \$in\s*:\s*\[\s*"Action"
+    alors: '$in accepte un seul des deux genres. Pour les deux : $all.'
+  - si: imdb\s*:\s*\{\s*votes
+    alors: Cette forme compare l’objet entier. Écris "imdb.votes", avec un point et des guillemets.
+  - si: directors\s*:\s*\{\s*\$ne\s*:\s*\[\]
+    alors: 'Un champ absent est aussi différent de []. Pour un champ présent : { $exists: true }.'
+- id: mongo-crud
+  titre: Insérer, modifier, supprimer
+  langage: mongo
+  source:
+    fichier: TDM_tp1.pdf
+    page: 8
+    question: Partie 2, Q20 à Q24
+  etiquette: Correction générée
+  ecrire:
+    consigne: 'Fais ces quatre changements, dans l’ordre. **1.** Insère le film `n1` : titre « Nouveau départ », année 2000, 10 votes (`imdb: { votes: 10
+      }`). **2.** Donne-lui 5 votes de plus et un champ `director` : « Agnès Roche », en **une seule** commande. **3.** Mets `ancien: true` à tous les films
+      d’avant 1992. **4.** Supprime le film `m002`.'
+    jeu: mflix400
+    depart: db.
+    solution: "db.movies.insertOne({ _id: \"n1\", title: \"Nouveau départ\", year: 2000, imdb: { votes: 10 } })\ndb.movies.updateOne(\n  { _id: \"n1\" },\n\
+      \  { $inc: { \"imdb.votes\": 5 }, $set: { director: \"Agnès Roche\" } }\n)\ndb.movies.updateMany({ year: { $lt: 1992 } }, { $set: { ancien: true }\
+      \ })\ndb.movies.deleteOne({ _id: \"m002\" })\n"
+    verif:
+      tests:
+      - nom: Le film n1 est complet
+        appel: 'db.movies.findOne({ _id: "n1" })'
+        attendu: '='
+      - nom: Les films d’avant 1992 sont marqués
+        appel: 'db.movies.countDocuments({ ancien: true })'
+        attendu: '='
+      - nom: Aucun film récent n’est marqué
+        appel: 'db.movies.countDocuments({ ancien: true, year: { $gte: 1992 } })'
+        attendu: '0'
+      - nom: m002 n’existe plus
+        appel: 'db.movies.countDocuments({ _id: "m002" })'
+        attendu: '0'
+      - nom: Il reste 400 films
+        appel: db.movies.countDocuments()
+        attendu: '400'
+    indices:
+    - 'Quatre commandes, l’une après l’autre : insertOne, updateOne, updateMany, deleteOne.'
+    - 'Une mise à jour a deux arguments : le filtre, puis les opérateurs. Deux opérateurs peuvent être dans le même objet.'
+    - '{ $inc: { "imdb.votes": 5 }, $set: { director: "Agnès Roche" } }'
+  lignes:
+  - l: 1
+    fait: Insère un film.
+    pourquoi: Un document s’écrit comme un objet. Ici, _id est choisi à la main.
+    sans: Les mises à jour ne trouveraient rien.
+    apres: 401 films, n1 a 10 votes.
+  - l: 2
+    fait: Ouvre une mise à jour d’un seul document.
+    pourquoi: updateOne change au plus un document.
+    sans: Rien ne change.
+    apres: Rien encore.
+  - l: 3
+    fait: Choisit le film n1.
+    pourquoi: Le premier argument est le filtre.
+    sans: Avec {}, le premier film trouvé serait changé.
+    apres: Un film visé.
+  - l: 4
+    fait: Ajoute 5 votes et le champ director.
+    pourquoi: $inc ajoute à un nombre. $set crée ou remplace un champ.
+    sans: Sans opérateur, MongoDB refuse la commande.
+    apres: n1 a 15 votes et un director.
+  - l: 5
+    fait: Ferme updateOne.
+    pourquoi: Une parenthèse par ouverture.
+    sans: Erreur de syntaxe.
+    apres: matchedCount vaut 1.
+  - l: 6
+    fait: Marque tous les films d’avant 1992.
+    pourquoi: updateMany change tous les documents trouvés.
+    sans: updateOne n’en marquerait qu’un.
+    apres: 'Tous les anciens films ont ancien: true.'
+  - l: 7
+    fait: Supprime m002.
+    pourquoi: deleteOne supprime au plus un document.
+    sans: Il resterait 401 films.
+    apres: 400 films.
+  predire:
+    question: 'Aucun film n’a l’_id "zzz". Que fait updateOne({ _id: "zzz" }, { $set: { year: 2000 } }) ?'
+    choix:
+    - texte: 'Rien : matchedCount vaut 0, et il n’y a pas d’erreur'
+      juste: true
+      pourquoi: 'C’est le piège : regarde toujours matchedCount.'
+    - texte: 'Une erreur : le document n’existe pas'
+      juste: false
+      pourquoi: Un filtre sans résultat n’est pas une erreur.
+    - texte: Il crée le film zzz
+      juste: false
+      pourquoi: 'Seulement avec l’option { upsert: true }.'
+  trous:
+  - - insertOne
+    - updateOne
+    - updateMany
+    - deleteOne
+  - - '_id: "n1"'
+    - $inc
+    - $set
+    - $lt
+  - - '{ $inc: { "imdb.votes": 5 }, $set: { director: "Agnès Roche" } }'
+    - '{ year: { $lt: 1992 } }'
+    - '{ $set: { ancien: true } }'
+  refaire:
+    consigne: '**1.** Retire 100 votes au film `m003`. **2.** Donne le genre unique `["Classique"]` à tous les films de **1990**. **3.** Supprime **tous**
+      les films qui durent moins de 90 minutes (`runtime`).'
+    jeu: mflix400
+    depart: db.
+    solution: 'db.movies.updateOne({ _id: "m003" }, { $inc: { "imdb.votes": -100 } })
+
+      db.movies.updateMany({ year: 1990 }, { $set: { genres: ["Classique"] } })
+
+      db.movies.deleteMany({ runtime: { $lt: 90 } })
+
+      '
+    verif:
+      tests:
+      - nom: Votes de m003
+        appel: 'db.movies.findOne({ _id: "m003" })'
+        attendu: '='
+      - nom: Les films classiques
+        appel: 'db.movies.find({ genres: "Classique" }, { year: 1, genres: 1 })'
+        attendu: '='
+      - nom: Plus de film sous 90 minutes
+        appel: 'db.movies.countDocuments({ runtime: { $lt: 90 } })'
+        attendu: '0'
+      - nom: Le nombre de films restants
+        appel: db.movies.countDocuments()
+        attendu: '='
+  pieges:
+  - si: \$push\s*:\s*\{\s*director
+    alors: $push ajoute dans un tableau. Pour un champ simple, utilise $set.
+  - si: updateOne\(\s*\{\s*year
+    alors: 'updateOne ne change qu’un film. Pour tous les films trouvés : updateMany.'
+  - si: '\$inc\s*:\s*\{\s*imdb\s*:'
+    alors: 'Pour un champ dans un objet, écris le chemin entre guillemets : "imdb.votes".'
+- id: mongo-avant-apres
+  titre: Filtrer avant ou après le groupe
+  langage: mongo
+  source:
+    fichier: TDM_tp1.pdf
+    page: 8
+    question: Partie 2, Q28 à Q31
+  etiquette: Correction générée
+  ecrire:
+    consigne: Garde les films notés **au moins 6**. Pour chaque genre, calcule `nb` (nombre de films) et `moyenne` (note moyenne). Garde les genres qui
+      ont **au moins 80** de ces films. Trie par moyenne décroissante.
+    jeu: mflix400
+    depart: db.
+    solution: "db.movies.aggregate([\n  { $match: { \"imdb.rating\": { $gte: 6 } } },\n  { $unwind: \"$genres\" },\n  { $group: {\n      _id: \"$genres\"\
+      ,\n      nb: { $sum: 1 },\n      moyenne: { $avg: \"$imdb.rating\" }\n  } },\n  { $match: { nb: { $gte: 80 } } },\n  { $sort: { moyenne: -1 } }\n\
+      ])\n"
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+    indices:
+    - 'Deux filtres : un sur les films, un sur les groupes.'
+    - 'Ordre : $match, $unwind, $group, $match, $sort.'
+    - 'Le deuxième filtre lit un champ créé par $group : { $match: { nb: { $gte: 80 } } }.'
+  lignes:
+  - l: 1
+    fait: Ouvre le pipeline.
+    pourquoi: aggregate reçoit un tableau d’étapes.
+    sans: Aucun calcul possible.
+    apres: 400 films en entrée.
+  - l: 2
+    fait: Garde les films notés au moins 6.
+    pourquoi: Filtre sur les films, comme WHERE. Le mettre en premier réduit le travail.
+    sans: Les mauvais films baisseraient les moyennes.
+    apres: Seulement les films bien notés.
+  - l: 3
+    fait: Fait une copie du film par genre.
+    pourquoi: Un film à deux genres compte dans les deux.
+    sans: La clé serait le tableau entier.
+    apres: Une ligne par film et par genre.
+  - l: 4
+    fait: Commence le regroupement.
+    pourquoi: $group réunit les lignes de même clé.
+    sans: Pas de total.
+    apres: Rien encore.
+  - l: 5
+    fait: La clé est le genre.
+    pourquoi: Elle s’appelle toujours _id. Le dollar lit le champ.
+    sans: MongoDB refuse un $group sans _id.
+    apres: Un groupe par genre.
+  - l: 6
+    fait: Compte les lignes.
+    pourquoi: '$sum: 1 ajoute 1 par ligne.'
+    sans: Pas de seuil possible ensuite.
+    apres: nb par genre.
+  - l: 7
+    fait: Calcule la moyenne.
+    pourquoi: $avg lit la note de chaque film.
+    sans: Rien à trier.
+    apres: moyenne par genre.
+  - l: 8
+    fait: Ferme $group.
+    pourquoi: Deux accolades ouvertes, deux fermées.
+    sans: Erreur de syntaxe.
+    apres: Un document par genre.
+  - l: 9
+    fait: Garde les grands groupes.
+    pourquoi: nb existe seulement après $group. C’est le HAVING de SQL.
+    sans: Les petits genres resteraient.
+    apres: Les genres avec au moins 80 films.
+  - l: 10
+    fait: Trie par moyenne.
+    pourquoi: -1 = décroissant.
+    sans: Ordre non garanti.
+    apres: Le meilleur genre en premier.
+  - l: 11
+    fait: Ferme le pipeline.
+    pourquoi: Un crochet et une parenthèse.
+    sans: Erreur de syntaxe.
+    apres: Le résultat s’affiche.
+  predire:
+    question: 'Tu déplaces { $match: { nb: { $gte: 80 } } } avant $group. Que se passe-t-il ?'
+    choix:
+    - texte: Le résultat est vide, sans erreur
+      juste: true
+      pourquoi: 'Aucun film n’a de champ nb : le filtre enlève tout.'
+    - texte: Le même résultat, mais plus rapide
+      juste: false
+      pourquoi: nb n’existe pas encore à cet endroit.
+    - texte: 'Une erreur : champ nb inconnu'
+      juste: false
+      pourquoi: MongoDB n’a pas de schéma ici. Un champ absent ne fait pas d’erreur.
+  trous:
+  - - $match
+    - $unwind
+    - $group
+    - $match
+    - $sort
+  - - '"imdb.rating"'
+    - '"$genres"'
+    - '"$genres"'
+    - '$sum: 1'
+    - '"$imdb.rating"'
+    - 'moyenne: -1'
+  - - '{ $match: { "imdb.rating": { $gte: 6 } } }'
+    - '{ $unwind: "$genres" }'
+    - '_id: "$genres"'
+    - '{ $match: { nb: { $gte: 80 } } }'
+  refaire:
+    consigne: Films sortis à partir de **1995**. Pour chaque acteur (`cast`), calcule `nb` et `meilleure` (la meilleure note). Garde les acteurs qui ont
+      **au moins 60** de ces films. Trie par `nb` décroissant, puis par nom croissant.
+    jeu: mflix400
+    depart: db.
+    solution: "db.movies.aggregate([\n  { $match: { year: { $gte: 1995 } } },\n  { $unwind: \"$cast\" },\n  { $group: { _id: \"$cast\", nb: { $sum: 1 },\
+      \ meilleure: { $max: \"$imdb.rating\" } } },\n  { $match: { nb: { $gte: 60 } } },\n  { $sort: { nb: -1, _id: 1 } }\n])\n"
+    verif:
+      tests:
+      - nom: Le bon résultat
+        appel: _
+        attendu: '='
+  pieges:
+  - si: \$having
+    alors: $having n’existe pas. Mets un deuxième $match après $group.
+  - si: \$unwind\s*:\s*"genres"
+    alors: 'Il manque le dollar : $unwind: "$genres".'
+  - si: \$where
+    alors: '$where exécute du JavaScript, et c’est lent. Pour filtrer dans un pipeline : $match.'
+squelettes:
+- titre: Modifier et supprimer
+  code: 'db.coll.insertOne({ champ: valeur })
+
+    db.coll.updateOne({ _id: x }, { $set: { champ: valeur }, $inc: { nombre: 1 } })
+
+    db.coll.updateMany({ filtre }, { $set: { champ: valeur } })
+
+    db.coll.deleteOne({ _id: x })
+
+    '
+- titre: Filtrer avant et après le groupe
+  code: "db.coll.aggregate([\n  { $match: { champ: { $gte: 6 } } },          // WHERE\n  { $unwind: \"$tableau\" },\n  { $group: { _id: \"$tableau\", nb:\
+    \ { $sum: 1 } } },\n  { $match: { nb: { $gte: 100 } } },            // HAVING\n  { $sort: { nb: -1 } }\n])\n"

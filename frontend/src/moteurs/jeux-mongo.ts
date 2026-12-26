@@ -36,6 +36,31 @@ function films(): Doc[] {
   })
 }
 
+const realisateurs = ['Paul Vernier', 'Inès Caron', 'Tomás Rey', 'Mina Sato', 'Jonas Weber', 'Clara Diop', 'Leo Marchetti']
+
+/** 400 films pour le TP1 : assez de votes et de films par genre pour les seuils du sujet. */
+function filmsTp1(): Doc[] {
+  const tirer = hasard(21)
+  return Array.from({ length: 400 }, (_, i) => {
+    const g = genres.filter((_, k) => tirer(6) <= (k === 0 ? 3 : 1)).slice(0, 3)
+    const annee = 1990 + tirer(12)
+    const film: Doc = {
+      _id: `m${String(i + 1).padStart(3, '0')}`,
+      title: `${debuts[i % 6]} ${fins[Math.floor(i / 6) % 10]}${i < 60 ? '' : ` ${Math.floor(i / 60) + 1}`}`,
+      year: annee,
+      runtime: 80 + tirer(70),
+      genres: g.length ? g : ['Drama'],
+      cast: acteurs.filter(() => tirer(3) === 0).slice(0, 3),
+      directors: realisateurs.filter(() => tirer(6) === 0).slice(0, 2),
+      imdb: { rating: Math.round((4.6 + ((i * 37) % 400) * 0.0115) * 1000) / 1000, votes: 500 + tirer(1500) * 100, id: 2000 + i },
+      released: new Date(Date.UTC(annee, i % 12, 1 + i % 28)),
+    }
+    if (i % 25 === 13) delete (film.imdb as Doc).rating
+    for (const c of ['cast', 'directors']) if (!(film[c] as string[]).length) delete film[c]
+    return film
+  })
+}
+
 const stations = [[518, 'E 39 St & 2 Ave', -73.973, 40.748], [433, 'E 13 St & Avenue A', -73.981, 40.73], [293, 'Lafayette St & E 8 St', -73.991, 40.73], [402, 'Broadway & E 22 St', -73.99, 40.74]] as const
 const lieu = (s: (typeof stations)[number]) => ({ type: 'Point', coordinates: [s[2], s[3]] })
 
@@ -62,6 +87,7 @@ const trajets = (): Doc[] => {
 
 export const jeuxMongo: Record<string, () => Record<string, Doc[]>> = {
   mflix: () => ({ movies: films() }),
+  mflix400: () => ({ movies: filmsTp1() }),
   trips: () => ({ trips: trajets() }),
   /** Le même jeu, avec la collection stations déjà construite. */
   velos: () => ({ trips: trajets(), stations: stations.map((s) => ({ _id: s[0], name: s[1], location: lieu(s) })) }),
