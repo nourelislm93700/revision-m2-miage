@@ -2,54 +2,62 @@
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 
 :root {
-  --encre: #0f3442;
-  --gris: #48626c;
-  --fond: #e6ecee;
+  /* Palette « Vice City » : violet profond, magenta, corail, orange, teal. */
+  --encre: #2a1f55;
+  --gris: #6f6594;
+  --fond: #f6eff8;
   --carte: #ffffff;
-  --trait: #c3cfd3;
-  --barre: #0f3442;
+  --trait: #e7daed;
+  --barre: #241747;
   --surbarre: #ffffff;
-  --code-fond: #0f3442;
-  --code-texte: #eaf3f5;
-  --bon: #11704d;
-  --mauvais: #b3261e;
-  --bon-fond: #dff1e8;
-  --mauvais-fond: #fbe6e3;
-  --ligne: #e2552b;
-  --action: #bd3d18;
+  --code-fond: #241747;
+  --code-texte: #f1eafc;
+  --bon: #0e8a6f;
+  --mauvais: #d83a4e;
+  --bon-fond: #dcf3ec;
+  --mauvais-fond: #fce1e5;
+  --ligne: #d6246e;
+  --action: #c01f64;
   --sur-action: #ffffff;
+  /* Sunset de Vice City : magenta → corail → orange, pour les accents forts. */
+  --sunset: linear-gradient(90deg, #d6246e 0%, #f0715c 52%, #f4972f 100%);
+  --neon: #00aec4;
   --texte: 'Overpass Variable', system-ui, sans-serif;
   --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
   color-scheme: light;
 }
 :root[data-theme='sombre'] {
-  --encre: #e8f1f3;
-  --gris: #a9bfc7;
-  --fond: #0a2029;
-  --carte: #12323f;
-  --trait: #315462;
-  --barre: #061820;
-  --code-fond: #061820;
-  --bon: #7fd6ac;
-  --mauvais: #ffb0a5;
-  --bon-fond: #12443a;
-  --mauvais-fond: #51282a;
-  --action: #ff9d7d;
-  --sur-action: #0a2029;
+  --encre: #efe7f8;
+  --gris: #aba1cf;
+  --fond: #171030;
+  --carte: #241a47;
+  --trait: #3c2e65;
+  --barre: #0f0922;
+  --code-fond: #0f0922;
+  --bon: #5fd8b8;
+  --mauvais: #ff8a9a;
+  --bon-fond: #133f3a;
+  --mauvais-fond: #4a2530;
+  --action: #ff5fa2;
+  --sur-action: #171030;
+  --neon: #2fd3e6;
   color-scheme: dark;
 }
-[data-matiere='analyse'] { --ligne: #3f9bd8; --action: #1d6a9e; }
-[data-matiere='dl'] { --ligne: #e3b21a; --action: #7d6000; }
-[data-matiere='ssi'] { --ligne: #cf6fae; --action: #9b3a7a; }
-[data-matiere='llm'] { --ligne: #4fae7a; --action: #1c7148; }
-[data-matiere='ctaq'] { --ligne: #9478d6; --action: #6245ad; }
-[data-matiere='tdm'] { --ligne: #e2552b; --action: #bd3d18; }
-[data-theme='sombre'] [data-matiere='tdm'] { --action: #ff9d7d; }
-[data-theme='sombre'] [data-matiere='analyse'] { --action: #7cc0ee; }
-[data-theme='sombre'] [data-matiere='dl'] { --action: #f0c94a; }
-[data-theme='sombre'] [data-matiere='ssi'] { --action: #eb9fd0; }
-[data-theme='sombre'] [data-matiere='llm'] { --action: #7fd6a5; }
-[data-theme='sombre'] [data-matiere='ctaq'] { --action: #bda8f2; }
+/* Une teinte Vice City par matière (--ligne = accent, --action = liens/boutons lisibles). */
+[data-matiere='analyse'] { --ligne: #00aec4; --action: #0a8191; }
+[data-matiere='r'] { --ligne: #f0715c; --action: #cf4a35; }
+[data-matiere='tdm'] { --ligne: #f4972f; --action: #bf6f0d; }
+[data-matiere='dl'] { --ligne: #d6246e; --action: #b81a5c; }
+[data-matiere='ssi'] { --ligne: #a43e8e; --action: #863075; }
+[data-matiere='llm'] { --ligne: #7a4fd0; --action: #6035b2; }
+[data-matiere='ctaq'] { --ligne: #2d8fd6; --action: #1f6fb0; }
+[data-theme='sombre'] [data-matiere='analyse'] { --action: #4cd4e6; }
+[data-theme='sombre'] [data-matiere='r'] { --action: #ff9684; }
+[data-theme='sombre'] [data-matiere='tdm'] { --action: #ffb45c; }
+[data-theme='sombre'] [data-matiere='dl'] { --action: #ff6aa6; }
+[data-theme='sombre'] [data-matiere='ssi'] { --action: #d583c4; }
+[data-theme='sombre'] [data-matiere='llm'] { --action: #b79bf2; }
+[data-theme='sombre'] [data-matiere='ctaq'] { --action: #76bdf0; }
 
 *, *::before, *::after { box-sizing: border-box; }
 body, h1, h2, h3, h4, p, ul, ol, dl, dd, figure, pre, fieldset, blockquote { margin: 0; padding: 0; }
@@ -275,3 +283,15 @@ details summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
 .associe { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem 1rem; align-items: start; }
 .btn.mono { font-family: var(--mono); text-align: left; white-space: pre-wrap; word-break: break-word; font-weight: 600; }
 .btn.rate { border-color: var(--mauvais); color: var(--mauvais); }
+
+/* ======================= Accents « Vice City » ======================= */
+/* Filet sunset (magenta → corail → orange) sous la barre de navigation. */
+.barre { border-bottom: 4px solid transparent; border-image: var(--sunset) 1; }
+.barre a:hover, .barre a[aria-current],
+.nav-outils[open] summary, .nav-outils summary:hover, .nav-outils summary[aria-current] { border-color: var(--neon); }
+
+/* Accent sunset sous chaque titre de page. */
+h1::after { content: ''; display: block; width: 3rem; height: 0.34rem; background: var(--sunset); border-radius: 3px; margin-top: 0.7rem; }
+
+/* Bandeau des examens : liseré sunset en haut. */
+.departs { border-top: 4px solid transparent; border-image: var(--sunset) 1; }
