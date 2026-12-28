@@ -45,6 +45,16 @@ Détail, sujet par sujet : [couverture des TD](docs/couverture.md).
 
 Comprendre, prédire, ordonner, compléter, écrire, refaire. Un code est « acquis » seulement après les niveaux 5 et 6 réussis sans aide, à deux jours différents.
 
+## Jeux
+
+Un onglet **Jeux** pour réviser autrement, à partir des mêmes ateliers et flashcards :
+
+- **Défi éclair** : dix questions « prédis la sortie » tirées des ateliers, chronométrées ; les bonnes réponses d'affilée font monter une série.
+- **Ligne manquante** : une ligne de code est cachée dans une solution ; la retrouver parmi quatre propositions du même langage.
+- **Associe** : relier chaque terme à son explication, le plus vite possible et en un minimum d'essais.
+
+Chaque jeu se joue sur une matière au choix. Un clic de navigation discret (coupé par défaut) peut être activé dans les réglages.
+
 ## Ce qui est réel, ce qui est simulé
 
 - **SQL** : exécuté par SQLite dans le navigateur. Les écarts avec PostgreSQL et MySQL sont signalés.
