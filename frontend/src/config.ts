@@ -12,7 +12,7 @@ export interface Matiere {
 }
 
 export const matieres: Matiere[] = [
-  { id: 'analyse', sigle: 'AD', nom: 'Analyse de données (Sonia)', examen: '2027-01-04T09:00', moment: 'matin', version: 'v0.3' },
+  { id: 'analyse', sigle: 'AD', nom: 'Analyse de données (Sonia)', examen: '2027-01-22T09:00', moment: 'matin', version: 'v0.3' },
   { id: 'r', sigle: 'R', nom: 'R : tidyverse et statistique descriptive', examen: '2027-01-04T09:00', moment: 'matin', version: 'v0.3' },
   { id: 'tdm', sigle: 'TDM', nom: 'Traitement de données massives', examen: '2027-01-05T09:00', moment: 'matin', version: 'v0.1' },
   { id: 'dl', sigle: 'DL', nom: 'Deep Learning', examen: '2027-01-05T14:00', moment: 'après-midi', version: 'v0.4' },
@@ -23,7 +23,7 @@ export const matieres: Matiere[] = [
 
 /** Jusqu'à cette date incluse, on révise les trois premières matières. */
 export const finPhase1 = '2027-01-05'
-export const phase1: IdMatiere[] = ['analyse', 'r', 'tdm', 'dl']
+export const phase1: IdMatiere[] = ['r', 'tdm', 'dl']
 
 /** Durée d'une séance, en minutes. */
 export const seance = { rappel: 15, notion: 25, code: 30, quiz: 15 }
